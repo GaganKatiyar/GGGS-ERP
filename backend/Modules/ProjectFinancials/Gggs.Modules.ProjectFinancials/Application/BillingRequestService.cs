@@ -21,7 +21,7 @@ namespace Gggs.Modules.ProjectFinancials.Application;
 
 /// <summary>
 /// Billing from the project plan: the project manager raises a billing milestone (fixed price) or period (time and
-/// material, from approved timesheet hours), the billing approver approves it, accounts invoice exactly what was
+/// material, from the hours the project manager enters), the billing approver approves it, accounts invoice exactly what was
 /// approved and email the invoice to the customer.
 /// </summary>
 internal sealed class BillingRequestService(

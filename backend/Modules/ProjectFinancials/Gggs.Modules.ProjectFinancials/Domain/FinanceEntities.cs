@@ -137,7 +137,7 @@ public sealed class ProjectCost : TenantAggregateRoot
         ArgumentNullException.ThrowIfNull(details);
         if (details.Category == CostCategory.Labour)
         {
-            throw new DomainRuleException("COST_CATEGORY", "Labour cost comes from timesheets; record vendor, expense, infrastructure or other costs here.");
+            throw new DomainRuleException("COST_CATEGORY", "Labour cost comes from the team's planned effort; record vendor, expense, infrastructure or other costs here.");
         }
 
         if (details.Amount <= 0)

@@ -33,7 +33,7 @@ public sealed record ProjectMembership(
 /// <summary>What a project's SLA breaches cost in a month, as a share of its monthly fee.</summary>
 public sealed record ServiceCreditMonth(Guid ProjectId, DateOnly Month, decimal Percent, int Breaches);
 
-/// <summary>Project lookups for resources, timesheets and Employee 360 (ADR-12).</summary>
+/// <summary>Project lookups for resources, check-ins and Employee 360 (ADR-12).</summary>
 public interface IProjectDirectory
 {
     /// <summary>Service credits owed on these projects, month by month. Excluded breaches are left out, and each month's cap applied.</summary>
@@ -198,7 +198,7 @@ public interface IProjectTasks
     Task<int> ReassignOpenAsync(Guid fromEmployeeId, Guid toEmployeeId, CancellationToken cancellationToken = default);
 }
 
-/// <summary>Project access as the Project module decides it, for modules acting on project data (timesheets, requests).</summary>
+/// <summary>Project access as the Project module decides it, for modules acting on project data (billing, requests).</summary>
 public interface IProjectPermissions
 {
     Task<bool> CanAsync(Guid projectId, string permission, CancellationToken cancellationToken = default);

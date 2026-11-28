@@ -236,9 +236,6 @@ public sealed class ProjectTask : TenantAggregateRoot
     /// <summary>Hands the task to someone else, as when its assignee leaves.</summary>
     public void AssignTo(Guid? employeeId) => AssigneeEmployeeId = employeeId;
 
-    /// <summary>Approved timesheet hours land here (or come off, when a timesheet is reopened).</summary>
-    public void AddActualHours(decimal hours) => ActualHours = Math.Max(0, (ActualHours ?? 0) + hours);
-
     public bool IsOverdue(DateOnly today) => !IsDone && DueDate is { } due && due < today;
 }
 
@@ -455,7 +452,7 @@ public enum ActivityStatus
 
 /// <summary>
 /// One person's work on a milestone (a billing month or a delivery milestone): their planned hours, dates and the
-/// tasks from the activity catalog they book time to. Logged hours come from their timesheets on the project.
+/// tasks from the activity catalog they work on.
 /// </summary>
 public sealed class MilestoneActivity : TenantAggregateRoot
 {
