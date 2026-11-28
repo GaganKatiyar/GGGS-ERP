@@ -31,7 +31,45 @@ public static class LookupCatalog
         new(LookupLists.ExitReason, "Exit reasons", null, TenantExtensible: true),
         new(LookupLists.JobFamily, "Job families", null, TenantExtensible: true),
         new(LookupLists.Industry, "Industries", null, TenantExtensible: true),
+        new(LookupLists.CustomerGeography, "Customer geographies", null, TenantExtensible: true),
+        new(LookupLists.CustomerDomain, "Customer domains", null, TenantExtensible: true),
+        new(LookupLists.CustomerSubDomain, "Customer sub domains", LookupLists.CustomerDomain, TenantExtensible: true),
+        new(LookupLists.LeadSource, "Lead sources", null, TenantExtensible: true),
+        new(LookupLists.LeadProcessing, "Lead processing types", null, TenantExtensible: true),
+        new(LookupLists.ContactRelationship, "Customer contact relationships", null, TenantExtensible: true),
+        new(LookupLists.StakeholderRole, "Stakeholder roles", null, TenantExtensible: true),
+        new(LookupLists.TechStack, "Technology stacks", null, TenantExtensible: true),
+        new(LookupLists.SubTechStack, "Sub technology stacks", LookupLists.TechStack, TenantExtensible: true),
+        new(LookupLists.ProjectOffering, "Project offerings", null, TenantExtensible: true),
+        new(LookupLists.ProjectServiceType, "Project types", null, TenantExtensible: true),
+        new(LookupLists.ProductAlignment, "Product and service alignment", null, TenantExtensible: true),
+        new(LookupLists.ProjectCategory, "Project categories", null, TenantExtensible: true),
+        new(LookupLists.BookingType, "Booking types", null, TenantExtensible: true),
+        new(LookupLists.DeliveryLocation, "Delivery locations", null, TenantExtensible: true),
+        new(LookupLists.BookingDocumentType, "Booking document types", null, TenantExtensible: true),
     ];
+
+    /// <summary>Seeds named by label alone; the code is the label in capitals with words joined by underscores.</summary>
+    internal static LookupSeed[] Named(params string[] labels) => [.. labels.Select(label => new LookupSeed(CodeFor(label), label))];
+
+    internal static string CodeFor(string label)
+    {
+        var code = new System.Text.StringBuilder();
+        foreach (char character in label.ToUpperInvariant())
+        {
+            if (char.IsAsciiLetterOrDigit(character))
+            {
+                code.Append(character);
+            }
+            else if (code.Length > 0 && code[^1] != '_')
+            {
+                code.Append('_');
+            }
+        }
+
+        string result = code.ToString().TrimEnd('_');
+        return result.Length > 64 ? result[..64].TrimEnd('_') : result;
+    }
 
     public static LookupListDefinition? Find(string listCode)
         => Lists.FirstOrDefault(list => string.Equals(list.Code, listCode, StringComparison.OrdinalIgnoreCase));
@@ -126,5 +164,46 @@ public static class LookupCatalog
                 new("TRADING", "Trading and distribution"), new("BFSI", "Banking, financial services and insurance"),
                 new("OTHER", "Other"),
             ],
+
+            // Customers, projects and partners: the company's own lists.
+            [LookupLists.CustomerGeography] = Named(
+                "Africa", "APAC (outside India)", "Canada", "Caribbean", "GCC", "India", "Mainland Europe", "South America", "UK", "USA"),
+            [LookupLists.CustomerDomain] = Named(
+                "Automotive", "Business Consulting Services", "Charity", "Digital Media and Advertising", "Education", "Energy and Utilities",
+                "Financial Services", "Health and Social Care", "Hi-Tech", "Human Resources and Recruitment", "Insurance", "Manufacturing",
+                "Publishing and Media", "Real Estate and Building Management", "Retail and Consumer Products", "Security", "Telecom",
+                "Transportation and logistics", "Travel and Hospitality", "Others"),
+            [LookupLists.CustomerSubDomain] = [],
+            [LookupLists.LeadSource] = Named("Inbound", "Outreach", "Partner Network", "Referral", "ISV Org - Product Download"),
+            [LookupLists.LeadProcessing] = Named("P1", "P2", "P3", "P4", "Legacy", "P1/P2"),
+            [LookupLists.ContactRelationship] = Named("Delivery SPOC", "Accounting SPOC", "Sales SPOC", "Purchase SPOC"),
+            [LookupLists.StakeholderRole] = Named("Decision maker", "Approver", "Influencer", "Finance", "End user"),
+            [LookupLists.TechStack] = Named(
+                "Accelerator Website Development", "Accounts", "AI/ML", "Architecture", "Blockchain", "Business Analysis (Insurance)",
+                "Business Analysis (Technology Services)", "Data Visualization", "Database Admin", "Delivery Management", "DevOps",
+                "Digital Marketing", "General Administration", "Human Resources", "IBM iSeries", "IT Support", "JAVA",
+                "Process and Change Management", "Product Management (Insurance)", "Purchase", "Python", "QA & Testing (Insurance)",
+                "QA & Testing (Technology Services)", "Rapadit", "RPA", "Sales"),
+            [LookupLists.SubTechStack] = [],
+            [LookupLists.ProjectOffering] = Named(
+                "Industry - Banking & Financial Services", "Industry - Healthcare", "Industry - Insurance", "Industry - ISV & Software",
+                "Industry - Manufacturing and Logistics", "Industry - Retail",
+                "Industry Solutions - InsureEdge - Health", "Industry Solutions - InsureEdge - Life", "Industry Solutions - InsureEdge US Product",
+                "Industry Solutions - Intelligent Document Processing", "Industry Solutions - Light CRM Initiative",
+                "Industry Solutions - Nuts and Bolts Mobile App", "Industry Solutions - Nuts and Bolts Web Portal",
+                "Industry Solutions - Phishing Service Platform", "Industry Solutions - RAPADIT Product Development",
+                "Technology Implementation Services - ADI Low Code", "Technology Implementation Services - AI and Automation",
+                "Value Added Functional Services - BPO"),
+            [LookupLists.ProjectServiceType] = Named("Product Development", "Implementation", "Support & AMC", "Services"),
+            [LookupLists.ProductAlignment] = Named(
+                "BrokerEdge-Asia", "BrokerEdge-CARIB", "Insurance-Portal", "InsureEdge-General 2.0-US", "InsureEdge-General 3.0-US",
+                "InsureEdge-General-CARIB", "InsureEdge-General-GCC", "InsureEdge-General-US"),
+            [LookupLists.BookingType] = Named(
+                "New order", "Additional resources", "Additional scope or module", "Contract extension", "Change request",
+                "Licence revenue", "Expense reimbursement", "Commission"),
+            [LookupLists.DeliveryLocation] = Named("Offshore", "Onsite", "Hybrid"),
+            [LookupLists.BookingDocumentType] = Named("MSA", "SOW", "Proposal", "Email approval", "Purchase order", "Change request", "Other"),
+            [LookupLists.ProjectCategory] = Named(
+                "Bench", "Client POC", "COE Training", "Damco Accelerator", "Damco Application", "Damco Product", "Delivery", "Task Based"),
         };
 }

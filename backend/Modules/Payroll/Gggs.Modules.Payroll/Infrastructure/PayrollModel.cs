@@ -65,7 +65,6 @@ internal sealed class PayrollModel : IModuleModel
             entity.ToTable("PayrollSettings", Schema);
             entity.Property(settings => settings.ProrationBasis).HasConversion<byte>();
             entity.Property(settings => settings.DefaultRegime).HasConversion<byte>();
-            entity.Property(settings => settings.OvertimeMultiplier).HasPrecision(4, 2);
             entity.Property(settings => settings.StandardHoursPerDay).HasPrecision(4, 2);
             entity.Property(settings => settings.DefaultStateCode).HasMaxLength(16);
             entity.Property(settings => settings.DefaultCurrency).HasMaxLength(3);

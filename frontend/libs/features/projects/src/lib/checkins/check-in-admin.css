@@ -1,0 +1,22 @@
+/* Resource Performance and Activity tracking. */
+
+/* Performance */
+.ci-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 0.75rem; }
+.ci-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; }
+.ci-metric { display: grid; }
+.ci-metric b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.ci-metric span { font-size: 0.7rem; color: var(--gggs-color-text-muted); }
+.ci-signals { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.6rem; }
+.ci-signal { display: grid; gap: 0.3rem; align-content: start; }
+.ci-gap { color: var(--gggs-color-warning); font-weight: 600; }
+
+.ci-set { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; padding-block: 0.6rem; border-block-start: 1px solid var(--gggs-color-border); }
+.ci-set:first-of-type { border-block-start: 0; }
+.ci-set > div:first-child { display: grid; gap: 0.1rem; max-width: 34rem; }
+.ci-set > div:first-child span { font-size: 0.75rem; color: var(--gggs-color-text-muted); }
+.ci-set select { height: 2rem; font-size: 0.8125rem; }
+
+
+@media (max-width: 40rem) {
+  .ci-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

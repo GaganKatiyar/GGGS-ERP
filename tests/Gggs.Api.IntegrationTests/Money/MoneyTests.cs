@@ -418,7 +418,7 @@ public sealed class MoneyTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
-    public async Task ProjectFinancials_CostRevenueAndMargin_FromTimesheetsRatesCostsAndInvoices()
+    public async Task ProjectFinancials_CostRevenueAndMargin_FromPlannedEffortRatesCostsAndInvoices()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
@@ -443,13 +443,8 @@ public sealed class MoneyTests(PeopleOsApiFactory factory)
             EffectiveFrom = Iso(Today.AddDays(-60)),
         }, Ct));
 
-        DateOnly monday = Today.AddDays(-(((int)Today.DayOfWeek + 6) % 7)).AddDays(-7);
-        using HttpClient self = await factory.CreateScopedUserClientAsync(Email("fin-self"), org.Requester, (Permissions.Self.TimesheetSubmit, DataScope.Own));
-        await OkAsync(await self.PutAsJsonAsync($"/api/v1/me/timesheets/{Iso(monday)}", new
-        {
-            Entries = Enumerable.Range(0, 5).Select(offset => new { Date = Iso(monday.AddDays(offset)), ProjectId = project, Category = "Billable", Hours = 8m }).ToArray(),
-        }, Ct));
-        (await OkAsync(await self.PostAsync($"/api/v1/me/timesheets/{Iso(monday)}/submit", null, Ct))).GetProperty("status").GetString().ShouldBe("Approved");
+        // No timesheets: the allocation plans eight hours on every weekday since it started.
+        decimal hours = 8m * Enumerable.Range(0, 46).Select(offset => Today.AddDays(-45 + offset)).Count(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday));
 
         await OkAsync(await admin.PostAsJsonAsync($"/api/v1/project-financials/{project}/costs", new
         {
@@ -472,14 +467,14 @@ public sealed class MoneyTests(PeopleOsApiFactory factory)
 
         JsonElement finance = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/project-financials/{project}", Ct))!;
         JsonElement summary = finance.GetProperty("summary");
-        summary.GetProperty("labourCost").GetDecimal().ShouldBe(40m * 1000m);
-        summary.GetProperty("revenue").GetDecimal().ShouldBe(40m * 2000m);
+        summary.GetProperty("labourCost").GetDecimal().ShouldBe(hours * 1000m);
+        summary.GetProperty("revenue").GetDecimal().ShouldBe(hours * 2000m);
         summary.GetProperty("otherCost").GetDecimal().ShouldBe(5000m);
-        summary.GetProperty("grossMargin").GetDecimal().ShouldBe(80_000m - 45_000m);
+        summary.GetProperty("grossMargin").GetDecimal().ShouldBe((hours * 2000m) - (hours * 1000m) - 5000m);
         summary.GetProperty("billed").GetDecimal().ShouldBe(50_000m);
-        summary.GetProperty("unbilled").GetDecimal().ShouldBe(30_000m);
+        summary.GetProperty("unbilled").GetDecimal().ShouldBe((hours * 2000m) - 50_000m);
         summary.GetProperty("budget").GetDecimal().ShouldBe(420_000m);
-        summary.GetProperty("forecastCost").GetDecimal().ShouldBeGreaterThan(45_000m, "the team stays allocated until the project ends");
+        summary.GetProperty("forecastCost").GetDecimal().ShouldBeGreaterThan((hours * 1000m) + 5000m, "the team stays allocated until the project ends");
 
         JsonElement portfolio = (await admin.GetFromJsonAsync<JsonElement>("/api/v1/project-financials", Ct))!;
         portfolio.GetProperty("projects").EnumerateArray().ShouldContain(row => row.GetProperty("projectId").GetGuid() == project);

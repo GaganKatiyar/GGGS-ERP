@@ -102,10 +102,16 @@ public sealed class RecruitmentModule : IModule
             .WithName("GetApplication").RequirePermission(Permissions.Recruitment.ApplicationView);
         group.MapPost("/applications/{id:guid}/move", async (Guid id, MoveBody body, PipelineService pipeline, CancellationToken ct) => TypedResults.Ok(await pipeline.MoveAsync(id, body, ct)))
             .WithName("MoveApplication").RequirePermission(Permissions.Recruitment.ApplicationManage);
-        group.MapPost("/applications/{id:guid}/reject", async (Guid id, ReasonBody body, PipelineService pipeline, CancellationToken ct) => TypedResults.Ok(await pipeline.RejectAsync(id, body.Reason, withdrawn: false, ct)))
+        group.MapPost("/applications/{id:guid}/reject", async (Guid id, ReasonBody body, PipelineService pipeline, CancellationToken ct) => TypedResults.Ok(await pipeline.RejectAsync(id, body, withdrawn: false, ct)))
             .WithName("RejectApplication").RequirePermission(Permissions.Recruitment.ApplicationManage);
-        group.MapPost("/applications/{id:guid}/withdraw", async (Guid id, ReasonBody body, PipelineService pipeline, CancellationToken ct) => TypedResults.Ok(await pipeline.RejectAsync(id, body.Reason, withdrawn: true, ct)))
+        group.MapPost("/applications/{id:guid}/withdraw", async (Guid id, ReasonBody body, PipelineService pipeline, CancellationToken ct) => TypedResults.Ok(await pipeline.RejectAsync(id, body, withdrawn: true, ct)))
             .WithName("WithdrawApplication").RequirePermission(Permissions.Recruitment.ApplicationManage);
+        group.MapPost("/applications/{id:guid}/reopen", async (Guid id, ReopenBody body, PipelineService pipeline, CancellationToken ct) => TypedResults.Ok(await pipeline.ReopenAsync(id, body.Note, ct)))
+            .WithName("ReopenApplication").RequirePermission(Permissions.Recruitment.ApplicationManage);
+        group.MapPost("/applications/bulk/move", async (BulkMoveBody body, PipelineService pipeline, CancellationToken ct) => TypedResults.Ok(await pipeline.MoveManyAsync(body, ct)))
+            .WithName("MoveApplications").RequirePermission(Permissions.Recruitment.ApplicationManage);
+        group.MapPost("/applications/bulk/drop", async (BulkDropBody body, PipelineService pipeline, CancellationToken ct) => TypedResults.Ok(await pipeline.DropManyAsync(body, ct)))
+            .WithName("DropApplications").RequirePermission(Permissions.Recruitment.ApplicationManage);
 
         group.MapGet("/interviews", async (DateOnly? from, DateOnly? to, PipelineService pipeline, CancellationToken ct) => TypedResults.Ok(await pipeline.InterviewsAsync(from, to, ct)))
             .WithName("ListInterviews").RequirePermission(Permissions.Recruitment.ApplicationView);

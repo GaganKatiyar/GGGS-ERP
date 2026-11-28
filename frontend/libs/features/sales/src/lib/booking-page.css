@@ -1,0 +1,57 @@
+/* The booking form: a sticky left rail (section menu, then the summary) and the sections at full width. */
+.bf-wrap { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.bf-rail { position: sticky; top: 0.75rem; display: grid; gap: 0.75rem; min-width: 0; }
+@media (max-width: 960px) {
+  .bf-wrap { grid-template-columns: 1fr; }
+  .bf-rail { position: static; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+}
+.bf-main { display: grid; gap: 0.75rem; min-width: 0; }
+/* The wider form fits four fields to a row. */
+.bf-main .s-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+@media (min-width: 1200px) { .bf-main .s-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.bf-block { display: grid; gap: 0.5rem; }
+.bf-inline { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.bf-inline select { flex: 1 1 12rem; max-width: 18rem; }
+.bf-gen { align-items: flex-end; }
+.bf-gen .s-f { width: 12.5rem; }
+.bf-sub { font-weight: 600; color: var(--gggs-color-text); font-size: 0.85rem; }
+.bf-name { display: flex; gap: 0.25rem; }
+/* Salutation beside the name: beats the table's full-width inputs so the name box gets the rest of the cell. */
+.bf-name select, .s-gt td .bf-name select { width: 4.6rem; flex: none; }
+.bf-name input, .s-gt td .bf-name input { flex: 1 1 auto; width: auto; min-width: 0; }
+.bf-pick { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; padding: 0.6rem 0.75rem; border: 1px solid var(--gggs-color-border); border-radius: 0.65rem; background: var(--gggs-color-surface); }
+.bf-tight { margin-block-start: -0.35rem; }
+
+/* Section menu with a progress track and ticks. */
+.bf-toc { display: grid; gap: 2px; padding: 0.5rem; border-radius: 1rem; background: linear-gradient(180deg, var(--gggs-color-surface-raised), var(--gggs-color-surface)); box-shadow: var(--s-raise); }
+.bf-toc a { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem; border-radius: 0.55rem; color: var(--gggs-color-text-subtle); text-decoration: none; font-size: 0.8125rem; }
+.bf-toc a:hover { background: var(--gggs-color-surface-sunken); }
+.bf-toc a::after { content: ''; width: 1rem; height: 1rem; border-radius: 50%; border: 1.5px solid var(--gggs-color-border-strong); flex: none; }
+.bf-toc a.bf-opt::after { border-style: dashed; }
+.bf-toc a.bf-done::after { border-color: var(--s-ok); background: var(--s-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 0.75rem no-repeat; }
+.bf-prog { display: grid; gap: 0.3rem; padding: 0.35rem 0.6rem 0.6rem; font-size: 0.75rem; color: var(--gggs-color-text-muted); }
+.bf-prog i { display: block; height: 6px; border-radius: 3px; background: var(--gggs-color-surface-sunken); box-shadow: var(--s-press); overflow: hidden; }
+.bf-prog i b { display: block; height: 100%; background: linear-gradient(90deg, var(--s-ok), color-mix(in srgb, var(--s-ok) 70%, white)); box-shadow: 0 0 8px color-mix(in srgb, var(--s-ok) 60%, transparent); transition: width 200ms; }
+
+/* The summary under the section menu. */
+.bf-raise { box-shadow: var(--s-raise-2); }
+
+/* Documents. */
+.bf-docs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0.5rem; }
+.bf-doc { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.6rem; border: 1px solid var(--gggs-color-border); border-radius: 0.75rem; background: var(--gggs-color-surface-raised); box-shadow: inset 0 1px 0 var(--s-hi), 0 4px 10px -6px rgb(16 24 40 / 30%); min-width: 0; }
+.bf-doc--has { border-color: color-mix(in srgb, var(--s-ok) 45%, var(--gggs-color-border)); background: var(--gggs-color-success-subtle); box-shadow: inset 0 1px 0 var(--s-hi), 0 6px 14px -8px var(--s-ok); }
+.bf-doc--need { border-style: dashed; border-color: var(--gggs-color-primary); }
+.bf-doc__ic { width: 2rem; height: 2rem; border-radius: 0.5rem; display: grid; place-items: center; background: var(--gggs-color-surface-sunken); color: var(--gggs-color-text-muted); box-shadow: var(--s-press); flex: none; }
+.bf-doc--has .bf-doc__ic { background: var(--gggs-color-surface-raised); color: var(--s-ok); box-shadow: inset 0 1px 0 var(--s-hi), 0 3px 8px -4px var(--s-ok); }
+.bf-doc__t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.bf-doc__t b { font-weight: 600; font-size: 0.84rem; }
+.bf-doc__t button, .bf-doc__t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; max-width: 100%; }
+.bf-req-tag { font-size: 0.68rem; font-weight: 600; color: var(--gggs-color-primary); margin-inline-start: 0.25rem; }
+.bf-drop { display: grid; place-items: center; gap: 0.25rem; text-align: center; padding: 1.1rem; border: 1.5px dashed var(--gggs-color-border-strong); border-radius: 0.9rem; background: var(--gggs-color-surface); box-shadow: var(--s-press); cursor: pointer; color: var(--gggs-color-text-subtle); }
+.bf-drop:hover, .bf-drop--over { border-color: var(--gggs-color-primary); background: var(--gggs-color-primary-subtle); }
+.bf-drop .pi { font-size: 1.3rem; color: var(--gggs-color-text-muted); }
+.bf-files { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.bf-file { display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%; padding: 0.1rem 0.25rem 0.1rem 0.6rem; border: 1px solid var(--gggs-color-border-strong); border-radius: 999px; font-size: 0.78rem; background: var(--gggs-color-surface-raised); }
+.bf-file .btn--link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16rem; font-size: 0.78rem; }
+.bf-checks { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.8125rem; }
+.bf-checks label { display: inline-flex; gap: 0.3rem; align-items: center; }

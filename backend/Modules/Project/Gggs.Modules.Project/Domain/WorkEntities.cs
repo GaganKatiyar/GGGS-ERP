@@ -87,7 +87,7 @@ public sealed class ProjectTask : TenantAggregateRoot
 
     public decimal? EstimatedHours { get; private set; }
 
-    /// <summary>Hours spent, as entered. Timesheets (M6) take this over.</summary>
+    /// <summary>Hours spent, as entered on the task.</summary>
     public decimal? ActualHours { get; private set; }
 
     public int? StoryPoints { get; private set; }
@@ -444,6 +444,102 @@ public sealed class ProjectMilestone : TenantAggregateRoot
     public bool IsOpen => Status is MilestoneStatus.Planned or MilestoneStatus.InProgress;
 
     public int DaysOverdue(DateOnly today) => IsOpen && PlannedDate < today ? today.DayNumber - PlannedDate.DayNumber : 0;
+}
+
+public enum ActivityStatus
+{
+    New = 1,
+    InProgress = 2,
+    Closed = 3,
+}
+
+/// <summary>
+/// One person's work on a milestone (a billing month or a delivery milestone): their planned hours, dates and the
+/// tasks from the activity catalog they book time to. Logged hours come from their timesheets on the project.
+/// </summary>
+public sealed class MilestoneActivity : TenantAggregateRoot
+{
+    private static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+    private MilestoneActivity()
+    {
+        TasksJson = "[]";
+    }
+
+    public Guid ProjectId { get; private set; }
+
+    public Guid MilestoneId { get; private set; }
+
+    public Guid EmployeeId { get; private set; }
+
+    public decimal PlannedHours { get; private set; }
+
+    public DateOnly StartDate { get; private set; }
+
+    public DateOnly EndDate { get; private set; }
+
+    public ActivityStatus Status { get; private set; }
+
+    public string TasksJson { get; private set; }
+
+    public IReadOnlyList<string> Tasks => System.Text.Json.JsonSerializer.Deserialize<List<string>>(TasksJson, Json) ?? [];
+
+    public static MilestoneActivity Plan(Guid projectId, Guid milestoneId, Guid employeeId, decimal plannedHours, DateOnly start, DateOnly end, ActivityStatus status, IEnumerable<string> tasks)
+    {
+        var activity = new MilestoneActivity { ProjectId = Guard.NotEmpty(projectId), MilestoneId = Guard.NotEmpty(milestoneId), EmployeeId = Guard.NotEmpty(employeeId) };
+        activity.Update(plannedHours, start, end, status, tasks);
+        return activity;
+    }
+
+    public void Update(decimal plannedHours, DateOnly start, DateOnly end, ActivityStatus status, IEnumerable<string> tasks)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        if (plannedHours is < 0 or > 1000)
+        {
+            throw new DomainRuleException("ACTIVITY_HOURS", "Planned hours are from 0 to 1000.");
+        }
+
+        if (end < start)
+        {
+            throw new DomainRuleException("ACTIVITY_DATES", "An activity ends after it starts.");
+        }
+
+        if (!Enum.IsDefined(status))
+        {
+            throw new DomainRuleException("ACTIVITY_STATUS", "Unknown activity status.");
+        }
+
+        List<string> clean = [.. tasks.Where(task => !string.IsNullOrWhiteSpace(task)).Select(task => Guard.MaxLength(task.Trim(), 100)).Distinct(StringComparer.OrdinalIgnoreCase)];
+        if (clean.Count > 60)
+        {
+            throw new DomainRuleException("ACTIVITY_TASKS", "Pick up to 60 tasks.");
+        }
+
+        PlannedHours = Math.Round(plannedHours, 2);
+        StartDate = start;
+        EndDate = end;
+        Status = status;
+        TasksJson = System.Text.Json.JsonSerializer.Serialize(clean, Json);
+    }
+}
+
+/// <summary>The tasks people book time to, grouped as the activity picker shows them.</summary>
+public static class ActivityCatalog
+{
+    public static IReadOnlyList<(string Category, IReadOnlyList<string> Tasks)> Default { get; } =
+    [
+        ("Development", ["Coding", "Bug fixing", "Code review", "Unit testing", "Requirement understanding", "Setup & configuration"]),
+        ("Testing", ["Test cases", "Functional testing", "Regression", "UAT support"]),
+        ("Communication", ["Customer meetings", "Team meetings", "Vendor"]),
+        ("Cloud", ["AWS consumption", "Azure consumption"]),
+        ("Design", ["UX design", "Solution design"]),
+        ("Deployments", ["Release", "Rollback drill"]),
+        ("Maintenance and support", ["Incident handling", "Monitoring", "Patching"]),
+        ("Project management", ["Planning", "Status reporting", "Risk review"]),
+        ("Requirement analysis", ["Workshops", "Documentation"]),
+        ("Security testing", ["Vulnerability scan", "Penetration testing"]),
+        ("Training", ["Knowledge transfer", "Customer training"]),
+    ];
 }
 
 public enum SprintStatus

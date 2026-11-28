@@ -192,7 +192,7 @@ internal sealed class ContractService(
     {
         ArgumentNullException.ThrowIfNull(request);
         ClientSummary client = await clients.GetAsync(request.ClientId, cancellationToken)
-            ?? throw new DomainRuleException("CONTRACT_CLIENT_UNKNOWN", "Choose a client for the contract.");
+            ?? throw new DomainRuleException("CONTRACT_CLIENT_UNKNOWN", "Choose a customer for the contract.");
 
         if (!client.CanTakeWork)
         {
@@ -218,7 +218,7 @@ internal sealed class ContractService(
         ContractEntity contract = await FindAsync(id, track: true, cancellationToken);
         if (request.ClientId != contract.ClientId)
         {
-            throw new DomainRuleException("CONTRACT_CLIENT_FIXED", "A contract stays with the client it was drafted for.");
+            throw new DomainRuleException("CONTRACT_CLIENT_FIXED", "A contract stays with the customer it was drafted for.");
         }
 
         ContractTerms terms = await ValidateAsync(request, contract.ClientId, cancellationToken, selfId: id);
@@ -378,7 +378,7 @@ internal sealed class ContractService(
 
             if (parent.Id == selfId || parent.Type != ContractType.Msa || parent.ClientId != clientId)
             {
-                throw new DomainRuleException("CONTRACT_PARENT", "A contract can only sit under a master services agreement with the same client.");
+                throw new DomainRuleException("CONTRACT_PARENT", "A contract can only sit under a master services agreement with the same customer.");
             }
         }
 

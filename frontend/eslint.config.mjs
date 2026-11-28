@@ -81,9 +81,9 @@ export default [
                 'scope:documents',
                 'scope:policies',
                 'scope:clients',
+                'scope:sales',
                 'scope:projects',
                 'scope:resources',
-                'scope:timesheets',
                 'scope:skills',
                 'scope:payroll',
                 'scope:compliance',
@@ -170,6 +170,10 @@ export default [
             {
               sourceTag: 'scope:policies',
               onlyDependOnLibsWithTags: ['scope:core', 'scope:shared', 'scope:policies'],
+            },
+            {
+              sourceTag: 'scope:sales',
+              onlyDependOnLibsWithTags: ['scope:core', 'scope:shared', 'scope:sales'],
             },
             {
               sourceTag: 'scope:time',
@@ -270,10 +274,6 @@ export default [
             {
               sourceTag: 'scope:skills',
               onlyDependOnLibsWithTags: ['scope:core', 'scope:shared', 'scope:skills'],
-            },
-            {
-              sourceTag: 'scope:timesheets',
-              onlyDependOnLibsWithTags: ['scope:core', 'scope:shared', 'scope:timesheets'],
             },
             {
               sourceTag: 'scope:resources',

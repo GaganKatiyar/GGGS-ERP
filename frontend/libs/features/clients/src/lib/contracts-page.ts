@@ -16,9 +16,9 @@ import { ContractForm } from './contract-form';
   imports: [DatePipe, DecimalPipe, RouterLink, HasPermissionDirective, PageHeader, DataTable, DataTableCell, StatusBadge, Drawer, FormDialog, ContractForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Contracts" subtitle="Agreements with clients: terms, value and renewals.">
+    <gggs-page-header title="Contracts" subtitle="Agreements with customers: terms, value and renewals.">
       <div class="toolbar">
-        <a class="btn" routerLink="/clients">Clients</a>
+        <a class="btn" routerLink="/clients">Customers</a>
         <button type="button" class="btn btn--primary" *gggsHasPermission="'contract.contract.manage'" (click)="edit(null)">New contract</button>
       </div>
     </gggs-page-header>
@@ -89,7 +89,7 @@ import { ContractForm } from './contract-form';
           </div>
           <h3 class="contracts__title">{{ detail.contract.title }}</h3>
           <dl class="contracts__facts">
-            <dt>Client</dt>
+            <dt>Customer</dt>
             <dd><a [routerLink]="['/clients', detail.contract.clientId]">{{ detail.contract.clientName }}</a></dd>
             <dt>Type</dt>
             <dd>{{ typeLabels[detail.contract.type] }}{{ detail.contract.parentNumber ? ' under ' + detail.contract.parentNumber : '' }}</dd>
@@ -218,7 +218,7 @@ export class ContractsPage {
   protected readonly canManage = inject(PermissionStore).has('contract.contract.manage');
   protected readonly columns: readonly DataTableColumn<ContractItem>[] = [
     { field: 'number', header: 'Contract', sortable: true },
-    { field: 'clientName', header: 'Client' },
+    { field: 'clientName', header: 'Customer' },
     { field: 'type', header: 'Type', width: '9rem' },
     { field: 'startDate', header: 'Term', sortable: true },
     { field: 'value', header: 'Value', sortable: true, align: 'right' },

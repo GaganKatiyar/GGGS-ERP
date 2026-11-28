@@ -28,7 +28,8 @@ every service-to-service HTTP call are retired.
 
 **The product is one tightly linked domain.** The PeopleOS chain runs Employee → Skills → Allocation
 → Timesheet → Utilization → Cost → Profitability, and the reverse chain runs Demand → Forecast →
-Hiring. Every link crosses what used to be a service boundary. Across services, each link was an
+Hiring. Every link crosses what used to be a service boundary. (Since 2026-11-28 there are no timesheets: utilization and cost come from planned
+allocations, and project check-ins carry the record of work.) Across services, each link was an
 event, a snapshot table and an eventual-consistency window. In one process, each link is a method
 call inside a transaction.
 

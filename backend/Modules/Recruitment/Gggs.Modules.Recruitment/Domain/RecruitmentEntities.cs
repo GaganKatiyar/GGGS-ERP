@@ -466,6 +466,58 @@ public enum ApplicationStage
     Withdrawn = 8,
 }
 
+/// <summary>How an application left the pipeline without a hire.</summary>
+public enum DropKind
+{
+    /// <summary>We turned the candidate down.</summary>
+    RejectedByUs = 1,
+
+    /// <summary>The candidate withdrew before an offer.</summary>
+    BackedOut = 2,
+
+    /// <summary>The candidate turned the offer down.</summary>
+    OfferDeclined = 3,
+
+    /// <summary>The candidate stopped responding or missed an interview.</summary>
+    NoShow = 4,
+}
+
+/// <summary>
+/// The short list of reasons for dropping a candidate, so drop-offs can be counted by reason.
+/// Remarks stay free text beside the reason.
+/// </summary>
+public static class DropReasons
+{
+    public static readonly IReadOnlyDictionary<string, string> All = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["NotAFit"] = "Not a fit for the role",
+        ["Salary"] = "Salary expectation",
+        ["NoticePeriod"] = "Notice period",
+        ["BetterCandidate"] = "Better candidates in the pipeline",
+        ["PositionClosed"] = "Position filled or closed",
+        ["OtherOffer"] = "Took another offer",
+        ["CounterOffer"] = "Counter-offer from current employer",
+        ["Location"] = "Location or work mode",
+        ["Personal"] = "Personal reasons",
+        ["NotReachable"] = "Not reachable",
+        ["Other"] = "Other",
+    };
+
+    /// <summary>The reason's code as listed, or null when none was given.</summary>
+    public static string? Normalize(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return null;
+        }
+
+        return All.Keys.FirstOrDefault(key => string.Equals(key, code.Trim(), StringComparison.OrdinalIgnoreCase))
+            ?? throw new DomainRuleException("DROP_REASON", $"'{code.Trim()}' is not one of the reasons.");
+    }
+
+    public static string Label(string code) => All.TryGetValue(code, out string? label) ? label : code;
+}
+
 /// <summary>One move along the pipeline.</summary>
 public sealed record StageChange(ApplicationStage Stage, DateTime At, Guid? ByEmployeeId, string? Note);
 
@@ -492,13 +544,28 @@ public sealed class JobApplication : TenantAggregateRoot
 
     public DateTime StageChangedDate { get; private set; }
 
+    /// <summary>Why it was dropped: the remarks, or the reason's label when no remarks were given.</summary>
     public string? RejectionReason { get; private set; }
+
+    /// <summary>How it was dropped; null while open or once hired.</summary>
+    public DropKind? DropKind { get; private set; }
+
+    /// <summary>The reason's code from <see cref="DropReasons"/>, when one was chosen.</summary>
+    public string? DropReason { get; private set; }
 
     public string HistoryJson { get; private set; }
 
     public IReadOnlyList<StageChange> History => JsonSerializer.Deserialize<List<StageChange>>(HistoryJson, RecruitmentJson.Options) ?? [];
 
     public bool IsClosed => Stage is ApplicationStage.Hired or ApplicationStage.Rejected or ApplicationStage.Withdrawn;
+
+    public bool IsDropped => Stage is ApplicationStage.Rejected or ApplicationStage.Withdrawn;
+
+    /// <summary>The last open stage a dropped application reached ("how far they got").</summary>
+    public ApplicationStage? LeftAt => IsDropped ? LeftAtOf(History) : null;
+
+    public static ApplicationStage? LeftAtOf(IReadOnlyList<StageChange> history) =>
+        history.LastOrDefault(change => change.Stage < ApplicationStage.Hired)?.Stage;
 
     public static JobApplication Apply(Guid candidateId, Guid requisitionId, int matchScore, Guid? byEmployeeId, DateTime now)
     {
@@ -534,18 +601,62 @@ public sealed class JobApplication : TenantAggregateRoot
         Record(stage, byEmployeeId, now, note);
     }
 
-    public void Reject(string reason, Guid? byEmployeeId, DateTime now)
+    public void Reject(string reason, Guid? byEmployeeId, DateTime now) => Drop(Domain.DropKind.RejectedByUs, null, reason, byEmployeeId, now);
+
+    public void Withdraw(string? note, Guid? byEmployeeId, DateTime now) => Drop(Domain.DropKind.BackedOut, null, note, byEmployeeId, now);
+
+    /// <summary>
+    /// Takes the application out of the pipeline. Our rejection needs a reason or remarks; when the
+    /// candidate leaves (backs out, declines the offer, stops responding) both are optional.
+    /// </summary>
+    public void Drop(DropKind kind, string? reasonCode, string? remarks, Guid? byEmployeeId, DateTime now)
     {
         EnsureOpen();
-        RejectionReason = Guard.MaxLength(Guard.NotNullOrWhiteSpace(reason).Trim(), 500);
-        Close(ApplicationStage.Rejected, byEmployeeId, now, RejectionReason);
+        if (!Enum.IsDefined(kind))
+        {
+            throw new DomainRuleException("DROP_KIND", "Say how the candidate left the pipeline.");
+        }
+
+        string? code = DropReasons.Normalize(reasonCode);
+        string? text = string.IsNullOrWhiteSpace(remarks) ? null : Guard.MaxLength(remarks.Trim(), 500);
+        if (kind == Domain.DropKind.RejectedByUs && code is null && text is null)
+        {
+            throw new DomainRuleException("APPLICATION_REASON", "Choose a reason or say why the application is rejected.");
+        }
+
+        DropKind = kind;
+        DropReason = code;
+        RejectionReason = text ?? (code is null ? null : DropReasons.Label(code));
+        Close(kind == Domain.DropKind.RejectedByUs ? ApplicationStage.Rejected : ApplicationStage.Withdrawn, byEmployeeId, now, RejectionReason);
     }
 
-    public void Withdraw(string? note, Guid? byEmployeeId, DateTime now)
+    /// <summary>
+    /// Brings a dropped application back to the stage it left at. One that left at the offer stage
+    /// returns to interview, since its offer is over; drafting a new offer moves it on again.
+    /// </summary>
+    public ApplicationStage Reopen(Guid? byEmployeeId, DateTime now, string? note)
     {
-        EnsureOpen();
-        Close(ApplicationStage.Withdrawn, byEmployeeId, now, note);
+        if (!IsDropped)
+        {
+            throw new DomainRuleException("APPLICATION_REOPEN", "Only a rejected or withdrawn application can be reopened.");
+        }
+
+        ApplicationStage back = ReopensAt(LeftAt);
+        Stage = back;
+        StageChangedDate = now;
+        DropKind = null;
+        DropReason = null;
+        RejectionReason = null;
+        Record(back, byEmployeeId, now, string.IsNullOrWhiteSpace(note) ? "Reopened" : $"Reopened: {note.Trim()}");
+        return back;
     }
+
+    public static ApplicationStage ReopensAt(ApplicationStage? leftAt) => leftAt switch
+    {
+        null => ApplicationStage.Applied,
+        ApplicationStage.Offer => ApplicationStage.Interview,
+        { } stage => stage,
+    };
 
     public void Hire(Guid? byEmployeeId, DateTime now)
     {

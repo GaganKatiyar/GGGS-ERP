@@ -12,14 +12,14 @@ import { PageHeader } from '@gggs/shared/ui';
   imports: [RouterLink, PageHeader, DataTable, DataTableCell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Client contacts" subtitle="Everyone we talk to at our clients.">
-      <a class="btn" routerLink="..">Back to clients</a>
+    <gggs-page-header title="Customer contacts" subtitle="Everyone we talk to at our clients.">
+      <a class="btn" routerLink="..">Back to customers</a>
     </gggs-page-header>
 
     <section class="panel toolbar contacts__filters">
       <label class="field contacts__search">
         <span class="field__label">Search</span>
-        <input type="search" placeholder="Name, email or client" [value]="search()" (input)="onSearch($any($event.target).value)" />
+        <input type="search" placeholder="Name, email or customer" [value]="search()" (input)="onSearch($any($event.target).value)" />
       </label>
     </section>
 
@@ -58,7 +58,7 @@ export class ContactsPage {
   protected readonly columns: readonly DataTableColumn<ContactItem>[] = [
     { field: 'name', header: 'Name' },
     { field: 'designation', header: 'Designation' },
-    { field: 'clientName', header: 'Client' },
+    { field: 'clientName', header: 'Customer' },
     { field: 'department', header: 'Department' },
     { field: 'email', header: 'Email' },
     { field: 'phone', header: 'Phone' },

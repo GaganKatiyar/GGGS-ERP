@@ -21,7 +21,6 @@
     <ProjectReference Include="..\..\Organization\Gggs.Modules.Organization.Contracts\Gggs.Modules.Organization.Contracts.csproj" />
     <ProjectReference Include="..\..\Project\Gggs.Modules.Project.Contracts\Gggs.Modules.Project.Contracts.csproj" />
     <ProjectReference Include="..\..\Skills\Gggs.Modules.Skills.Contracts\Gggs.Modules.Skills.Contracts.csproj" />
-    <ProjectReference Include="..\..\Timesheets\Gggs.Modules.Timesheets.Contracts\Gggs.Modules.Timesheets.Contracts.csproj" />
     <ProjectReference Include="..\Gggs.Modules.Performance.Contracts\Gggs.Modules.Performance.Contracts.csproj" />
   </ItemGroup>
 

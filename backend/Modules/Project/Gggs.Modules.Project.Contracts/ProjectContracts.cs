@@ -50,12 +50,6 @@ public interface IProjectDirectory
     /// </summary>
     Task<IReadOnlyList<ProjectAllocation>> AllocationsAsync(IEnumerable<Guid>? employeeIds, DateOnly firstDay, DateOnly lastDay, CancellationToken cancellationToken = default);
 
-    /// <summary>Whether the employee may book time to the project on that day: on the team then, one of its managers, or it is their department's default project.</summary>
-    Task<bool> IsOnTeamAsync(Guid projectId, Guid employeeId, DateOnly day, CancellationToken cancellationToken = default);
-
-    /// <summary>The projects (and their open tasks for this person) an employee can book time to in a window.</summary>
-    Task<IReadOnlyList<TimesheetTarget>> TimesheetTargetsAsync(Guid employeeId, DateOnly firstDay, DateOnly lastDay, CancellationToken cancellationToken = default);
-
     /// <summary>The project each task belongs to.</summary>
     Task<IReadOnlyDictionary<Guid, Guid>> TaskProjectsAsync(IEnumerable<Guid> taskIds, CancellationToken cancellationToken = default);
 
@@ -67,7 +61,17 @@ public interface IProjectDirectory
 }
 
 /// <summary>A milestone as billing sees it: achieved or not, and whether it is invoiced on achievement.</summary>
-public sealed record MilestoneFact(Guid Id, string Name, DateOnly PlannedDate, DateOnly? ActualDate, string Status, bool IsBillable, bool RequiresAcceptance = false, DateOnly? AcceptedOn = null);
+public sealed record MilestoneFact(
+    Guid Id,
+    string Name,
+    DateOnly PlannedDate,
+    DateOnly? ActualDate,
+    string Status,
+    bool IsBillable,
+    bool RequiresAcceptance = false,
+    DateOnly? AcceptedOn = null,
+    string? AcceptedBy = null,
+    string? AcceptanceEvidence = null);
 
 /// <summary>A project's commercial facts (spec §74-77).</summary>
 public sealed record ProjectFinancialFacts(
@@ -109,12 +113,49 @@ public sealed record ProjectAllocation(
     decimal? BillingRate,
     decimal? CostRate,
     bool IsActive,
-    decimal? MonthlyRate = null);
+    decimal? MonthlyRate = null,
+    string? BillingUnit = null);
 
-/// <summary>A task someone can book to; <paramref name="Activity"/> is the epic or story it sits under, which the timesheet groups by.</summary>
-public sealed record TimesheetTask(Guid TaskId, string Code, string Title, string? Activity = null, bool Assigned = false);
+/// <summary>One person's planned effort on a project for one day: their allocated share of a working day.</summary>
+public sealed record PlannedHours(Guid EmployeeId, Guid ProjectId, DateOnly Date, bool Billable, decimal Hours);
 
-public sealed record TimesheetTarget(Guid ProjectId, string ProjectCode, string ProjectName, bool Billable, IReadOnlyList<TimesheetTask> Tasks, bool IsDefault = false);
+/// <summary>
+/// Effort as the allocations plan it - there are no timesheets, so cost, revenue and utilization are worked
+/// out from who is on which project, for what share of their time, on which days.
+/// </summary>
+public static class PlannedEffort
+{
+    /// <summary>A working day's hours where nothing says otherwise.</summary>
+    public const decimal StandardHoursPerDay = 8;
+
+    /// <summary>
+    /// Each allocation's hours, day by day, over the window: <paramref name="hoursPerDay"/> times the allocation
+    /// share, on the days <paramref name="isWorkingDay"/> allows (Monday to Friday when it is not given).
+    /// </summary>
+    public static IEnumerable<PlannedHours> Daily(
+        IEnumerable<ProjectAllocation> allocations,
+        DateOnly from,
+        DateOnly to,
+        Func<Guid, DateOnly, bool>? isWorkingDay = null,
+        Func<Guid, decimal>? hoursPerDay = null)
+    {
+        ArgumentNullException.ThrowIfNull(allocations);
+        foreach (ProjectAllocation allocation in allocations)
+        {
+            DateOnly first = allocation.StartDate > from ? allocation.StartDate : from;
+            DateOnly last = allocation.EndDate is { } end && end < to ? end : to;
+            decimal day = (hoursPerDay?.Invoke(allocation.EmployeeId) ?? StandardHoursPerDay) * allocation.AllocationPercent / 100m;
+            for (DateOnly date = first; date <= last; date = date.AddDays(1))
+            {
+                bool working = isWorkingDay?.Invoke(allocation.EmployeeId, date) ?? date.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
+                if (working && day > 0)
+                {
+                    yield return new PlannedHours(allocation.EmployeeId, allocation.ProjectId, date, allocation.Billable, day);
+                }
+            }
+        }
+    }
+}
 
 /// <summary>Putting someone on a project, as resource management does when it fills a request.</summary>
 public sealed record StaffingRequest(
@@ -169,3 +210,61 @@ public interface IProjectPermissions
 /// <summary>Someone joined a project, their place on it changed, or they were released from it.</summary>
 [MessageType("gggs.project.team-changed")]
 public sealed record ProjectTeamChangedIntegrationEvent(Guid ProjectId, Guid MemberId, Guid EmployeeId, string Change) : IntegrationEvent;
+
+/// <summary>Who runs a project. Everyone named is told when a booking approval assigns them.</summary>
+public sealed record ProjectTeam(
+    Guid? ProjectManagerEmployeeId,
+    Guid? DeliveryManagerEmployeeId,
+    Guid? AccountManagerEmployeeId,
+    Guid? ProgramManagerEmployeeId,
+    Guid? OnsiteManagerEmployeeId,
+    Guid? ProjectLeadEmployeeId);
+
+/// <summary>A customer project created by an approved sales booking. <c>BillingModel</c> is "FixedPrice" or "TimeAndMaterial".</summary>
+public sealed record NewCustomerProject(
+    string? Code,
+    string Name,
+    Guid ClientId,
+    Guid? BusinessUnitId,
+    Guid? DepartmentId,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    string BillingModel,
+    string Currency,
+    decimal? Budget,
+    string? CategoryCode,
+    string? ServiceTypeCode,
+    IReadOnlyList<string> OfferingCodes,
+    IReadOnlyList<string> TechStackCodes,
+    IReadOnlyList<string> SubTechStackCodes,
+    string? Description,
+    ProjectTeam Team);
+
+public sealed record ProvisionedProject(Guid Id, string Code, string Name);
+
+/// <summary>An open project of a customer, for a booking against an existing project.</summary>
+public sealed record CustomerProjectOption(Guid Id, string Code, string Name, string BillingModel, string Currency, ProjectTeam Team);
+
+/// <summary>A billing milestone a booking adds to its project (invoiced on or after the due date).</summary>
+public sealed record NewBillingMilestone(string Name, DateOnly DueDate);
+
+/// <summary>
+/// Projects created and extended from another module (sales booking approval). Runs inside the
+/// caller's transaction and applies the same validation as the project form.
+/// </summary>
+public interface IProjectProvisioning
+{
+    Task<ProvisionedProject> CreateAsync(NewCustomerProject project, CancellationToken cancellationToken = default);
+
+    /// <summary>Changes the team; null leaves a role as it is.</summary>
+    Task SetTeamAsync(Guid projectId, ProjectTeam team, CancellationToken cancellationToken = default);
+
+    /// <summary>Adds billable milestones and returns their ids, in order.</summary>
+    Task<IReadOnlyList<Guid>> AddBillingMilestonesAsync(Guid projectId, IReadOnlyList<NewBillingMilestone> milestones, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CustomerProjectOption>> OpenForClientAsync(Guid clientId, CancellationToken cancellationToken = default);
+
+    Task<string> NextCodeAsync(CancellationToken cancellationToken = default);
+
+    Task<bool> CodeInUseAsync(string code, CancellationToken cancellationToken = default);
+}

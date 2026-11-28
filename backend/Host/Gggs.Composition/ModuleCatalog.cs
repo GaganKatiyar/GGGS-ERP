@@ -14,6 +14,7 @@ using Gggs.Modules.Employee;
 using Gggs.Modules.Engagement;
 using Gggs.Modules.Expense;
 using Gggs.Modules.Helpdesk;
+using Gggs.Modules.Sales;
 using Gggs.Modules.Identity;
 using Gggs.Modules.Insight;
 using Gggs.Modules.Learning;
@@ -36,7 +37,6 @@ using Gggs.Modules.Rewards;
 using Gggs.Modules.Separation;
 using Gggs.Modules.Shift;
 using Gggs.Modules.Skills;
-using Gggs.Modules.Timesheets;
 using Gggs.Modules.Workflow;
 using Gggs.Modules.Workforce;
 
@@ -70,7 +70,6 @@ public static class ModuleCatalog
         new ContractModule(),
         new ProjectModule(),
         new SkillsModule(),
-        new TimesheetsModule(),
         new OnboardingModule(),
         new RecruitmentModule(),
         new WorkforceModule(),
@@ -86,6 +85,7 @@ public static class ModuleCatalog
         new RewardsModule(),
         new EngagementModule(),
         new HelpdeskModule(),
+        new SalesModule(),
         new ExpenseModule(),
         new LoansModule(),
         new StudioModule(),

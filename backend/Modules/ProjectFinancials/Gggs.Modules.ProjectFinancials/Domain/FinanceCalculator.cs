@@ -1,5 +1,4 @@
 using Gggs.Modules.Project.Contracts;
-using Gggs.Modules.Timesheets.Contracts;
 
 namespace Gggs.Modules.ProjectFinancials.Domain;
 
@@ -9,7 +8,7 @@ public sealed record FinanceInput(
     decimal? ContractValue,
     decimal? RetainerMonthlyFee,
     IReadOnlyDictionary<Guid, decimal> MilestoneAmounts,
-    IReadOnlyList<LoggedHours> Hours,
+    IReadOnlyList<PlannedHours> Hours,
     IReadOnlyList<ProjectRate> Rates,
     IReadOnlyList<ProjectCost> Costs,
     IReadOnlyList<ProjectInvoice> Invoices,
@@ -103,10 +102,10 @@ public static class FinanceCalculator
         int unpriced = 0;
         bool timeAndMaterial = project.BillingType == "TimeAndMaterial";
 
-        foreach (LoggedHours row in input.Hours.Where(row => row.Approved))
+        foreach (PlannedHours row in input.Hours)
         {
             (decimal? costRate, decimal? billingRate) = RatesFor(input, row.EmployeeId, row.Date);
-            bool billable = row.Category == HourCategory.Billable;
+            bool billable = row.Billable;
             decimal cost = row.Hours * (costRate ?? 0);
             decimal earned = timeAndMaterial && billable ? row.Hours * (billingRate ?? 0) : 0;
             if (costRate is null)
@@ -195,9 +194,8 @@ public static class FinanceCalculator
             case "Retainer" or "ManagedService":
                 decimal fee = input.RetainerMonthlyFee ?? 0;
                 DateOnly last = today < project.EndDate ? today : project.EndDate;
-                Dictionary<DateOnly, decimal> used = input.Hours.Where(row => row.Approved && row.Category == HourCategory.Billable)
-                    .GroupBy(row => new DateOnly(row.Date.Year, row.Date.Month, 1))
-                    .ToDictionary(group => group.Key, group => group.Sum(row => row.Hours));
+                // No hours are recorded against the bucket without timesheets.
+                Dictionary<DateOnly, decimal> used = [];
                 retainerMonths = last < project.StartDate ? [] : CommercialRules.RetainerMonths(project.StartDate, last, fee, input.Terms, used);
                 retainerMonths = [.. retainerMonths.Select(row => input.ServiceCredits.TryGetValue(row.Month, out decimal percent) ? row with { Credit = Math.Round(fee * percent / 100, 2) } : row)];
                 revenue = retainerMonths.Sum(row => row.Revenue);

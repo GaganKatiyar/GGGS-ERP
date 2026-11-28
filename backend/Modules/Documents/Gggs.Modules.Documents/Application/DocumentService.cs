@@ -138,6 +138,17 @@ internal sealed partial class DocumentService(
 
             documents = documents.Where(document => document.OwnerType == external && document.OwnerId == externalId);
         }
+        else if (query.OwnerType is { } browsed && IsExternal(browsed) && !await HasTenantScopeAsync(Permissions.Document.View, cancellationToken))
+        {
+            // Across one kind of record (every project the caller can see): the owning module says which.
+            IReadOnlyCollection<Guid>? readable = await AccessFor(browsed).ReadableIdsAsync(cancellationToken);
+            documents = documents.Where(document => document.OwnerType == browsed);
+            if (readable is not null)
+            {
+                List<Guid> ids = [.. readable];
+                documents = documents.Where(document => document.OwnerId != null && ids.Contains(document.OwnerId.Value));
+            }
+        }
         else
         {
             // Browsing beyond one person's documents is the whole library: tenant-wide grants only.

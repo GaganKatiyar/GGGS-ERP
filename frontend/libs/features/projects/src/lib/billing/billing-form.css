@@ -1,0 +1,64 @@
+/* The billing screens' forms: fields, sections, grid tables, summaries and switches. Uses the depth tokens from billing-3d.css. */
+/* Form fields. */
+.s-f { display: grid; gap: 0.25rem; min-width: 0; align-content: start; }
+.s-f > span:first-child { font-size: 0.78rem; font-weight: 500; color: var(--gggs-color-text-subtle); }
+.s-f input, .s-f select, .s-f textarea, .s-f ::ng-deep select { width: 100%; min-width: 0; }
+.s-f textarea { min-height: 4.4rem; resize: vertical; }
+.s-req { color: var(--gggs-color-primary); }
+.s-hint { font-size: 0.72rem; color: var(--gggs-color-text-muted); }
+.s-error { font-size: 0.8125rem; color: var(--gggs-color-danger); }
+.s-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: 0.75rem; }
+.s-span2 { grid-column: span 2; }
+.s-full { grid-column: 1 / -1; }
+@media (max-width: 600px) { .s-span2 { grid-column: auto; } }
+input, select, textarea, .s-f ::ng-deep select, .s-f ::ng-deep input { box-shadow: var(--s-press); }
+input[readonly] { box-shadow: none; background: var(--gggs-color-surface-sunken); color: var(--gggs-color-text-subtle); }
+input[type='checkbox'], input[type='radio'], input[type='file'] { box-shadow: none; }
+
+/* Sections of a form. */
+.s-sec { background: var(--gggs-color-surface-raised); border: 1px solid color-mix(in srgb, var(--gggs-color-border) 70%, transparent); border-radius: 1rem; box-shadow: var(--s-raise); padding: 0.9rem 1rem 1rem; display: grid; gap: 0.75rem; scroll-margin-top: 0.75rem; min-width: 0; }
+.s-sec__h { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+.s-sec__h p { font-size: 0.78rem; color: var(--gggs-color-text-muted); }
+.s-note { font-size: 0.78rem; color: var(--gggs-color-text-subtle); background: var(--gggs-color-info-subtle); border: 1px solid var(--gggs-color-border); border-radius: 0.75rem; padding: 0.55rem 0.7rem; box-shadow: inset 0 1px 0 var(--s-hi), 0 4px 10px -8px rgb(16 24 40 / 30%); }
+.s-note--warn { background: var(--gggs-color-warning-subtle); }
+.s-note--crit { background: var(--gggs-color-danger-subtle); }
+.s-note--ok { background: var(--gggs-color-success-subtle); }
+.s-custom { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--s-info); border: 1px solid currentColor; border-radius: 0.25rem; padding: 0 0.25rem; margin-inline-start: 0.4rem; }
+
+/* Grid tables inside forms (milestones, rate card, contacts). */
+.s-gt { border: 1px solid var(--gggs-color-border); border-radius: 0.75rem; overflow: hidden; box-shadow: inset 0 1px 0 var(--s-hi), 0 1px 2px var(--s-lo); }
+.s-gt .s-table th { position: static; }
+.s-gt .s-table td { padding: 0.3rem 0.35rem; }
+.s-gt td input, .s-gt td select, .s-gt td ::ng-deep select { width: 100%; min-width: 0; font-size: 0.8125rem; padding: 0.3rem 0.45rem; }
+.s-gt td.s-calc { font-variant-numeric: tabular-nums; color: var(--gggs-color-text-subtle); text-align: end; padding-inline-end: 0.75rem; }
+.s-gt tfoot td { background: linear-gradient(180deg, var(--gggs-color-surface), var(--gggs-color-surface-sunken)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.s-x { border: 0; background: none; color: var(--gggs-color-text-muted); cursor: pointer; padding: 0.25rem; border-radius: 0.35rem; }
+.s-x:hover { background: var(--gggs-color-surface-sunken); color: var(--gggs-color-danger); }
+
+/* Key-value lines, "on approval" and checks in summaries. */
+.s-kv { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.8125rem; }
+.s-kv span:first-child { color: var(--gggs-color-text-muted); }
+.s-kv b { font-variant-numeric: tabular-nums; text-align: end; }
+.s-creates, .s-checks { display: grid; gap: 0.35rem; font-size: 0.8125rem; }
+.s-creates div, .s-checks div { display: flex; gap: 0.5rem; align-items: flex-start; }
+.s-creates .pi { color: var(--s-ok); margin-block-start: 0.15rem; }
+.s-checks .pi { margin-block-start: 0.15rem; }
+.s-checks .s-bad { color: var(--s-crit); }
+.s-checks .s-good { color: var(--s-ok); }
+.s-checks .s-soft { color: var(--s-warn); }
+.s-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.6rem 1.1rem; }
+.s-facts div > span { display: block; font-size: 0.72rem; color: var(--gggs-color-text-muted); }
+.s-facts div b { font-weight: 500; }
+
+/* Switches. */
+.s-sw { position: relative; display: inline-block; width: 2rem; height: 1.125rem; vertical-align: middle; }
+.s-sw input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.s-sw span { position: absolute; inset: 0; border-radius: 999px; background: var(--gggs-color-border-strong); box-shadow: var(--s-press); transition: background 150ms; pointer-events: none; }
+.s-sw span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 0.875rem; height: 0.875rem; border-radius: 50%; background: linear-gradient(180deg, #fff, #e9ecf0); box-shadow: 0 2px 4px rgb(0 0 0 / 35%); transition: transform 150ms; }
+.s-sw input:checked + span { background: var(--s-ok); }
+.s-sw input:checked + span::after { transform: translateX(0.875rem); }
+.s-sw input:disabled + span { opacity: 0.45; }
+.s-sw input:focus-visible + span { outline: 2px solid var(--gggs-color-focus); outline-offset: 2px; }
+
+/* Small vertical stacks. */
+.stack-sm { display: grid; gap: 0.4rem; min-width: 0; }

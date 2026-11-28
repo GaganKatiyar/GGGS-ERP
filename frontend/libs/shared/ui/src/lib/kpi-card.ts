@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 export type KpiTrend = 'up' | 'down' | 'flat';
@@ -14,6 +15,7 @@ export type KpiTrend = 'up' | 'down' | 'flat';
  */
 @Component({
   selector: 'gggs-kpi-card',
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="kpi" [attr.aria-label]="label()">
@@ -23,7 +25,14 @@ export type KpiTrend = 'up' | 'down' | 'flat';
           <span class="kpi__icon" aria-hidden="true"><i [class]="icon()"></i></span>
         }
       </div>
-      <p class="kpi__value">{{ value() ?? '—' }}</p>
+      @if (inlineHint()) {
+        <div class="kpi__row">
+          <p class="kpi__value">{{ value() ?? '—' }}</p>
+          <ng-container [ngTemplateOutlet]="hintTpl" />
+        </div>
+      } @else {
+        <p class="kpi__value">{{ value() ?? '—' }}</p>
+      }
       @if (spark(); as spark) {
         <svg class="kpi__spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
           <path class="kpi__area" [attr.d]="spark.area" />
@@ -35,6 +44,11 @@ export type KpiTrend = 'up' | 'down' | 'flat';
           <span [style.width.%]="meter()"></span>
         </span>
       }
+      @if (!inlineHint()) {
+        <ng-container [ngTemplateOutlet]="hintTpl" />
+      }
+    </section>
+    <ng-template #hintTpl>
       @if (hint() || trend()) {
         <p class="kpi__hint">
           @if (trend()) {
@@ -46,7 +60,7 @@ export type KpiTrend = 'up' | 'down' | 'flat';
           {{ hint() }}
         </p>
       }
-    </section>
+    </ng-template>
   `,
   styles: `
     :host {
@@ -57,13 +71,12 @@ export type KpiTrend = 'up' | 'down' | 'flat';
       position: relative;
       display: flex;
       flex-direction: column;
-      gap: var(--gggs-space-2);
+      gap: var(--gggs-space-1);
       height: 100%;
-      min-height: 6.5rem;
       overflow: hidden;
-      padding: var(--gggs-space-4) var(--gggs-space-5);
+      padding: var(--gggs-space-2) var(--gggs-space-3);
       border: 1px solid var(--gggs-color-border);
-      border-radius: var(--gggs-radius-lg);
+      border-radius: var(--gggs-radius-md);
       background: var(--gggs-color-surface-raised);
       box-shadow: var(--gggs-shadow-1), var(--gggs-shadow-highlight);
       transition:
@@ -99,7 +112,7 @@ export type KpiTrend = 'up' | 'down' | 'flat';
       justify-content: space-between;
       gap: var(--gggs-space-2);
       color: var(--gggs-color-text-muted);
-      font-size: var(--gggs-font-size-sm);
+      font-size: var(--gggs-font-size-xs);
       font-weight: var(--gggs-font-weight-medium);
     }
 
@@ -107,30 +120,42 @@ export type KpiTrend = 'up' | 'down' | 'flat';
       display: inline-grid;
       flex: 0 0 auto;
       place-items: center;
-      width: 2rem;
-      height: 2rem;
-      margin: calc(-1 * var(--gggs-space-1)) calc(-1 * var(--gggs-space-1)) 0 0;
+      width: 1.5rem;
+      height: 1.5rem;
+      margin: 0;
       border-radius: var(--gggs-radius-md);
       background: var(--gggs-gradient-tile);
       box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gggs-color-primary) 14%, transparent);
       color: var(--gggs-color-primary);
-      font-size: var(--gggs-font-size-base);
+      font-size: var(--gggs-font-size-xs);
+    }
+
+    /* Value and hint on one line, so a plain card stays one row of text tall. */
+    .kpi__row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 var(--gggs-space-2);
+    }
+
+    .kpi__row .kpi__hint {
+      margin: 0;
     }
 
     .kpi__value {
       margin: 0;
       color: var(--gggs-color-text);
-      font-size: var(--gggs-font-size-2xl);
+      font-size: var(--gggs-font-size-lg);
       font-weight: var(--gggs-font-weight-semibold);
       font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
       line-height: var(--gggs-line-height-tight);
     }
 
     .kpi__spark {
       display: block;
       width: 100%;
-      height: 1.75rem;
+      height: 1.25rem;
       overflow: visible;
     }
 
@@ -148,7 +173,7 @@ export type KpiTrend = 'up' | 'down' | 'flat';
 
     .kpi__meter {
       display: block;
-      height: 0.375rem;
+      height: 0.25rem;
       overflow: hidden;
       border-radius: var(--gggs-radius-pill);
       background: var(--gggs-color-surface-sunken);
@@ -174,8 +199,8 @@ export type KpiTrend = 'up' | 'down' | 'flat';
       display: inline-grid;
       flex: 0 0 auto;
       place-items: center;
-      width: 1.25rem;
-      height: 1.25rem;
+      width: 1rem;
+      height: 1rem;
       border-radius: var(--gggs-radius-pill);
       background: var(--gggs-color-surface-sunken);
       font-size: var(--gggs-font-size-xs);
@@ -237,6 +262,9 @@ export class KpiCard {
 
   /** The sparkline's line and the area under it, in a 100 x 24 box with a little headroom. */
   protected readonly spark = computed(() => sparkPaths(this.series()));
+
+  /** The hint sits beside the value unless a sparkline or meter comes between them. */
+  protected readonly inlineHint = computed(() => !this.spark() && this.meter() === null);
 }
 
 export function sparkPaths(values: readonly number[]): { line: string; area: string } | null {

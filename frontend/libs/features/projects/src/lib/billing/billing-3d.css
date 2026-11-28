@@ -1,0 +1,69 @@
+/* The billing screens' 3D look: raised surfaces with a lit top edge, pressed inputs and tracks, depth on
+   what can be acted on. Built on the app's tokens, so light, dark and the palettes all follow. */
+:host {
+  --s-hi: rgb(255 255 255 / 95%);
+  --s-lo: rgb(16 24 40 / 10%);
+  --s-raise: inset 0 1px 0 var(--s-hi), 0 1px 2px rgb(16 24 40 / 7%), 0 14px 30px -16px rgb(16 24 40 / 32%);
+  --s-raise-2: inset 0 1px 0 var(--s-hi), 0 2px 4px rgb(16 24 40 / 8%), 0 22px 44px -18px rgb(16 24 40 / 40%);
+  --s-press: inset 0 2px 4px rgb(16 24 40 / 12%), inset 0 0 0 1px rgb(16 24 40 / 4%);
+  --s-ok: var(--gggs-color-success);
+  --s-warn: var(--gggs-color-warning);
+  --s-crit: var(--gggs-color-danger);
+  --s-info: var(--gggs-color-info);
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+:host-context(.gggs-dark) {
+  --s-hi: rgb(255 255 255 / 7%);
+  --s-lo: rgb(0 0 0 / 40%);
+  --s-raise: inset 0 1px 0 var(--s-hi), 0 1px 2px rgb(0 0 0 / 50%), 0 14px 30px -16px rgb(0 0 0 / 85%);
+  --s-raise-2: inset 0 1px 0 var(--s-hi), 0 2px 4px rgb(0 0 0 / 50%), 0 22px 44px -18px rgb(0 0 0 / 90%);
+  --s-press: inset 0 2px 5px rgb(0 0 0 / 55%);
+}
+
+h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+h1 { font-size: 1.25rem; }
+h2 { font-size: 1rem; }
+h3 { font-size: 0.9rem; }
+p { margin: 0; }
+.muted { color: var(--gggs-color-text-muted); }
+.small { font-size: 0.8125rem; }
+.xs { font-size: 0.75rem; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Buttons: raised, pressed while held. */
+.btn { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; background: linear-gradient(180deg, var(--gggs-color-surface-raised), var(--gggs-color-surface)); box-shadow: inset 0 1px 0 var(--s-hi), 0 1px 2px var(--s-lo); transition: transform 80ms, box-shadow 150ms; text-decoration: none; }
+.btn:hover:not(:disabled) { box-shadow: inset 0 1px 0 var(--s-hi), 0 6px 14px -6px rgb(16 24 40 / 35%); }
+.btn:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--s-press); }
+.btn--primary { background: var(--gggs-gradient-primary); border-color: var(--gggs-color-primary); color: var(--gggs-color-primary-contrast); box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 10px 20px -10px var(--gggs-color-primary); }
+.btn--primary:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 14px 24px -10px var(--gggs-color-primary); }
+.btn--ok { background: linear-gradient(180deg, color-mix(in srgb, var(--s-ok) 85%, white), var(--s-ok)); border-color: var(--s-ok); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 10px 20px -10px var(--s-ok); }
+.btn--link { border: 0; background: none; box-shadow: none; padding: 0; color: var(--gggs-color-primary); font-weight: 500; cursor: pointer; }
+.btn--ghost { border-color: transparent; background: none; box-shadow: none; }
+.btn--sm { padding: 0.2rem 0.6rem; font-size: 0.8125rem; }
+@media (prefers-reduced-motion: reduce) { .btn:active:not(:disabled) { transform: none; } }
+
+/* Page head with summary pills. */
+.s-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.s-head .s-end { margin-inline-start: auto; display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.s-pills { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.s-pill { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.65rem 0.2rem 0.5rem; border: 1px solid color-mix(in srgb, var(--gggs-color-border-strong) 70%, transparent); border-radius: 999px; background: linear-gradient(180deg, var(--gggs-color-surface-raised), var(--gggs-color-surface)); box-shadow: inset 0 1px 0 var(--s-hi), 0 3px 8px -4px rgb(16 24 40 / 30%); font-size: 0.8125rem; color: var(--gggs-color-text-subtle); }
+.s-pill b { color: var(--gggs-color-text); font-variant-numeric: tabular-nums; }
+.s-pill::before { content: ''; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--gggs-color-text-muted); }
+.s-pill--ok::before { background: var(--s-ok); box-shadow: 0 0 6px var(--s-ok); }
+.s-pill--warn::before { background: var(--s-warn); box-shadow: 0 0 6px var(--s-warn); }
+.s-pill--info::before { background: var(--s-info); box-shadow: 0 0 6px var(--s-info); }
+
+/* Segmented controls: a pressed track with a raised choice. */
+.s-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 0.6rem; background: var(--gggs-color-surface-sunken); box-shadow: var(--s-press); flex-wrap: wrap; }
+.s-seg button, .s-seg label span { display: block; border: 0; background: none; padding: 0.3rem 0.7rem; border-radius: 0.45rem; font-size: 0.8125rem; font-weight: 500; color: var(--gggs-color-text-muted); cursor: pointer; }
+.s-seg label { position: relative; cursor: pointer; }
+.s-seg label input { position: absolute; opacity: 0; pointer-events: none; }
+.s-seg button[aria-pressed='true'], .s-seg label input:checked + span { background: linear-gradient(180deg, var(--gggs-color-surface-raised), var(--gggs-color-surface)); box-shadow: inset 0 1px 0 var(--s-hi), 0 3px 8px -3px rgb(16 24 40 / 35%); color: var(--gggs-color-text); }
+.s-seg label input:focus-visible + span { outline: 2px solid var(--gggs-color-focus); }
+.s-seg label input:disabled + span { opacity: 0.45; cursor: not-allowed; }
+
+/* List screens: the breadcrumb names the page, so its heading is for screen readers only. */
+.s-head > h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.s-head > h1 + .small { display: none; }

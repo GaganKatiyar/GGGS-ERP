@@ -12,7 +12,6 @@ using Gggs.Modules.Performance.Contracts;
 using Gggs.Modules.Recruitment.Contracts;
 using Gggs.Modules.Studio.Domain;
 using Gggs.Modules.Studio.Infrastructure;
-using Gggs.Modules.Timesheets.Contracts;
 using Gggs.Modules.Workflow.Contracts;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
@@ -144,7 +143,6 @@ internal sealed class AutomationTriggers(AutomationEngine engine) :
     IIntegrationEventConsumer<DepartmentHeadChangedIntegrationEvent>,
     IIntegrationEventConsumer<LeaveApprovedIntegrationEvent>,
     IIntegrationEventConsumer<LeaveCancelledIntegrationEvent>,
-    IIntegrationEventConsumer<TimesheetApprovedIntegrationEvent>,
     IIntegrationEventConsumer<WorkflowTaskAssignedIntegrationEvent>,
     IIntegrationEventConsumer<WorkflowApprovedIntegrationEvent>,
     IIntegrationEventConsumer<WorkflowRejectedIntegrationEvent>,
@@ -166,8 +164,6 @@ internal sealed class AutomationTriggers(AutomationEngine engine) :
     public Task HandleAsync(LeaveApprovedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default) => engine.HandleAsync(integrationEvent, cancellationToken);
 
     public Task HandleAsync(LeaveCancelledIntegrationEvent integrationEvent, CancellationToken cancellationToken = default) => engine.HandleAsync(integrationEvent, cancellationToken);
-
-    public Task HandleAsync(TimesheetApprovedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default) => engine.HandleAsync(integrationEvent, cancellationToken);
 
     public Task HandleAsync(WorkflowTaskAssignedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default) => engine.HandleAsync(integrationEvent, cancellationToken);
 

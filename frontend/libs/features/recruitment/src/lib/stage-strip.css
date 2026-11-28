@@ -1,0 +1,58 @@
+/* Stage strip: count per stage (and late next steps) above the pane tabs; a stage filters the list. */
+.pl__strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gggs-space-2);
+}
+
+.pl__strip button {
+  flex: 1 1 6.5rem;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 0.1rem;
+  text-align: start;
+  padding: 0.45rem 0.65rem 0.55rem;
+  border: 1px solid var(--gggs-color-border);
+  border-radius: var(--gggs-radius-md, 0.5rem);
+  background: var(--gggs-color-surface-raised);
+  color: inherit;
+  cursor: pointer;
+}
+
+.pl__strip button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--c);
+}
+
+.pl__strip button:hover {
+  border-color: var(--gggs-color-border-strong);
+}
+
+.pl__strip button[aria-pressed='true'] {
+  border-color: var(--c);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+
+.pl__strip b {
+  font-size: var(--gggs-font-size-lg, 1.125rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.pl__strip span {
+  font-size: 0.75rem;
+  color: var(--gggs-color-text-muted);
+  white-space: nowrap;
+}
+
+.pl__strip em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--gggs-color-danger);
+  margin-inline-start: 0.3rem;
+}

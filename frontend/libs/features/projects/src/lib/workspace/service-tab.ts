@@ -167,7 +167,7 @@ interface TargetDraft {
         </label>
         @if (view()?.columns?.length) {
           <fieldset class="sla__set">
-            <legend class="field__label">Columns where the ticket is with the client, which pause the resolution clock</legend>
+            <legend class="field__label">Columns where the ticket is with the customer, which pause the resolution clock</legend>
             @for (column of view()?.columns ?? []; track column.id) {
               <label class="sla__check"><input type="checkbox" [checked]="paused().has(column.id)" (change)="togglePaused(column.id, $any($event.target).checked)" /><span>{{ column.name }}</span></label>
             }

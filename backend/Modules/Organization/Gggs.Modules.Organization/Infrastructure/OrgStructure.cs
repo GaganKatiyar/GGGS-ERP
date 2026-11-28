@@ -1,4 +1,5 @@
 using Gggs.Data;
+using Gggs.Modules.MasterData.Contracts;
 using Gggs.Modules.Organization.Contracts;
 using Gggs.Modules.Organization.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Gggs.Modules.Organization.Infrastructure;
 
 /// <summary>The organization structure other modules read through <see cref="IOrgStructure"/>.</summary>
-internal sealed class OrgStructure(AppDbContext dbContext) : IOrgStructure
+internal sealed class OrgStructure(AppDbContext dbContext, IMasterDataLookup lookups) : IOrgStructure
 {
     public async Task<IReadOnlyList<OrgReference>> FindInvalidAsync(
         IEnumerable<OrgReference> references,
@@ -212,6 +213,33 @@ internal sealed class OrgStructure(AppDbContext dbContext) : IOrgStructure
             .OrderBy(unit => unit.Name)
             .Select(unit => new DepartmentNode(unit.Id, unit.Code, unit.Name, unit.ParentDepartmentId, unit.IsActive))
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<CompanyInfo>> CompaniesAsync(CancellationToken cancellationToken = default)
+    {
+        List<Company> companies = await dbContext.Companies.AsNoTracking().Where(unit => unit.IsActive).OrderBy(unit => unit.Name).ToListAsync(cancellationToken);
+        IReadOnlyDictionary<string, string> states = await lookups.GetLabelsAsync(
+            LookupLists.State, companies.Select(company => company.Address?.StateCode).OfType<string>().Where(code => code.Length > 0).Distinct(), cancellationToken);
+
+        string? Line(PostalAddress? address)
+        {
+            if (address is null)
+            {
+                return null;
+            }
+
+            string? state = address.StateCode is { Length: > 0 } code ? states.GetValueOrDefault(code, code) : null;
+            string? place = string.Join(", ", new[] { address.City, state }.Where(part => !string.IsNullOrWhiteSpace(part)));
+            if (!string.IsNullOrWhiteSpace(address.PostalCode))
+            {
+                place = string.IsNullOrEmpty(place) ? address.PostalCode : $"{place} - {address.PostalCode}";
+            }
+
+            string line = string.Join(", ", new[] { address.Line1, address.Line2, place }.Where(part => !string.IsNullOrWhiteSpace(part)).Select(part => part!.Trim()));
+            return line.Length > 0 ? line : null;
+        }
+
+        return [.. companies.Select(company => new CompanyInfo(company.Id, company.Name, company.LegalName, Line(company.Address), company.Pan, company.Tan, company.Gstin))];
+    }
 
     private async Task<List<Guid>> ActiveIdsAsync(OrgUnitKind kind, List<Guid> ids, CancellationToken cancellationToken)
         => await UnitsOf(kind)

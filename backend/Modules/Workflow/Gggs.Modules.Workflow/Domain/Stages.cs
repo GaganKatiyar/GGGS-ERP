@@ -14,7 +14,7 @@ public enum ApproverKind
     HrBusinessPartner = 4,
     Employee = 5,
 
-    /// <summary>Whoever the module says owns the record, such as a timesheet's project manager.</summary>
+    /// <summary>Whoever the module says owns the record, such as a project's manager.</summary>
     SubjectOwner = 6,
 }
 

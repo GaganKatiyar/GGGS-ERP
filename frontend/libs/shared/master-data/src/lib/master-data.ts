@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
-import type { LookupList, LookupValue } from '@gggs/shared/models';
+import type { CurrencyRateItem, LookupList, LookupValue } from '@gggs/shared/models';
 import { firstValueFrom } from 'rxjs';
 
 /**
@@ -61,6 +61,19 @@ export class MasterDataApi {
     this.invalidate(list);
   }
 
+  /** Monthly exchange rates for the financial year starting in April of `startYear`. */
+  currencyRates(startYear: number): Promise<readonly CurrencyRateItem[]> {
+    return firstValueFrom(this.http.get<readonly CurrencyRateItem[]>('/api/v1/master-data/currency-rates', { params: { year: startYear } }));
+  }
+
+  saveCurrencyRate(body: { month: string; fromCurrency: string; toCurrency: string; rate: number }): Promise<CurrencyRateItem> {
+    return firstValueFrom(this.http.put<CurrencyRateItem>('/api/v1/master-data/currency-rates', body));
+  }
+
+  async removeCurrencyRate(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete(`/api/v1/master-data/currency-rates/${id}`));
+  }
+
   invalidate(list: string): void {
     for (const key of [...this.cache.keys()]) {
       if (key.startsWith(`${list}|`)) {
@@ -89,7 +102,7 @@ export class MasterDataApi {
     >
       <option value="">{{ placeholder() }}</option>
       @for (option of options(); track option.code) {
-        <option [value]="option.code" [selected]="option.code === value()">{{ option.label }}</option>
+        <option [value]="option.code" [selected]="option.code === value()" [attr.title]="option.label">{{ showCode() ? option.code : option.label }}</option>
       }
     </select>
   `,
@@ -105,6 +118,8 @@ export class LookupSelect implements ControlValueAccessor {
   readonly list = input.required<string>();
   readonly parent = input<string | null | undefined>(undefined);
   readonly placeholder = input('Select…');
+  /** Show the code (INR) instead of the label (Indian Rupee) - for short, well-known codes. */
+  readonly showCode = input(false);
   readonly ariaLabel = input<string | undefined>(undefined);
 
   protected readonly options = signal<readonly LookupValue[]>([]);

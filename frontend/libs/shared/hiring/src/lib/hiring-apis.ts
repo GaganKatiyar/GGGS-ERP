@@ -10,6 +10,8 @@ import type {
   CandidateProfile,
   CandidateSource,
   CandidateView,
+  BulkResult,
+  DropKind,
   CvReadResult,
   HireDetails,
   HireResult,
@@ -205,8 +207,22 @@ export class RecruitmentApi {
     return firstValueFrom(this.http.post<ApplicationView>(`${this.base}/applications/${id}/move`, { stage, note }));
   }
 
-  close(id: string, action: 'reject' | 'withdraw', reason: string | null): Promise<ApplicationView> {
-    return firstValueFrom(this.http.post<ApplicationView>(`${this.base}/applications/${id}/${action}`, { reason }));
+  /** Reject (by us) or withdraw (the candidate left; `kind` NoShow or BackedOut), with a reason code and/or remarks. */
+  close(id: string, action: 'reject' | 'withdraw', reason: string | null, reasonCode: string | null = null, kind: DropKind | null = null): Promise<ApplicationView> {
+    return firstValueFrom(this.http.post<ApplicationView>(`${this.base}/applications/${id}/${action}`, { reason, reasonCode, kind }));
+  }
+
+  /** Brings a dropped application back to the stage it left at (Interview if it left at Offer). */
+  reopen(id: string, note: string | null = null): Promise<ApplicationView> {
+    return firstValueFrom(this.http.post<ApplicationView>(`${this.base}/applications/${id}/reopen`, { note }));
+  }
+
+  moveMany(ids: readonly string[], stage: ApplicationStage): Promise<BulkResult> {
+    return firstValueFrom(this.http.post<BulkResult>(`${this.base}/applications/bulk/move`, { ids, stage }));
+  }
+
+  dropMany(ids: readonly string[], kind: DropKind, reasonCode: string | null, reason: string | null): Promise<BulkResult> {
+    return firstValueFrom(this.http.post<BulkResult>(`${this.base}/applications/bulk/drop`, { ids, kind, reasonCode, reason }));
   }
 
   // Interviews and background checks
@@ -274,8 +290,8 @@ export class RecruitmentApi {
     return firstValueFrom(this.http.post<OfferItem>(`${this.base}/offers/${id}/${action}`, {}));
   }
 
-  respond(id: string, accepted: boolean, reason: string | null): Promise<OfferItem> {
-    return firstValueFrom(this.http.post<OfferItem>(`${this.base}/offers/${id}/respond`, { accepted, reason }));
+  respond(id: string, accepted: boolean, reason: string | null, reasonCode: string | null = null): Promise<OfferItem> {
+    return firstValueFrom(this.http.post<OfferItem>(`${this.base}/offers/${id}/respond`, { accepted, reason, reasonCode }));
   }
 
   hire(

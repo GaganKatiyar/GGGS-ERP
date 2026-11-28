@@ -31,7 +31,7 @@ const SECTIONS: readonly LegalSection[] = [
       'Work details: employee code, department, job, manager, location, employment history, education and past experience.',
       'Government and bank details: PAN, UAN, ESIC number, national ID and bank account details.',
       'Pay: salary, payslips, loans, expenses, benefits, tax and statutory records.',
-      'Time: attendance, leave, timesheets, and the IP address recorded with an attendance punch.',
+      'Time: attendance, leave, project check-ins, and the IP address recorded with an attendance punch.',
       'Performance and development: goals, reviews, feedback, learning, recognition and promotions.',
       'Documents you or your employer upload, and the time and IP address recorded when you sign one.',
       'If you applied for a job: your application, CV, interview notes and assessments.',

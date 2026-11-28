@@ -217,7 +217,7 @@ export class MyLoansPage {
   imports: [FormsModule, RouterLink, KeyValuePipe, PageHeader, KpiCard, StatusBadge, EmptyState, FormDialog, Skeleton, LoanApplyForm, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Loans and advances" subtitle="Applications approved through the workflow, paid out, and recovered through payroll.">
+    <gggs-page-header title="Loans" subtitle="Applications approved through the workflow, paid out, and recovered through payroll.">
       @if (canManage) {
         <button type="button" class="btn btn--primary" (click)="openNew()">New loan for an employee</button>
       }

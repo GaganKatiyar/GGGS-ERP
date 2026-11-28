@@ -159,7 +159,7 @@ public sealed class ChangeRequest : TenantAggregateRoot
     {
         if (Status is not (ChangeRequestStatus.Approved or ChangeRequestStatus.Implementing or ChangeRequestStatus.Testing))
         {
-            throw new DomainRuleException("PROJECT_CR_STATE", "Record the client's approval once the change is approved internally.");
+            throw new DomainRuleException("PROJECT_CR_STATE", "Record the customer's approval once the change is approved internally.");
         }
 
         ClientApprovedOn = on;

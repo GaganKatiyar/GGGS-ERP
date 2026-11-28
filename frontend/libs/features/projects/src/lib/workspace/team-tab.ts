@@ -51,7 +51,7 @@ import { EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui';
               </td>
               <td class="muted">{{ member.startDate | date: 'd MMM y' }} – {{ member.endDate ? (member.endDate | date: 'd MMM y') : 'ongoing' }}</td>
               @if (seeRates()) {
-                <td>{{ member.billingRate ?? '—' }} / {{ member.costRate ?? '—' }}{{ member.monthlyRate ? ' · ' + member.monthlyRate + ' a month' : '' }}</td>
+                <td>{{ member.billingRate ?? '—' }}{{ member.billingUnit ? ' ' + member.billingUnit.toLowerCase() : '' }} / {{ member.costRate ?? '—' }}{{ member.monthlyRate ? ' · ' + member.monthlyRate + ' a month' : '' }}</td>
               }
               <td><gggs-status-badge [status]="member.status" /></td>
               @if (canManage()) {
@@ -105,6 +105,16 @@ import { EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui';
         <label class="field">
           <span class="field__label">Billing rate / hour</span>
           <input type="number" min="0" [value]="billingRate() ?? ''" (input)="billingRate.set($any($event.target).value === '' ? null : +$any($event.target).value)" />
+        </label>
+        <label class="field">
+          <span class="field__label">Rate is per</span>
+          <select [value]="billingUnit()" (change)="billingUnit.set($any($event.target).value)">
+            <option value="">Hour (hours entered when billing)</option>
+            <option value="Per server">Server</option>
+            <option value="Per environment">Environment</option>
+            <option value="Per user">User</option>
+            <option value="Per license">License</option>
+          </select>
         </label>
         <label class="field">
           <span class="field__label">Monthly rate <span class="muted">(dedicated team)</span></span>
@@ -176,6 +186,7 @@ export class TeamTab {
   protected readonly billingRate = signal<number | null>(null);
   protected readonly costRate = signal<number | null>(null);
   protected readonly monthlyRate = signal<number | null>(null);
+  protected readonly billingUnit = signal('');
   protected readonly billable = signal(true);
   protected readonly busy = signal(false);
   protected readonly dialogError = signal<string | null>(null);
@@ -205,6 +216,7 @@ export class TeamTab {
     this.billingRate.set(member?.billingRate ?? null);
     this.costRate.set(member?.costRate ?? null);
     this.monthlyRate.set(member?.monthlyRate ?? null);
+    this.billingUnit.set(member?.billingUnit ?? '');
     this.billable.set(member?.billable ?? true);
     this.dialogError.set(null);
     this.formOpen.set(true);
@@ -229,6 +241,7 @@ export class TeamTab {
         billingRate: this.billingRate(),
         costRate: this.costRate(),
         monthlyRate: this.monthlyRate(),
+        billingUnit: this.billingUnit() || null,
         billable: this.billable(),
       });
       this.formOpen.set(false);

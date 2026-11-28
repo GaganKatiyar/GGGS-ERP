@@ -157,7 +157,7 @@ describe('filterNavigation', () => {
       '/me/preferences',
       '/me/attendance',
       '/me/leave',
-      '/me/timesheet',
+      '/me/check-ins',
       '/me/payslips',
       '/me/tax-declaration',
       '/me/compensation',
@@ -175,12 +175,12 @@ describe('filterNavigation', () => {
       '/me/jobs',
       '/me/interviews',
       '/me/surveys',
-      '/me/tickets',
       '/me/separation',
+      '/me/tickets',
+      '/helpdesk',
       '/team',
       '/team/attendance',
       '/team/leave',
-      '/team/timesheets',
       '/employees',
       '/employees/org-chart',
       '/org/structure',
@@ -222,13 +222,18 @@ describe('filterNavigation', () => {
       '/compensation/equity',
       '/expenses',
       '/projects/financials',
-      '/projects/billing',
       '/compliance',
       '/compliance/filings',
       '/compliance/registrations',
-      '/assets',
-      '/helpdesk',
-      '/helpdesk/knowledge',
+      '/finance/currency-rates',
+      '/invoicing',
+      '/invoicing/approvals',
+      '/invoicing/queue',
+      '/invoicing/invoices',
+      '/invoicing/monthly',
+      '/assets/it',
+      '/assets/admin',
+      '/assets/locations',
       '/documents',
       '/separation',
       '/separation/clearance',
@@ -237,25 +242,30 @@ describe('filterNavigation', () => {
       '/separation/absconding',
       '/separation/retrenchment',
       '/separation/analytics',
+      '/sales/bookings',
+      '/sales/bookings/new',
+      '/sales/approvals',
+      '/sales/milestones',
+      '/sales/form-fields',
       '/clients',
+      '/clients/projects',
+      '/clients/partners',
       '/clients/contacts',
       '/contracts',
+      '/clients/lists',
       '/projects',
-      '/projects/tasks',
-      '/projects/board',
       '/projects/milestones',
-      '/projects/sprints',
-      '/projects/change-requests',
-      '/projects/raid',
       '/projects/portfolio',
       '/projects/service-levels',
+      '/projects/documents',
+      '/projects/check-in-review',
+      '/projects/resource-performance',
       '/resources',
       '/resources/requests',
       '/resources/calendar',
       '/resources/capacity',
       '/resources/bench',
       '/resources/utilization',
-      '/timesheets/approvals',
       '/resources/transfers',
       '/analytics',
       '/calendar',
@@ -274,7 +284,6 @@ describe('filterNavigation', () => {
       '/leave/policies',
       '/leave/policy-assignment',
       '/leave/holidays',
-      '/timesheets/settings',
       '/payroll/settings',
       '/payroll/structures',
       '/compensation/bands',
@@ -286,7 +295,10 @@ describe('filterNavigation', () => {
       '/separation/offboarding-checklists',
       '/separation/exit-survey',
       '/projects/settings',
+      '/projects/activity-tracking',
       '/admin/master-data',
+      '/helpdesk/setup',
+      '/assets/categories',
       '/admin/users',
       '/admin/roles',
       '/admin/access',
@@ -374,8 +386,8 @@ describe('department menus', () => {
 
   it('are in the agreed order among the top-level entries', () => {
     expect(nav.map((group) => group.label)).toEqual([
-      'Dashboard', 'Approvals', 'My Profile & Documents', 'My Time & Leave', 'My Pay & Benefits', 'My Appraisal', 'My Growth', 'Star Reward', 'My Workplace', 'My Team', 'HR Portal', 'Appraisal Admin', 'Learning & Development', 'Recruitment', 'Finance & Accounts', 'General Administration',
-      'Exits', 'Clients', 'Projects', 'Resources', 'Analytics', 'Calendar', 'AI Assistant', 'Settings', 'Studio', 'Help & Wiki',
+      'Dashboard', 'Approvals', 'My Profile & Documents', 'My Time & Leave', 'My Pay & Benefits', 'My Appraisal', 'My Growth', 'Star Reward', 'My Workplace', 'Helpdesk', 'My Team', 'HR Portal', 'Appraisal Admin', 'Learning & Development', 'Recruitment', 'Finance & Accounts', 'Invoicing', 'Inventory',
+      'Exits', 'Sales', 'Customers', 'Projects', 'Resources', 'Analytics', 'Calendar', 'AI Assistant', 'Settings', 'Studio', 'Help & Wiki',
     ]);
   });
 
@@ -392,8 +404,15 @@ describe('department menus', () => {
     expect(settings.children!.map((page) => page.route)).not.toContain('/admin/notifications');
   });
 
+  it('give the helpdesk its own app: one’s own tickets and the agents’ desk', () => {
+    const helpdesk = nav.find((group) => group.label === 'Helpdesk')!;
+    expect(helpdesk.children!.map((page) => page.route)).toEqual(['/me/tickets', '/helpdesk']);
+    expect(locate(nav, '/me/tickets/new')?.group.label).toBe('Helpdesk');
+    expect(locate(nav, '/helpdesk/tickets/42')?.group.label).toBe('Helpdesk');
+  });
+
   it('give every page a heading', () => {
-    for (const label of ['Finance & Accounts', 'General Administration']) {
+    for (const label of ['Finance & Accounts', 'Inventory']) {
       expect(nav.find((group) => group.label === label)!.children!.every((page) => page.heading), label).toBe(true);
     }
   });
@@ -448,17 +467,26 @@ describe('department menus', () => {
     expect(attendance.settingsSection).toBe('time');
   });
 
-  it('offer the current heading as tabs, none on a heading with one page', () => {
+  it('offer every page of the menu as tabs, wherever one stands', () => {
     const salaries = finance.children!.find((page) => page.route === '/payroll/salaries')!;
-    expect(moduleTabs(finance, salaries).every((page) => page.heading === 'Payroll')).toBe(true);
-    expect(moduleTabs(finance, salaries)).toHaveLength(7);
-    expect(moduleTabs(finance, finance.children!.find((page) => page.route === '/expenses'))).toEqual([]);
-    expect(moduleTabs(finance, finance)).toEqual([]);
+    const routes = moduleTabs(finance, salaries).map((page) => page.route);
+    expect(routes).toEqual(finance.children!.map((page) => page.route));
+    expect(routes).not.toContain('/invoicing');
+    expect(moduleTabs(finance, finance.children!.find((page) => page.route === '/expenses'))).toEqual(moduleTabs(finance, salaries));
+  });
+
+  it('give invoicing its own menu, every page a tab, invoices kept inside it', () => {
+    const invoicing = nav.find((group) => group.label === 'Invoicing')!;
+    expect(moduleTabs(invoicing, invoicing.children![0]).map((page) => page.label)).toEqual(['Invoice Inbox', 'Billing approvals', 'Billing queue', 'Invoices', 'Monthly billing']);
+    expect(entryRoute(invoicing)).toBe('/invoicing');
+    expect(locate(nav, '/invoicing/invoices/42/edit')?.entry.route).toBe('/invoicing/invoices');
+    expect(locate(nav, '/invoicing/queue')?.entry.route).toBe('/invoicing/queue');
   });
 
   it('keep what a page needs from its plan after leaving its old module', () => {
-    const billing = finance.children!.find((page) => page.route === '/projects/billing')!;
-    expect([billing.feature, billing.alsoNeedsFeature]).toEqual(['ProjectFinancials', 'Projects']);
+    const invoicing = nav.find((group) => group.label === 'Invoicing')!;
+    expect([invoicing.feature, invoicing.alsoNeedsFeature]).toEqual(['ProjectFinancials', 'Projects']);
+    expect(finance.children!.find((page) => page.route === '/projects/financials')!.feature).toBe('ProjectFinancials');
     expect(finance.children!.find((page) => page.route === '/payroll/runs')!.feature).toBe('Payroll');
   });
 });
@@ -523,9 +551,9 @@ describe('sectionsOf', () => {
   });
 
   it('gives a department menu one captioned run per heading, in the order written', () => {
-    const sections = sectionsOf(nav.find((group) => group.label === 'General Administration')!);
-    expect(sections.map((section) => section.label)).toEqual(['Inventory & assets', 'Support', 'Records']);
-    expect(sections[1]!.pages.map((page) => page.label)).toEqual(['Helpdesk', 'Knowledge base']);
+    const sections = sectionsOf(nav.find((group) => group.label === 'Inventory')!);
+    expect(sections.map((section) => section.label)).toEqual(['Inventory & assets', 'Records']);
+    expect(sections[1]!.pages.map((page) => page.label)).toEqual(['Documents']);
   });
 
   it('has nothing to list for a module that is a page itself', () => {
@@ -581,7 +609,7 @@ describe('searchNavigation', () => {
 
   it('finds modules by name or short name, ignoring case', () => {
     expect(searchNavigation(visible, 'FINANCE').apps.map((item) => item.label)).toContain('Finance & Accounts');
-    expect(searchNavigation(visible, 'general adm').apps.map((item) => item.label)).toEqual(['General Administration']);
+    expect(searchNavigation(visible, 'invent').apps.map((item) => item.label)).toEqual(['Inventory']);
   });
 
   it('finds pages from two characters, each with its module', () => {

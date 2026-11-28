@@ -30,7 +30,9 @@ public sealed record MilestoneItem(
     bool RequiresAcceptance = false,
     DateOnly? AcceptedOn = null,
     string? AcceptedBy = null,
-    string? AcceptanceEvidence = null);
+    string? AcceptanceEvidence = null,
+    Guid? ClientId = null,
+    string? ClientName = null);
 
 public sealed record MilestoneBody(
     string Name,
@@ -55,6 +57,12 @@ public sealed record PortfolioMilestoneQuery
     public int? WithinDays { get; init; }
 
     public bool? OverdueOnly { get; init; }
+
+    /// <summary>
+    /// <c>open</c> (default): open milestones due within the window, overdue ones included; <c>allopen</c>: every open
+    /// milestone; <c>achieved</c>: achieved within the last <see cref="WithinDays"/> days (default 90).
+    /// </summary>
+    public string? Scope { get; init; }
 }
 
 public sealed record SprintItem(
@@ -94,6 +102,7 @@ internal sealed class PlanningService(
     ProjectService projects,
     ServiceLevelService serviceLevels,
     TaskActivityLog activity,
+    Gggs.Modules.Client.Contracts.IClientDirectory clients,
     ITenantClock clock,
     TimeProvider timeProvider)
 {
@@ -118,8 +127,11 @@ internal sealed class PlanningService(
         DateOnly today = await clock.TodayAsync(cancellationToken);
         DateOnly horizon = today.AddDays(Math.Clamp(query.WithinDays ?? 30, 0, 366));
 
-        IQueryable<ProjectMilestone> rows = dbContext.ProjectMilestones.AsNoTracking()
-            .Where(milestone => milestone.Status == MilestoneStatus.Planned || milestone.Status == MilestoneStatus.InProgress);
+        string scope = (query.Scope ?? "open").Trim().ToLowerInvariant();
+        IQueryable<ProjectMilestone> rows = dbContext.ProjectMilestones.AsNoTracking();
+        rows = scope == "achieved"
+            ? rows.Where(milestone => milestone.Status == MilestoneStatus.Achieved)
+            : rows.Where(milestone => milestone.Status == MilestoneStatus.Planned || milestone.Status == MilestoneStatus.InProgress);
         if (visible is not null)
         {
             rows = rows.Where(milestone => visible.Contains(milestone.ProjectId));
@@ -130,9 +142,33 @@ internal sealed class PlanningService(
             rows = rows.Where(milestone => milestone.ProjectId == projectId);
         }
 
-        rows = query.OverdueOnly == true ? rows.Where(milestone => milestone.PlannedDate < today) : rows.Where(milestone => milestone.PlannedDate <= horizon);
-        List<ProjectMilestone> milestones = await rows.OrderBy(milestone => milestone.PlannedDate).Take(500).ToListAsync(cancellationToken);
-        return await ToMilestoneItemsAsync(milestones, withProject: true, cancellationToken);
+        if (scope == "achieved")
+        {
+            DateOnly since = today.AddDays(-Math.Clamp(query.WithinDays ?? 90, 0, 3660));
+            rows = rows.Where(milestone => (milestone.ActualDate ?? milestone.PlannedDate) >= since);
+        }
+        else if (query.OverdueOnly == true)
+        {
+            rows = rows.Where(milestone => milestone.PlannedDate < today);
+        }
+        else if (scope != "allopen")
+        {
+            rows = rows.Where(milestone => milestone.PlannedDate <= horizon);
+        }
+
+        List<ProjectMilestone> milestones = await (scope == "achieved" ? rows.OrderByDescending(milestone => milestone.ActualDate ?? milestone.PlannedDate) : rows.OrderBy(milestone => milestone.PlannedDate))
+            .Take(1000).ToListAsync(cancellationToken);
+        List<MilestoneItem> items = await ToMilestoneItemsAsync(milestones, withProject: true, cancellationToken);
+
+        // The customer of each project, so the register can be filtered by it.
+        List<Guid> projectIds = [.. milestones.Select(milestone => milestone.ProjectId).Distinct()];
+        Dictionary<Guid, Guid?> clientOf = await dbContext.Projects.AsNoTracking().Where(project => projectIds.Contains(project.Id))
+            .ToDictionaryAsync(project => project.Id, project => project.ClientId, cancellationToken);
+        IReadOnlyDictionary<Guid, Gggs.Modules.Client.Contracts.ClientSummary> customers =
+            await clients.GetManyAsync(clientOf.Values.OfType<Guid>().Distinct(), cancellationToken);
+        return [.. items.Select(item => clientOf.GetValueOrDefault(item.ProjectId) is { } client
+            ? item with { ClientId = client, ClientName = customers.GetValueOrDefault(client)?.Name }
+            : item)];
     }
 
     public async Task<MilestoneItem> SaveMilestoneAsync(Guid projectId, Guid? milestoneId, MilestoneBody body, CancellationToken cancellationToken)

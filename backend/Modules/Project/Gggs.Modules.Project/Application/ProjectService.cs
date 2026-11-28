@@ -94,7 +94,18 @@ public sealed record ProjectItem(
     byte? ClientSatisfaction,
     decimal ProgressPercent,
     int TeamSize,
-    int OpenTasks);
+    int OpenTasks,
+    IReadOnlyList<string>? TechStackCodes = null,
+    IReadOnlyList<string>? SubTechStackCodes = null,
+    IReadOnlyList<string>? OfferingCodes = null,
+    string? ServiceTypeCode = null,
+    IReadOnlyList<string>? AlignmentCodes = null,
+    Guid? ProgramManagerEmployeeId = null,
+    string? ProgramManagerName = null,
+    Guid? OnsiteManagerEmployeeId = null,
+    string? OnsiteManagerName = null,
+    Guid? ProjectLeadEmployeeId = null,
+    string? ProjectLeadName = null);
 
 /// <summary>What the caller may do on this project, so the UI shows only the buttons that work.</summary>
 public sealed record ProjectAbilities(
@@ -135,7 +146,8 @@ public sealed record ProjectRequest(
     Confidentiality Confidentiality,
     DeliveryMethodology Methodology,
     ProjectStage? Stage,
-    Guid? TemplateId = null);
+    Guid? TemplateId = null,
+    ProjectClassification? Classification = null);
 
 public sealed record StageBody(ProjectStage Stage, string? Comment);
 
@@ -172,7 +184,8 @@ public sealed record TeamMemberItem(
     string? Notes,
     int TotalAllocationPercent,
     bool OverAllocated,
-    decimal? MonthlyRate = null);
+    decimal? MonthlyRate = null,
+    string? BillingUnit = null);
 
 public sealed record TeamMemberBody(
     Guid EmployeeId,
@@ -184,7 +197,8 @@ public sealed record TeamMemberBody(
     decimal? BillingRate,
     decimal? CostRate,
     string? Notes,
-    decimal? MonthlyRate = null);
+    decimal? MonthlyRate = null,
+    string? BillingUnit = null);
 
 public sealed record ReleaseBody(DateOnly On);
 
@@ -326,8 +340,19 @@ internal sealed class ProjectService(
 
     public async Task<ProjectDetail> CreateAsync(ProjectRequest request, CancellationToken cancellationToken)
     {
+        ProjectEntity project = await ProvisionAsync(request, cancellationToken);
+        access.Reset();
+        return await GetAsync(project.Id, cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates the project and saves it, without reading it back through the caller's access - the
+    /// form path and the booking approval both start here.
+    /// </summary>
+    internal async Task<ProjectEntity> ProvisionAsync(ProjectRequest request, CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(request);
-        string code = ProjectEntity.NormalizeCode(request.Code ?? string.Empty);
+        string code = string.IsNullOrWhiteSpace(request.Code) ? await NextCodeAsync(cancellationToken) : ProjectEntity.NormalizeCode(request.Code);
 
         if (await dbContext.Projects.IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete]).AnyAsync(project => project.Code == code, cancellationToken))
         {
@@ -342,6 +367,11 @@ internal sealed class ProjectService(
 
         ProjectProfile profile = await ValidateAsync(effective, existing: null, cancellationToken);
         var project = ProjectEntity.Create(code, profile, request.Stage ?? ProjectStage.Planning);
+        if (request.Classification is { } classification)
+        {
+            project.Classify(await ValidateClassificationAsync(classification, cancellationToken));
+        }
+
         dbContext.Projects.Add(project);
 
         if (await templates.DefinitionForAsync(request.TemplateId, request.BillingType, cancellationToken) is { } template)
@@ -359,18 +389,85 @@ internal sealed class ProjectService(
 
         dbContext.ProjectStatusHistory.Add(ProjectStatusHistory.Record(project.Id, "Stage", "-", project.Stage.ToString(), "Project created", access.Me, Now));
         await dbContext.SaveChangesAsync(cancellationToken);
-        access.Reset();
-        return await GetAsync(project.Id, cancellationToken);
+        return project;
     }
+
+    /// <summary>The managers on the project; null keeps a role as it is. Checks they are active employees.</summary>
+    internal async Task SetTeamAsync(Guid projectId, Guid? projectManager, Guid? deliveryManager, Guid? accountManager, Guid? programManager, Guid? onsiteManager, Guid? projectLead, CancellationToken cancellationToken)
+    {
+        ProjectEntity project = await dbContext.Projects.FirstOrDefaultAsync(row => row.Id == projectId, cancellationToken)
+            ?? throw new NotFoundException("Project", projectId);
+        await EnsureEmployeesAsync([projectManager, deliveryManager, accountManager, programManager, onsiteManager, projectLead], cancellationToken);
+        project.Update(new ProjectProfile(
+            project.Name, project.Type, project.Category, project.ClientId, project.ContractId, project.BusinessUnitId, project.DepartmentId,
+            projectManager ?? project.ProjectManagerEmployeeId, deliveryManager ?? project.DeliveryManagerEmployeeId, accountManager ?? project.AccountManagerEmployeeId,
+            project.StartDate, project.EndDate, project.PlannedEndDate, project.Priority, project.BillingType, project.Currency, project.Budget,
+            project.RevenueTarget, project.CostBudget, project.Description, project.LocationId, project.WorkModeCode, project.Confidentiality, project.Methodology));
+        project.Classify(new ProjectClassification(
+            ProjectEntity.SplitCodes(project.TechStackCodes), ProjectEntity.SplitCodes(project.SubTechStackCodes), ProjectEntity.SplitCodes(project.OfferingCodes),
+            project.ServiceTypeCode, ProjectEntity.SplitCodes(project.AlignmentCodes),
+            programManager ?? project.ProgramManagerEmployeeId, onsiteManager ?? project.OnsiteManagerEmployeeId, projectLead ?? project.ProjectLeadEmployeeId));
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    internal Task<string> SuggestCodeAsync(CancellationToken cancellationToken) => NextCodeAsync(cancellationToken);
 
     public async Task<ProjectDetail> UpdateAsync(Guid id, ProjectRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ProjectEntity project = await access.LoadAsync(id, Permissions.Project.Manage, track: true, cancellationToken);
         project.Update(await ValidateAsync(request, project, cancellationToken));
+        if (request.Classification is { } classification)
+        {
+            project.Classify(await ValidateClassificationAsync(classification, cancellationToken));
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
         access.Reset();
         return await GetAsync(id, cancellationToken);
+    }
+
+    /// <summary>Checks the codes against the company's lists and that the reporting line is active people.</summary>
+    private async Task<ProjectClassification> ValidateClassificationAsync(ProjectClassification classification, CancellationToken cancellationToken)
+    {
+        async Task CheckAsync(string list, IEnumerable<string>? codes, string label)
+        {
+            foreach (string code in (codes ?? []).Where(code => !string.IsNullOrWhiteSpace(code)))
+            {
+                if (!await masterData.IsValidAsync(list, code, cancellationToken))
+                {
+                    throw new DomainRuleException("PROJECT_CLASSIFICATION_INVALID", $"'{code}' is not a {label} this organization uses.");
+                }
+            }
+        }
+
+        await CheckAsync(LookupLists.TechStack, classification.TechStackCodes, "technology stack");
+        await CheckAsync(LookupLists.SubTechStack, classification.SubTechStackCodes, "sub technology stack");
+        await CheckAsync(LookupLists.ProjectOffering, classification.OfferingCodes, "offering");
+        await CheckAsync(LookupLists.ProductAlignment, classification.AlignmentCodes, "product or service alignment");
+        await CheckAsync(LookupLists.ProjectServiceType, classification.ServiceTypeCode is { } type ? [type] : null, "project type");
+
+        Guid?[] people = [classification.ProgramManagerEmployeeId, classification.OnsiteManagerEmployeeId, classification.ProjectLeadEmployeeId];
+        foreach (Guid person in people.OfType<Guid>().Distinct())
+        {
+            if (!await employees.IsActiveAsync(person, cancellationToken))
+            {
+                throw new DomainRuleException("PROJECT_REPORTING_INVALID", "The program manager, onsite manager and project lead must be active employees.");
+            }
+        }
+
+        return classification;
+    }
+
+    /// <summary>The next free <c>PRJ0001</c> style code (project codes are letters and digits; they prefix task codes).</summary>
+    private async Task<string> NextCodeAsync(CancellationToken cancellationToken)
+    {
+        List<string> codes = await dbContext.Projects.IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete])
+            .Where(project => project.Code.StartsWith("PRJ"))
+            .Select(project => project.Code)
+            .ToListAsync(cancellationToken);
+        int next = codes.Select(code => int.TryParse(code[3..], out int number) ? number : 0).DefaultIfEmpty(0).Max() + 1;
+        return $"PRJ{next:0000}";
     }
 
     public async Task<ProjectDetail> MoveToStageAsync(Guid id, StageBody body, CancellationToken cancellationToken)
@@ -805,7 +902,7 @@ internal sealed class ProjectService(
         if (request.ClientId is { } clientId)
         {
             ClientSummary client = await clients.GetAsync(clientId, cancellationToken)
-                ?? throw new DomainRuleException("PROJECT_CLIENT_UNKNOWN", "The client does not exist.");
+                ?? throw new DomainRuleException("PROJECT_CLIENT_UNKNOWN", "The customer does not exist.");
             if (!client.CanTakeWork && existing?.ClientId != clientId)
             {
                 throw new DomainRuleException("PROJECT_CLIENT_INACTIVE", $"{client.Name} is inactive and takes no new projects.");
@@ -818,7 +915,7 @@ internal sealed class ProjectService(
                 ?? throw new DomainRuleException("PROJECT_CONTRACT_UNKNOWN", "The contract does not exist.");
             if (contract.ClientId != request.ClientId)
             {
-                throw new DomainRuleException("PROJECT_CONTRACT_CLIENT", $"Contract {contract.Number} belongs to another client.");
+                throw new DomainRuleException("PROJECT_CONTRACT_CLIENT", $"Contract {contract.Number} belongs to another customer.");
             }
 
             if (!contract.IsLive && existing?.ContractId != contractId)
@@ -890,7 +987,7 @@ internal sealed class ProjectService(
             ?? throw new NotFoundException(nameof(ProjectTeamMember), memberId);
 
     private static TeamAssignment ToAssignment(TeamMemberBody body)
-        => new(body.ProjectRoleId, body.StartDate, body.EndDate, body.AllocationPercent, body.Billable, body.BillingRate, body.CostRate, body.Notes, body.MonthlyRate);
+        => new(body.ProjectRoleId, body.StartDate, body.EndDate, body.AllocationPercent, body.Billable, body.BillingRate, body.CostRate, body.Notes, body.MonthlyRate, body.BillingUnit);
 
     private static PhasePlan ToPlan(PhaseBody body, int sortOrder)
         => new(body.Name, sortOrder, body.StartDate, body.EndDate, body.OwnerEmployeeId, body.Budget, body.Status, body.Progress);
@@ -921,7 +1018,7 @@ internal sealed class ProjectService(
             return new TeamMemberItem(
                 member.Id, member.EmployeeId, person?.DisplayName, person?.EmployeeCode, person?.Designation, member.ProjectRoleId,
                 roles.GetValueOrDefault(member.ProjectRoleId), member.StartDate, member.EndDate, member.AllocationPercent, member.Billable,
-                seeRates ? member.BillingRate : null, seeRates ? member.CostRate : null, member.Status, member.Notes, total, total > 100, seeRates ? member.MonthlyRate : null);
+                seeRates ? member.BillingRate : null, seeRates ? member.CostRate : null, member.Status, member.Notes, total, total > 100, seeRates ? member.MonthlyRate : null, member.BillingUnit);
         })];
     }
 
@@ -931,7 +1028,11 @@ internal sealed class ProjectService(
         IReadOnlyDictionary<Guid, ClientSummary> clientNames = await clients.GetManyAsync(projects.Select(project => project.ClientId).OfType<Guid>(), cancellationToken);
         IReadOnlyDictionary<Guid, ContractSummary> contractNames = await contracts.GetManyAsync(projects.Select(project => project.ContractId).OfType<Guid>(), cancellationToken);
         Dictionary<Guid, string> people = await NamesAsync(
-            projects.SelectMany(project => new[] { project.ProjectManagerEmployeeId, project.DeliveryManagerEmployeeId, project.AccountManagerEmployeeId }), cancellationToken);
+            projects.SelectMany(project => new[]
+            {
+                project.ProjectManagerEmployeeId, project.DeliveryManagerEmployeeId, project.AccountManagerEmployeeId,
+                project.ProgramManagerEmployeeId, project.OnsiteManagerEmployeeId, project.ProjectLeadEmployeeId,
+            }), cancellationToken);
         IReadOnlyDictionary<Guid, string> units = await orgStructure.GetNamesAsync(OrgUnitKind.BusinessUnit, projects.Select(project => project.BusinessUnitId).OfType<Guid>(), cancellationToken);
         IReadOnlyDictionary<Guid, string> departments = await orgStructure.GetNamesAsync(OrgUnitKind.Department, projects.Select(project => project.DepartmentId).OfType<Guid>(), cancellationToken);
         IReadOnlyDictionary<Guid, string> locations = await orgStructure.GetNamesAsync(OrgUnitKind.Location, projects.Select(project => project.LocationId).OfType<Guid>(), cancellationToken);
@@ -965,7 +1066,12 @@ internal sealed class ProjectService(
                 project.HealthStatus, project.HealthAssessedOn, project.BillingType, project.Currency, project.Budget, project.RevenueTarget, project.CostBudget,
                 project.Description, project.LocationId, project.LocationId is { } location ? locations.GetValueOrDefault(location) : null,
                 project.WorkModeCode, project.Confidentiality, project.Methodology, project.ClientSatisfaction, progress,
-                teamSizes.GetValueOrDefault(project.Id), mine.Count(task => !task.Done && task.Type != TaskType.Epic));
+                teamSizes.GetValueOrDefault(project.Id), mine.Count(task => !task.Done && task.Type != TaskType.Epic),
+                ProjectEntity.SplitCodes(project.TechStackCodes), ProjectEntity.SplitCodes(project.SubTechStackCodes),
+                ProjectEntity.SplitCodes(project.OfferingCodes), project.ServiceTypeCode, ProjectEntity.SplitCodes(project.AlignmentCodes),
+                project.ProgramManagerEmployeeId, Name(project.ProgramManagerEmployeeId),
+                project.OnsiteManagerEmployeeId, Name(project.OnsiteManagerEmployeeId),
+                project.ProjectLeadEmployeeId, Name(project.ProjectLeadEmployeeId));
         })];
     }
 }

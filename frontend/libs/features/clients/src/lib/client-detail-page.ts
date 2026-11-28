@@ -8,20 +8,20 @@ import { RecordDocuments } from '@gggs/shared/documents';
 import type { ClientDetail, ContactItem, ContractDetail, ContractItem, ProjectItem } from '@gggs/shared/models';
 import { CONTRACT_TYPE_LABELS } from '@gggs/shared/models';
 import { EmptyState, FormDialog, KpiCard, PageHeader, Skeleton, StatusBadge, Tabs, type TabItem } from '@gggs/shared/ui';
-import { ClientForm } from './client-form';
+import { CustomerPanel } from './customer-panel';
 import { ContractForm } from './contract-form';
 
-/** One client: details, contacts, contracts, projects and documents. */
+/** One customer: details, contacts, contracts, projects and documents. */
 @Component({
   selector: 'gggs-client-detail-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, PageHeader, KpiCard, Tabs, StatusBadge, EmptyState, Skeleton, FormDialog, RecordDocuments, ClientForm, ContractForm],
+  imports: [DatePipe, DecimalPipe, RouterLink, PageHeader, KpiCard, Tabs, StatusBadge, EmptyState, Skeleton, FormDialog, RecordDocuments, CustomerPanel, ContractForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (detail(); as d) {
       <gggs-page-header [title]="d.client.name" [subtitle]="d.client.code + (d.client.industryName ? ' · ' + d.client.industryName : '')">
         <div class="toolbar">
           <gggs-status-badge [status]="d.client.status" />
-          <a class="btn" routerLink="/clients">All clients</a>
+          <a class="btn" routerLink="/clients">All customers</a>
           @if (canManage) {
             <button type="button" class="btn" (click)="formOpen.set(true)">Edit</button>
           }
@@ -60,8 +60,20 @@ import { ContractForm } from './contract-form';
                 <dd>{{ d.client.phone ?? '—' }}</dd>
                 <dt>Tax ID</dt>
                 <dd>{{ d.client.taxId ?? '—' }}</dd>
-                <dt>Client since</dt>
-                <dd>{{ d.client.createdDate | date: 'mediumDate' }}</dd>
+                <dt>Customer since</dt>
+                <dd>{{ (d.client.customerSince ?? d.client.createdDate) | date: 'd MMM y' }}</dd>
+                <dt>Geography</dt>
+                <dd>{{ d.client.geographyName ?? '—' }}</dd>
+                <dt>Billing</dt>
+                <dd>
+                  {{ d.client.billing === 'Partner' ? 'B2B through ' + (d.client.partnerName ?? 'a partner') : 'Direct' }}
+                  @if (d.client.billingCompanyName) {
+                    · {{ d.client.billingCompanyName }}
+                  }
+                  @if (d.client.currency) {
+                    · {{ d.client.currency }}{{ d.client.paymentTermDays !== undefined ? ', ' + d.client.paymentTermDays + ' days' : '' }}
+                  }
+                </dd>
               </dl>
               @if (d.client.notes) {
                 <p>{{ d.client.notes }}</p>
@@ -133,7 +145,7 @@ import { ContractForm } from './contract-form';
                   <gggs-status-badge [status]="project.healthStatus" />
                 </a>
               } @empty {
-                <gggs-empty-state icon="pi pi-folder" title="No projects for this client" />
+                <gggs-empty-state icon="pi pi-folder" title="No projects for this customer" />
               }
             </section>
           }
@@ -146,7 +158,7 @@ import { ContractForm } from './contract-form';
         }
       </div>
 
-      <gggs-client-form [(visible)]="formOpen" [client]="d.client" (saved)="detail.set($event)" />
+      <gggs-customer-panel [(visible)]="formOpen" [customerId]="d.client.id" (saved)="detail.set($event)" />
       <gggs-contract-form [(visible)]="contractOpen" [clientId]="d.client.id" (saved)="contractSaved($event)" />
     } @else {
       <gggs-skeleton [lines]="6" />
@@ -361,7 +373,7 @@ export class ClientDetailPage {
       this.contracts.set(contracts?.items ?? []);
       this.projects.set(projects?.items ?? []);
     } catch (error) {
-      this.error.set(error instanceof ApiError ? error.message : 'The client could not be loaded.');
+      this.error.set(error instanceof ApiError ? error.message : 'The customer could not be loaded.');
     }
   }
 }

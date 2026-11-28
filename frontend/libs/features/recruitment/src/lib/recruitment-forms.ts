@@ -22,6 +22,12 @@ const num = (value: string): number | null => (value === '' ? null : +value);
 /** The candidate fields a CV can fill. */
 export type CvField = Exclude<keyof CvFields, never>;
 
+/** The form fields a CV may fill; anything else the server sends (a count, say) is left out. */
+const CV_FIELDS: readonly CvField[] = [
+  'firstName', 'lastName', 'email', 'mobile', 'currentCompany', 'currentTitle', 'experienceYears',
+  'noticePeriodDays', 'currentCtc', 'expectedCtc', 'location', 'linkedInUrl', 'skills',
+];
+
 const isEmpty = (value: unknown): boolean => value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
 
 /** Whether a field still holds what the CV gave (skills compared as a list). */
@@ -33,7 +39,7 @@ export function cvFill(fields: CvFields, current: CandidateDetailsInput): Partia
   const fill: Record<string, unknown> = {};
   const now = current as unknown as Record<string, unknown>;
   for (const [key, value] of Object.entries(fields)) {
-    if (!isEmpty(value) && isEmpty(now[key])) {
+    if (CV_FIELDS.includes(key as CvField) && !isEmpty(value) && isEmpty(now[key])) {
       fill[key] = value;
     }
   }

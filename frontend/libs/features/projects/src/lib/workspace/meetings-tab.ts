@@ -25,7 +25,7 @@ import { clockTime, EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui'
         <article class="meetings__item">
           <div class="meetings__row">
             <strong>{{ meeting.title }}</strong>
-            <span class="muted">{{ humanize(meeting.type) }} · {{ meeting.date | date: 'EEE d MMM y' }}{{ meeting.startTime ? ', ' + clockTime(meeting.startTime) : '' }}{{ meeting.location ? ' · ' + meeting.location : '' }}</span>
+            <span class="muted">{{ meetingType(meeting.type) }} · {{ meeting.date | date: 'EEE d MMM y' }}{{ meeting.startTime ? ', ' + clockTime(meeting.startTime) : '' }}{{ meeting.location ? ' · ' + meeting.location : '' }}</span>
             <gggs-status-badge [status]="meeting.status" />
             @if (canManage()) {
               <button type="button" class="btn btn--link btn--sm" (click)="edit(meeting)">Edit</button>
@@ -74,7 +74,7 @@ import { clockTime, EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui'
           <span class="field__label">Type</span>
           <select [value]="type()" (change)="type.set($any($event.target).value)">
             @for (option of types; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option">{{ meetingType(option) }}</option>
             }
           </select>
         </label>
@@ -111,7 +111,7 @@ import { clockTime, EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui'
           }
         </fieldset>
         <label class="field form-grid__full">
-          <span class="field__label">Others (client, partners)</span>
+          <span class="field__label">Others (customer, partners)</span>
           <input type="text" maxlength="1000" [value]="external()" (input)="external.set($any($event.target).value)" />
         </label>
         <label class="field form-grid__full">
@@ -213,6 +213,8 @@ export class MeetingsTab {
   readonly me = input<string | undefined>(undefined);
 
   protected readonly humanize = humanize;
+  /** A meeting type as people read it: a meeting with the customer is stored as "Client". */
+  protected readonly meetingType = (type: string) => (type === 'Client' ? 'Customer' : humanize(type));
   protected readonly clockTime = clockTime;
   protected readonly types: readonly MeetingType[] = ['Kickoff', 'StatusReview', 'SprintPlanning', 'SprintReview', 'Retrospective', 'Steering', 'Client', 'Other'];
   protected readonly meetings = signal<readonly Meeting[]>([]);

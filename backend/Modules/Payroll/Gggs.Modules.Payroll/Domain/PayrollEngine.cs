@@ -314,17 +314,18 @@ public static class TaxMath
         decimal gross = ytd.TaxableEarnings + input.TaxableThisMonth + (input.RecurringTaxableMonthly * projection)
             + (declaration?.OtherIncome ?? 0) + (declaration?.PreviousEmployerIncome ?? 0);
         decimal standard = Math.Min(regime.StandardDeduction, gross);
+        decimal hraYear = ytd.Hra + input.HraThisMonth + (input.HraMonthly * projection);
+        decimal basicYear = ytd.Basic + input.BasicThisMonth + (input.BasicMonthly * projection);
 
         decimal hra = 0;
         decimal professionalTax = 0;
         decimal chapterVia = 0;
+        List<TaxSectionClaim> sections = [];
         if (regime.AllowsDeductions)
         {
             professionalTax = Math.Min(2500, ytd.ProfessionalTax + input.PtThisMonth + (input.PtMonthly * projection));
             if (declaration is { MonthlyRent: > 0 })
             {
-                decimal hraYear = ytd.Hra + input.HraThisMonth + (input.HraMonthly * projection);
-                decimal basicYear = ytd.Basic + input.BasicThisMonth + (input.BasicMonthly * projection);
                 decimal rentYear = declaration.MonthlyRent * (ytd.MonthsPaid + 1 + projection);
                 hra = Math.Max(0, Math.Min(hraYear, Math.Min(rentYear - (basicYear * 0.1m), basicYear * (declaration.MetroCity ? 0.5m : 0.4m))));
             }
@@ -334,9 +335,14 @@ public static class TaxMath
                 .GroupBy(claim => claim.Section, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key.ToUpperInvariant(), group => group.Sum(claim => claim.Amount));
             claims["80C"] = claims.GetValueOrDefault("80C") + pfYear;
-            foreach ((string section, decimal amount) in claims)
+            foreach ((string section, decimal amount) in claims.OrderBy(pair => pair.Key, StringComparer.Ordinal))
             {
-                chapterVia += config.SectionLimits.TryGetValue(section, out decimal limit) ? Math.Min(amount, limit) : amount;
+                decimal allowed = config.SectionLimits.TryGetValue(section, out decimal limit) ? Math.Min(amount, limit) : amount;
+                chapterVia += allowed;
+                if (allowed > 0)
+                {
+                    sections.Add(new TaxSectionClaim(section, Math.Round(allowed, 2)));
+                }
             }
         }
 
@@ -362,7 +368,9 @@ public static class TaxMath
 
         return new TaxComputation(
             input.Regime.ToString(), input.MonthsRemaining, Math.Round(gross, 2), standard, Math.Round(hra, 2), professionalTax, Math.Round(chapterVia, 2),
-            taxable, Money.Rupees(tax), Money.Rupees(rebate), surcharge, cess, annual, already, monthly);
+            taxable, Money.Rupees(tax), Money.Rupees(rebate), surcharge, cess, annual, already, monthly,
+            Math.Round(basicYear, 2), Math.Round(hraYear, 2), declaration?.OtherIncome ?? 0, declaration?.PreviousEmployerIncome ?? 0,
+            declaration?.PreviousEmployerTds ?? 0, sections);
     }
 
     /// <summary>Tax on an income by progressive slabs.</summary>

@@ -4,9 +4,9 @@ import { PRODUCT_NAME } from '../product-title-strategy';
 /** The parts of the app, one for each point of the logo, clockwise from the top. */
 export const SHOWCASE_AREAS: readonly { readonly name: string; readonly covers: string; readonly slot: string; readonly x: number; readonly y: number }[] = [
   { name: 'People', covers: 'Records, org chart and documents', slot: 'a', x: 50, y: 16 },
-  { name: 'Time', covers: 'Attendance, leave and timesheets', slot: 'b', x: 79.44, y: 33 },
+  { name: 'Time', covers: 'Attendance and leave', slot: 'b', x: 79.44, y: 33 },
   { name: 'Payroll', covers: 'Salaries, payslips and compliance', slot: 'c', x: 79.44, y: 67 },
-  { name: 'Projects', covers: 'Clients, tasks and resources', slot: 'd', x: 50, y: 84 },
+  { name: 'Projects', covers: 'Customers, tasks and resources', slot: 'd', x: 50, y: 84 },
   { name: 'Hiring', covers: 'Openings, interviews and onboarding', slot: 'e', x: 20.56, y: 67 },
   { name: 'Talent', covers: 'Reviews, learning and rewards', slot: 'f', x: 20.56, y: 33 },
 ];

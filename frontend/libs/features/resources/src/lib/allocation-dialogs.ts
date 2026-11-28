@@ -65,7 +65,7 @@ export function outcomeText(outcome: AllocationOutcome): string {
       </div>
       <label class="alloc__flag">
         <input type="checkbox" [checked]="billable()" (change)="billable.set($any($event.target).checked)" />
-        <span>Billable to the client</span>
+        <span>Billable to the customer</span>
       </label>
     </gggs-form-dialog>
   `,

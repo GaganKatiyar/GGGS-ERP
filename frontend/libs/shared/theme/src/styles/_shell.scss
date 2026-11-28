@@ -73,8 +73,8 @@ gggs-shell {
     background-color var(--gggs-transition-fast),
     transform var(--gggs-transition-fast);
 
-  .pi {
-    font-size: 1rem;
+  .pi.pi {
+    font-size: 1.25rem;
   }
 
   &:hover,
@@ -165,8 +165,9 @@ gggs-shell {
   }
 }
 
-.rail__icon {
-  font-size: 1.1rem;
+// Two classes: the icon font's own `.pi { font-size: 1rem }` loads later and would win over one.
+.rail__item .rail__icon {
+  font-size: 1.25rem;
   transition: transform var(--gggs-transition-fast);
 }
 
@@ -415,7 +416,7 @@ gggs-shell {
   position: fixed;
   inset-inline-start: var(--gggs-rail-width);
   z-index: calc(var(--gggs-z-drawer) - 2);
-  width: 15rem;
+  width: 16.5rem;
   max-height: calc(100vh - var(--gggs-space-4));
   overflow-y: auto;
   border-radius: 0 var(--gggs-radius-lg) var(--gggs-radius-lg) 0;
@@ -436,14 +437,16 @@ gggs-shell {
   padding: var(--gggs-space-3) var(--gggs-space-4);
   border-block-end: 1px solid var(--gggs-color-nav-border);
   color: var(--gggs-color-nav-text-active);
+  font-size: var(--gggs-font-size-lg);
   font-weight: var(--gggs-font-weight-semibold);
 }
 
 .rail-flyout__link {
   display: flex;
   align-items: center;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0 var(--gggs-space-3);
+  font-size: var(--gggs-font-size-md);
   border-radius: var(--gggs-radius-sm);
   color: var(--gggs-color-nav-text);
   text-decoration: none;
@@ -1334,3 +1337,4 @@ gggs-shell {
     transform: translateY(-0.25rem) scale(0.98);
   }
 }
+

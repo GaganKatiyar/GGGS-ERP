@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { PermissionStore } from '@gggs/core/permissions';
 import { ResourcesApi, SkillsApi, isoToday } from '@gggs/shared/delivery';
 import type { AllocationOutcome, BenchItem, CalendarRow, CapacityCell, ForecastReport, SkillItem, TransferItem, TransferStatus, UtilizationGrouping, UtilizationReport } from '@gggs/shared/models';
-import { HOUR_CATEGORIES, humanize } from '@gggs/shared/models';
+import { humanize } from '@gggs/shared/models';
 import { Chart, EmptyState, KpiCard, PageHeader, Skeleton, StatusBadge } from '@gggs/shared/ui';
 import { AllocateDialog, message, outcomeText } from './allocation-dialogs';
 
@@ -325,15 +325,15 @@ export class ResourceBenchPage {
 }
 
 /**
- * Utilization (spec §74-75): billable hours against the hours people were available, from
- * approved timesheets - by person, project, department, manager or location, with a trend.
+ * Utilization (spec §74-75): billable hours against the hours people were available, from their
+ * planned allocations - by person, project, department, manager or location, with a trend.
  */
 @Component({
   selector: 'gggs-resource-utilization-page',
   imports: [DecimalPipe, PageHeader, KpiCard, Chart, EmptyState, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Utilization" subtitle="Billable hours as a share of available hours, from approved timesheets." />
+    <gggs-page-header title="Utilization" subtitle="Planned billable hours as a share of available hours, from allocations." />
     <section class="panel toolbar res__filters">
       <label class="field">
         <span class="field__label">From</span>
@@ -372,7 +372,7 @@ export class ResourceBenchPage {
             <tr>
               <th scope="col">{{ r.groupBy }}</th>
               <th scope="col" class="res__num">Available h</th>
-              <th scope="col" class="res__num">Logged h</th>
+              <th scope="col" class="res__num">Planned h</th>
               <th scope="col" class="res__num">Billable h</th>
               <th scope="col">Utilization</th>
             </tr>
@@ -408,7 +408,7 @@ export class ResourceUtilizationPage {
   private readonly api = inject(ResourcesApi);
 
   protected readonly groupings: readonly UtilizationGrouping[] = ['Employee', 'Project', 'Department', 'Manager', 'Location'];
-  protected readonly categories = HOUR_CATEGORIES;
+  protected readonly categories = ['Billable', 'NonBillable'] as const;
   protected readonly humanize = humanize;
   protected readonly from = signal(firstOfMonth());
   protected readonly to = signal(isoToday());

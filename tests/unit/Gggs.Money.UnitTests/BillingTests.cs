@@ -1,7 +1,6 @@
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.ProjectFinancials.Domain;
-using Gggs.Modules.Timesheets.Contracts;
 using Shouldly;
 
 namespace Gggs.Money.UnitTests;
@@ -24,12 +23,11 @@ public sealed class BillingTests
     private static ProjectFinancialFacts Project(string billing, IReadOnlyList<ProjectAllocation>? team = null, decimal progress = 0, IReadOnlyList<MilestoneFact>? milestones = null) => new(
         Guid.NewGuid(), "P1", "Project", "Active", billing, "INR", null, null, null, null, null, null, null, Jan, new DateOnly(2026, 6, 30), progress, milestones ?? [], team ?? []);
 
-    private static LoggedHours Entry(DateOnly day, decimal hours, Guid? person = null, HourCategory category = HourCategory.Billable, bool approved = true) =>
-        new(person ?? Person, null, null, day, category, hours, approved, Guid.NewGuid());
+    private static PlannedHours Entry(DateOnly day, decimal hours, Guid? person = null, bool billable = true) => new(person ?? Person, Guid.NewGuid(), day, billable, hours);
 
     private static FinanceInput Input(
         ProjectFinancialFacts project,
-        IReadOnlyList<LoggedHours>? hours = null,
+        IReadOnlyList<PlannedHours>? hours = null,
         CommercialTerms? terms = null,
         decimal? contract = null,
         decimal? fee = null,
@@ -43,81 +41,13 @@ public sealed class BillingTests
         => BillingPlanner.Plan(input, from, to, billed ?? AlreadyBilled.Nothing, NameOf);
 
     private static AlreadyBilled BilledLines(params (InvoiceLineKind Kind, DateOnly? Month, Guid? Reference)[] lines)
-        => new(new HashSet<Guid>(), lines.ToHashSet(), 0);
+        => new(lines.ToHashSet(), 0);
 
     // ----- Time and material ----------------------------------------------------------------------
 
     [Fact]
-    public void Hours_AreBilledPerPersonAndRate_AndRecordTheirEntries()
-    {
-        LoggedHours monday = Entry(new DateOnly(2026, 1, 5), 8);
-        LoggedHours tuesday = Entry(new DateOnly(2026, 1, 6), 4);
-        LoggedHours other = Entry(new DateOnly(2026, 1, 6), 2, Other);
-
-        BillingPlan plan = Plan(Input(Project("TimeAndMaterial", [Seat(Person), Seat(Other, 3000m)]), [monday, tuesday, other]), Jan, JanEnd);
-
-        plan.Lines.Count.ShouldBe(2);
-        PlannedLine first = plan.Lines[0];
-        first.Kind.ShouldBe(InvoiceLineKind.Hours);
-        first.Quantity.ShouldBe(12);
-        first.Amount.ShouldBe(24000m);
-        first.EntryIds!.ShouldBe([monday.EntryId!.Value, tuesday.EntryId!.Value]);
-        plan.Lines[1].Amount.ShouldBe(6000m);
-        plan.Amount.ShouldBe(30000m);
-    }
-
-    [Fact]
-    public void Hours_ThatAreUnapprovedNonBillableOrOutsideThePeriod_AreLeftOut()
-    {
-        BillingPlan plan = Plan(
-            Input(Project("TimeAndMaterial", [Seat(Person)]), [
-                Entry(new DateOnly(2026, 1, 5), 8, approved: false),
-                Entry(new DateOnly(2026, 1, 6), 8, category: HourCategory.NonBillable),
-                Entry(new DateOnly(2026, 2, 2), 8),
-            ]),
-            Jan,
-            JanEnd);
-
-        plan.Lines.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void Hours_AlreadyOnAnInvoice_AreNotBilledAgain()
-    {
-        LoggedHours billed = Entry(new DateOnly(2026, 1, 5), 8);
-        LoggedHours fresh = Entry(new DateOnly(2026, 1, 6), 4);
-
-        BillingPlan plan = Plan(
-            Input(Project("TimeAndMaterial", [Seat(Person)]), [billed, fresh]),
-            Jan,
-            JanEnd,
-            new AlreadyBilled(new HashSet<Guid> { billed.EntryId!.Value }, new HashSet<(InvoiceLineKind, DateOnly?, Guid?)>(), 16000m));
-
-        plan.Amount.ShouldBe(8000m);
-        plan.Lines[0].EntryIds!.ShouldBe([fresh.EntryId!.Value]);
-    }
-
-    [Fact]
-    public void TheCap_TakesWholeEntries_AndHoldsBackTheRest()
-    {
-        BillingPlan plan = Plan(
-            Input(Project("TimeAndMaterial", [Seat(Person)]), [Entry(new DateOnly(2026, 1, 5), 8), Entry(new DateOnly(2026, 1, 6), 8)], new CommercialTerms(NotToExceed: 40000)),
-            Jan,
-            JanEnd,
-            new AlreadyBilled(new HashSet<Guid>(), new HashSet<(InvoiceLineKind, DateOnly?, Guid?)>(), 20000m));
-
-        plan.Amount.ShouldBe(16000m, "20,000 of the 40,000 is left: one day fits, the second would go over");
-        plan.HeldByCap.ShouldBe(16000m);
-    }
-
-    [Fact]
-    public void Hours_WithNoRate_AreReportedRatherThanBilledAtNothing()
-    {
-        BillingPlan plan = Plan(Input(Project("TimeAndMaterial", [Seat(Person, billingRate: null)]), [Entry(new DateOnly(2026, 1, 5), 8)]), Jan, JanEnd);
-
-        plan.Lines.ShouldBeEmpty();
-        plan.UnpricedHours.ShouldBe(8);
-    }
+    public void TimeAndMaterial_IsNotPlannedFromHours_ItIsRaisedWithTheHoursEntered()
+        => Plan(Input(Project("TimeAndMaterial", [Seat(Person)]), [Entry(new DateOnly(2026, 1, 5), 8)]), Jan, JanEnd).Lines.ShouldBeEmpty();
 
     // ----- Fixed price and milestones -------------------------------------------------------------
 
@@ -128,7 +58,7 @@ public sealed class BillingTests
             Input(Project("FixedPrice", progress: 40), contract: 1000000m),
             Jan,
             JanEnd,
-            new AlreadyBilled(new HashSet<Guid>(), new HashSet<(InvoiceLineKind, DateOnly?, Guid?)>(), 250000m));
+            new AlreadyBilled(new HashSet<(InvoiceLineKind, DateOnly?, Guid?)>(), 250000m));
 
         plan.Lines.Single().Amount.ShouldBe(150000m);
         plan.Lines.Single().Kind.ShouldBe(InvoiceLineKind.Progress);
@@ -141,7 +71,7 @@ public sealed class BillingTests
             Input(Project("FixedPrice", progress: 20), contract: 1000000m),
             Jan,
             JanEnd,
-            new AlreadyBilled(new HashSet<Guid>(), new HashSet<(InvoiceLineKind, DateOnly?, Guid?)>(), 250000m));
+            new AlreadyBilled(new HashSet<(InvoiceLineKind, DateOnly?, Guid?)>(), 250000m));
 
         plan.Lines.ShouldBeEmpty();
     }
@@ -174,23 +104,10 @@ public sealed class BillingTests
 
     private static readonly CommercialTerms Bucket = new(IncludedHoursPerMonth: 40, OverageRate: 2000);
 
-    [Theory]
-    [InlineData("Retainer")]
-    [InlineData("ManagedService")]
-    public void AMonth_BillsItsFee_AndOverageOnceItIsOver(string model)
-    {
-        BillingPlan plan = Plan(Input(Project(model), [Entry(new DateOnly(2026, 1, 12), 45)], Bucket, fee: 100000m), Jan, JanEnd);
-
-        plan.Lines.Select(line => line.Kind).ShouldBe([InvoiceLineKind.MonthlyFee, InvoiceLineKind.Overage]);
-        plan.Lines[0].Amount.ShouldBe(100000m);
-        plan.Lines[1].Amount.ShouldBe(10000m);
-        plan.Lines[1].Quantity.ShouldBe(5);
-    }
-
     [Fact]
-    public void TheCurrentMonth_BillsItsFee_ButNotOverageYet()
+    public void AMonth_BillsItsFee_AndNoOverage_WithoutRecordedHours()
     {
-        BillingPlan plan = Plan(Input(Project("Retainer"), [Entry(new DateOnly(2026, 1, 12), 45)], Bucket, fee: 100000m, today: new DateOnly(2026, 1, 20)), Jan, JanEnd);
+        BillingPlan plan = Plan(Input(Project("Retainer"), [Entry(new DateOnly(2026, 1, 12), 45)], Bucket, fee: 100000m), Jan, JanEnd);
 
         plan.Lines.Single().Kind.ShouldBe(InvoiceLineKind.MonthlyFee);
     }
@@ -201,32 +118,6 @@ public sealed class BillingTests
         BillingPlan plan = Plan(Input(Project("Retainer"), terms: Bucket, fee: 100000m), Jan, FebEnd, BilledLines((InvoiceLineKind.MonthlyFee, Jan, null)));
 
         plan.Lines.Single().Month.ShouldBe(Feb);
-    }
-
-    [Fact]
-    public void HoursApprovedAfterAMonthWasBilled_AreBilledAsTheDifference()
-    {
-        var billed = new AlreadyBilled(new HashSet<Guid>(), new HashSet<(InvoiceLineKind, DateOnly?, Guid?)> { (InvoiceLineKind.MonthlyFee, Jan, null), (InvoiceLineKind.Overage, Jan, null) }, 110000m)
-        {
-            Overage = new Dictionary<DateOnly, decimal> { [Jan] = 10000m },
-        };
-
-        BillingPlan plan = Plan(Input(Project("Retainer"), [Entry(new DateOnly(2026, 1, 12), 47)], Bucket, fee: 100000m), Jan, JanEnd, billed);
-
-        PlannedLine line = plan.Lines.Single();
-        line.Kind.ShouldBe(InvoiceLineKind.Overage);
-        line.Amount.ShouldBe(4000m);
-        line.Quantity.ShouldBe(2);
-    }
-
-    [Fact]
-    public void Rollover_FromEarlierMonths_CountsEvenWhenOnlyALaterMonthIsBilled()
-    {
-        var terms = new CommercialTerms(IncludedHoursPerMonth: 40, RolloverPercent: 100, OverageRate: 2000);
-
-        BillingPlan plan = Plan(Input(Project("Retainer"), [Entry(new DateOnly(2026, 1, 12), 30), Entry(new DateOnly(2026, 2, 12), 45)], terms, fee: 100000m), Feb, FebEnd);
-
-        plan.Lines.Single().Kind.ShouldBe(InvoiceLineKind.MonthlyFee, "ten hours rolled in from January cover February's five over");
     }
 
     // ----- Service credits -------------------------------------------------------------------------
@@ -264,7 +155,7 @@ public sealed class BillingTests
     [Fact]
     public void ACreditAlreadyGiven_IsNotGivenAgain_ButALaterBreachAddsTheDifference()
     {
-        var billed = new AlreadyBilled(new HashSet<Guid>(), new HashSet<(InvoiceLineKind, DateOnly?, Guid?)> { (InvoiceLineKind.MonthlyFee, Jan, null) }, 95000m)
+        var billed = new AlreadyBilled(new HashSet<(InvoiceLineKind, DateOnly?, Guid?)> { (InvoiceLineKind.MonthlyFee, Jan, null) }, 95000m)
         {
             ServiceCredits = new Dictionary<DateOnly, decimal> { [Jan] = 5000m },
         };
@@ -278,7 +169,7 @@ public sealed class BillingTests
     [Fact]
     public void WithNothingToCharge_ACreditWaits_RatherThanMakingANegativeInvoice()
     {
-        var billed = new AlreadyBilled(new HashSet<Guid>(), new HashSet<(InvoiceLineKind, DateOnly?, Guid?)> { (InvoiceLineKind.MonthlyFee, Jan, null) }, 100000m);
+        var billed = new AlreadyBilled(new HashSet<(InvoiceLineKind, DateOnly?, Guid?)> { (InvoiceLineKind.MonthlyFee, Jan, null) }, 100000m);
 
         BillingPlan plan = Plan(WithCredits(new Dictionary<DateOnly, decimal> { [Jan] = 5 }), Jan, JanEnd, billed);
 

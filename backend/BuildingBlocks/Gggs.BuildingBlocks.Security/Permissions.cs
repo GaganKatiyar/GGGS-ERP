@@ -144,8 +144,8 @@ public static class Permissions
         /// <summary>Asking to trade one's own shift with a colleague for a day.</summary>
         public const string ShiftSwapRequest = "self.shift-swap.request";
 
-        /// <summary>Filling in and submitting one's own timesheet.</summary>
-        public const string TimesheetSubmit = "self.timesheet.submit";
+        /// <summary>Sending one's own daily or weekly check-in on the projects one is on.</summary>
+        public const string CheckInSubmit = "self.checkin.submit";
 
         /// <summary>Keeping one's own skills and certifications up to date (self-assessed).</summary>
         public const string SkillManage = "self.skill.manage";
@@ -307,6 +307,15 @@ public static class Permissions
 
         /// <summary>Budget lines, rate cards, non-labour costs and invoices.</summary>
         public const string FinancialsManage = "project.financials.manage";
+
+        /// <summary>Raising a billing milestone or period for billing: the project manager says it is ready to invoice.</summary>
+        public const string BillingRaise = "project.billing.raise";
+
+        /// <summary>Approving, returning or rejecting what project managers raise for billing, before accounts invoice it.</summary>
+        public const string BillingApprove = "project.billing.approve";
+
+        /// <summary>Reviewing and rating the team's check-ins, and the resource performance they add up to.</summary>
+        public const string CheckInReview = "project.checkin.review";
     }
 
     /// <summary>The skill catalog and who has which skill at what level (spec §29).</summary>
@@ -339,19 +348,6 @@ public static class Permissions
         /// <summary>Allocating, changing and releasing people on any project, and transfers between projects.</summary>
         public const string AllocationManage = "resource.allocation.manage";
         public const string UtilizationView = "resource.utilization.view";
-    }
-
-    /// <summary>Timesheets (spec §70-71) beyond one's own: reading, approving, reopening, locking periods.</summary>
-    public static class Timesheet
-    {
-        /// <summary>Reading other people's timesheets; scoped like employee records.</summary>
-        public const string View = "timesheet.entry.view";
-
-        /// <summary>Acting on timesheets outside the approval inbox: reopening an approved one for correction.</summary>
-        public const string Approve = "timesheet.entry.approve";
-
-        /// <summary>The rules (hours, weekends, deadlines) and locking periods so nothing in them changes.</summary>
-        public const string SettingsManage = "timesheet.settings.manage";
     }
 
     /// <summary>Audit and compliance.</summary>
@@ -662,6 +658,22 @@ public static class Permissions
 
         public const string CategoryManage = "helpdesk.category.manage";
         public const string KnowledgeManage = "helpdesk.knowledge.manage";
+    }
+
+    /// <summary>Sales: bookings that become customers and projects once approved.</summary>
+    public static class Sales
+    {
+        /// <summary>Recording bookings, and seeing and editing one's own.</summary>
+        public const string BookingCreate = "sales.booking.create";
+
+        /// <summary>Seeing everyone's bookings and the totals across them.</summary>
+        public const string BookingViewAll = "sales.booking.view-all";
+
+        /// <summary>Reviewing pending bookings and approving, returning or rejecting them - which creates customers and projects.</summary>
+        public const string BookingApprove = "sales.booking.approve";
+
+        /// <summary>Deleting anyone's draft booking; tenant administrators only (sales owners delete just their own drafts).</summary>
+        public const string BookingDelete = "sales.booking.delete";
     }
 
     /// <summary>Separation: resignations and exits, clearance, full and final settlement, exit interviews and alumni.</summary>

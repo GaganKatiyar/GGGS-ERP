@@ -13,3 +13,6 @@ export * from './lib/hiring.models';
 export * from './lib/talent.models';
 export * from './lib/experience.models';
 export * from './lib/insight.models';
+export * from './lib/sales.models';
+export * from './lib/billing.models';
+export * from './lib/checkin.models';

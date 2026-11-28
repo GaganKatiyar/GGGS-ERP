@@ -5,29 +5,25 @@ import { SessionStore } from '@gggs/core/auth';
 import { ApiError } from '@gggs/core/http';
 import { PermissionStore } from '@gggs/core/permissions';
 import { ProjectsApi } from '@gggs/shared/delivery';
-import { RecordDocuments } from '@gggs/shared/documents';
 import type { ProjectDetail, ProjectStage, ProjectStatus } from '@gggs/shared/models';
 import { PROJECT_STAGES, PROJECT_TYPE_LABELS, STAGE_LABELS } from '@gggs/shared/models';
-import { FormDialog, PageHeader, Skeleton, StatusBadge, Tabs, type TabItem } from '@gggs/shared/ui';
+
+const SALES_STAGES: readonly ProjectStage[] = ['Opportunity', 'Proposal', 'Won'];
+import { FormDialog, Skeleton, StatusBadge, Tabs, type TabItem } from '@gggs/shared/ui';
 import { ProjectForm } from '../project-form';
 import { CalendarTab } from './calendar-tab';
 import { FinancialsTab } from './financials-tab';
-import { ChangesTab } from './changes-tab';
 import { MeetingsTab } from './meetings-tab';
 import { OverviewTab } from './overview-tab';
 import { PlanTab } from './plan-tab';
 import { ProjectBoard } from './project-board';
-import { RaidTab } from './raid-tab';
-import { RequirementsTab } from './requirements-tab';
 import { SettingsTab } from './settings-tab';
 import { SprintsTab } from './sprints-tab';
 import { TasksTab } from './tasks-tab';
 import { TeamTab } from './team-tab';
 import { BacklogTab } from './backlog-tab';
-import { GanttTab } from './gantt-tab';
 import { ServiceTab } from './service-tab';
 import { WorkloadTab } from './workload-tab';
-import { ProjectTimesheetsTab } from './timesheets-tab';
 
 const TABS: readonly TabItem[] = [
   { key: 'overview', label: 'Overview' },
@@ -36,17 +32,11 @@ const TABS: readonly TabItem[] = [
   { key: 'service', label: 'Service' },
   { key: 'backlog', label: 'Backlog' },
   { key: 'sprints', label: 'Sprints' },
-  { key: 'gantt', label: 'Gantt' },
   { key: 'plan', label: 'Phases & milestones' },
   { key: 'team', label: 'Team' },
   { key: 'workload', label: 'Workload' },
-  { key: 'timesheets', label: 'Timesheets' },
-  { key: 'requirements', label: 'Requirements' },
-  { key: 'changes', label: 'Change requests' },
-  { key: 'raid', label: 'RAID' },
   { key: 'meetings', label: 'Meetings' },
   { key: 'calendar', label: 'Calendar' },
-  { key: 'documents', label: 'Documents' },
   { key: 'financials', label: 'Financials' },
   { key: 'settings', label: 'Board & history' },
 ];
@@ -57,17 +47,13 @@ const TABS: readonly TabItem[] = [
   imports: [
     DatePipe,
     RouterLink,
-    PageHeader,
-    ProjectTimesheetsTab,
     ServiceTab,
     BacklogTab,
-    GanttTab,
     WorkloadTab,
     Tabs,
     StatusBadge,
     Skeleton,
     FormDialog,
-    RecordDocuments,
     FinancialsTab,
     ProjectForm,
     OverviewTab,
@@ -76,9 +62,6 @@ const TABS: readonly TabItem[] = [
     SprintsTab,
     PlanTab,
     TeamTab,
-    RequirementsTab,
-    ChangesTab,
-    RaidTab,
     MeetingsTab,
     CalendarTab,
     SettingsTab,
@@ -86,42 +69,45 @@ const TABS: readonly TabItem[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (detail(); as d) {
-      <gggs-page-header [title]="d.project.code + ' · ' + d.project.name" [subtitle]="subtitle()">
-        <div class="toolbar">
-          <gggs-status-badge [status]="d.project.healthStatus" />
-          <gggs-status-badge [status]="d.project.status" />
-          <a class="btn" routerLink="/projects">All projects</a>
-          @if (d.can.manage) {
-            <button type="button" class="btn" (click)="formOpen.set(true)">Edit</button>
-          }
+      <h1 class="sr-only">{{ d.project.code }} · {{ d.project.name }}</h1>
+      <section class="panel workspace__card">
+        <div class="workspace__top">
+          <div class="workspace__title">
+            <strong>{{ d.project.code }} · {{ d.project.name }}</strong>
+            <span class="muted">{{ subtitle() }}</span>
+          </div>
+          <div class="workspace__badges">
+            <gggs-status-badge [status]="d.project.healthStatus" />
+            <gggs-status-badge [status]="d.project.status" />
+            <a class="btn btn--sm" routerLink="/projects">All projects</a>
+            @if (d.can.manage) {
+              <button type="button" class="btn btn--sm" (click)="formOpen.set(true)">Edit</button>
+            }
+          </div>
         </div>
-      </gggs-page-header>
-
-      <section class="panel workspace__lifecycle">
-        <ol class="workspace__stages" aria-label="Lifecycle">
-          @for (stage of stages; track stage; let index = $index) {
-            <li class="workspace__stage" [class.workspace__stage--done]="index < stageIndex()" [class.workspace__stage--current]="index === stageIndex()">
-              @if (d.can.manage && isOpen()) {
-                <button type="button" (click)="openStage(stage)" [attr.aria-current]="index === stageIndex() ? 'step' : null">{{ stageLabels[stage] }}</button>
-              } @else {
-                <span [attr.aria-current]="index === stageIndex() ? 'step' : null">{{ stageLabels[stage] }}</span>
-              }
-            </li>
-          }
-        </ol>
-        <div class="workspace__facts">
-          <span>{{ d.project.startDate | date: 'd MMM y' }} – {{ d.project.endDate | date: 'd MMM y' }}{{ d.project.plannedEndDate ? ' (forecast ' + (d.project.plannedEndDate | date: 'd MMM y') + ')' : '' }}</span>
-          <span>PM: {{ d.project.projectManagerName ?? '—' }}</span>
-          @if (d.project.deliveryManagerName) {
-            <span>DM: {{ d.project.deliveryManagerName }}</span>
-          }
-          @if (d.project.contractNumber) {
-            <a [routerLink]="['/contracts']" [queryParams]="{ open: d.project.contractId }">{{ d.project.contractNumber }}</a>
-          }
-          <span>Client satisfaction: {{ d.project.clientSatisfaction ? d.project.clientSatisfaction + '/5' : 'not rated' }}</span>
+        <div class="workspace__line">
+          <ol class="workspace__stages" aria-label="Lifecycle">
+            @for (stage of stages(); track stage; let index = $index) {
+              <li class="workspace__stage" [class.workspace__stage--done]="index < stageIndex()" [class.workspace__stage--current]="index === stageIndex()">
+                @if (d.can.manage && isOpen()) {
+                  <button type="button" (click)="openStage(stage)" [attr.aria-current]="index === stageIndex() ? 'step' : null">{{ stageLabels[stage] }}</button>
+                } @else {
+                  <span [attr.aria-current]="index === stageIndex() ? 'step' : null">{{ stageLabels[stage] }}</span>
+                }
+              </li>
+            }
+          </ol>
+          <div class="workspace__facts">
+            <span><i class="pi pi-calendar" aria-hidden="true"></i> {{ d.project.startDate | date: 'd MMM y' }} – {{ d.project.endDate | date: 'd MMM y' }}{{ d.project.plannedEndDate ? ' (forecast ' + (d.project.plannedEndDate | date: 'd MMM y') + ')' : '' }}</span>
+            <span><i class="pi pi-user" aria-hidden="true"></i> PM {{ d.project.projectManagerName ?? '—' }}</span>
+            <a routerLink="/projects/check-in-review" [queryParams]="{ project: d.project.id }"><i class="pi pi-comments" aria-hidden="true"></i> Check-ins</a>
+            <a routerLink="/projects/documents" [queryParams]="{ project: d.project.id }"><i class="pi pi-folder-open" aria-hidden="true"></i> Documents</a>
+            @if (d.project.contractNumber) {
+              <a [routerLink]="['/contracts']" [queryParams]="{ open: d.project.contractId }"><i class="pi pi-file" aria-hidden="true"></i> {{ d.project.contractNumber }}</a>
+            }
+          </div>
           @if (d.can.manage) {
             <span class="workspace__actions">
-              <button type="button" class="btn btn--link btn--sm" (click)="satisfactionOpen.set(true)">Rate satisfaction</button>
               @if (d.project.status === 'Active') {
                 <button type="button" class="btn btn--link btn--sm" (click)="openStatus('OnHold')">Put on hold</button>
                 <button type="button" class="btn btn--link btn--sm" (click)="openStatus('Completed')">Complete</button>
@@ -156,35 +142,17 @@ const TABS: readonly TabItem[] = [
           @case ('team') {
             <gggs-team-tab [projectId]="d.project.id" [canManage]="d.can.manage" [seeRates]="d.can.seeRates" />
           }
-          @case ('requirements') {
-            <gggs-requirements-tab [projectId]="d.project.id" [canEdit]="d.can.manageTasks" />
-          }
-          @case ('changes') {
-            <gggs-changes-tab [projectId]="d.project.id" [canEdit]="d.can.manageChangeRequests" />
-          }
-          @case ('raid') {
-            <gggs-raid-tab [projectId]="d.project.id" [canEdit]="d.can.manageRaid" />
-          }
           @case ('meetings') {
             <gggs-meetings-tab [projectId]="d.project.id" [canManage]="d.can.manage" [me]="me()" />
           }
           @case ('calendar') {
             <gggs-calendar-tab [projectId]="d.project.id" />
           }
-          @case ('documents') {
-            <gggs-record-documents ownerType="Project" [ownerId]="d.project.id" [canUpload]="d.can.manage || d.can.manageTasks" />
-          }
-          @case ('timesheets') {
-            <gggs-project-timesheets-tab [projectId]="d.project.id" />
-          }
           @case ('service') {
             <gggs-service-tab [projectId]="d.project.id" />
           }
           @case ('backlog') {
             <gggs-backlog-tab [projectId]="d.project.id" />
-          }
-          @case ('gantt') {
-            <gggs-gantt-tab [projectId]="d.project.id" />
           }
           @case ('workload') {
             <gggs-workload-tab [projectId]="d.project.id" />
@@ -219,27 +187,45 @@ const TABS: readonly TabItem[] = [
         <textarea rows="3" maxlength="1000" [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
       </label>
     </gggs-form-dialog>
-
-    <gggs-form-dialog [(visible)]="satisfactionOpen" title="Client satisfaction" saveLabel="Record" [busy]="busy()" [error]="dialogError()" (save)="rate()">
-      <div class="stack">
-        <div class="workspace__stars" role="radiogroup" aria-label="Score from 1 to 5">
-          @for (score of [1, 2, 3, 4, 5]; track score) {
-            <label><input type="radio" name="satisfaction" [checked]="satisfaction() === score" (change)="satisfaction.set(score)" /> {{ score }}</label>
-          }
-        </div>
-        <label class="field">
-          <span class="field__label">What the client said</span>
-          <textarea rows="3" maxlength="1000" [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
-        </label>
-      </div>
-    </gggs-form-dialog>
   `,
   styles: `
-    .workspace__lifecycle {
-      display: flex;
-      flex-direction: column;
+    .workspace__card {
+      display: grid;
       gap: var(--gggs-space-2);
-      margin-block-end: var(--gggs-space-3);
+      padding: var(--gggs-space-2) var(--gggs-space-3);
+      margin-block-end: var(--gggs-space-2);
+    }
+
+    .workspace__top,
+    .workspace__line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gggs-space-2) var(--gggs-space-3);
+      align-items: center;
+    }
+
+    .workspace__title {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 0.6rem;
+      align-items: baseline;
+      flex: 1 1 18rem;
+      min-width: 0;
+    }
+
+    .workspace__title strong {
+      font-size: var(--gggs-font-size-md);
+    }
+
+    .workspace__title .muted {
+      font-size: var(--gggs-font-size-sm);
+    }
+
+    .workspace__badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gggs-space-2);
+      align-items: center;
     }
 
     .workspace__stages {
@@ -285,6 +271,12 @@ const TABS: readonly TabItem[] = [
       gap: var(--gggs-space-3);
       align-items: center;
       font-size: var(--gggs-font-size-sm);
+      color: var(--gggs-color-text-subtle);
+    }
+
+    .workspace__facts .pi {
+      font-size: 0.75rem;
+      color: var(--gggs-color-text-muted);
     }
 
     .workspace__actions {
@@ -292,12 +284,7 @@ const TABS: readonly TabItem[] = [
     }
 
     .workspace__body {
-      margin-block-start: var(--gggs-space-3);
-    }
-
-    .workspace__stars {
-      display: flex;
-      gap: var(--gggs-space-3);
+      margin-block-start: var(--gggs-space-2);
     }
   `,
 })
@@ -317,7 +304,11 @@ export class ProjectWorkspacePage {
   readonly task = input<string | undefined>(undefined);
 
   private readonly allowedTabs = this.permissions.has('project.financials.view') ? TABS : TABS.filter((tab) => tab.key !== 'financials');
-  protected readonly stages = PROJECT_STAGES;
+  /** The delivery stages; the sales ones (opportunity, proposal, won) only while a project is still in one of them. */
+  protected readonly stages = computed(() => {
+    const current = this.detail()?.project.stage;
+    return PROJECT_STAGES.filter((stage) => !SALES_STAGES.includes(stage) || stage === current);
+  });
   protected readonly stageLabels = STAGE_LABELS;
   protected readonly detail = signal<ProjectDetail | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -325,10 +316,8 @@ export class ProjectWorkspacePage {
   protected readonly formOpen = signal(false);
   protected readonly stageOpen = signal(false);
   protected readonly statusOpen = signal(false);
-  protected readonly satisfactionOpen = signal(false);
   protected readonly targetStage = signal<ProjectStage>('Planning');
   protected readonly targetStatus = signal<ProjectStatus>('Active');
-  protected readonly satisfaction = signal(4);
   protected readonly comment = signal('');
   protected readonly busy = signal(false);
   protected readonly dialogError = signal<string | null>(null);
@@ -342,7 +331,7 @@ export class ProjectWorkspacePage {
   protected readonly currentTab = computed(() => this.selected() ?? (this.tab() && TABS.some((item) => item.key === this.tab()) ? (this.tab() as string) : 'overview'));
   protected readonly stageIndex = computed(() => {
     const project = this.detail()?.project;
-    return project ? PROJECT_STAGES.indexOf(project.stage) : -1;
+    return project ? this.stages().indexOf(project.stage) : -1;
   });
   protected readonly isOpen = computed(() => this.detail()?.project.status === 'Active' || this.detail()?.project.status === 'OnHold');
   protected readonly subtitle = computed(() => {
@@ -398,14 +387,6 @@ export class ProjectWorkspacePage {
     await this.dialog(async () => {
       this.detail.set(await this.api.setStatus(this.id(), this.targetStatus(), this.comment() || null));
       this.statusOpen.set(false);
-    });
-  }
-
-  protected async rate(): Promise<void> {
-    await this.dialog(async () => {
-      await this.api.rateSatisfaction(this.id(), this.satisfaction(), this.comment() || null);
-      this.satisfactionOpen.set(false);
-      await this.load(this.id());
     });
   }
 

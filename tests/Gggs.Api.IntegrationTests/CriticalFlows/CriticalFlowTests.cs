@@ -126,7 +126,7 @@ public sealed class CriticalFlowTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
-    public async Task Project_staffing_to_approved_timesheet_to_invoice()
+    public async Task Project_staffing_to_planned_effort_to_invoice()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
@@ -146,28 +146,23 @@ public sealed class CriticalFlowTests(PeopleOsApiFactory factory)
             CostRate = 1500m,
         }, Ct));
 
-        // Timesheet: a billable week against the project.
-        DateOnly monday = Today.AddDays(-(((int)Today.DayOfWeek + 6) % 7)).AddDays(-7);
-        using HttpClient self = await factory.CreateScopedUserClientAsync(Email("journey-ts"), org.Requester, (Permissions.Self.TimesheetSubmit, DataScope.Own));
-        await OkAsync(await self.PutAsJsonAsync($"/api/v1/me/timesheets/{Iso(monday)}", new
-        {
-            Entries = Enumerable.Range(0, 5).Select(offset => new { Date = Iso(monday.AddDays(offset)), ProjectId = projectId, Category = "Billable", Hours = 8m }).ToArray(),
-        }, Ct));
-        (await OkAsync(await self.PostAsync($"/api/v1/me/timesheets/{Iso(monday)}/submit", null, Ct))).GetProperty("status").GetString().ShouldBe("Approved");
+        // Effort: with no timesheets, the allocation plans eight hours on every weekday since the start.
+        decimal hours = 8m * Enumerable.Range(0, 31).Select(offset => Today.AddDays(-30 + offset)).Count(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday));
+        decimal earned = hours * 3000m;
 
-        // Financials: the approved hours are revenue, then billed.
+        // Financials: the planned hours are revenue and cost, then billed.
         JsonElement before = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/project-financials/{projectId}", Ct))!.GetProperty("summary");
-        before.GetProperty("revenue").GetDecimal().ShouldBe(40m * 3000m);
-        before.GetProperty("labourCost").GetDecimal().ShouldBe(40m * 1500m);
-        before.GetProperty("unbilled").GetDecimal().ShouldBe(120_000m);
+        before.GetProperty("revenue").GetDecimal().ShouldBe(earned);
+        before.GetProperty("labourCost").GetDecimal().ShouldBe(hours * 1500m);
+        before.GetProperty("unbilled").GetDecimal().ShouldBe(earned);
 
         JsonElement invoice = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/project-financials/{projectId}/invoices", new
         {
-            Details = new { InvoiceDate = Iso(Today), DueDate = Iso(Today.AddDays(30)), Amount = 120_000m, TaxAmount = 21_600m },
+            Details = new { InvoiceDate = Iso(Today), DueDate = Iso(Today.AddDays(30)), Amount = earned, TaxAmount = Math.Round(earned * 0.18m, 2) },
         }, Ct));
         await OkAsync(await admin.PostAsync($"/api/v1/project-financials/{projectId}/invoices/{invoice.GetProperty("id").GetGuid()}/send", null, Ct));
         JsonElement after = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/project-financials/{projectId}", Ct))!.GetProperty("summary");
-        after.GetProperty("billed").GetDecimal().ShouldBe(120_000m);
+        after.GetProperty("billed").GetDecimal().ShouldBe(earned);
         after.GetProperty("unbilled").GetDecimal().ShouldBe(0m);
 
         // The project is findable by the people who may see it.

@@ -7,7 +7,7 @@ import { firstValueFrom } from 'rxjs';
 const KIND_LABELS: Record<string, string> = {
   employee: 'People',
   project: 'Projects',
-  client: 'Clients',
+  client: 'Customers',
   candidate: 'Candidates',
   requisition: 'Requisitions',
   asset: 'Assets',
@@ -36,7 +36,7 @@ const KIND_ICONS: Record<string, string> = {
         #box
         type="search"
         class="search__input"
-        placeholder="Search people, projects, clients... ( / )"
+        placeholder="Search people, projects, customers... ( / )"
         aria-label="Search"
         role="combobox"
         aria-controls="global-search-results"

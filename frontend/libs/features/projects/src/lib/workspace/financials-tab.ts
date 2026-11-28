@@ -51,7 +51,7 @@ type Dialog = 'budget' | 'rate' | 'cost' | 'invoice' | 'terms' | 'paid' | null;
           <gggs-kpi-card label="Gross margin" [value]="f.summary.marginPercent !== undefined ? (f.summary.marginPercent | number: '1.0-1') + '%' : '—'" [hint]="(f.summary.grossMargin | gggsMoney: f.currency) + ' · forecast ' + (f.summary.forecastMarginPercent ?? 0 | number: '1.0-1') + '%'" />
         </div>
         @if (f.summary.unpricedHours) {
-          <p class="alert alert--warning">{{ f.summary.unpricedHours }} timesheet line(s) have no cost rate - add a rate card line or a team rate so labour cost is complete.</p>
+          <p class="alert alert--warning">{{ f.summary.unpricedHours }} planned day(s) have no cost rate - add a rate card line or a team rate so labour cost is complete.</p>
         }
 
         @if (f.summary.overCapAmount) {
@@ -235,7 +235,7 @@ type Dialog = 'budget' | 'rate' | 'cost' | 'invoice' | 'terms' | 'paid' | null;
                 </span>
               </div>
             } @empty {
-              <p class="muted">Vendor, expense and infrastructure costs go here. Labour comes from timesheets.</p>
+              <p class="muted">Vendor, expense and infrastructure costs go here. Labour is worked out from the team's allocations.</p>
             }
           </section>
           <section class="panel stack">

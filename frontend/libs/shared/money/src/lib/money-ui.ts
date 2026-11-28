@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Pipe, type PipeTransform, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Pipe, type PipeTransform, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { EmployeeSalaryView, EnrollmentItem, LoanItem, PayslipDocument, PayslipItem, TotalRewards } from '@gggs/shared/models';
+import type { EmployeeSalaryView, EnrollmentItem, LoanItem, PayslipDocument, PayslipItem, PayslipLine, PayslipTaxDetails, TotalRewards } from '@gggs/shared/models';
 import { humanize } from '@gggs/shared/models';
 import { EmptyState, KpiCard, StatusBadge } from '@gggs/shared/ui';
 import { BenefitsApi, CompensationApi, LoansApi, PayrollApi } from './money-apis';
@@ -33,110 +33,212 @@ export class MoneyPipe implements PipeTransform {
 
 const message = (error: unknown, fallback: string) => (error instanceof Error && error.message ? error.message : fallback);
 
-/** A published payslip, laid out to read and to print (spec §21). */
+const slipAmounts = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** An amount as the printed payslip shows it: lakh grouping, two decimals, no currency sign; blank for nothing. */
+export function slipAmount(value: number | null | undefined, blankZero = false): string {
+  return value === null || value === undefined || (blankZero && value === 0) ? '' : slipAmounts.format(value);
+}
+
+/** Earnings and deductions side by side, one row per line of the longer list. */
+export function pairLines(
+  earnings: readonly PayslipLine[],
+  deductions: readonly PayslipLine[],
+): readonly { readonly earning?: PayslipLine; readonly deduction?: PayslipLine }[] {
+  return Array.from({ length: Math.max(earnings.length, deductions.length) }, (_, index) => ({ earning: earnings[index], deduction: deductions[index] }));
+}
+
+/**
+ * A published payslip, laid out to read and to print (spec §21) in the classic salary-slip format:
+ * employer and month at the top, the employee's facts, earnings beside deductions, net pay in
+ * words, and - when the month had a tax projection - the TDS working with tax paid month by month.
+ * It is a sheet of paper, so it stays white in dark mode, and printing puts only the sheet on paper.
+ */
 @Component({
   selector: 'gggs-payslip-document',
-  imports: [DatePipe, DecimalPipe, MoneyPipe],
+  imports: [DatePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (document(); as d) {
-      <article class="slip">
-        <header class="slip__head">
-          <div>
-            <h2 class="slip__employer">{{ d.employerName }}</h2>
+      <div class="ps-scroll">
+        <article class="ps" [attr.aria-label]="'Salary slip for ' + d.periodLabel">
+          <header class="ps__head">
+            <h2 class="ps__employer">{{ d.employerName }}</h2>
             @if (d.employerAddress) {
-              <p class="muted slip__small">{{ d.employerAddress }}</p>
+              <p class="ps__address">{{ d.employerAddress }}</p>
             }
-          </div>
-          <div class="slip__title">
-            <strong>Payslip</strong>
-            <span>{{ d.periodLabel }}</span>
-            <span class="muted slip__small">Paid {{ d.payDate | date: 'd MMM y' }}</span>
-          </div>
-        </header>
+            <p class="ps__month">Salary Slip for the month of {{ d.period | date: 'MMM/y' }}</p>
+          </header>
 
-        <dl class="slip__facts">
-          <div><dt>Employee</dt><dd>{{ d.employee.name }} ({{ d.employee.code }})</dd></div>
-          <div><dt>Designation</dt><dd>{{ d.employee.designation ?? '—' }}</dd></div>
-          <div><dt>Department</dt><dd>{{ d.employee.department ?? '—' }}</dd></div>
-          <div><dt>Date of joining</dt><dd>{{ d.employee.joiningDate ? (d.employee.joiningDate | date: 'd MMM y') : '—' }}</dd></div>
-          <div><dt>PAN</dt><dd>{{ d.employee.pan ?? '—' }}</dd></div>
-          <div><dt>UAN</dt><dd>{{ d.employee.uan ?? '—' }}</dd></div>
-          <div><dt>Bank</dt><dd>{{ d.employee.bankName ?? '—' }} {{ d.employee.bankAccount ?? '' }}</dd></div>
-          <div><dt>Days paid</dt><dd>{{ d.paidDays | number: '1.0-1' }} of {{ d.periodDays | number: '1.0-0' }}{{ d.lopDays ? ' (' + d.lopDays + ' LOP)' : '' }}</dd></div>
-        </dl>
-
-        <div class="slip__columns">
-          <table class="table slip__table">
-            <thead>
-              <tr><th scope="col">Earnings</th><th scope="col" class="slip__num">Amount</th></tr>
-            </thead>
-            <tbody>
-              @for (line of d.earnings; track line.code) {
-                <tr><td>{{ line.name }}@if (line.note) {<span class="muted slip__small"> · {{ line.note }}</span>}</td><td class="slip__num">{{ line.amount | gggsMoney: d.currency }}</td></tr>
-              }
-              @for (line of d.reimbursements; track line.code) {
-                <tr><td>{{ line.name }}</td><td class="slip__num">{{ line.amount | gggsMoney: d.currency }}</td></tr>
-              }
-            </tbody>
-            <tfoot>
-              <tr><th scope="row">Gross</th><td class="slip__num">{{ d.gross | gggsMoney: d.currency }}</td></tr>
-            </tfoot>
-          </table>
-          <table class="table slip__table">
-            <thead>
-              <tr><th scope="col">Deductions</th><th scope="col" class="slip__num">Amount</th></tr>
-            </thead>
-            <tbody>
-              @for (line of d.deductions; track line.code) {
-                <tr><td>{{ line.name }}</td><td class="slip__num">{{ line.amount | gggsMoney: d.currency }}</td></tr>
-              } @empty {
-                <tr><td class="muted" colspan="2">No deductions</td></tr>
-              }
-            </tbody>
-            <tfoot>
-              <tr><th scope="row">Total deductions</th><td class="slip__num">{{ d.totalDeductions | gggsMoney: d.currency }}</td></tr>
-            </tfoot>
-          </table>
-        </div>
-
-        <div class="slip__net">
-          <span>Net pay</span>
-          <strong>{{ d.net | gggsMoney: d.currency }}</strong>
-          <span class="muted slip__small">{{ d.netInWords }}</span>
-        </div>
-
-        @if (d.employerContributions.length) {
-          <p class="slip__small muted">
-            Paid by the employer on top:
-            @for (line of d.employerContributions; track line.code; let last = $last) {
-              {{ line.name }} {{ line.amount | gggsMoney: d.currency }}{{ last ? '' : ' · ' }}
-            }
-          </p>
-        }
-
-        <div class="slip__columns slip__small">
-          <dl class="slip__facts slip__facts--tight">
-            <div><dt>Gross, year to date</dt><dd>{{ d.yearToDate.gross | gggsMoney: d.currency }}</dd></div>
-            <div><dt>TDS, year to date</dt><dd>{{ d.yearToDate.tds | gggsMoney: d.currency }}</dd></div>
-            <div><dt>PF, year to date</dt><dd>{{ d.yearToDate.providentFund | gggsMoney: d.currency }}</dd></div>
-          </dl>
-          @if (d.tax; as tax) {
-            <dl class="slip__facts slip__facts--tight">
-              <div><dt>Tax regime</dt><dd>{{ tax.regime }}</dd></div>
-              <div><dt>Projected taxable income</dt><dd>{{ tax.taxableIncome | gggsMoney: d.currency }}</dd></div>
-              <div><dt>Projected tax for the year</dt><dd>{{ tax.annualTax | gggsMoney: d.currency }}</dd></div>
+          <div class="ps__facts">
+            <dl>
+              <dt>Employee code</dt><dd>{{ d.employee.code }}</dd>
+              <dt>Pay days</dt><dd>{{ d.paidDays | number: '1.0-1' }}</dd>
+              <dt>Designation</dt><dd>{{ d.employee.designation ?? '—' }}</dd>
+              <dt>Department</dt><dd>{{ d.employee.department ?? '—' }}</dd>
+              <dt>PAN</dt><dd>{{ d.employee.pan ?? '—' }}</dd>
+              <dt>UAN</dt><dd>{{ d.employee.uan ?? '—' }}</dd>
             </dl>
+            <dl>
+              <dt>Employee name</dt><dd>{{ d.employee.name }}</dd>
+              <dt>DOJ</dt><dd>{{ d.employee.joiningDate ? (d.employee.joiningDate | date: 'dd/MM/y') : '—' }}</dd>
+              <dt>Bank</dt><dd>{{ d.employee.bankName ?? '—' }}</dd>
+              <dt>A/c No</dt><dd>{{ d.employee.bankAccount ?? '—' }}</dd>
+              @if (d.employee.bankAccount) {
+                <dt>Mode of pay</dt><dd>Bank transfer</dd>
+              }
+              <dt>LOP days</dt><dd>{{ d.lopDays | number: '1.0-1' }}</dd>
+            </dl>
+          </div>
+
+          <table class="ps__pay">
+            <colgroup><col class="ps__col-name" /><col /><col class="ps__col-name" /><col /></colgroup>
+            <thead>
+              <tr><th scope="col">Earnings</th><th scope="col">Amount</th><th scope="col">Deductions</th><th scope="col">Amount</th></tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track $index) {
+                <tr>
+                  <td>{{ row.earning?.name }}@if (row.earning?.note) {<span class="ps__note"> ({{ row.earning?.note }})</span>}</td>
+                  <td class="ps__num">{{ amount(row.earning?.amount) }}</td>
+                  <td>{{ row.deduction?.name }}</td>
+                  <td class="ps__num">{{ amount(row.deduction?.amount) }}</td>
+                </tr>
+              }
+              <tr class="ps__filler" aria-hidden="true"><td></td><td></td><td></td><td></td></tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td class="ps__num">{{ amount(totalEarnings()) }}</td>
+                <th scope="row">Total</th>
+                <td class="ps__num">{{ amount(d.totalDeductions) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+          <div class="ps__net">
+            <p><span class="ps__net-label">Net Pay</span>{{ amount(d.net) }}</p>
+            <p><span class="ps__net-label">In Words</span>{{ d.netInWords }}</p>
+            @if (d.employerContributions.length) {
+              <p class="ps__note">
+                Paid by the employer on top:
+                @for (line of d.employerContributions; track line.code; let last = $last) {
+                  {{ line.name }} {{ amount(line.amount) }}{{ last ? '' : ' · ' }}
+                }
+              </p>
+            }
+          </div>
+
+          @if (taxDetails(); as t) {
+            <section class="ps__tds" aria-label="TDS details">
+              <div class="ps__band">
+                <span>{{ t.regime }} Tax Regime Opted</span>
+                <span>TDS Details</span>
+                <span>PAN : {{ d.employee.pan ?? '—' }}</span>
+              </div>
+              <div class="ps__tds-grid">
+                <div>
+                  <table class="ps__grid">
+                    <thead><tr><th scope="col">Description</th><th scope="col">Gross</th><th scope="col">Exempt</th><th scope="col">Taxable</th></tr></thead>
+                    <tbody>
+                      @for (head of t.heads; track head.name) {
+                        <tr>
+                          <td>{{ head.name }}</td>
+                          <td class="ps__num">{{ amount(head.gross, true) }}</td>
+                          <td class="ps__num">{{ amount(head.exempt, true) }}</td>
+                          <td class="ps__num">{{ amount(head.taxable, true) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                  <table class="ps__grid ps__gap">
+                    <thead><tr><th scope="col" colspan="2">Deduction Under Chapter VI-A</th></tr></thead>
+                    <tbody>
+                      @for (claim of t.sections; track claim.section) {
+                        <tr><td>Section {{ claim.section }}</td><td class="ps__num">{{ amount(claim.allowed) }}</td></tr>
+                      } @empty {
+                        @if (!t.chapterVIA) {
+                          <tr><td class="ps__note" colspan="2">None</td></tr>
+                        }
+                      }
+                      @if (t.sections.length > 1 || (!t.sections.length && t.chapterVIA)) {
+                        <tr><th scope="row">Total</th><td class="ps__num">{{ amount(t.chapterVIA) }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <table class="ps__grid">
+                    <thead><tr><th scope="col" colspan="2">Income Tax Deduction</th></tr></thead>
+                    <tbody>
+                      <tr><td>Gross Salary</td><td class="ps__num">{{ amount(t.grossSalary, true) }}</td></tr>
+                      <tr><td>Profession Tax</td><td class="ps__num">{{ amount(t.professionalTax, true) }}</td></tr>
+                      <tr><td>Other Ded. &amp; Standard Ded.</td><td class="ps__num">{{ amount(t.standardDeduction, true) }}</td></tr>
+                      <tr><td>Income from Other Source</td><td class="ps__num">{{ amount(t.otherIncome, true) }}</td></tr>
+                      <tr><td>Total VI-A deduction</td><td class="ps__num">{{ amount(t.chapterVIA, true) }}</td></tr>
+                      <tr><td>Taxable Income</td><td class="ps__num">{{ amount(t.taxableIncome) }}</td></tr>
+                      @if (t.rebate) {
+                        <tr><td>Rebate u/s 87A</td><td class="ps__num">{{ amount(t.rebate) }}</td></tr>
+                      }
+                      <tr><td>Total Tax</td><td class="ps__num">{{ amount(t.totalTax) }}</td></tr>
+                      <tr><td>Surcharge + Education Cess</td><td class="ps__num">{{ amount(t.surchargeAndCess, true) }}</td></tr>
+                      <tr><td>Tax Deducted (Prev. Emplr + Other)</td><td class="ps__num">{{ amount(t.previousEmployerTds, true) }}</td></tr>
+                      <tr><td>Tax Deducted Till Date</td><td class="ps__num">{{ amount(t.deductedTillDate) }}</td></tr>
+                      <tr><td>Tax to be Deducted</td><td class="ps__num">{{ amount(t.toBeDeducted) }}</td></tr>
+                      <tr><td>Monthly Projected Tax</td><td class="ps__num">{{ amount(t.monthlyProjected) }}</td></tr>
+                    </tbody>
+                  </table>
+                  <table class="ps__grid ps__gap ps__months">
+                    <thead><tr><th scope="col" colspan="6">Tax Paid Details</th></tr></thead>
+                    <tbody>
+                      @for (half of halves(); track $index) {
+                        <tr>
+                          @for (month of half; track month.period) {
+                            <th scope="col">{{ month.label }}</th>
+                          }
+                        </tr>
+                        <tr>
+                          @for (month of half; track month.period) {
+                            <td>{{ amount(month.tds) }}</td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
           }
-        </div>
-        <p class="muted slip__small">Computer-generated payslip; no signature is required.</p>
-      </article>
+
+          <p class="ps__foot">This is a computer generated payslip and does not require signature.</p>
+        </article>
+      </div>
     }
   `,
   styleUrl: './money-ui.css',
 })
 export class PayslipDocumentView {
   readonly document = input<PayslipDocument | null>(null);
+  readonly taxDetails = input<PayslipTaxDetails | null | undefined>(null);
+
+  protected readonly amount = slipAmount;
+
+  protected readonly rows = computed(() => {
+    const d = this.document();
+    return d ? pairLines([...d.earnings, ...d.reimbursements], d.deductions) : [];
+  });
+
+  /** Earnings plus reimbursements: everything paid, which less deductions is the net. */
+  protected readonly totalEarnings = computed(() => {
+    const d = this.document();
+    return d ? d.gross + d.reimbursements.reduce((sum, line) => sum + line.amount, 0) : 0;
+  });
+
+  /** April to September, then October to March, as the tax-paid grid prints them. */
+  protected readonly halves = computed(() => {
+    const months = this.taxDetails()?.months ?? [];
+    return [months.slice(0, 6), months.slice(6, 12)];
+  });
 }
 
 /** Employee 360 payroll tab: the salary in force, laid out, its history, gratuity earned, and payslips. */

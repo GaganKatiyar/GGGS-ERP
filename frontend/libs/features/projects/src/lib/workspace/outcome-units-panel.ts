@@ -24,7 +24,7 @@ import { FormDialog, localIsoDate } from '@gggs/shared/ui';
       } @else {
         <p class="muted ou__note">
           {{ total() | number: '1.0-2' }} accepted{{ terms()?.targetUnits ? ' of ' + (terms()?.targetUnits | number: '1.0-2') + ' expected' : '' }}, at {{ terms()?.unitPrice | gggsMoney: currency() }} each today.
-          Revenue counts what the client has accepted, at the price when they accepted it.
+          Revenue counts what the customer has accepted, at the price when they accepted it.
         </p>
       }
       <div class="ou__scroll" tabindex="0" role="region" aria-label="Accepted units">
@@ -76,7 +76,7 @@ import { FormDialog, localIsoDate } from '@gggs/shared/ui';
         </label>
         <label class="field">
           <span class="field__label">Accepted by</span>
-          <input type="text" maxlength="200" placeholder="Who at the client" [value]="acceptedBy()" (input)="acceptedBy.set($any($event.target).value)" />
+          <input type="text" maxlength="200" placeholder="Who at the customer" [value]="acceptedBy()" (input)="acceptedBy.set($any($event.target).value)" />
         </label>
       </div>
       <label class="field">

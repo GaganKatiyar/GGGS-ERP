@@ -13,13 +13,13 @@ The modules and screens follow the left menu of the HR app (`frontend/libs/core/
 | Needs fixes | Tested; something is wrong (write what in Notes) |
 | Looks good | Tested and confirmed: it works and looks right |
 
-Fill in **Tested on** (date) and, under **Notes**, anything found or fixed.
+Fill in **Tested on** (date) and, under **Notes**, anything found or fixed. A module signed off "tested manually" was clicked through by hand in the browser, on top of the automated tests.
 
 ## Summary
 
 | # | Module | Screens | Status | Signed off on |
 |---|---|---|---|---|
-| 1 | HR Portal | 12 (+ sub-screens) | Looks good | 2026-11-18 |
+| 1 | HR Portal | 12 (+ sub-screens) | Looks good | 2026-11-18 (tested manually, re-checked 2026-11-20) |
 | 2 | Settings | 37 | Not tested | |
 | 3 | Dashboard and Approvals | 2 | Not tested | |
 | 4 | My Profile & Documents | 5 | Not tested | |
@@ -28,32 +28,35 @@ Fill in **Tested on** (date) and, under **Notes**, anything found or fixed.
 | 7 | My Appraisal | 3 | Not tested | |
 | 8 | My Growth | 2 | Not tested | |
 | 9 | Star Reward | 2 | Not tested | |
-| 10 | My Workplace | 6 | Not tested | |
-| 11 | My Team | 4 | Not tested | |
+| 10 | My Workplace | 5 | Not tested | |
+| 11 | My Team | 3 | Not tested | |
 | 12 | Appraisal Admin | 5 | Not tested | |
 | 13 | Learning & Development | 5 | Not tested | |
-| 14 | Recruitment | 7 | Not tested | |
-| 15 | Finance & Accounts | 17 | Not tested | |
-| 16 | General Administration | 4 | Not tested | |
+| 14 | Recruitment | 7 | Looks good | 2026-11-20 (tested manually) |
+| 15 | Finance & Accounts | 16 | Not tested | |
+| 16 | General Administration | 2 | Not tested | |
 | 17 | Exits | 7 | Not tested | |
 | 18 | Clients | 3 | Not tested | |
-| 19 | Projects | 9 | Not tested | |
-| 20 | Resources | 8 | Not tested | |
+| 19 | Projects | 8 | Not tested | |
+| 20 | Resources | 7 | Not tested | |
 | 21 | Analytics, Calendar and AI Assistant | 3 | Not tested | |
 | 22 | Studio | 13 | Not tested | |
+| 23 | Helpdesk | 5 | Looks good | 2026-11-20 (tested manually) |
+| 24 | Sales | 5 (+ currency rates) | Looks good | 2026-11-23 (browser walkthrough) |
+| 25 | Invoicing | 5 (+ invoice and editor) | Not tested | |
 
 ---
 
 ## 1. HR Portal
 
-Menu: **HR Portal**. Signed off on 2026-11-18.
+Menu: **HR Portal**. Signed off on 2026-11-18, tested manually; re-checked 2026-11-20.
 
 | # | Screen | URL | Status | Tested on | Notes |
 |---|---|---|---|---|---|
 | 1.1 | Directory | `/employees` | Looks good | 2026-11-18 | |
 | 1.1a | → Employee 360 (open a person) | `/employees/{id}` | Looks good | 2026-11-18 | Fact cards made compact (option C); tab row now scrolls with arrows and the mouse wheel |
 | 1.1b | → Employee 360 tabs: Overview, Employment, Organization, Personal, Family & emergency, Education, Experience, Statutory & bank, History | `/employees/{id}` | Looks good | 2026-11-18 | |
-| 1.1c | → Employee 360 module tabs: Onboarding, Attendance, Leave, Projects, Allocation, Timesheet, Skills, Payroll, Compensation, Benefits, Performance, Goals, Learning, Career, Rewards, Documents, Assets, Expenses, Loans, Helpdesk, Accounts | `/employees/{id}` | Looks good | 2026-11-18 | Leave tab shows where the policy comes from (cost center or engagement type) |
+| 1.1c | → Employee 360 module tabs: Onboarding, Attendance, Leave, Projects, Allocation, Skills, Payroll, Compensation, Benefits, Performance, Goals, Learning, Career, Rewards, Documents, Assets, Expenses, Loans, Helpdesk, Accounts | `/employees/{id}` | Looks good | 2026-11-18 | Leave tab shows where the policy comes from (cost center or engagement type) |
 | 1.1d | → Hire employee | `/employees/new` | Looks good | 2026-11-18 | |
 | 1.1e | → Hire drafts | `/employees/drafts` | Looks good | 2026-11-18 | |
 | 1.2 | Org chart | `/employees/org-chart` | Looks good | 2026-11-18 | |
@@ -88,7 +91,7 @@ Menu: **Settings** (the cog), or the Settings link at the end of a module's tab 
 | 2.11 | Time & attendance | Leave policies | `/leave/policies` | Not tested | | |
 | 2.12 | Time & attendance | Leave policy assignment | `/leave/policy-assignment` | In progress | 2026-11-18 | Cost centers tab added: everyone policy plus per-engagement-type policy, falling back to the organisation default |
 | 2.13 | Time & attendance | Holidays | `/leave/holidays` | Not tested | | |
-| 2.14 | Time & attendance | Timesheet settings | `/timesheets/settings` | Not tested | | |
+| 2.14 | Projects | Check-in settings | `/projects/activity-tracking` | Not tested | | Replaces timesheet settings (timesheets removed 2026-11-28) |
 | 2.15 | Payroll & finance | Payroll settings | `/payroll/settings` | Not tested | | |
 | 2.16 | Payroll & finance | Salary structures | `/payroll/structures` | Not tested | | |
 | 2.17 | Payroll & finance | Salary bands | `/compensation/bands` | Not tested | | |
@@ -112,6 +115,7 @@ Menu: **Settings** (the cog), or the Settings link at the end of a module's tab 
 | 2.35 | Platform | About Nuts and Bolts | `/admin/about` | Not tested | | |
 | 2.36 | Organization | Structure import | `/org/import` | Not tested | | Department / function / role / level from CSV or markdown |
 | 2.37 | (search) | Settings search box | `/settings` | Not tested | | |
+| 2.38 | Lookups | Helpdesk setup | `/helpdesk/setup` | Looks good | 2026-11-20 | Signed off with the Helpdesk module (section 23) |
 
 ## 3. Dashboard and Approvals
 
@@ -136,7 +140,7 @@ Menu: **Settings** (the cog), or the Settings link at the end of a module's tab 
 |---|---|---|---|---|---|
 | 5.1 | My attendance | `/me/attendance` | Not tested | | |
 | 5.2 | My leave | `/me/leave` | Not tested | | Shows the leave policy and where it comes from |
-| 5.3 | My timesheet | `/me/timesheet` | Not tested | | |
+| 5.3 | My check-ins | `/me/check-ins` | Not tested | | Daily or weekly check-in per project; replaces My timesheet |
 
 ## 6. My Pay & Benefits
 
@@ -179,8 +183,7 @@ Menu: **Settings** (the cog), or the Settings link at the end of a module's tab 
 | 10.2 | Jobs & referrals | `/me/jobs` | Not tested | | |
 | 10.3 | My interviews | `/me/interviews` | Not tested | | |
 | 10.4 | My surveys | `/me/surveys` | Not tested | | |
-| 10.5 | My tickets | `/me/tickets` | Not tested | | |
-| 10.6 | My resignation | `/me/separation` | Not tested | | |
+| 10.5 | My resignation | `/me/separation` | Not tested | | |
 
 ## 11. My Team
 
@@ -189,7 +192,6 @@ Menu: **Settings** (the cog), or the Settings link at the end of a module's tab 
 | 11.1 | Team overview | `/team` | Not tested | | Needs a login that manages people |
 | 11.2 | Team attendance | `/team/attendance` | Not tested | | |
 | 11.3 | Team leave | `/team/leave` | Not tested | | |
-| 11.4 | Team timesheets | `/team/timesheets` | Not tested | | |
 
 ## 12. Appraisal Admin
 
@@ -213,15 +215,17 @@ Menu: **Settings** (the cog), or the Settings link at the end of a module's tab 
 
 ## 14. Recruitment
 
+Menu: **Recruitment**. Signed off on 2026-11-20, tested manually.
+
 | # | Screen | URL | Status | Tested on | Notes |
 |---|---|---|---|---|---|
-| 14.1 | Manpower requests | `/workforce/requests` | Not tested | | |
-| 14.2 | Requirements | `/recruitment/requirements` | Not tested | | Includes the New requirement form |
-| 14.3 | Candidates | `/recruitment/candidates` | Not tested | | Board and list views |
-| 14.4 | Interviews | `/recruitment/interviews` | Not tested | | |
-| 14.5 | Offers | `/recruitment/offers` | Not tested | | |
-| 14.6 | Referrals & incentives | `/recruitment/referrals` | Not tested | | |
-| 14.7 | Recruitment analytics | `/recruitment/analytics` | Not tested | | |
+| 14.1 | Manpower requests | `/workforce/requests` | Looks good | 2026-11-20 | |
+| 14.2 | Requirements | `/recruitment/requirements` | Looks good | 2026-11-20 | Includes the New requirement form. Large pipelines: board shows 5 per stage with "Show all", list view with filters, bulk move and reject. Dropped tab with drop kind and reason, and Reopen |
+| 14.3 | Candidates | `/recruitment/candidates` | Looks good | 2026-11-20 | Board and list views; CV autofill on the candidate form |
+| 14.4 | Interviews | `/recruitment/interviews` | Looks good | 2026-11-20 | |
+| 14.5 | Offers | `/recruitment/offers` | Looks good | 2026-11-20 | Declining an offer asks for a reason; background verification recorded per check |
+| 14.6 | Referrals & incentives | `/recruitment/referrals` | Looks good | 2026-11-20 | |
+| 14.7 | Recruitment analytics | `/recruitment/analytics` | Looks good | 2026-11-20 | |
 
 ## 15. Finance & Accounts
 
@@ -239,20 +243,17 @@ Menu: **Settings** (the cog), or the Settings link at the end of a module's tab 
 | 15.10 | Compensation | Equity | `/compensation/equity` | Not tested | | |
 | 15.11 | Expenses | Expenses | `/expenses` | Not tested | | |
 | 15.12 | Project finance | Financials | `/projects/financials` | Not tested | | |
-| 15.13 | Project finance | Billing | `/projects/billing` | Not tested | | |
-| 15.14 | Compliance | Compliance overview | `/compliance` | Not tested | | |
-| 15.15 | Compliance | Filing calendar | `/compliance/filings` | Not tested | | |
-| 15.16 | Compliance | Licences and certificates | `/compliance/registrations` | Not tested | | |
-| 15.17 | Payroll | A full payroll run, start to payslip | `/payroll/runs` | Not tested | | End-to-end flow, not a single screen |
+| 15.13 | Compliance | Compliance overview | `/compliance` | Not tested | | |
+| 15.14 | Compliance | Filing calendar | `/compliance/filings` | Not tested | | |
+| 15.15 | Compliance | Licences and certificates | `/compliance/registrations` | Not tested | | |
+| 15.16 | Payroll | A full payroll run, start to payslip | `/payroll/runs` | Not tested | | End-to-end flow, not a single screen |
 
 ## 16. General Administration
 
 | # | Group | Screen | URL | Status | Tested on | Notes |
 |---|---|---|---|---|---|---|
 | 16.1 | Inventory & assets | Assets | `/assets` | Not tested | | |
-| 16.2 | Support | Helpdesk | `/helpdesk` | Not tested | | |
-| 16.3 | Support | Knowledge base | `/helpdesk/knowledge` | Not tested | | |
-| 16.4 | Records | Documents | `/documents` | Not tested | | All employees' documents, letter templates, document types |
+| 16.2 | Records | Documents | `/documents` | Not tested | | All employees' documents, letter templates, document types |
 
 ## 17. Exits
 
@@ -278,15 +279,14 @@ Menu: **Settings** (the cog), or the Settings link at the end of a module's tab 
 
 | # | Screen | URL | Status | Tested on | Notes |
 |---|---|---|---|---|---|
-| 19.1 | Projects | `/projects` | Not tested | | |
-| 19.2 | Tasks | `/projects/tasks` | Not tested | | |
-| 19.3 | Board | `/projects/board` | Not tested | | |
-| 19.4 | Milestones | `/projects/milestones` | Not tested | | |
-| 19.5 | Sprints | `/projects/sprints` | Not tested | | |
-| 19.6 | Change requests | `/projects/change-requests` | Not tested | | |
-| 19.7 | RAID log | `/projects/raid` | Not tested | | |
-| 19.8 | Portfolio | `/projects/portfolio` | Not tested | | |
-| 19.9 | Service levels | `/projects/service-levels` | Not tested | | |
+| 19.1 | Project Dashboard | `/projects` | Not tested | | |
+| 19.2 | Project Milestones | `/projects/milestones` | Not tested | | Raise or resend billing from here |
+| 19.3 | → Raise for billing | `/projects/{id}/billing/{milestoneId}` | Not tested | | Time and material: the project manager enters each person's hours |
+| 19.4 | Portfolio | `/projects/portfolio` | Not tested | | |
+| 19.5 | Service levels | `/projects/service-levels` | Not tested | | |
+| 19.6 | Project Documents | `/projects/documents` | Not tested | | |
+| 19.7 | Check-in Review | `/projects/check-in-review` | Not tested | | |
+| 19.8 | Resource Performance | `/projects/resource-performance` | Not tested | | |
 
 ## 20. Resources
 
@@ -298,8 +298,7 @@ Menu: **Settings** (the cog), or the Settings link at the end of a module's tab 
 | 20.4 | Capacity & demand | `/resources/capacity` | Not tested | | |
 | 20.5 | Bench | `/resources/bench` | Not tested | | |
 | 20.6 | Utilization | `/resources/utilization` | Not tested | | |
-| 20.7 | Timesheet approvals | `/timesheets/approvals` | Not tested | | |
-| 20.8 | Transfers | `/resources/transfers` | Not tested | | |
+| 20.7 | Transfers | `/resources/transfers` | Not tested | | |
 
 ## 21. Analytics, Calendar and AI Assistant
 
@@ -326,3 +325,42 @@ Menu: **Settings** (the cog), or the Settings link at the end of a module's tab 
 | 22.11 | Automation log | `/studio/deliveries` | Not tested | | |
 | 22.12 | Workflows | `/admin/workflows` | Not tested | | |
 | 22.13 | API keys | `/studio/api-keys` | Not tested | | |
+
+## 23. Helpdesk
+
+Menu: **Helpdesk** (its own app, after My Workplace). Signed off on 2026-11-20, tested manually. Moved out of My Workplace and General Administration; the knowledge base was removed.
+
+| # | Screen | URL | Status | Tested on | Notes |
+|---|---|---|---|---|---|
+| 23.1 | My tickets | `/me/tickets` | Looks good | 2026-11-20 | Waiting for your approval (approve, or decline with a reason), Open and Closed, next step per ticket |
+| 23.2 | → Raise ticket (panel from the right) | `/me/tickets/new` | Looks good | 2026-11-20 | Type and Sub type dropdowns, extra fields per sub type, on behalf of someone, project for project-manager approval, attachments, CC, routing note |
+| 23.3 | Ticket desk | `/helpdesk` | Looks good | 2026-11-20 | Counts strip; Assigned to me, My teams, Unassigned, Overdue, All; filters by type, sub type, priority and status; SLA per row |
+| 23.4 | → Ticket (open a ticket) | `/helpdesk/tickets/{id}`, `/me/tickets/{id}` | Looks good | 2026-11-20 | Resolve, return to requester (clock pauses), take, assign, transfer; approve or decline; conversation with internal notes; attachments and CC; confirm, reopen and rate |
+| 23.5 | Helpdesk setup | `/helpdesk/setup` | Looks good | 2026-11-20 | Types and sub types with team, approval, targets and extra fields; resolver teams with round robin, least busy or manual |
+
+## 24. Sales
+
+Walked through in the browser on 2026-11-23 as a sales user (Rohan Das, role Sales Executive: `sales.booking.create` only), the tenant admin (approver) and the project manager (Anita Rao). Covered: a fixed-price booking for a new customer (NN, USD) and a time & material booking for an existing customer (EN, INR), return and resubmit, approval, notifications and a change booking.
+
+| # | Screen | URL | Status | Tested on | Notes |
+|---|---|---|---|---|---|
+| 24.1 | Booked sales | `/sales/bookings` | Looks good | 2026-11-23 | Sales users see only their own bookings; totals in USD and INR at the booking month's rate; model, status and search filters; advanced filters; CSV export |
+| 24.2 | Add booking / booking | `/sales/bookings/new`, `/sales/bookings/{id}` | Looks good | 2026-11-23 | Checklist and section ticks; FP shares must total 100%; T&M rate card and generated monthly milestones; MSA required for a new customer; first attachment saves a draft; approved bookings are read-only; change booking prefilled as EE. Fixed: picking an existing customer without a billing company blanked the chosen contract company; a missing contract party was not flagged (now checked on screen and on the server); a reopened draft could show custom fields empty |
+| 24.3 | → Review (approver on the booking screen) | `/sales/bookings/{id}` | Looks good | 2026-11-23 | Customer code shown only to the approver and saved; Go to approval opens the panel |
+| 24.4 | Approvals | `/sales/approvals` | Looks good | 2026-11-23 | Approve refused without department, PM and DM; return needs a comment; set-up saves; approval created the customer (with code), project PRJ0001, billable milestones and the team; owner, approvers and PM notified. Fixed: misleading "Pick a technology stack first" when the picked stacks have no sub stacks |
+| 24.5 | Form fields | `/sales/form-fields` | Looks good | 2026-11-23 | Required custom field enforced on submit; removing it hides it from the form and keeps saved values; restore offered |
+| 24.6 | Currency rates | `/finance/currency-rates` | Looks good | 2026-11-23 | Monthly USD→INR rates; empty months carry the latest earlier rate |
+
+## 25. Invoicing
+
+Menu: **Invoicing** (its own menu, after Finance & Accounts). Moved out of Finance & Accounts › Project finance on 2026-11-28; the old `/projects/billing…` and `/projects/invoice…` addresses redirect here.
+
+| # | Screen | URL | Status | Tested on | Notes |
+|---|---|---|---|---|---|
+| 25.1 | Invoice Inbox | `/invoicing` | Not tested | | Every invoice, its status, received and outstanding, in its currency, USD and INR |
+| 25.2 | Billing approvals | `/invoicing/approvals` | Not tested | | Approve for billing, return to PM, reject |
+| 25.3 | Billing queue | `/invoicing/queue` | Not tested | | Create invoice opens the editor |
+| 25.4 | Invoices | `/invoicing/invoices` | Not tested | | |
+| 25.4a | → Invoice (send, payments, write-off, dispute) | `/invoicing/invoices/{id}` | Not tested | | |
+| 25.4b | → Invoice editor | `/invoicing/invoices/{id}/edit` | Not tested | | Lines, number, PO, tax; Generate invoice makes it final |
+| 25.5 | Monthly billing | `/invoicing/monthly` | Not tested | | Retainers, managed services, dedicated teams |

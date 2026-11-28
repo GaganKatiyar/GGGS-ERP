@@ -27,6 +27,15 @@ public sealed record OrgReference(OrgUnitKind Kind, Guid Id);
 /// <summary>A cost center as other modules list it: its company and the country it is in (its own address's, else its company's).</summary>
 public sealed record CostCenterInfo(Guid Id, string Code, string Name, bool IsActive, string? CompanyName, string? CountryCode);
 
+/// <summary>
+/// A registered company as documents print it: its legal name (else its name), its address on one
+/// line with the state's name, and its tax registrations.
+/// </summary>
+public sealed record CompanyInfo(Guid Id, string Name, string? LegalName, string? Address, string? Pan, string? Tan, string? Gstin = null)
+{
+    public string DisplayName => string.IsNullOrWhiteSpace(LegalName) ? Name : LegalName;
+}
+
 /// <summary>A department and where it sits in the tree.</summary>
 public sealed record DepartmentNode(Guid Id, string Code, string Name, Guid? ParentDepartmentId, bool IsActive);
 
@@ -82,6 +91,9 @@ public interface IOrgStructure
 
     /// <summary>Every department, closed ones included so a tree can still be walked through them.</summary>
     Task<IReadOnlyList<DepartmentNode>> DepartmentsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The active companies, by name: the employers of record documents such as payslips name.</summary>
+    Task<IReadOnlyList<CompanyInfo>> CompaniesAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>

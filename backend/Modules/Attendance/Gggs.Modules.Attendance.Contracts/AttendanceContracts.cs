@@ -17,7 +17,7 @@ public interface IAttendanceLedger
     /// </summary>
     Task<IReadOnlyList<AbsenceStreak>> AbsenceStreaksAsync(IEnumerable<Guid> employeeIds, int minimumDays, CancellationToken cancellationToken = default);
 
-    /// <summary>One person's judged days in the window, for showing beside their timesheet. Days not judged yet are left out.</summary>
+    /// <summary>One person's judged days in the window, for other modules to show. Days not judged yet are left out.</summary>
     Task<IReadOnlyList<AttendedDay>> DaysAsync(Guid employeeId, DateOnly firstDay, DateOnly lastDay, CancellationToken cancellationToken = default);
 }
 

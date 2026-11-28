@@ -390,37 +390,4 @@ public sealed class PortfolioAndCodeLinkTests(PeopleOsApiFactory factory)
 
         (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/projects/{project}/raid?kind=Risk", Ct)).ToString().ShouldContain("Key person leaving");
     }
-
-    [Fact]
-    public async Task ATimesheetDraft_IsSavedOnlyWhenApproved_NeverSubmitted_AndNeverOverAnotherWeek()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        TestOrg org = await OrgAsync(admin);
-        Guid project = (await CreateProjectAsync(admin, Body("TimeAndMaterial", org.Manager))).GetProperty("id").GetGuid();
-        await OkAsync(await admin.PostAsJsonAsync($"/api/v1/projects/{project}/team", new { EmployeeId = org.Requester, ProjectRoleId = await RoleAsync(admin, "DEV"), StartDate = Iso(Today.AddDays(-30)), AllocationPercent = 100, Billable = true, BillingRate = 1000m, CostRate = 500m }, Ct));
-        await CreateTaskAsync(admin, project, NewTask("Assigned work", assigneeId: org.Requester));
-        using HttpClient self = await factory.CreateScopedUserClientAsync(
-            Email("draft-self"), org.Requester, (Permissions.Ai.AssistantUse, DataScope.Own), (Permissions.Self.TimesheetSubmit, DataScope.Own));
-        DateOnly monday = Today.AddDays(-(((int)Today.DayOfWeek + 6) % 7));
-        string week = Iso(monday);
-        factory.Llm.Reset();
-        factory.Llm.ReplyToolUse("draft_my_timesheet", new { week });
-        factory.Llm.ReplyText("Drafted your week.");
-
-        JsonElement action = (await AskAsync(self, "me", "Fill in my timesheet.")).GetProperty("actions").EnumerateArray().Single();
-        action.GetProperty("summary").GetString()!.ShouldContain("stays a draft");
-        (await self.GetFromJsonAsync<JsonElement>($"/api/v1/me/timesheets?week={week}", Ct)).GetProperty("entries").GetArrayLength().ShouldBe(0);
-
-        await OkAsync(await self.PostAsync($"/api/v1/ai/actions/{action.GetProperty("id").GetGuid()}/approve", null, Ct));
-
-        JsonElement saved = await self.GetFromJsonAsync<JsonElement>($"/api/v1/me/timesheets?week={week}", Ct);
-        saved.GetProperty("entries").GetArrayLength().ShouldBeGreaterThan(0);
-        saved.GetProperty("timesheet").GetProperty("status").GetString().ShouldBe("Draft");
-
-        factory.Llm.Reset();
-        factory.Llm.ReplyToolUse("draft_my_timesheet", new { week });
-        factory.Llm.ReplyText("That week is already filled.");
-        JsonElement again = await AskAsync(self, "me", "Do it again.");
-        again.GetProperty("actions").GetArrayLength().ShouldBe(0, "a draft must not overwrite hours already there");
-    }
 }

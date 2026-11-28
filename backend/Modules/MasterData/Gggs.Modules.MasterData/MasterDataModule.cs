@@ -1,5 +1,6 @@
 using Gggs.BuildingBlocks.Messaging;
 using Gggs.BuildingBlocks.Web.Modules;
+using Gggs.Modules.MasterData.Application;
 using Gggs.Modules.MasterData.Contracts;
 using Gggs.Modules.MasterData.Endpoints;
 using Gggs.Modules.MasterData.Infrastructure;
@@ -15,6 +16,8 @@ public sealed class MasterDataModule : IModule
     public void AddServices(IServiceCollection services, ModuleContext context)
     {
         services.AddScoped<IMasterDataLookup, MasterDataLookup>();
+        services.AddScoped<CurrencyRateService>();
+        services.AddScoped<ICurrencyRates>(provider => provider.GetRequiredService<CurrencyRateService>());
         services.AddScoped<MasterDataSeeder>();
     }
 

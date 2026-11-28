@@ -7,6 +7,7 @@ using Gggs.BuildingBlocks.MultiTenancy;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
+using Gggs.Modules.Organization.Contracts;
 using Gggs.Modules.Payroll.Domain;
 using Gggs.Modules.Payroll.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -56,6 +57,32 @@ public sealed record PayslipDocument(
     PayslipTax? Tax,
     IReadOnlyList<PayslipLine>? Perquisites = null);
 
+/// <summary>The employer a payslip or tax statement names.</summary>
+public sealed record EmployerDetails(string Name, string? Address, string? Pan, string? Tan);
+
+/// <summary>
+/// Who the employer is on a payslip or tax statement: payroll settings when they name one, else the
+/// employee's company from the organization structure (or the only company there is).
+/// </summary>
+internal static class Employer
+{
+    /// <summary>The stand-in when no employer is named anywhere; payslips published with it are filled in when read.</summary>
+    public const string Unnamed = "Your employer";
+
+    public static EmployerDetails For(PayrollSettings settings, IReadOnlyList<CompanyInfo> companies, Guid? companyId)
+    {
+        if (!string.IsNullOrWhiteSpace(settings.EmployerName))
+        {
+            return new(settings.EmployerName, settings.EmployerAddress, settings.EmployerPan, settings.EmployerTan);
+        }
+
+        CompanyInfo? company = companies.FirstOrDefault(row => row.Id == companyId) ?? (companies.Count == 1 ? companies[0] : null);
+        return company is null
+            ? new(Unnamed, settings.EmployerAddress, settings.EmployerPan, settings.EmployerTan)
+            : new(company.DisplayName, settings.EmployerAddress ?? company.Address, settings.EmployerPan ?? company.Pan, settings.EmployerTan ?? company.Tan);
+    }
+}
+
 /// <summary>Builds the published payslip from a run result.</summary>
 internal static class PayslipDocuments
 {
@@ -64,7 +91,7 @@ internal static class PayslipDocuments
     public static PayslipDocument Build(
         PayrollRun run,
         PayrollRunItem item,
-        PayrollSettings settings,
+        EmployerDetails employer,
         PayrollIdentity? identity,
         EmployeeSummary? person,
         string? department,
@@ -77,8 +104,8 @@ internal static class PayslipDocuments
         TaxComputation? tax = item.Tax;
 
         return new PayslipDocument(
-            settings.EmployerName ?? "Your employer",
-            settings.EmployerAddress,
+            employer.Name,
+            employer.Address,
             RunService.Label(run.Period),
             run.Period,
             run.PayDate,
@@ -102,6 +129,78 @@ internal static class PayslipDocuments
                 before.Tds + Line(StatutoryKeys.IncomeTax), before.ProvidentFundEmployee + Line(StatutoryKeys.ProvidentFundEmployee)),
             tax is null ? null : new PayslipTax(tax.Regime, tax.TaxableIncome, tax.AnnualTax, tax.AlreadyDeducted, tax.MonthlyTds),
             Of(ComponentKind.Perquisite));
+    }
+}
+
+/// <summary>Works out a payslip's TDS details from its run result and the financial year's earlier ones.</summary>
+internal static class PayslipTaxWorking
+{
+    /// <param name="payslipId">The payslip being read.</param>
+    /// <param name="yearStart">1 April of its financial year.</param>
+    /// <param name="year">Every payslip of the employee this year up to and including its month, with its run result.</param>
+    public static PayslipTaxDetails? Build(Guid payslipId, DateOnly yearStart, IReadOnlyList<(Guid PayslipId, DateOnly Period, PayrollRunItem Item)> year)
+    {
+        PayrollRunItem? current = year.Where(row => row.PayslipId == payslipId).Select(row => row.Item).FirstOrDefault();
+        if (current?.Tax is not { } tax)
+        {
+            return null;
+        }
+
+        static decimal Sum(PayrollRunItem item, Func<PayLine, bool> which) => item.Lines.Where(which).Sum(line => line.Amount);
+        static bool Earning(PayLine line, string code) => line.Kind == ComponentKind.Earning && line.Code == code;
+
+        // Results computed before the projection kept its Basic and HRA: the year's actuals plus this
+        // month's full rate for the months still to come, which is how the projection itself counts them.
+        int projection = Math.Max(0, tax.MonthsRemaining - 1);
+        decimal Estimate(string code) => year.Sum(row => Sum(row.Item, line => Earning(line, code)))
+            + (current.Lines.Where(line => Earning(line, code)).Sum(line => line.FullAmount ?? line.Amount) * projection);
+
+        decimal basic = tax.BasicYear ?? Estimate("BASIC");
+        decimal hra = tax.HraYear ?? Estimate("HRA");
+        decimal perquisites = year.Sum(row => Sum(row.Item, line => line.Kind == ComponentKind.Perquisite && line.Taxable));
+        decimal salary = tax.GrossTaxableYear - tax.OtherIncome - tax.PreviousEmployerIncome;
+        decimal other = Math.Max(0, salary - basic - hra - perquisites);
+        decimal exemptHra = Math.Min(hra, tax.HraExemption);
+
+        PayslipTaxHead Head(string name, decimal gross, decimal exempt = 0) => new(name, Math.Round(gross, 2), Math.Round(exempt, 2), Math.Round(gross - exempt, 2));
+        List<PayslipTaxHead> heads =
+        [
+            Head("Basic Salary", basic),
+            Head("DA", 0),
+            Head("HRA", hra, exemptHra),
+            Head("Conveyance", 0),
+            Head("Any Other Allowance", other),
+            Head("Perquisites", perquisites),
+            Head("Other Components", tax.PreviousEmployerIncome),
+        ];
+
+        decimal Tds(PayrollRunItem item) => Sum(item, line => line.Code == StatutoryKeys.IncomeTax);
+        List<PayslipTaxMonth> months = [.. Enumerable.Range(0, 12).Select(offset =>
+        {
+            DateOnly month = yearStart.AddMonths(offset);
+            List<PayrollRunItem> paid = [.. year.Where(row => row.Period == month).Select(row => row.Item)];
+            return new PayslipTaxMonth(month, month.ToString("MMM", CultureInfo.InvariantCulture).ToUpperInvariant(), paid.Count > 0 ? paid.Sum(Tds) : null);
+        })];
+
+        decimal tillDate = year.Sum(row => Tds(row.Item));
+        return new PayslipTaxDetails(
+            tax.Regime,
+            heads,
+            heads.Sum(head => head.Taxable),
+            tax.ProfessionalTax,
+            tax.StandardDeduction,
+            tax.OtherIncome,
+            tax.Sections ?? [],
+            tax.ChapterVIA,
+            tax.TaxableIncome,
+            tax.TaxBeforeRebate - tax.Rebate,
+            tax.Rebate,
+            tax.Surcharge + tax.Cess,
+            tax.PreviousEmployerTds,
+            tillDate,
+            Math.Max(0, tax.AnnualTax - tax.PreviousEmployerTds - tillDate),
+            tax.MonthlyTds,
+            months);
     }
 }
 
@@ -151,7 +250,37 @@ public static class AmountInWords
 
 public sealed record PayslipItem(Guid Id, Guid EmployeeId, string? EmployeeName, string? EmployeeCode, DateOnly Period, string PeriodLabel, DateOnly PayDate, string Currency, decimal Gross, decimal Deductions, decimal Net, DateTime PublishedDate);
 
-public sealed record PayslipView(Guid Id, Guid EmployeeId, Guid RunId, PayslipDocument Document);
+public sealed record PayslipView(Guid Id, Guid EmployeeId, Guid RunId, PayslipDocument Document, PayslipTaxDetails? TaxDetails = null);
+
+/// <summary>One salary head of the year's projection: what it comes to, what is exempt, what is taxed.</summary>
+public sealed record PayslipTaxHead(string Name, decimal Gross, decimal Exempt, decimal Taxable);
+
+/// <summary>TDS deducted in one month of the financial year; null for months not yet paid.</summary>
+public sealed record PayslipTaxMonth(DateOnly Period, string Label, decimal? Tds);
+
+/// <summary>
+/// The TDS working printed under a payslip: the year's projection by salary head, the deductions
+/// that bring it to taxable income, the tax, and what has been deducted month by month. Worked out
+/// when the payslip is read, from the run's own frozen tax computation and the year's payslips.
+/// </summary>
+public sealed record PayslipTaxDetails(
+    string Regime,
+    IReadOnlyList<PayslipTaxHead> Heads,
+    decimal GrossSalary,
+    decimal ProfessionalTax,
+    decimal StandardDeduction,
+    decimal OtherIncome,
+    IReadOnlyList<TaxSectionClaim> Sections,
+    decimal ChapterVIA,
+    decimal TaxableIncome,
+    decimal TotalTax,
+    decimal Rebate,
+    decimal SurchargeAndCess,
+    decimal PreviousEmployerTds,
+    decimal DeductedTillDate,
+    decimal ToBeDeducted,
+    decimal MonthlyProjected,
+    IReadOnlyList<PayslipTaxMonth> Months);
 
 public sealed record MonthlyTax(DateOnly Period, string PeriodLabel, decimal Gross, decimal Taxable, decimal Tds);
 
@@ -188,6 +317,7 @@ internal sealed class PayslipService(
     PayrollCatalog catalog,
     IEmployeeDirectory employees,
     IEmployeePayrollDetails payrollDetails,
+    IOrgStructure organization,
     ICurrentUser currentUser,
     ITenantClock clock)
 {
@@ -197,7 +327,7 @@ internal sealed class PayslipService(
     {
         Payslip payslip = await dbContext.Payslips.AsNoTracking().FirstOrDefaultAsync(row => row.Id == id && row.EmployeeId == Me(), cancellationToken)
             ?? throw new NotFoundException(nameof(Payslip), id);
-        return View(payslip);
+        return await ViewAsync(payslip, cancellationToken);
     }
 
     public async Task<IReadOnlyList<PayslipItem>> ListAsync(DateOnly? period, Guid? employeeId, CancellationToken cancellationToken)
@@ -226,7 +356,9 @@ internal sealed class PayslipService(
     public async Task<PayslipView> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         Payslip payslip = await dbContext.Payslips.AsNoTracking().FirstOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw new NotFoundException(nameof(Payslip), id);
-        return await employees.IsInScopeAsync(payslip.EmployeeId, Permissions.Payroll.RunView, cancellationToken) ? View(payslip) : throw new NotFoundException(nameof(Payslip), id);
+        return await employees.IsInScopeAsync(payslip.EmployeeId, Permissions.Payroll.RunView, cancellationToken)
+            ? await ViewAsync(payslip, cancellationToken)
+            : throw new NotFoundException(nameof(Payslip), id);
     }
 
     public async Task<IReadOnlyList<PayslipItem>> ForEmployeeAsync(Guid employeeId, int? year, CancellationToken cancellationToken)
@@ -266,11 +398,12 @@ internal sealed class PayslipService(
         TaxComputation? latest = ordered.Count > 0 ? ordered[^1].Item.Tax : null;
         PayrollSettings settings = await catalog.SettingsAsync(cancellationToken);
         EmployeeSummary? person = await employees.GetAsync(employeeId, cancellationToken);
+        EmployerDetails employer = Employer.For(settings, await organization.CompaniesAsync(cancellationToken), person?.CompanyId);
         PayrollIdentity? identity = (await payrollDetails.GetAsync([employeeId], reveal: false, cancellationToken)).GetValueOrDefault(employeeId);
 
         decimal Tds(PayrollRunItem item) => item.Lines.Where(line => line.Code == StatutoryKeys.IncomeTax).Sum(line => line.Amount);
         return new TaxStatement(
-            employeeId, person?.DisplayName, identity?.Pan, fy, FinancialYear.Label(fy), settings.EmployerName ?? "Your employer", settings.EmployerTan, settings.EmployerPan,
+            employeeId, person?.DisplayName, identity?.Pan, fy, FinancialYear.Label(fy), employer.Name, employer.Tan, employer.Pan,
             ordered.Sum(row => row.Item.Gross), latest?.HraExemption ?? 0, latest?.StandardDeduction ?? 0, latest?.ProfessionalTax ?? 0, latest?.ChapterVIA ?? 0,
             latest?.TaxableIncome ?? 0, latest?.TaxBeforeRebate ?? 0, latest?.Rebate ?? 0, latest?.Cess ?? 0, latest?.AnnualTax ?? 0, ordered.Sum(row => Tds(row.Item)),
             latest?.Regime ?? settings.DefaultRegime.ToString(),
@@ -288,6 +421,23 @@ internal sealed class PayslipService(
             payslip.Net, payslip.PublishedDate))];
     }
 
-    private static PayslipView View(Payslip payslip)
-        => new(payslip.Id, payslip.EmployeeId, payslip.RunId, JsonSerializer.Deserialize<PayslipDocument>(payslip.DocumentJson, PayslipDocuments.Json)!);
+    private async Task<PayslipView> ViewAsync(Payslip payslip, CancellationToken cancellationToken)
+    {
+        PayslipDocument document = JsonSerializer.Deserialize<PayslipDocument>(payslip.DocumentJson, PayslipDocuments.Json)!;
+        if (document.EmployerName == Employer.Unnamed)
+        {
+            // Published before any employer was named: name the one there is now, rather than print a placeholder.
+            EmployerDetails employer = Employer.For(
+                await catalog.SettingsAsync(cancellationToken), await organization.CompaniesAsync(cancellationToken), (await employees.GetAsync(payslip.EmployeeId, cancellationToken))?.CompanyId);
+            document = document with { EmployerName = employer.Name, EmployerAddress = document.EmployerAddress ?? employer.Address };
+        }
+
+        DateOnly start = FinancialYear.Start(FinancialYear.Of(payslip.Period));
+        List<(Guid PayslipId, DateOnly Period, PayrollRunItem Item)> year = [.. (await dbContext.Payslips.AsNoTracking()
+            .Where(row => row.EmployeeId == payslip.EmployeeId && row.Period >= start && row.Period <= payslip.Period)
+            .Join(dbContext.PayrollRunItems.AsNoTracking(), row => row.RunItemId, item => item.Id, (row, item) => new { row.Id, row.Period, Item = item })
+            .ToListAsync(cancellationToken))
+            .Select(row => (row.Id, row.Period, row.Item))];
+        return new(payslip.Id, payslip.EmployeeId, payslip.RunId, document, PayslipTaxWorking.Build(payslip.Id, start, year));
+    }
 }

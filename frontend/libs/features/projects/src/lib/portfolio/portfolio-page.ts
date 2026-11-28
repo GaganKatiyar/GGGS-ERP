@@ -198,7 +198,7 @@ export class PortfolioPage {
 
     return [
       { title: 'By engagement model', heading: 'Model', rows: current.byModel.map((row) => ({ ...row, label: BILLING_MODEL_LABELS[row.label as BillingModel] ?? humanize(row.label) })) },
-      { title: 'By client', heading: 'Client', rows: current.byClient },
+      { title: 'By customer', heading: 'Customer', rows: current.byClient },
       { title: 'By department', heading: 'Department', rows: current.byDepartment },
     ];
   });

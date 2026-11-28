@@ -21,6 +21,28 @@ public static class LookupLists
     public const string ExitReason = "exit-reason";
     public const string JobFamily = "job-family";
     public const string Industry = "industry";
+
+    // Customers
+    public const string CustomerGeography = "customer-geography";
+    public const string CustomerDomain = "customer-domain";
+    public const string CustomerSubDomain = "customer-subdomain";
+    public const string LeadSource = "lead-source";
+    public const string LeadProcessing = "lead-processing";
+    public const string ContactRelationship = "contact-relationship";
+    public const string StakeholderRole = "stakeholder-role";
+
+    // Projects
+    public const string TechStack = "tech-stack";
+    public const string SubTechStack = "sub-tech-stack";
+    public const string ProjectOffering = "project-offering";
+    public const string ProjectServiceType = "project-service-type";
+    public const string ProductAlignment = "product-alignment";
+    public const string ProjectCategory = "project-category";
+
+    // Sales bookings
+    public const string BookingType = "booking-type";
+    public const string DeliveryLocation = "delivery-location";
+    public const string BookingDocumentType = "booking-document-type";
 }
 
 /// <summary>
@@ -44,3 +66,17 @@ public interface IMasterDataLookup
 
 /// <summary>One choosable value of a lookup list.</summary>
 public sealed record LookupOption(string Code, string Label);
+
+/// <summary>An amount converted with a month's rate: the result, the rate used and the month it came from.</summary>
+public sealed record CurrencyConversion(decimal Amount, decimal Rate, DateOnly RateMonth);
+
+/// <summary>
+/// The organisation's monthly exchange rates. A conversion uses the rate of the month the date
+/// falls in, or the latest earlier month that has one; a pair entered one way also converts the
+/// other way (at 1 / rate).
+/// </summary>
+public interface ICurrencyRates
+{
+    /// <summary>The converted amount, or null when no rate exists on or before that month.</summary>
+    Task<CurrencyConversion?> ConvertAsync(decimal amount, string fromCurrency, string toCurrency, DateOnly onDate, CancellationToken cancellationToken = default);
+}

@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\Documents\Gggs.Modules.Documents.Contracts\Gggs.Modules.Documents.Contracts.csproj" />
     <ProjectReference Include="..\..\Employee\Gggs.Modules.Employee.Contracts\Gggs.Modules.Employee.Contracts.csproj" />
     <ProjectReference Include="..\..\MasterData\Gggs.Modules.MasterData.Contracts\Gggs.Modules.MasterData.Contracts.csproj" />
+    <ProjectReference Include="..\..\Organization\Gggs.Modules.Organization.Contracts\Gggs.Modules.Organization.Contracts.csproj" />
     <ProjectReference Include="..\Gggs.Modules.Client.Contracts\Gggs.Modules.Client.Contracts.csproj" />
   </ItemGroup>
 

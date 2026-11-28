@@ -66,105 +66,222 @@ a.money-row:hover {
   font-size: var(--gggs-font-size-sm);
 }
 
-/* Payslip */
-.slip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gggs-space-3);
-  max-width: 56rem;
-  padding: var(--gggs-space-4);
+/*
+ * Payslip: the classic printed salary slip. It is a sheet of paper, so it keeps paper colours in
+ * dark mode too, and on a narrow screen the sheet scrolls sideways rather than squeezing its tables.
+ */
+.ps-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ps {
+  --ps-ink: #111;
+  --ps-line: #444;
+  --ps-band: #e6e6e6;
+  --ps-muted: #555;
+
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 46rem;
+  max-width: 60rem;
+  padding: var(--gggs-space-6) var(--gggs-space-8);
   border: 1px solid var(--gggs-color-border);
   border-radius: var(--gggs-radius-md);
-  background: var(--gggs-color-surface);
+  background: #fff;
+  color: var(--ps-ink);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color-scheme: light;
 }
 
-.slip__head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--gggs-space-3);
-  padding-block-end: var(--gggs-space-3);
-  border-block-end: 2px solid var(--gggs-color-border);
-}
-
-.slip__employer {
-  margin: 0;
-  font-size: var(--gggs-font-size-lg);
-}
-
-.slip__title {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.slip__small {
-  font-size: var(--gggs-font-size-sm);
+.ps p {
   margin: 0;
 }
 
-.slip__facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--gggs-space-2) var(--gggs-space-4);
+.ps__head {
+  text-align: center;
+  margin-block-end: var(--gggs-space-4);
+}
+
+.ps__employer {
   margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
-.slip__facts--tight {
-  grid-template-columns: minmax(0, 1fr);
+.ps__address,
+.ps__month {
+  margin-block-start: var(--gggs-space-1) !important;
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
-.slip__facts dt {
-  color: var(--gggs-color-text-muted);
-  font-size: var(--gggs-font-size-xs);
-}
-
-.slip__facts dd {
-  margin: 0;
-}
-
-.slip__columns {
+.ps__facts {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--gggs-space-4);
+  gap: 0 var(--gggs-space-8);
+  margin-block-end: var(--gggs-space-3);
 }
 
-
-
-.slip__table tfoot th,
-.slip__table tfoot td {
-  font-weight: var(--gggs-font-weight-semibold);
-  border-block-end: 0;
+.ps__facts dl {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  row-gap: 2px;
+  margin: 0;
 }
 
-.slip__num {
-  text-align: end !important;
+.ps__facts dd {
+  margin: 0;
+}
+
+.ps table {
+  width: 100%;
+  border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 
-.slip__net {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--gggs-space-3);
-  padding: var(--gggs-space-3);
-  border-radius: var(--gggs-radius-md);
-  background: var(--gggs-color-primary-subtle);
+.ps__pay {
+  border: 1px solid var(--ps-line);
 }
 
-.slip__net strong {
-  font-size: var(--gggs-font-size-xl, 1.5rem);
+.ps__pay th {
+  padding: 4px 6px;
+  border: 1px solid var(--ps-line);
+  font-weight: 700;
+  text-align: center;
+}
+
+.ps__pay td {
+  padding: 2px 6px;
+  border-inline: 1px solid var(--ps-line);
+  vertical-align: top;
+}
+
+.ps__pay .ps__col-name {
+  width: 24%;
+}
+
+.ps__filler td {
+  height: 5rem;
+}
+
+.ps__pay tfoot th,
+.ps__pay tfoot td {
+  padding: 4px 6px;
+  border-block-start: 1px solid var(--ps-line);
+  font-weight: 700;
+  text-align: start;
+}
+
+.ps__num {
+  text-align: end !important;
+  white-space: nowrap;
+}
+
+.ps__note {
+  color: var(--ps-muted);
+  font-weight: 400;
+}
+
+.ps__net {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 6px 10px;
+  border: 1px solid var(--ps-line);
+  border-block-start: 0;
+  font-weight: 700;
+}
+
+.ps__net-label {
+  display: inline-block;
+  width: 6rem;
+}
+
+.ps__tds {
+  margin-block-start: var(--gggs-space-4);
+  border: 1px solid var(--ps-line);
+}
+
+.ps__band {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gggs-space-3);
+  padding: 3px 6px;
+  border-block-end: 1px solid var(--ps-line);
+  background: var(--ps-band);
+  font-weight: 700;
+}
+
+.ps__tds-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  padding: 6px;
+  align-items: start;
+}
+
+.ps__grid {
+  font-size: 0.7rem;
+}
+
+.ps__grid th,
+.ps__grid td {
+  padding: 3px 5px;
+  border: 1px solid var(--ps-line);
+}
+
+.ps__grid thead th {
+  font-weight: 700;
+  text-align: center;
+}
+
+.ps__grid tbody th {
+  font-weight: 700;
+  text-align: start;
+}
+
+.ps__gap {
+  margin-block-start: 6px;
+}
+
+.ps__months th,
+.ps__months td {
+  width: 16.66%;
+  text-align: center !important;
+}
+
+.ps__months tbody th {
+  text-align: center;
+}
+
+.ps__months td {
+  height: 1.4rem;
+  font-size: 0.62rem;
+}
+
+.ps__foot {
+  margin-block-start: var(--gggs-space-3) !important;
+  text-align: center;
 }
 
 @media (max-width: 48rem) {
-  .money-row,
-  .slip__columns {
+  .money-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
 @media print {
-  .slip {
-    border: 0;
+  .ps-scroll {
+    overflow: visible;
+  }
+
+  .ps {
+    min-width: 0;
+    max-width: none;
     padding: 0;
+    border: 0;
   }
 }

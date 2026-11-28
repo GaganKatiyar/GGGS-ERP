@@ -6,8 +6,8 @@ import { ApiError } from '@gggs/core/http';
 import { PermissionStore } from '@gggs/core/permissions';
 import { EmployeeSelect } from '@gggs/shared/employee-reference';
 import { RecruitmentApi } from '@gggs/shared/hiring';
-import type { ApplicationStage, ApplicationView, BackgroundCheckItem, BackgroundCheckReport, BackgroundCheckStatus, InterviewItem, InterviewMode, OfferItem, OfferTermsInput } from '@gggs/shared/models';
-import { BACKGROUND_CHECKS, INTERVIEW_MODES, PIPELINE_STAGES, humanize } from '@gggs/shared/models';
+import type { ApplicationStage, ApplicationView, DropKind, BackgroundCheckItem, BackgroundCheckReport, BackgroundCheckStatus, InterviewItem, InterviewMode, OfferItem, OfferTermsInput } from '@gggs/shared/models';
+import { BACKGROUND_CHECKS, DROP_KINDS, DROP_REASONS, INTERVIEW_MODES, PIPELINE_STAGES, humanize } from '@gggs/shared/models';
 import { MoneyPipe } from '@gggs/shared/money';
 import { FormDialog, localIsoDate, PageHeader, Skeleton, StatusBadge, Timeline } from '@gggs/shared/ui';
 import type { TimelineEntry } from '@gggs/shared/ui';
@@ -44,6 +44,9 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
             <button type="button" class="btn btn--primary" (click)="openOffer()">Make an offer</button>
           }
           <button type="button" class="btn btn--link" (click)="openDialog('reject')">Reject or withdraw</button>
+        }
+        @if (v.canManage && dropped()) {
+          <button type="button" class="btn" [disabled]="busy()" (click)="reopen()"><i class="pi pi-replay" aria-hidden="true"></i> Reopen at {{ humanize(reopensAt()) }}</button>
         }
       </gggs-page-header>
       <p>
@@ -293,10 +296,24 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
         }
       </gggs-form-dialog>
 
-      <gggs-form-dialog [(visible)]="rejectOpen" title="Close this application" [saveLabel]="withdrawn() ? 'Withdraw' : 'Reject'" [busy]="busy()" [error]="formError()" [saveDisabled]="!withdrawn() && !reason().trim()" (save)="close()">
-        <label class="rec__flag"><input type="checkbox" [checked]="withdrawn()" (change)="withdrawn.set($any($event.target).checked)" /> <span>The candidate withdrew</span></label>
+      <gggs-form-dialog [(visible)]="rejectOpen" title="Take out of the pipeline" [saveLabel]="dropKind() === 'RejectedByUs' ? 'Reject' : 'Record'" [busy]="busy()" [error]="formError()" [saveDisabled]="dropKind() === 'RejectedByUs' && !reasonCode() && !reason().trim()" (save)="close()">
+        <fieldset class="rec__fieldset">
+          <legend class="field__label">What happened</legend>
+          @for (kind of closeKinds; track kind.key) {
+            <label class="rec__flag"><input type="radio" name="dropKind" [checked]="dropKind() === kind.key" (change)="pickKind(kind.key)" /> <span>{{ kind.label }}</span></label>
+          }
+        </fieldset>
         <label class="field">
-          <span class="field__label">{{ withdrawn() ? 'Note' : 'Reason' }}</span>
+          <span class="field__label">Reason{{ dropKind() === 'RejectedByUs' ? '' : ' (optional)' }}</span>
+          <select [value]="reasonCode()" (change)="reasonCode.set($any($event.target).value)">
+            <option value="">Choose…</option>
+            @for (option of reasonsFor(dropKind()); track option.code) {
+              <option [value]="option.code">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span class="field__label">Remarks{{ dropKind() === 'RejectedByUs' && !reasonCode() ? '' : ' (optional)' }}</span>
           <textarea rows="3" maxlength="500" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
         </label>
       </gggs-form-dialog>
@@ -307,6 +324,15 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
         @if (!accepted()) {
           <label class="field">
             <span class="field__label">Reason</span>
+            <select [value]="reasonCode()" (change)="reasonCode.set($any($event.target).value)">
+              <option value="">Choose…</option>
+              @for (option of reasonsFor('OfferDeclined'); track option.code) {
+                <option [value]="option.code">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label">Remarks (optional)</span>
             <input type="text" maxlength="500" [value]="reason()" (input)="reason.set($any($event.target).value)" />
           </label>
         }
@@ -415,7 +441,16 @@ export class ApplicationPage {
   protected readonly accepted = signal(true);
 
   protected readonly reason = signal('');
-  protected readonly withdrawn = signal(false);
+  protected readonly dropKind = signal<DropKind>('RejectedByUs');
+  protected readonly reasonCode = signal('');
+  /** Offer declines are recorded on the offer, so the close dialog offers the other three. */
+  protected readonly closeKinds = DROP_KINDS.filter((kind) => kind.key !== 'OfferDeclined');
+  protected readonly dropped = computed(() => ['Rejected', 'Withdrawn'].includes(this.view()?.application.stage ?? ''));
+  /** Where Reopen puts it back: the stage it left at, or Interview when it left at Offer (that offer is over). */
+  protected readonly reopensAt = computed<ApplicationStage>(() => {
+    const left = this.view()?.application.leftAt ?? 'Applied';
+    return left === 'Offer' ? 'Interview' : left;
+  });
   protected readonly vendor = signal('');
   protected readonly checks = signal<readonly string[]>(['Identity', 'Education', 'Employment']);
   protected readonly checking = signal<BackgroundCheckItem | null>(null);
@@ -459,7 +494,8 @@ export class ApplicationPage {
   protected openDialog(dialog: Dialog): void {
     this.formError.set(null);
     this.reason.set('');
-    this.withdrawn.set(false);
+    this.reasonCode.set('');
+    this.dropKind.set('RejectedByUs');
     this.rejectOpen.set(dialog === 'reject');
     this.checkOpen.set(dialog === 'check');
   }
@@ -570,6 +606,7 @@ export class ApplicationPage {
     this.hiringOffer.set(offer);
     this.accepted.set(true);
     this.reason.set('');
+    this.reasonCode.set('');
     this.formError.set(null);
     this.respondOpen.set(true);
   }
@@ -583,7 +620,7 @@ export class ApplicationPage {
     this.busy.set(true);
     this.formError.set(null);
     try {
-      await this.api.respond(offer.id, this.accepted(), this.reason() || null);
+      await this.api.respond(offer.id, this.accepted(), this.reason() || null, this.accepted() ? null : this.reasonCode() || null);
       this.respondOpen.set(false);
       await this.reload();
     } catch (error) {
@@ -628,9 +665,27 @@ export class ApplicationPage {
   }
 
   protected async close(): Promise<void> {
-    if (await this.run(() => this.api.close(this.id(), this.withdrawn() ? 'withdraw' : 'reject', this.reason() || null), true)) {
+    const kind = this.dropKind();
+    if (await this.run(() => this.api.close(this.id(), kind === 'RejectedByUs' ? 'reject' : 'withdraw', this.reason() || null, this.reasonCode() || null, kind), true)) {
       this.rejectOpen.set(false);
     }
+  }
+
+  protected async reopen(): Promise<void> {
+    await this.run(() => this.api.reopen(this.id()));
+  }
+
+  protected pickKind(kind: DropKind): void {
+    this.dropKind.set(kind);
+    if (!this.reasonsFor(kind).some((option) => option.code === this.reasonCode())) {
+      this.reasonCode.set('');
+    }
+  }
+
+  /** The reasons that fit who made the call: ours for a rejection, the candidate's otherwise. */
+  protected reasonsFor(kind: DropKind): typeof DROP_REASONS {
+    const side = kind === 'RejectedByUs' ? 'us' : 'candidate';
+    return DROP_REASONS.filter((option) => option.by === side || option.by === 'both');
   }
 
   protected toggleCheck(check: string, on: boolean): void {

@@ -26,6 +26,11 @@ internal sealed class ProjectModel : IModuleModel
             entity.Property(project => project.Currency).HasMaxLength(8).IsRequired();
             entity.Property(project => project.Description).HasMaxLength(4000);
             entity.Property(project => project.WorkModeCode).HasMaxLength(64);
+            entity.Property(project => project.TechStackCodes).HasMaxLength(2000);
+            entity.Property(project => project.SubTechStackCodes).HasMaxLength(2000);
+            entity.Property(project => project.OfferingCodes).HasMaxLength(2000);
+            entity.Property(project => project.ServiceTypeCode).HasMaxLength(64);
+            entity.Property(project => project.AlignmentCodes).HasMaxLength(2000);
             entity.Property(project => project.Budget).HasPrecision(18, 2);
             entity.Property(project => project.RevenueTarget).HasPrecision(18, 2);
             entity.Property(project => project.CostBudget).HasPrecision(18, 2);
@@ -38,6 +43,7 @@ internal sealed class ProjectModel : IModuleModel
             entity.Property(project => project.BillingType).HasConversion<byte>();
             entity.Property(project => project.Confidentiality).HasConversion<byte>();
             entity.Property(project => project.Methodology).HasConversion<byte>();
+            entity.Property(project => project.CheckInCadence).HasConversion<byte>();
             entity.HasIndex(project => new { project.TenantId, project.Code })
                 .HasDatabaseName("UX_Project_TenantId_Code")
                 .IsUnique()
@@ -87,6 +93,7 @@ internal sealed class ProjectModel : IModuleModel
             entity.Property(member => member.CostRate).HasPrecision(18, 2);
             entity.Property(member => member.Status).HasConversion<byte>();
             entity.Property(member => member.Notes).HasMaxLength(500);
+            entity.Property(member => member.BillingUnit).HasMaxLength(40);
             entity.HasOne<ProjectRole>().WithMany().HasForeignKey(member => member.ProjectRoleId).OnDelete(DeleteBehavior.Restrict);
             OwnedByProject(entity, member => member.ProjectId, "ProjectTeamMember");
             entity.HasIndex(member => new { member.TenantId, member.EmployeeId, member.Status }).HasDatabaseName("IX_ProjectTeamMember_TenantId_Employee");
@@ -272,6 +279,22 @@ internal sealed class ProjectModel : IModuleModel
             entity.Ignore(dependency => dependency.DomainEvents);
         });
 
+        modelBuilder.Entity<MilestoneActivity>(entity =>
+        {
+            entity.ToTable("MilestoneActivity", Schema);
+            entity.Property(activity => activity.PlannedHours).HasPrecision(10, 2);
+            entity.Property(activity => activity.Status).HasConversion<byte>();
+            entity.Property(activity => activity.TasksJson).IsRequired();
+            entity.Ignore(activity => activity.Tasks);
+            entity.HasOne<ProjectMilestone>().WithMany().HasForeignKey(activity => activity.MilestoneId).OnDelete(DeleteBehavior.Restrict);
+            OwnedByProject(entity, activity => activity.ProjectId, "MilestoneActivity");
+            entity.HasIndex(activity => new { activity.TenantId, activity.MilestoneId, activity.EmployeeId })
+                .HasDatabaseName("UX_MilestoneActivity_TenantId_Milestone_Employee")
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0");
+            entity.Ignore(activity => activity.DomainEvents);
+        });
+
         modelBuilder.Entity<ProjectMilestone>(entity =>
         {
             entity.ToTable("ProjectMilestone", Schema);
@@ -406,6 +429,42 @@ internal sealed class ProjectModel : IModuleModel
             entity.Ignore(snapshot => snapshot.DomainEvents);
         });
 
+        modelBuilder.Entity<CheckInSettings>(entity =>
+        {
+            entity.ToTable("CheckInSettings", Schema);
+            entity.Property(settings => settings.DefaultCadence).HasConversion<byte>();
+            entity.Property(settings => settings.WeeklyDueDay).HasConversion<byte>();
+            entity.Property(settings => settings.Reviewer).HasConversion<byte>();
+            entity.Property(settings => settings.RatingRule).HasConversion<byte>();
+            entity.HasIndex(settings => settings.TenantId)
+                .HasDatabaseName("UX_CheckInSettings_TenantId")
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0");
+            entity.Ignore(settings => settings.DomainEvents);
+        });
+
+        modelBuilder.Entity<ProjectCheckIn>(entity =>
+        {
+            entity.ToTable("ProjectCheckIn", Schema);
+            OwnedByProject(entity, checkIn => checkIn.ProjectId, "ProjectCheckIn");
+            entity.Property(checkIn => checkIn.Cadence).HasConversion<byte>();
+            entity.Property(checkIn => checkIn.Status).HasConversion<byte>();
+            entity.Property(checkIn => checkIn.Workload).HasConversion<byte>();
+            entity.Property(checkIn => checkIn.Fit).HasConversion<byte>();
+            entity.Property(checkIn => checkIn.Done).HasMaxLength(4000).IsRequired();
+            entity.Property(checkIn => checkIn.Next).HasMaxLength(4000);
+            entity.Property(checkIn => checkIn.Blockers).HasMaxLength(4000);
+            entity.Property(checkIn => checkIn.Feedback).HasMaxLength(2000);
+            entity.Property(checkIn => checkIn.PrivateNote).HasMaxLength(2000);
+            entity.HasIndex(checkIn => new { checkIn.TenantId, checkIn.ProjectId, checkIn.EmployeeId, checkIn.Cadence, checkIn.PeriodStart })
+                .HasDatabaseName("UX_ProjectCheckIn_TenantId_Period")
+                .IsUnique()
+                .HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(checkIn => new { checkIn.TenantId, checkIn.EmployeeId, checkIn.PeriodStart }).HasDatabaseName("IX_ProjectCheckIn_TenantId_Employee");
+            entity.HasIndex(checkIn => new { checkIn.TenantId, checkIn.Status }).HasDatabaseName("IX_ProjectCheckIn_TenantId_Status");
+            entity.Ignore(checkIn => checkIn.DomainEvents);
+        });
+
         modelBuilder.Entity<ProjectHealthSettings>(entity =>
         {
             entity.ToTable("ProjectHealthSettings", Schema);
@@ -466,6 +525,8 @@ internal static class ProjectData
 
         public DbSet<ProjectMilestone> ProjectMilestones => db.Set<ProjectMilestone>();
 
+        public DbSet<MilestoneActivity> MilestoneActivities => db.Set<MilestoneActivity>();
+
         public DbSet<Sprint> Sprints => db.Set<Sprint>();
 
         public DbSet<Requirement> Requirements => db.Set<Requirement>();
@@ -481,5 +542,9 @@ internal static class ProjectData
         public DbSet<ProjectHealthSnapshot> ProjectHealthSnapshots => db.Set<ProjectHealthSnapshot>();
 
         public DbSet<ProjectHealthSettings> ProjectHealthSettings => db.Set<ProjectHealthSettings>();
+
+        public DbSet<CheckInSettings> CheckInSettings => db.Set<CheckInSettings>();
+
+        public DbSet<ProjectCheckIn> ProjectCheckIns => db.Set<ProjectCheckIn>();
     }
 }

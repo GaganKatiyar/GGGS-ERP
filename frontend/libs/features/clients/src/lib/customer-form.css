@@ -1,0 +1,29 @@
+/* The side-panel forms: raised section cards on a tinted panel, pressed segmented choices. */
+.cf-steps { display: flex; flex-wrap: wrap; flex: none; min-height: max-content; gap: 0.35rem; margin: calc(var(--gggs-space-4, 1.25rem) * -1) calc(var(--gggs-space-4, 1.25rem) * -1) 0; padding: 0.6rem var(--gggs-space-4, 1.25rem); border-block-end: 1px solid var(--gggs-color-border); position: sticky; top: calc(var(--gggs-space-4, 1.25rem) * -1); z-index: 2; background: var(--gggs-color-surface-raised); }
+.cf-steps button { border: 1px solid var(--gggs-color-border-strong); border-radius: 999px; padding: 0.2rem 0.75rem; font-size: 0.8125rem; white-space: nowrap; cursor: pointer; background: var(--gggs-color-surface); color: var(--gggs-color-text-muted); }
+.cf-steps button:hover { color: var(--gggs-color-text); }
+.cf-strip { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0.6rem 0.85rem; border-radius: var(--gggs-radius-md, 0.5rem); border: 1px solid var(--gggs-color-border); font-size: 0.8125rem; color: var(--gggs-color-text-muted); }
+.cf-strip b { color: var(--gggs-color-text); }
+.cf-card { display: grid; gap: 0.75rem; padding: 0.9rem 1rem 1rem; border: 1px solid var(--gggs-color-border); border-radius: var(--gggs-radius-lg, 0.75rem); background: var(--gggs-color-surface); box-shadow: 0 10px 24px -18px rgb(16 24 40 / 40%); scroll-margin-top: 3.5rem; }
+.cf-card__h { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.cf-card__h h3 { margin: 0; font-size: 0.9rem; font-weight: 600; }
+.cf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem; }
+.cf-span { grid-column: 1 / -1; }
+.cf-req { color: var(--gggs-color-primary); font-weight: 600; }
+.cf-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 0.6rem; background: var(--gggs-color-surface-hover); box-shadow: inset 0 1px 3px rgb(16 24 40 / 14%); }
+.cf-seg label { position: relative; cursor: pointer; }
+.cf-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.cf-seg span { display: block; padding: 0.3rem 0.85rem; border-radius: 0.45rem; font-size: 0.8125rem; font-weight: 500; color: var(--gggs-color-text-muted); }
+.cf-seg input:checked + span { background: var(--gggs-color-surface-raised); color: var(--gggs-color-text); box-shadow: 0 2px 6px -2px rgb(16 24 40 / 30%); }
+.cf-seg input:focus-visible + span { outline: 2px solid var(--gggs-color-primary); }
+.cf-contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.6rem; padding: 0.75rem; border-radius: var(--gggs-radius-md, 0.5rem); border: 1px solid var(--gggs-color-border); background: var(--gggs-color-surface-hover); }
+.cf-contact__h { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.8125rem; }
+.cf-name { display: flex; gap: 0.35rem; }
+.cf-name select { width: auto; flex: none; }
+.cf-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cf-pills label { position: relative; cursor: pointer; }
+.cf-pills input { position: absolute; opacity: 0; pointer-events: none; }
+.cf-pills span { display: block; padding: 0.35rem 0.75rem; border-radius: 0.55rem; border: 1px solid var(--gggs-color-border-strong); font-size: 0.8125rem; background: var(--gggs-color-surface); box-shadow: 0 2px 4px -2px rgb(16 24 40 / 20%); }
+.cf-pills input:checked + span { border-color: var(--gggs-color-primary); color: var(--gggs-color-primary); box-shadow: inset 0 1px 3px rgb(16 24 40 / 14%); }
+.cf-pills input:focus-visible + span { outline: 2px solid var(--gggs-color-primary); }
+.cf-check { display: flex; align-items: center; gap: 0.45rem; font-size: 0.875rem; }

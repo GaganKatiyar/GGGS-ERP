@@ -14,7 +14,6 @@ using Gggs.Modules.Organization.Contracts;
 using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.ProjectFinancials.Domain;
 using Gggs.Modules.ProjectFinancials.Infrastructure;
-using Gggs.Modules.Timesheets.Contracts;
 using Gggs.Modules.Workflow.Contracts;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
@@ -75,9 +74,14 @@ public sealed record InvoiceItem(
     string? Notes,
     bool IsOverdue,
     decimal CreditedAmount = 0,
-    IReadOnlyList<InvoiceLineItem>? Lines = null);
+    IReadOnlyList<InvoiceLineItem>? Lines = null,
+    DateOnly? IssuedOn = null,
+    decimal ReceivedAmount = 0,
+    decimal WrittenOffAmount = 0,
+    decimal Outstanding = 0,
+    bool IsDisputed = false);
 
-public sealed record InvoiceLineItem(Guid Id, InvoiceLineKind Kind, string Description, decimal Quantity, decimal Rate, decimal Amount, DateOnly? Month, bool IsCredited);
+public sealed record InvoiceLineItem(Guid Id, InvoiceLineKind Kind, string Description, decimal Quantity, decimal Rate, decimal Amount, DateOnly? Month, bool IsCredited, string? Unit = null);
 
 public sealed record InvoiceBody(string? Number, InvoiceDetails Details);
 
@@ -134,7 +138,6 @@ internal sealed class FinanceService(
     IContractDirectory contracts,
     IClientDirectory clients,
     IOrgStructure orgStructure,
-    ITimesheetLedger timesheets,
     IEmployeeDirectory employees,
     INotifier notifier,
     ICurrentUser currentUser,
@@ -459,8 +462,12 @@ internal sealed class FinanceService(
         invoice.Cancel();
         await workflow.WithdrawAsync(InvoiceSubjectType, invoice.Id, cancellationToken);
 
-        // What it billed is free to go on another invoice.
-        dbContext.ProjectBilledHours.RemoveRange(await dbContext.ProjectBilledHours.Where(row => row.InvoiceId == invoiceId).ToListAsync(cancellationToken));
+        // Approved billing it was made from waits for a new invoice.
+        foreach (BillingRequest request in await dbContext.BillingRequests.Where(row => row.InvoiceId == invoiceId).ToListAsync(cancellationToken))
+        {
+            request.ReleaseInvoice();
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
         return await InvoiceItemAsync(invoice, cancellationToken);
     }
@@ -580,8 +587,8 @@ internal sealed class FinanceService(
         }
 
         List<Guid> ids = [.. facts.Select(fact => fact.Id)];
-        DateOnly from = facts.Min(fact => fact.StartDate).AddMonths(-1);
-        ILookup<Guid?, LoggedHours> hours = (await timesheets.ProjectHoursAsync(ids, from, today, approvedOnly: true, cancellationToken)).ToLookup(row => row.ProjectId);
+        // Labour is the team's planned effort up to today: there are no timesheets to record hours worked.
+        ILookup<Guid, PlannedHours> hours = facts.SelectMany(fact => PlannedEffort.Daily(fact.Team.Where(member => member.ProjectId == fact.Id), fact.StartDate, today < fact.EndDate ? today : fact.EndDate)).ToLookup(row => row.ProjectId);
         ILookup<Guid, ProjectRate> rates = (await dbContext.ProjectRates.AsNoTracking().Where(row => ids.Contains(row.ProjectId)).ToListAsync(cancellationToken)).ToLookup(row => row.ProjectId);
         ILookup<Guid, ProjectCost> costs = (await dbContext.ProjectCosts.AsNoTracking().Where(row => ids.Contains(row.ProjectId)).ToListAsync(cancellationToken)).ToLookup(row => row.ProjectId);
         ILookup<Guid, ProjectInvoice> invoices = (await dbContext.ProjectInvoices.AsNoTracking().Where(row => ids.Contains(row.ProjectId)).ToListAsync(cancellationToken)).ToLookup(row => row.ProjectId);
@@ -648,8 +655,9 @@ internal sealed class FinanceService(
     private static InvoiceItem Invoice(ProjectInvoice invoice, ProjectFinancialFacts? fact, DateOnly today, IEnumerable<ProjectInvoiceLine> lines) => new(
         invoice.Id, invoice.Number, invoice.InvoiceDate, invoice.DueDate, invoice.PeriodFrom, invoice.PeriodTo, invoice.Amount, invoice.TaxAmount, invoice.Status, invoice.PaidOn,
         invoice.MilestoneId, invoice.MilestoneId is { } milestone ? fact?.Milestones.FirstOrDefault(row => row.Id == milestone)?.Name : null, invoice.Notes, invoice.IsOverdue(today), invoice.CreditedAmount,
-        [.. lines.OrderBy(line => line.Kind).ThenBy(line => line.Month).ThenBy(line => line.Description, StringComparer.CurrentCulture)
-            .Select(line => new InvoiceLineItem(line.Id, line.Kind, line.Description, line.Quantity, line.Rate, line.Amount, line.Month, line.IsCredited))]);
+        [.. lines.OrderBy(line => line.Kind == InvoiceLineKind.Other).ThenBy(line => line.Kind).ThenBy(line => line.Month).ThenBy(line => line.Description, StringComparer.CurrentCulture)
+            .Select(line => new InvoiceLineItem(line.Id, line.Kind, line.Description, line.Quantity, line.Rate, line.Amount, line.Month, line.IsCredited, line.Unit))],
+        invoice.IssuedOn, invoice.ReceivedAmount, invoice.WrittenOffAmount, invoice.Outstanding, invoice.IsDisputed);
 
     private static CostItem Cost(ProjectCost cost) => new(cost.Id, cost.Category, cost.Date, cost.Amount, cost.Vendor, cost.Description, cost.Reference, cost.Planned);
 }

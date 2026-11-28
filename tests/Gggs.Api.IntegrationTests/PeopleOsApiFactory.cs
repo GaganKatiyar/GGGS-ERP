@@ -620,8 +620,7 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
             Permissions.Skill.View, Permissions.Skill.Manage, Permissions.Skill.EmployeeSkillView, Permissions.Skill.EmployeeSkillManage,
             Permissions.Resource.ProfileView, Permissions.Resource.ProfileManage, Permissions.Resource.RequestView, Permissions.Resource.RequestManage,
             Permissions.Resource.AllocationView, Permissions.Resource.AllocationManage, Permissions.Resource.UtilizationView,
-            Permissions.Timesheet.View, Permissions.Timesheet.Approve, Permissions.Timesheet.SettingsManage,
-            Permissions.Project.FinancialsView, Permissions.Project.FinancialsManage,
+            Permissions.Project.FinancialsView, Permissions.Project.FinancialsManage, Permissions.Project.BillingRaise, Permissions.Project.BillingApprove,
             Permissions.Payroll.ComponentManage, Permissions.Payroll.StructureManage, Permissions.Payroll.SettingsManage,
             Permissions.Payroll.EmployeeSalaryView, Permissions.Payroll.EmployeeSalaryManage, Permissions.Payroll.InputManage,
             Permissions.Payroll.TaxDeclarationView, Permissions.Payroll.TaxDeclarationVerify,
@@ -655,6 +654,7 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
             Permissions.Report.View, Permissions.Report.Export, Permissions.Report.ScheduleManage, Permissions.Report.ExecutiveView,
             Permissions.DataHub.ImportRun, Permissions.DataHub.IntegrationView, Permissions.DataHub.IntegrationManage,
             Permissions.Ai.AssistantUse, Permissions.Ai.UsageView, Permissions.Admin.IdentityProviderManage,
+            Permissions.Sales.BookingCreate, Permissions.Sales.BookingViewAll, Permissions.Sales.BookingApprove, Permissions.Sales.BookingDelete, Permissions.Admin.CustomFieldManage,
         })
         {
             role.Grant(permission, DataScope.Tenant);

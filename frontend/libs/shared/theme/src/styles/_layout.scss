@@ -124,7 +124,7 @@
 
 .kpi-row {
   display: grid;
-  gap: var(--gggs-space-4);
+  gap: var(--gggs-space-3);
   grid-template-columns: repeat(auto-fit, minmax(min(9rem, 45%), 1fr));
   margin-block-end: var(--gggs-space-4);
 }
@@ -281,4 +281,21 @@
 .bg-total {
   margin: 0 0 var(--gggs-space-3);
   color: var(--gggs-color-text-muted);
+}
+
+/*
+ * Printing a payslip puts only the sheet on paper: everything else is hidden, and the sheet is
+ * lifted to the top of the page so the app's layout (rail, header, scroll areas) cannot push or
+ * clip it.
+ */
+@media print {
+  body:has(.ps) {
+    visibility: hidden;
+  }
+
+  body:has(.ps) .ps {
+    position: fixed;
+    inset: 0 0 auto;
+    visibility: visible;
+  }
 }

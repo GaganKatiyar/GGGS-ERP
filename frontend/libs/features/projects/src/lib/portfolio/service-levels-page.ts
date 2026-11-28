@@ -21,9 +21,9 @@ import { monthBefore } from '../workspace/billing-period';
           <input type="month" [value]="month()" (change)="chooseMonth($any($event.target).value)" />
         </label>
         <label class="field sla__filter">
-          <span class="field__label">Client</span>
+          <span class="field__label">Customer</span>
           <select [value]="clientId()" (change)="chooseClient($any($event.target).value)">
-            <option value="">All clients</option>
+            <option value="">All customers</option>
             @for (client of clients(); track client.id) {
               <option [value]="client.id">{{ client.name }}</option>
             }
@@ -38,14 +38,14 @@ import { monthBefore } from '../workspace/billing-period';
           <table class="table">
             <thead>
               <tr>
-                <th scope="col">Client</th><th scope="col">Project</th><th scope="col" class="sla__num">Opened</th><th scope="col" class="sla__num">Resolved</th>
+                <th scope="col">Customer</th><th scope="col">Project</th><th scope="col" class="sla__num">Opened</th><th scope="col" class="sla__num">Resolved</th>
                 <th scope="col" class="sla__num">Response met</th><th scope="col" class="sla__num">Resolution met</th><th scope="col" class="sla__num">Breaches</th><th scope="col" class="sla__num">Excluded</th><th scope="col" class="sla__num">Service credit</th>
               </tr>
             </thead>
             <tbody>
               @for (row of list; track row.projectId) {
                 <tr>
-                  <td>{{ row.clientName ?? 'No client' }}</td>
+                  <td>{{ row.clientName ?? 'No customer' }}</td>
                   <th scope="row"><a [routerLink]="['/projects', row.projectId]" [queryParams]="{ tab: 'service' }"><strong>{{ row.code }}</strong> {{ row.name }}</a></th>
                   <td class="sla__num">{{ row.report.opened }}</td>
                   <td class="sla__num">{{ row.report.resolved }}</td>

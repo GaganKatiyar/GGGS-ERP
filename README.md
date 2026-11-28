@@ -43,20 +43,26 @@ applies.
   manager-assessed) and a skill matrix; resource profiles with rates and capacity; an allocation
   calendar with over-allocation flagged, the bench, and release and approval-gated transfer between
   projects; resource requests with ranked matching (skills, availability, experience, location,
-  cost) and a shortlist; capacity and skill demand against supply over the coming months; weekly
-  timesheets checked against configurable rules, approved through the workflow, reopened for
-  correction and closed by a period lock, with approved hours posted to tasks; and utilization by
-  person, project, department, manager or location.
+  cost) and a shortlist; capacity and skill demand against supply over the coming months; and
+  utilization from planned allocations by person, project, department, manager or location.
+- Project check-ins (there are no timesheets): each person sends a daily or weekly check-in per
+  project - what they did, what is next, blockers and how they feel about their work - and the
+  reviewer rates it, scores delivery, quality, communication and ownership, and says how the person
+  fits the project. Reminders and missed check-ins follow the organisation's settings, leave and
+  holidays excused; Resource Performance compares self-assessment with ratings over six weeks.
 - Money: a compliance centre with versioned statutory rules (EPF, ESI, professional tax by state,
   income tax in both regimes, gratuity, labour welfare - seeded for India, edited by publishing new
   versions), a filing calendar with reminders, and licences and certificates watched for expiry;
-  payroll with formula-driven components and structures, effective-dated salaries, variable inputs
-  (including overtime from timesheets), Form 12BB declarations, monthly runs approved through the
+  payroll with formula-driven components and structures, effective-dated salaries, variable inputs,
+  Form 12BB declarations, monthly runs approved through the
   workflow and finalized into payslips that keep the rule versions they used, and the bank file,
   EPF ECR, ESI and PT returns, journal and Form 16 Part B; benefits with employee and employer
   shares, dependents and automatic enrollment; compensation bands, review cycles, revisions applied
   to payroll, variable pay paid through payroll and equity vesting; and project financials - budget,
-  rate cards, costs, invoices, revenue by billing type, margin and forecast.
+  rate cards, costs, revenue by billing type, margin and forecast, with labour worked out from planned
+  allocations; and invoicing - milestones raised for billing (time and material with the hours the
+  project manager enters), approved, turned into invoices in an editor, sent, and followed through
+  payments, write-offs and disputes in the Invoice Inbox.
 - Hiring: yearly workforce plans by department, location and job against live headcount, approved
   through the workflow; manpower requests checked against the plan and approved into requisitions;
   postings on the internal job board; one candidate profile per person (found again by email or

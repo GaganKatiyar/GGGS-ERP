@@ -138,13 +138,15 @@ on the team, a board with a sprint running, milestones, a risk, an issue and a c
 
 Since M6 it also:
 
-- reminds everyone in scope who has not submitted last week's timesheet, every Monday at 04:00
-  (`timesheet-reminders`).
-- applies approved timesheets (posting their hours to project tasks) and approved project transfers.
+- applies approved project transfers.
+- runs project check-ins hourly at :10 (`project-check-ins`): reminds people whose check-in is due
+  within the reminder window, tells the delivery manager (or project manager) once someone has missed
+  the set number in a row, and at 09:00 reminds reviewers of check-ins waiting too long. Days on leave
+  and holidays are skipped. Timesheets were removed on 2026-11-28; check-ins replace them.
 
 DevSeed's `resourcing` step rates fourteen employee skills, sets up seven resource profiles with
-rates, raises an open resource request on NWCOM and books eight approved weeks of timesheets, so
-Resources, Utilization and the bench have data. Every tenant gets the standard skill catalogue
+rates, raises an open resource request on NWCOM, so Resources, Utilization (worked out from planned
+allocations) and the bench have data. Every tenant gets the standard skill catalogue
 when it is provisioned.
 
 Since M7 it also:

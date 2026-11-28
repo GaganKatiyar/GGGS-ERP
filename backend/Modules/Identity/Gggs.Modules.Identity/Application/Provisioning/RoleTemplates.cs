@@ -80,6 +80,8 @@ public static class RoleTemplates
         new(Permissions.Project.TaskManage, scope),
         new(Permissions.Project.MilestoneView, scope),
         new(Permissions.Project.MilestoneManage, scope),
+        new(Permissions.Project.BillingRaise, scope),
+        new(Permissions.Project.CheckInReview, scope),
         new(Permissions.Project.SprintView, scope),
         new(Permissions.Project.SprintManage, scope),
         new(Permissions.Project.ChangeRequestView, scope),
@@ -101,7 +103,7 @@ public static class RoleTemplates
         new(Permissions.Project.RaidView, DataScope.Tenant),
     ];
 
-    /// <summary>Seeing skills, resourcing and timesheets across the company without changing them.</summary>
+    /// <summary>Seeing skills and resourcing across the company without changing them.</summary>
     private static PermissionAssignment[] ResourceReadOnly() =>
     [
         new(Permissions.Skill.View, DataScope.Tenant),
@@ -110,7 +112,6 @@ public static class RoleTemplates
         new(Permissions.Resource.RequestView, DataScope.Tenant),
         new(Permissions.Resource.AllocationView, DataScope.Tenant),
         new(Permissions.Resource.UtilizationView, DataScope.Tenant),
-        new(Permissions.Timesheet.View, DataScope.Tenant),
     ];
 
     /// <summary>Running resourcing (spec section 57-69): profiles and rates, requests, allocation, transfers.</summary>
@@ -127,7 +128,6 @@ public static class RoleTemplates
         new(Permissions.Resource.AllocationView, DataScope.Tenant),
         new(Permissions.Resource.AllocationManage, DataScope.Tenant),
         new(Permissions.Resource.UtilizationView, DataScope.Tenant),
-        new(Permissions.Timesheet.View, DataScope.Tenant),
     ];
 
     private static readonly Dictionary<string, IReadOnlyList<PermissionAssignment>> Templates =
@@ -145,6 +145,11 @@ public static class RoleTemplates
                 new(Permissions.Admin.SettingView, DataScope.Tenant),
                 new(Permissions.Admin.SettingManage, DataScope.Tenant),
                 new(Permissions.Admin.CustomFieldManage, DataScope.Tenant),
+                new(Permissions.Sales.BookingCreate, DataScope.Tenant),
+                new(Permissions.Sales.BookingViewAll, DataScope.Tenant),
+                new(Permissions.Sales.BookingApprove, DataScope.Tenant),
+                new(Permissions.Sales.BookingDelete, DataScope.Tenant),
+                new(Permissions.Project.BillingApprove, DataScope.Tenant),
                 new(Permissions.Admin.IdentityProviderManage, DataScope.Tenant),
 
                 new(Permissions.Organization.View, DataScope.Tenant),
@@ -203,8 +208,6 @@ public static class RoleTemplates
                 .. ProjectLead(DataScope.Tenant),
                 new(Permissions.Project.SettingsManage, DataScope.Tenant),
                 .. ResourceManagement(),
-                new(Permissions.Timesheet.Approve, DataScope.Tenant),
-                new(Permissions.Timesheet.SettingsManage, DataScope.Tenant),
                 new(Permissions.Project.FinancialsView, DataScope.Tenant),
                 new(Permissions.Project.FinancialsManage, DataScope.Tenant),
 
@@ -289,9 +292,6 @@ public static class RoleTemplates
                 new(Permissions.Skill.Manage, DataScope.Tenant),
                 new(Permissions.Skill.EmployeeSkillView, DataScope.Tenant),
                 new(Permissions.Skill.EmployeeSkillManage, DataScope.Tenant),
-                new(Permissions.Timesheet.View, DataScope.Tenant),
-                new(Permissions.Timesheet.Approve, DataScope.Tenant),
-                new(Permissions.Timesheet.SettingsManage, DataScope.Tenant),
 
                 .. BenefitManagement(),
                 new(Permissions.Compensation.BandView, DataScope.Tenant),
@@ -400,7 +400,6 @@ public static class RoleTemplates
                 new(Permissions.Project.View, DataScope.Tenant),
                 new(Permissions.Resource.ProfileView, DataScope.Tenant),
                 new(Permissions.Resource.UtilizationView, DataScope.Tenant),
-                new(Permissions.Timesheet.View, DataScope.Tenant),
                 new(Permissions.Workflow.TaskView, DataScope.Own),
                 new(Permissions.Workflow.TaskAct, DataScope.Own),
                 new(Permissions.Report.View, DataScope.Company),
@@ -430,7 +429,6 @@ public static class RoleTemplates
                 new(Permissions.Attendance.View, DataScope.Department),
                 new(Permissions.Attendance.RegularizationView, DataScope.Department),
 
-                new(Permissions.Timesheet.View, DataScope.Department),
                 new(Permissions.Skill.EmployeeSkillView, DataScope.Department),
 
                 new(Permissions.Workforce.PlanView, DataScope.Department),
@@ -462,7 +460,6 @@ public static class RoleTemplates
                 new(Permissions.Attendance.View, DataScope.DirectReports),
                 new(Permissions.Attendance.RegularizationView, DataScope.DirectReports),
 
-                new(Permissions.Timesheet.View, DataScope.DirectReports),
                 new(Permissions.Skill.EmployeeSkillView, DataScope.DirectReports),
                 new(Permissions.Skill.EmployeeSkillManage, DataScope.DirectReports),
                 new(Permissions.Workforce.RequestView, DataScope.Own),
@@ -994,7 +991,7 @@ public static class RoleTemplates
         new(Permissions.Self.DocumentView, DataScope.Own),
         new(Permissions.Self.PolicyView, DataScope.Own),
         new(Permissions.Self.ShiftSwapRequest, DataScope.Own),
-        new(Permissions.Self.TimesheetSubmit, DataScope.Own),
+        new(Permissions.Self.CheckInSubmit, DataScope.Own),
         new(Permissions.Self.SkillManage, DataScope.Own),
         new(Permissions.Self.TaxDeclarationManage, DataScope.Own),
         new(Permissions.Self.BenefitManage, DataScope.Own),

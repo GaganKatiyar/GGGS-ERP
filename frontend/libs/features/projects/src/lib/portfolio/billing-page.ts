@@ -16,7 +16,7 @@ import { PrepareInvoiceDialog } from '../workspace/prepare-invoice-dialog';
   imports: [DatePipe, RouterLink, MoneyPipe, PageHeader, KpiCard, EmptyState, Skeleton, PrepareInvoiceDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Billing" subtitle="What is ready to invoice across your projects, and what is overdue." />
+    <gggs-page-header title="Monthly billing" subtitle="What is ready to invoice across your projects, and what is overdue." />
     <div class="stack">
       <div class="toolbar">
         <label class="field bill__month">
@@ -92,7 +92,7 @@ import { PrepareInvoiceDialog } from '../workspace/prepare-invoice-dialog';
       <section class="panel stack">
         <h3 class="bill__heading">Export for accounts</h3>
         <p class="muted bill__note">
-          Invoices and credit notes dated in the month, for the projects you can see. Drafts and invoices awaiting approval stay out. Each client's name must match its ledger name in Tally.
+          Invoices and credit notes dated in the month, for the projects you can see. Drafts and invoices awaiting approval stay out. Each customer's name must match its ledger name in Tally.
           GST filing and e-invoicing stay in your accounting system.
         </p>
         <div class="bill__grid">

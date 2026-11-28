@@ -12,6 +12,8 @@ export * from './lib/inputs';
 export * from './lib/kpi-card';
 export * from './lib/overlays';
 export * from './lib/page-header';
+export * from './lib/person-picker';
+export * from './lib/side-panel';
 export * from './lib/status-badge';
 export * from './lib/tilt';
 export * from './lib/toast-host';

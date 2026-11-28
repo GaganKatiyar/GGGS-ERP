@@ -48,7 +48,7 @@ public sealed record WorkflowStartRequest
     /// </summary>
     public Guid? RequesterEmployeeId { get; init; }
 
-    /// <summary>Who owns the record, for stages that go to its owner, such as a timesheet's project manager.</summary>
+    /// <summary>Who owns the record, for stages that go to its owner, such as a project's manager.</summary>
     public Guid? OwnerEmployeeId { get; init; }
 
     /// <summary>Values stage conditions test. Keys are the subject's registered field keys.</summary>

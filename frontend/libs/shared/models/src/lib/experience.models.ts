@@ -4,7 +4,14 @@
 
 export type AssetStatus = 'InStock' | 'Assigned' | 'InRepair' | 'Retired' | 'Lost';
 export type AssetCondition = 'New' | 'Good' | 'Fair' | 'Poor' | 'Damaged';
-export type AssetEventKind = 'Registered' | 'Assigned' | 'Returned' | 'Repair' | 'Repaired' | 'Retired' | 'Lost' | 'Note';
+export type AssetEventKind = 'Registered' | 'Assigned' | 'Returned' | 'Repair' | 'Repaired' | 'Retired' | 'Lost' | 'Note' | 'Acknowledged' | 'Moved';
+export type InventoryModule = 'It' | 'Admin';
+export type InventoryTracking = 'Tracked' | 'Quantity';
+export type AssignTarget = 'Employee' | 'Desk' | 'Room' | 'Department' | 'Client';
+export type PlaceKind = 'Office' | 'Floor' | 'Room' | 'Desk' | 'Store';
+export type HolderKind = 'None' | 'Employee' | 'Place' | 'Client';
+export type IssueTarget = 'None' | 'Employee' | 'Room' | 'Department';
+export type StockMovementKind = 'Received' | 'Issued' | 'Counted';
 export type AssetRequestStatus = 'Requested' | 'Fulfilled' | 'Rejected' | 'Cancelled';
 export type AssetAction = 'repair' | 'repaired' | 'retire' | 'lost' | 'note';
 
@@ -20,6 +27,12 @@ export interface AssetCategoryItem {
   readonly isActive: boolean;
   readonly assets: number;
   readonly inStock: number;
+  readonly module?: InventoryModule;
+  readonly tracking?: InventoryTracking;
+  readonly tagPrefix?: string;
+  readonly assignableTo?: readonly AssignTarget[];
+  readonly collectAtExit?: boolean;
+  readonly stockItems?: number;
 }
 
 export interface AssetCategoryInput {
@@ -28,6 +41,11 @@ export interface AssetCategoryInput {
   readonly depreciationYears: number;
   readonly requiresSerial: boolean;
   readonly isActive: boolean;
+  readonly module?: InventoryModule;
+  readonly tracking?: InventoryTracking;
+  readonly tagPrefix?: string | null;
+  readonly assignableTo?: readonly AssignTarget[];
+  readonly collectAtExit?: boolean;
 }
 
 export interface AssetItem {
@@ -53,6 +71,109 @@ export interface AssetItem {
   readonly assignedEmployeeId?: string;
   readonly assignedName?: string;
   readonly assignedOn?: string;
+  readonly module?: InventoryModule;
+  readonly holderKind?: HolderKind;
+  readonly placeId?: string;
+  readonly placeName?: string;
+  readonly placePath?: string;
+  readonly placeKind?: PlaceKind;
+  readonly clientId?: string;
+  readonly clientName?: string;
+  readonly clientSite?: string;
+  readonly expectedReturnOn?: string;
+  readonly storePlaceId?: string;
+  readonly storeName?: string;
+  readonly accessories?: string;
+  readonly acknowledgedOn?: string;
+  readonly repairVendor?: string;
+  readonly repairDueOn?: string;
+}
+
+export interface AssetAssignInput {
+  readonly kind: HolderKind;
+  readonly employeeId?: string | null;
+  readonly placeId?: string | null;
+  readonly clientId?: string | null;
+  readonly clientSite?: string | null;
+  readonly expectedReturnOn?: string | null;
+  readonly accessories?: string | null;
+  readonly condition?: AssetCondition | null;
+  readonly note?: string | null;
+  readonly on?: string | null;
+  readonly requestId?: string | null;
+}
+
+export interface InventoryPlaceItem {
+  readonly id: string;
+  readonly parentId?: string;
+  readonly kind: PlaceKind;
+  readonly name: string;
+  readonly path: string;
+  readonly depth: number;
+  readonly notes?: string;
+  readonly capacity?: number;
+  readonly occupantEmployeeId?: string;
+  readonly occupantName?: string;
+  readonly locationId?: string;
+  readonly isActive: boolean;
+  readonly assets: number;
+  readonly stockItems: number;
+}
+
+export interface InventoryPlaceInput {
+  readonly parentId: string | null;
+  readonly kind: PlaceKind;
+  readonly name: string;
+  readonly notes: string | null;
+  readonly capacity: number | null;
+  readonly occupantEmployeeId: string | null;
+  readonly locationId: string | null;
+  readonly isActive: boolean;
+}
+
+export interface StockItemView {
+  readonly id: string;
+  readonly categoryId: string;
+  readonly categoryName: string;
+  readonly module: InventoryModule;
+  readonly name: string;
+  readonly unit: string;
+  readonly storePlaceId: string;
+  readonly storeName?: string;
+  readonly storePath?: string;
+  readonly quantity: number;
+  readonly reorderLevel: number;
+  readonly isLow: boolean;
+  readonly isActive: boolean;
+}
+
+export interface StockItemInput {
+  readonly categoryId: string;
+  readonly name: string;
+  readonly unit: string;
+  readonly storePlaceId: string;
+  readonly reorderLevel: number;
+  readonly openingQuantity: number;
+  readonly isActive: boolean;
+}
+
+export interface StockMovementItem {
+  readonly id: string;
+  readonly stockItemId: string;
+  readonly itemName: string;
+  readonly unit: string;
+  readonly kind: StockMovementKind;
+  readonly quantity: number;
+  readonly on: string;
+  readonly target: IssueTarget;
+  readonly targetName?: string;
+  readonly purpose?: string;
+  readonly vendor?: string;
+  readonly invoiceNumber?: string;
+  readonly unitCost?: number;
+  readonly note?: string;
+  readonly byName?: string;
+  readonly createdDate: string;
 }
 
 export interface AssetEventItem {
@@ -97,6 +218,7 @@ export interface AssetRequestItem {
   readonly response?: string;
   readonly createdDate: string;
   readonly closedOn?: string;
+  readonly module?: InventoryModule;
 }
 
 export interface AssetDashboard {
@@ -108,6 +230,12 @@ export interface AssetDashboard {
   readonly warrantyExpiring: number;
   readonly openRequests: number;
   readonly byCategory: Readonly<Record<string, number>>;
+  readonly atClients?: number;
+  readonly atPlaces?: number;
+  readonly dueBack?: number;
+  readonly stockItems?: number;
+  readonly stockLow?: number;
+  readonly issuedThisMonth?: number;
 }
 
 // ----- Expenses and travel --------------------------------------------------------------------
@@ -249,10 +377,88 @@ export interface ExpenseDashboard {
 // ----- Helpdesk -------------------------------------------------------------------------------
 
 export type TicketPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
-export type TicketStatus = 'Open' | 'InProgress' | 'WaitingOnRequester' | 'Resolved' | 'Closed' | 'Cancelled';
+export type TicketStatus = 'Open' | 'PendingApproval' | 'InProgress' | 'WaitingOnRequester' | 'Resolved' | 'Closed' | 'Cancelled';
+export type TicketApproval = 'NotNeeded' | 'Pending' | 'Approved' | 'Rejected';
+export type HelpdeskApproval = 'None' | 'ReportingManager' | 'ProjectManager' | 'DeskOwner';
+export type TeamAssignment = 'Manual' | 'RoundRobin' | 'LeastBusy';
+export type RequestFieldKind = 'Text' | 'Number' | 'Date' | 'Month' | 'YesNo' | 'Choice';
 
 export const TICKET_PRIORITIES: readonly TicketPriority[] = ['Low', 'Medium', 'High', 'Urgent'];
-export const TICKET_STATUSES: readonly TicketStatus[] = ['Open', 'InProgress', 'WaitingOnRequester', 'Resolved', 'Closed', 'Cancelled'];
+export const TICKET_STATUSES: readonly TicketStatus[] = ['Open', 'PendingApproval', 'InProgress', 'WaitingOnRequester', 'Resolved', 'Closed', 'Cancelled'];
+
+/** How the screens name each status; "Open" reads as "New" to people. */
+export const TICKET_STATUS_LABELS: Readonly<Record<TicketStatus, string>> = {
+  Open: 'New',
+  PendingApproval: 'Pending approval',
+  InProgress: 'In progress',
+  WaitingOnRequester: 'Waiting on requester',
+  Resolved: 'Resolved',
+  Closed: 'Closed',
+  Cancelled: 'Cancelled',
+};
+
+export const HELPDESK_APPROVALS: readonly { readonly value: HelpdeskApproval; readonly label: string }[] = [
+  { value: 'None', label: 'No approval' },
+  { value: 'ReportingManager', label: 'Reporting manager' },
+  { value: 'ProjectManager', label: 'Project manager' },
+  { value: 'DeskOwner', label: 'Desk owner' },
+];
+
+export const TEAM_ASSIGNMENTS: readonly { readonly value: TeamAssignment; readonly label: string; readonly hint: string }[] = [
+  { value: 'RoundRobin', label: 'Round robin', hint: 'Each member in turn' },
+  { value: 'LeastBusy', label: 'Least busy', hint: 'The member with the fewest open tickets' },
+  { value: 'Manual', label: 'Manual', hint: 'Tickets wait in the team queue until someone takes one' },
+];
+
+export const REQUEST_FIELD_KINDS: readonly { readonly value: RequestFieldKind; readonly label: string }[] = [
+  { value: 'Text', label: 'Text' },
+  { value: 'Number', label: 'Number' },
+  { value: 'Date', label: 'Date' },
+  { value: 'Month', label: 'Month' },
+  { value: 'YesNo', label: 'Yes / No' },
+  { value: 'Choice', label: 'Choice' },
+];
+
+export interface RequestField {
+  readonly label: string;
+  readonly kind: RequestFieldKind;
+  readonly required: boolean;
+  readonly options?: readonly string[] | null;
+}
+
+export interface TicketFieldValue {
+  readonly label: string;
+  readonly value: string;
+}
+
+export interface HelpdeskRequestTypeItem {
+  readonly id: string;
+  readonly categoryId: string;
+  readonly name: string;
+  readonly description?: string;
+  readonly teamId?: string;
+  readonly teamName?: string;
+  readonly approval: HelpdeskApproval;
+  readonly responseHours?: number;
+  readonly resolutionHours?: number;
+  readonly effectiveResponseHours: number;
+  readonly effectiveResolutionHours: number;
+  readonly fields: readonly RequestField[];
+  readonly sortOrder: number;
+  readonly isActive: boolean;
+}
+
+export interface HelpdeskRequestTypeInput {
+  readonly name: string;
+  readonly description: string | null;
+  readonly teamId: string | null;
+  readonly approval: HelpdeskApproval;
+  readonly responseHours: number | null;
+  readonly resolutionHours: number | null;
+  readonly fields: readonly RequestField[];
+  readonly sortOrder: number;
+  readonly isActive: boolean;
+}
 
 export interface HelpdeskCategoryItem {
   readonly id: string;
@@ -265,6 +471,12 @@ export interface HelpdeskCategoryItem {
   readonly resolutionHours: number;
   readonly isConfidential: boolean;
   readonly isActive: boolean;
+  readonly defaultTeamId?: string;
+  readonly defaultTeamName?: string;
+  readonly color?: string;
+  readonly icon?: string;
+  readonly requestTypes?: readonly HelpdeskRequestTypeItem[];
+  readonly openTickets?: number;
 }
 
 export interface HelpdeskCategoryInput {
@@ -276,6 +488,57 @@ export interface HelpdeskCategoryInput {
   readonly resolutionHours: number;
   readonly isConfidential: boolean;
   readonly isActive: boolean;
+  readonly defaultTeamId: string | null;
+  readonly color: string | null;
+  readonly icon: string | null;
+}
+
+export interface HelpdeskTeamItem {
+  readonly id: string;
+  readonly name: string;
+  readonly leadEmployeeId?: string;
+  readonly leadName?: string;
+  readonly assignment: TeamAssignment;
+  readonly members: readonly { readonly employeeId: string; readonly name?: string; readonly openTickets: number }[];
+  readonly desks: readonly string[];
+  readonly isActive: boolean;
+}
+
+export interface HelpdeskTeamInput {
+  readonly name: string;
+  readonly leadEmployeeId: string | null;
+  readonly assignment: TeamAssignment;
+  readonly memberEmployeeIds: readonly string[];
+  readonly isActive: boolean;
+}
+
+export interface TicketRaiseInput {
+  readonly categoryId: string;
+  readonly requestTypeId: string | null;
+  readonly subject: string;
+  readonly description: string;
+  readonly priority: TicketPriority;
+  readonly forEmployeeId: string | null;
+  readonly projectId: string | null;
+  readonly fields: Readonly<Record<string, string>>;
+  readonly cc: readonly string[];
+}
+
+export interface TicketRaiseContext {
+  readonly employeeId: string;
+  readonly employeeName?: string;
+  readonly managerEmployeeId?: string;
+  readonly managerName?: string;
+  readonly projects: readonly { readonly id: string; readonly code: string; readonly name: string; readonly managerEmployeeId?: string; readonly managerName?: string }[];
+}
+
+export interface TicketAttachmentItem {
+  readonly id: string;
+  readonly fileName: string;
+  readonly contentType: string;
+  readonly sizeBytes: number;
+  readonly uploadedBy?: string;
+  readonly uploadedDate: string;
 }
 
 export interface TicketItem {
@@ -299,6 +562,16 @@ export interface TicketItem {
   readonly responseBreached: boolean;
   readonly resolutionBreached: boolean;
   readonly satisfactionRating?: number;
+  readonly requestTypeId?: string;
+  readonly requestTypeName?: string;
+  readonly teamId?: string;
+  readonly teamName?: string;
+  readonly approval?: TicketApproval;
+  readonly approverEmployeeId?: string;
+  readonly approverName?: string;
+  readonly pausedAt?: string;
+  readonly raisedByEmployeeId?: string;
+  readonly raisedByName?: string;
 }
 
 export interface TicketComment {
@@ -319,6 +592,16 @@ export interface TicketView {
   readonly comments: readonly TicketComment[];
   readonly isAgent: boolean;
   readonly isRequester: boolean;
+  readonly isApprover?: boolean;
+  readonly fields?: readonly TicketFieldValue[];
+  readonly cc?: readonly { readonly id: string; readonly name?: string }[];
+  readonly attachments?: readonly TicketAttachmentItem[];
+  readonly projectId?: string;
+  readonly projectName?: string;
+  readonly approvalNote?: string;
+  readonly approvalDecidedAt?: string;
+  readonly requester?: { readonly id: string; readonly name?: string; readonly employeeCode?: string; readonly designation?: string; readonly email?: string; readonly managerName?: string };
+  readonly recentTickets?: readonly TicketItem[];
 }
 
 export interface KnowledgeArticleItem {
@@ -357,6 +640,27 @@ export interface HelpdeskDashboard {
   readonly responseSlaMetPercent: number;
   readonly openByCategory: Readonly<Record<string, number>>;
   readonly openByPriority: Readonly<Record<string, number>>;
+  readonly dueToday?: number;
+  readonly pendingApproval?: number;
+  readonly ratings?: number;
+  readonly desks?: readonly HelpdeskDeskStat[];
+  readonly trend?: readonly { readonly day: string; readonly raised: number; readonly resolved: number }[];
+  readonly workload?: readonly { readonly employeeId: string; readonly name?: string; readonly open: number; readonly overdue: number }[];
+  readonly myTeamIds?: readonly string[];
+}
+
+export interface HelpdeskDeskStat {
+  readonly categoryId: string;
+  readonly code: string;
+  readonly name: string;
+  readonly color?: string;
+  readonly icon?: string;
+  readonly open: number;
+  readonly new: number;
+  readonly inProgress: number;
+  readonly waiting: number;
+  readonly pendingApproval: number;
+  readonly slaMetPercent: number;
 }
 
 // ----- Engagement -----------------------------------------------------------------------------

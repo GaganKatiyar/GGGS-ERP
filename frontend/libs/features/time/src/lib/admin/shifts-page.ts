@@ -20,7 +20,7 @@ import { clockTime, EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge, T
   imports: [DatePipe, ReactiveFormsModule, RouterLink, HasPermissionDirective, PageHeader, Tabs, Skeleton, EmptyState, StatusBadge, FormDialog, OrgSelect, EmployeeSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Shifts & rosters" subtitle="Working patterns, who works which, and day-by-day changes.">
+    <gggs-page-header title="Shifts & roster" subtitle="Working patterns, who works which, and day-by-day changes.">
       <a class="btn" routerLink="..">Back to attendance</a>
     </gggs-page-header>
 

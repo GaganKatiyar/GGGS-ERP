@@ -15,7 +15,7 @@ import { financialYearLabel, financialYearOf, message, recentFinancialYears, thi
   imports: [FormsModule, MoneyPipe, PageHeader, StatusBadge, EmptyState, FormDialog, EmployeeSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Payroll inputs" subtitle="One-off amounts for a month. Bonuses approved in Compensation and overtime from timesheets arrive here too.">
+    <gggs-page-header title="Payroll inputs" subtitle="One-off amounts for a month. Bonuses approved in Compensation arrive here too.">
       <button type="button" class="btn btn--primary" (click)="openNew()"><i class="pi pi-plus" aria-hidden="true"></i> Add input</button>
     </gggs-page-header>
     <section class="panel toolbar pay__filters">

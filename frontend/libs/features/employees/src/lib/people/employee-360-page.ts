@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@gggs/core/http';
 import { PermissionStore } from '@gggs/core/permissions';
-import { EmployeeAllocation, EmployeeProjects, EmployeeSkills, EmployeeTimesheets } from '@gggs/shared/delivery';
+import { EmployeeAllocation, EmployeeProjects, EmployeeSkills } from '@gggs/shared/delivery';
 import { EmployeeBenefits, EmployeeCompensation, EmployeeLoans, EmployeePayroll } from '@gggs/shared/money';
 import { EmployeeDocuments } from '@gggs/shared/documents';
 import { EmployeeDirectoryApi } from '@gggs/shared/employee-reference';
@@ -29,7 +29,7 @@ import { StatutoryTab } from './tabs/statutory-tab';
  */
 @Component({
   selector: 'gggs-employee-360-page',
-  imports: [DatePipe, RouterLink, PageHeader, StatusBadge, Tabs, Skeleton, EmptyState, AccountsTab, EmployeeDocuments, EmployeeAttendance, EmployeeLeave, EmployeeProjects, EmployeeSkills, EmployeeAllocation, EmployeeTimesheets, EmployeePayroll, EmployeeCompensation, EmployeeBenefits, EmployeeLoans, EmployeeOnboarding, EmployeePerformance, EmployeeGoals, EmployeeLearning, EmployeeCareer, EmployeeRewards, EmployeeAssets, EmployeeExpenses, EmployeeHelpdesk, EmploymentTab, PersonalTab, FamilyTab, EducationTab, ExperienceTab, StatutoryTab, HistoryTab],
+  imports: [DatePipe, RouterLink, PageHeader, StatusBadge, Tabs, Skeleton, EmptyState, AccountsTab, EmployeeDocuments, EmployeeAttendance, EmployeeLeave, EmployeeProjects, EmployeeSkills, EmployeeAllocation, EmployeePayroll, EmployeeCompensation, EmployeeBenefits, EmployeeLoans, EmployeeOnboarding, EmployeePerformance, EmployeeGoals, EmployeeLearning, EmployeeCareer, EmployeeRewards, EmployeeAssets, EmployeeExpenses, EmployeeHelpdesk, EmploymentTab, PersonalTab, FamilyTab, EducationTab, ExperienceTab, StatutoryTab, HistoryTab],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error()) {
@@ -156,9 +156,6 @@ import { StatutoryTab } from './tabs/statutory-tab';
           }
           @case ('resources') {
             <gggs-employee-allocation [employeeId]="p.id" />
-          }
-          @case ('timesheet') {
-            <gggs-employee-timesheets [employeeId]="p.id" />
           }
           @case ('skills') {
             <gggs-employee-skills [employeeId]="p.id" />
@@ -310,7 +307,6 @@ export class Employee360Page {
         (section.key !== 'attendance' || this.permissions.has('attendance.record.view')) &&
         (section.key !== 'leave' || this.permissions.has('leave.balance.view')) &&
         (section.key !== 'resources' || this.permissions.has('resource.profile.view')) &&
-        (section.key !== 'timesheet' || this.permissions.has('timesheet.entry.view')) &&
         (section.key !== 'skills' || this.permissions.has('skill.employee-skill.view')) &&
         (section.key !== 'payroll' || this.permissions.has('payroll.employee-salary.view')) &&
         (section.key !== 'compensation' || this.permissions.has('compensation.revision.view')) &&

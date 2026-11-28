@@ -19,11 +19,11 @@
     <ProjectReference Include="..\..\Contract\Gggs.Modules.Contract.Contracts\Gggs.Modules.Contract.Contracts.csproj" />
     <ProjectReference Include="..\..\Documents\Gggs.Modules.Documents.Contracts\Gggs.Modules.Documents.Contracts.csproj" />
     <ProjectReference Include="..\..\Employee\Gggs.Modules.Employee.Contracts\Gggs.Modules.Employee.Contracts.csproj" />
+    <ProjectReference Include="..\..\Leave\Gggs.Modules.Leave.Contracts\Gggs.Modules.Leave.Contracts.csproj" />
     <ProjectReference Include="..\..\MasterData\Gggs.Modules.MasterData.Contracts\Gggs.Modules.MasterData.Contracts.csproj" />
     <ProjectReference Include="..\..\Notification\Gggs.Modules.Notification.Contracts\Gggs.Modules.Notification.Contracts.csproj" />
     <ProjectReference Include="..\..\Organization\Gggs.Modules.Organization.Contracts\Gggs.Modules.Organization.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\Gggs.Modules.Platform.Contracts\Gggs.Modules.Platform.Contracts.csproj" />
-    <ProjectReference Include="..\..\Timesheets\Gggs.Modules.Timesheets.Contracts\Gggs.Modules.Timesheets.Contracts.csproj" />
     <ProjectReference Include="..\..\Workflow\Gggs.Modules.Workflow.Contracts\Gggs.Modules.Workflow.Contracts.csproj" />
     <ProjectReference Include="..\Gggs.Modules.Project.Contracts\Gggs.Modules.Project.Contracts.csproj" />
   </ItemGroup>

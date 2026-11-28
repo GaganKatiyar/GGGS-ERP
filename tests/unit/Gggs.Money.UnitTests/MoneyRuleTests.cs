@@ -3,11 +3,12 @@ using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.Modules.Compensation.Domain;
 using Gggs.Modules.Compliance.Contracts;
 using Gggs.Modules.Compliance.Domain;
+using Gggs.Modules.Payroll.Application;
 using Gggs.Modules.Payroll.Contracts;
+using Gggs.Modules.Organization.Contracts;
 using Gggs.Modules.Payroll.Domain;
 using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.ProjectFinancials.Domain;
-using Gggs.Modules.Timesheets.Contracts;
 using Shouldly;
 
 namespace Gggs.Money.UnitTests;
@@ -191,6 +192,19 @@ public sealed class TaxMathTests
         tax.HraExemption.ShouldBe(240000m, "the least of HRA received, rent less 10% of basic, and half of basic");
         tax.ChapterVIA.ShouldBe(100000m + 21600m + 25000m, "80C counts the year's PF; 80D is capped at 25,000");
         tax.StandardDeduction.ShouldBe(50000m);
+        tax.BasicYear.ShouldBe(480000m);
+        tax.HraYear.ShouldBe(240000m);
+        tax.Sections.ShouldBe([new TaxSectionClaim("80C", 121600m), new TaxSectionClaim("80D", 25000m)], "each section after its limit, for the payslip's TDS working");
+    }
+
+    [Fact]
+    public void A_projection_saved_before_the_breakdown_existed_still_reads()
+    {
+        const string old = """{"Regime":"New","MonthsRemaining":7,"GrossTaxableYear":1743768,"StandardDeduction":75000,"HraExemption":0,"ProfessionalTax":0,"ChapterVIA":0,"TaxableIncome":1668770,"TaxBeforeRebate":133754,"Rebate":0,"Surcharge":0,"Cess":5350,"AnnualTax":139104,"AlreadyDeducted":57960,"MonthlyTds":11592}""";
+        TaxComputation tax = JsonSerializer.Deserialize<TaxComputation>(old)!;
+        tax.BasicYear.ShouldBeNull();
+        tax.OtherIncome.ShouldBe(0m);
+        tax.Sections.ShouldBeNull();
     }
 
     [Theory]
@@ -405,7 +419,7 @@ public sealed class FinanceCalculatorTests
 
     private static FinanceInput Input(ProjectFinancialFacts project, IReadOnlyList<ProjectRate>? rates = null, IReadOnlyDictionary<Guid, decimal>? milestones = null) => new(
         project, null, null, milestones ?? new Dictionary<Guid, decimal>(),
-        [new LoggedHours(Person, project.Id, null, new DateOnly(2026, 10, 5), HourCategory.Billable, 40m, true), new LoggedHours(Person, project.Id, null, new DateOnly(2026, 10, 6), HourCategory.NonBillable, 8m, true)],
+        [new PlannedHours(Person, project.Id, new DateOnly(2026, 10, 5), true, 40m), new PlannedHours(Person, project.Id, new DateOnly(2026, 10, 6), false, 8m)],
         rates ?? [], [ProjectCost.Record(project.Id, new CostDetails(CostCategory.Vendor, new DateOnly(2026, 10, 1), 5000m, null, "Licences", null, false))], [], [], Today);
 
     [Fact]
@@ -439,5 +453,107 @@ public sealed class FinanceCalculatorTests
         FinanceSummary summary = FinanceCalculator.Calculate(Input(Project("Milestone", milestones: [done, open]), milestones: new Dictionary<Guid, decimal> { [done.Id] = 150000m, [open.Id] = 250000m }));
         summary.Revenue.ShouldBe(150000m);
         summary.ForecastRevenue.ShouldBe(400000m);
+    }
+}
+
+public sealed class PayslipTaxWorkingTests
+{
+    private static readonly DateOnly YearStart = new(2026, 4, 1);
+
+    private static PayrollRunItem Month(decimal tds, TaxComputation? tax = null)
+    {
+        List<PayLine> lines =
+        [
+            new("BASIC", "Basic", ComponentKind.Earning, 60000m, true, 60000m),
+            new("HRA", "House rent allowance", ComponentKind.Earning, 30000m, true, 30000m),
+            new("SPECIAL", "Special allowance", ComponentKind.Earning, 55314m, true, 55314m),
+        ];
+        if (tds > 0)
+        {
+            lines.Add(new(StatutoryKeys.IncomeTax, "Income tax (TDS)", ComponentKind.Deduction, tds, false));
+        }
+
+        return PayrollRunItem.For(Guid.NewGuid(), new PayResult(
+            Guid.NewGuid(), "E1", "Test", null, null, null, ItemStatus.Ok, 30, 30, 0, 1_743_768m, 145314m, 0, tds, 145314m - tds, 0, 145314m,
+            lines, [], tax, null, [], null));
+    }
+
+    private static TaxComputation September(decimal? basicYear = null, decimal? hraYear = null)
+        => new("New", 7, 1_743_768m, 75000m, 0, 0, 0, 1_668_770m, 133754m, 0, 0, 5350m, 139104m, 57960m, 11592m, basicYear, hraYear);
+
+    private static List<(Guid, DateOnly, PayrollRunItem)> Year(TaxComputation september, out Guid payslipId)
+    {
+        List<(Guid, DateOnly, PayrollRunItem)> year = [.. Enumerable.Range(0, 5).Select(offset => (Guid.NewGuid(), YearStart.AddMonths(offset), Month(11592m)))];
+        payslipId = Guid.NewGuid();
+        year.Add((payslipId, YearStart.AddMonths(5), Month(11592m, september)));
+        return year;
+    }
+
+    [Fact]
+    public void Splits_the_years_salary_by_head_and_lists_tax_paid_by_month()
+    {
+        List<(Guid, DateOnly, PayrollRunItem)> year = Year(September(720000m, 360000m), out Guid id);
+        PayslipTaxDetails details = PayslipTaxWorking.Build(id, YearStart, year)!;
+
+        details.Heads.Single(head => head.Name == "Basic Salary").Gross.ShouldBe(720000m);
+        details.Heads.Single(head => head.Name == "HRA").Gross.ShouldBe(360000m);
+        details.Heads.Single(head => head.Name == "Any Other Allowance").Gross.ShouldBe(663768m, "the rest of the projected taxable salary");
+        details.GrossSalary.ShouldBe(1_743_768m);
+        details.TotalTax.ShouldBe(133754m);
+        details.SurchargeAndCess.ShouldBe(5350m);
+        details.DeductedTillDate.ShouldBe(69552m, "April to September, this month included");
+        details.ToBeDeducted.ShouldBe(139104m - 69552m);
+        details.MonthlyProjected.ShouldBe(11592m);
+        details.Months.Count.ShouldBe(12);
+        details.Months[5].Tds.ShouldBe(11592m);
+        details.Months[6].Tds.ShouldBeNull("October is not paid yet");
+        details.Months[0].Label.ShouldBe("APR");
+    }
+
+    [Fact]
+    public void Estimates_basic_and_hra_for_projections_saved_without_them()
+    {
+        List<(Guid, DateOnly, PayrollRunItem)> year = Year(September(), out Guid id);
+        PayslipTaxDetails details = PayslipTaxWorking.Build(id, YearStart, year)!;
+        details.Heads.Single(head => head.Name == "Basic Salary").Gross.ShouldBe((60000m * 6) + (60000m * 6), "six months paid and six at this month's rate");
+        details.Heads.Single(head => head.Name == "HRA").Gross.ShouldBe(360000m);
+    }
+
+    [Fact]
+    public void Has_nothing_to_show_without_a_tax_projection()
+    {
+        Guid id = Guid.NewGuid();
+        PayslipTaxWorking.Build(id, YearStart, [(id, YearStart, Month(0))]).ShouldBeNull();
+    }
+}
+
+public sealed class EmployerTests
+{
+    private static readonly CompanyInfo Gggs = new(Guid.NewGuid(), "GGGS Technologies", "GGGS Technologies Pvt Ltd", "Outer Ring Road, Kannauj, Uttar Pradesh - 209737", "ABCDE1234F", "BLRA00001A");
+
+    private static PayrollSettings Settings(string? name = null, string? address = null)
+    {
+        PayrollSettings settings = PayrollSettings.Defaults();
+        settings.Update(new PayrollSettingsValues(30, ProrationBasis.CalendarDays, false, 8m, TaxRegime.New, "IN-KA", "INR", name, address, null, null, null, null));
+        return settings;
+    }
+
+    [Fact]
+    public void Payroll_settings_name_the_employer_when_they_have_one()
+        => Employer.For(Settings("Acme Payroll Pvt Ltd", "1 Main Road"), [Gggs], Gggs.Id).ShouldBe(new EmployerDetails("Acme Payroll Pvt Ltd", "1 Main Road", null, null));
+
+    [Fact]
+    public void Otherwise_the_employees_company_does_with_its_legal_name_address_and_registrations()
+        => Employer.For(Settings(), [Gggs], Gggs.Id).ShouldBe(new EmployerDetails("GGGS Technologies Pvt Ltd", Gggs.Address, "ABCDE1234F", "BLRA00001A"));
+
+    [Fact]
+    public void The_only_company_stands_in_for_an_employee_without_one()
+        => Employer.For(Settings(), [Gggs], null).Name.ShouldBe("GGGS Technologies Pvt Ltd");
+
+    [Fact]
+    public void With_several_companies_and_none_chosen_nobody_is_guessed()
+    {
+        CompanyInfo other = Gggs with { Id = Guid.NewGuid(), LegalName = "Other Ltd" };
+        Employer.For(Settings(), [Gggs, other], null).Name.ShouldBe(Employer.Unnamed);
     }
 }

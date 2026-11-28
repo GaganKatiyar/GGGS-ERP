@@ -27,7 +27,6 @@
     <ProjectReference Include="..\..\Modules\Contract\Gggs.Modules.Contract\Gggs.Modules.Contract.csproj" />
     <ProjectReference Include="..\..\Modules\Project\Gggs.Modules.Project\Gggs.Modules.Project.csproj" />
     <ProjectReference Include="..\..\Modules\Skills\Gggs.Modules.Skills\Gggs.Modules.Skills.csproj" />
-    <ProjectReference Include="..\..\Modules\Timesheets\Gggs.Modules.Timesheets\Gggs.Modules.Timesheets.csproj" />
     <ProjectReference Include="..\..\Modules\Onboarding\Gggs.Modules.Onboarding\Gggs.Modules.Onboarding.csproj" />
     <ProjectReference Include="..\..\Modules\Recruitment\Gggs.Modules.Recruitment\Gggs.Modules.Recruitment.csproj" />
     <ProjectReference Include="..\..\Modules\Ai\Gggs.Modules.Ai\Gggs.Modules.Ai.csproj" />
@@ -36,6 +35,7 @@
     <ProjectReference Include="..\..\Modules\Rewards\Gggs.Modules.Rewards\Gggs.Modules.Rewards.csproj" />
     <ProjectReference Include="..\..\Modules\Engagement\Gggs.Modules.Engagement\Gggs.Modules.Engagement.csproj" />
     <ProjectReference Include="..\..\Modules\Helpdesk\Gggs.Modules.Helpdesk\Gggs.Modules.Helpdesk.csproj" />
+    <ProjectReference Include="..\..\Modules\Sales\Gggs.Modules.Sales\Gggs.Modules.Sales.csproj" />
     <ProjectReference Include="..\..\Modules\Expense\Gggs.Modules.Expense\Gggs.Modules.Expense.csproj" />
     <ProjectReference Include="..\..\Modules\Loans\Gggs.Modules.Loans\Gggs.Modules.Loans.csproj" />
     <ProjectReference Include="..\..\Modules\Studio\Gggs.Modules.Studio\Gggs.Modules.Studio.csproj" />

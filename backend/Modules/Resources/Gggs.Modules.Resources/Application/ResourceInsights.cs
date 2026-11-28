@@ -6,7 +6,6 @@ using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.Resources.Domain;
 using Gggs.Modules.Resources.Infrastructure;
 using Gggs.Modules.Skills.Contracts;
-using Gggs.Modules.Timesheets.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gggs.Modules.Resources.Application;
@@ -51,7 +50,7 @@ public sealed record CapacitySummaryRow(DateOnly Month, int People, decimal Allo
 public sealed record ForecastReport(IReadOnlyList<ForecastRow> Skills, IReadOnlyList<CapacitySummaryRow> Capacity, int PeopleLeaving);
 
 /// <summary>
-/// Utilization (spec §72-73) from approved timesheets against working hours, and the demand-supply
+/// Utilization (spec §72-73) from planned allocations against working hours (there are no timesheets), and the demand-supply
 /// forecast (spec §64-66) from open requests against the capacity people will have.
 /// </summary>
 internal sealed class ResourceInsights(
@@ -59,7 +58,6 @@ internal sealed class ResourceInsights(
     ResourceService resources,
     IProjectDirectory projects,
     ISkillDirectory skills,
-    ITimesheetLedger ledger,
     IOrgStructure orgStructure,
     IEmployeeDirectory employees,
     WorkingCalendar calendar,
@@ -86,14 +84,21 @@ internal sealed class ResourceInsights(
         DateOnly trendStart = new DateOnly(end.Year, end.Month, 1).AddMonths(-5);
         DateOnly windowStart = trendStart < start ? trendStart : start;
         IReadOnlyDictionary<Guid, PersonCalendar> calendars = await calendar.ForAsync(ids, windowStart, end, cancellationToken);
-        IReadOnlyList<LoggedHours> hours = await ledger.HoursAsync(ids, windowStart, end, approvedOnly: true, cancellationToken);
+        // Hours are what the allocations plan on each working day, leave days left out.
+        IReadOnlyList<ProjectAllocation> allocations = await projects.AllocationsAsync(ids, windowStart, end, cancellationToken);
+        List<PlannedHours> hours = [.. PlannedEffort.Daily(
+            allocations,
+            windowStart,
+            end,
+            (employee, day) => calendars.GetValueOrDefault(employee) is { } days && days.WorkingDays.Contains(day) && days.LeaveFractions.GetValueOrDefault(day) < 1,
+            employee => profiles.GetValueOrDefault(employee)?.HoursPerDay ?? PlannedEffort.StandardHoursPerDay)];
 
         decimal Available(Guid employeeId, DateOnly first, DateOnly last)
             => (calendars.GetValueOrDefault(employeeId)?.AvailableDays(first, last) ?? 0) * (profiles.GetValueOrDefault(employeeId)?.HoursPerDay ?? 8);
 
-        List<LoggedHours> inWindow = [.. hours.Where(row => row.Date >= start && row.Date <= end)];
+        List<PlannedHours> inWindow = [.. hours.Where(row => row.Date >= start && row.Date <= end)];
         decimal totalAvailable = ids.Sum(id => Available(id, start, end));
-        decimal totalBillable = inWindow.Where(row => row.Category == HourCategory.Billable).Sum(row => row.Hours);
+        decimal totalBillable = inWindow.Where(row => row.Billable).Sum(row => row.Hours);
 
         IReadOnlyList<UtilizationRow> rows = groupBy switch
         {
@@ -104,7 +109,7 @@ internal sealed class ResourceInsights(
         List<UtilizationTrendPoint> trend = [.. WorkingCalendar.Months(trendStart, end).Select(month =>
         {
             decimal available = ids.Sum(id => Available(id, month.From, month.To));
-            decimal billable = hours.Where(row => row.Date >= month.From && row.Date <= month.To && row.Category == HourCategory.Billable).Sum(row => row.Hours);
+            decimal billable = hours.Where(row => row.Date >= month.From && row.Date <= month.To && row.Billable).Sum(row => row.Hours);
             return new UtilizationTrendPoint(month.From, available, billable, Utilization.Percent(billable, available));
         })];
 
@@ -185,17 +190,17 @@ internal sealed class ResourceInsights(
 
     // ----- Internals ----------------------------------------------------------------------------
 
-    private static Dictionary<string, decimal> ByCategory(IEnumerable<LoggedHours> hours)
-        => hours.GroupBy(row => row.Category.ToString()).ToDictionary(group => group.Key, group => group.Sum(row => row.Hours));
+    private static Dictionary<string, decimal> ByCategory(IEnumerable<PlannedHours> hours)
+        => hours.GroupBy(row => row.Billable ? "Billable" : "NonBillable").ToDictionary(group => group.Key, group => group.Sum(row => row.Hours));
 
     private async Task<IReadOnlyList<UtilizationRow>> ByPeopleAsync(
         List<EmployeeSummary> people,
-        List<LoggedHours> hours,
+        List<PlannedHours> hours,
         UtilizationGrouping groupBy,
         Func<Guid, decimal> available,
         CancellationToken cancellationToken)
     {
-        ILookup<Guid, LoggedHours> byPerson = hours.ToLookup(row => row.EmployeeId);
+        ILookup<Guid, PlannedHours> byPerson = hours.ToLookup(row => row.EmployeeId);
         Func<EmployeeSummary, Guid?> key = groupBy switch
         {
             UtilizationGrouping.Department => person => person.DepartmentId,
@@ -216,9 +221,9 @@ internal sealed class ResourceInsights(
             .GroupBy(key)
             .Select(group =>
             {
-                List<LoggedHours> logged = [.. group.SelectMany(person => byPerson[person.Id])];
+                List<PlannedHours> logged = [.. group.SelectMany(person => byPerson[person.Id])];
                 decimal availableHours = group.Sum(person => available(person.Id));
-                decimal billable = logged.Where(row => row.Category == HourCategory.Billable).Sum(row => row.Hours);
+                decimal billable = logged.Where(row => row.Billable).Sum(row => row.Hours);
                 return new UtilizationRow(
                     group.Key, group.Key is { } id ? names.GetValueOrDefault(id) ?? "?" : "Not set", availableHours, billable, logged.Sum(row => row.Hours),
                     Utilization.Percent(billable, availableHours), ByCategory(logged));
@@ -226,17 +231,17 @@ internal sealed class ResourceInsights(
             .OrderByDescending(row => row.UtilizationPercent)];
     }
 
-    /// <summary>For projects, utilization is the billable share of the hours booked to it.</summary>
-    private async Task<IReadOnlyList<UtilizationRow>> ByProjectAsync(List<LoggedHours> hours, CancellationToken cancellationToken)
+    /// <summary>For projects, utilization is the billable share of the hours planned on it.</summary>
+    private async Task<IReadOnlyList<UtilizationRow>> ByProjectAsync(List<PlannedHours> hours, CancellationToken cancellationToken)
     {
-        List<LoggedHours> onProjects = [.. hours.Where(row => row.ProjectId is not null)];
-        IReadOnlyDictionary<Guid, ProjectSummary> names = await projects.GetManyAsync(onProjects.Select(row => row.ProjectId!.Value), cancellationToken);
+        List<PlannedHours> onProjects = hours;
+        IReadOnlyDictionary<Guid, ProjectSummary> names = await projects.GetManyAsync(onProjects.Select(row => row.ProjectId), cancellationToken);
         return [.. onProjects
-            .GroupBy(row => row.ProjectId!.Value)
+            .GroupBy(row => row.ProjectId)
             .Select(group =>
             {
                 decimal logged = group.Sum(row => row.Hours);
-                decimal billable = group.Where(row => row.Category == HourCategory.Billable).Sum(row => row.Hours);
+                decimal billable = group.Where(row => row.Billable).Sum(row => row.Hours);
                 ProjectSummary? project = names.GetValueOrDefault(group.Key);
                 return new UtilizationRow(group.Key, project is null ? "?" : $"{project.Code} {project.Name}", logged, billable, logged, Utilization.Percent(billable, logged), ByCategory(group));
             })

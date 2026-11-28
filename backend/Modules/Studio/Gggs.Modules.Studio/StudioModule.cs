@@ -13,7 +13,6 @@ using Gggs.Modules.Performance.Contracts;
 using Gggs.Modules.Recruitment.Contracts;
 using Gggs.Modules.Studio.Application;
 using Gggs.Modules.Studio.Endpoints;
-using Gggs.Modules.Timesheets.Contracts;
 using Gggs.Modules.Workflow.Contracts;
 
 namespace Gggs.Modules.Studio;
@@ -60,7 +59,6 @@ public sealed class StudioModule : IModule
         services.AddGggsEventConsumer<DepartmentHeadChangedIntegrationEvent, AutomationTriggers>();
         services.AddGggsEventConsumer<LeaveApprovedIntegrationEvent, AutomationTriggers>();
         services.AddGggsEventConsumer<LeaveCancelledIntegrationEvent, AutomationTriggers>();
-        services.AddGggsEventConsumer<TimesheetApprovedIntegrationEvent, AutomationTriggers>();
         services.AddGggsEventConsumer<WorkflowTaskAssignedIntegrationEvent, AutomationTriggers>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, AutomationTriggers>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, AutomationTriggers>();

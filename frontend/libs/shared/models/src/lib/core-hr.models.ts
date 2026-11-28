@@ -5,6 +5,15 @@
 
 // ----- Master data ---------------------------------------------------------------------------
 
+/** One month's exchange rate: one unit of `fromCurrency` buys `rate` of `toCurrency`. */
+export interface CurrencyRateItem {
+  readonly id: string;
+  readonly month: string;
+  readonly fromCurrency: string;
+  readonly toCurrency: string;
+  readonly rate: number;
+}
+
 export interface LookupList {
   readonly code: string;
   readonly name: string;
@@ -36,6 +45,22 @@ export const LOOKUP_LISTS = {
   exitReason: 'exit-reason',
   jobFamily: 'job-family',
   industry: 'industry',
+  customerGeography: 'customer-geography',
+  customerDomain: 'customer-domain',
+  customerSubDomain: 'customer-subdomain',
+  leadSource: 'lead-source',
+  leadProcessing: 'lead-processing',
+  contactRelationship: 'contact-relationship',
+  stakeholderRole: 'stakeholder-role',
+  techStack: 'tech-stack',
+  subTechStack: 'sub-tech-stack',
+  projectOffering: 'project-offering',
+  projectServiceType: 'project-service-type',
+  productAlignment: 'product-alignment',
+  projectCategory: 'project-category',
+  bookingType: 'booking-type',
+  deliveryLocation: 'delivery-location',
+  bookingDocumentType: 'booking-document-type',
 } as const;
 
 // ----- Organization --------------------------------------------------------------------------

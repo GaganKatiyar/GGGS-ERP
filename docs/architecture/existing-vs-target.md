@@ -59,7 +59,8 @@ There is no production data, so the database starts fresh and nothing needs a da
 Client, Contract, Project (team, roles, phases, tasks, board, milestones, dependencies, sprints,
 requirements, change requests, risks, issues, RAID, meetings), Resource (profile, availability,
 requests, matching, allocation, calendar, forecast, capacity, demand, bench, release, transfer),
-Timesheet, Utilization, Billing, ProjectFinancials, Workforce planning, Skills, Career and
+Timesheet (removed again on 2026-11-28, replaced by project check-ins), Utilization, Billing,
+ProjectFinancials, Workforce planning, Skills, Career and
 succession, Reward and recognition, Engagement, Helpdesk, Policies, Benefits, Compensation,
 Separation (resignation, clearance, F&F, exit interview, alumni), Compliance center, MasterData,
 global search, and AI.

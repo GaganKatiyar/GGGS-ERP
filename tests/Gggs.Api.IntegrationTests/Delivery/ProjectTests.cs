@@ -295,6 +295,13 @@ public sealed class ProjectTests(PeopleOsApiFactory factory)
 
         (await UploadAsync(member, otherId, sow)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await member.GetAsync($"/api/v1/documents?ownerType=Project&ownerId={otherId}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // Project Documents: browsing across projects shows only those the caller can see.
+        (await UploadAsync(admin, otherId, sow)).StatusCode.ShouldBe(HttpStatusCode.Created);
+        JsonElement mine = await member.GetFromJsonAsync<JsonElement>("/api/v1/documents?ownerType=Project&pageSize=200", Ct);
+        mine.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("ownerId").GetGuid()).Distinct().ShouldBe([projectId]);
+        JsonElement everything = await admin.GetFromJsonAsync<JsonElement>("/api/v1/documents?ownerType=Project&pageSize=200", Ct);
+        everything.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("ownerId").GetGuid()).ShouldContain(otherId);
     }
 
     /// <summary>The API leaves nulls out of its JSON.</summary>

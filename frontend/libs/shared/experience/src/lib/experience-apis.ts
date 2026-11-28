@@ -10,6 +10,15 @@ import type {
   AssetCategoryItem,
   AssetCondition,
   AssetDashboard,
+  AssetAssignInput,
+  HolderKind,
+  InventoryModule,
+  InventoryPlaceInput,
+  InventoryPlaceItem,
+  IssueTarget,
+  StockItemInput,
+  StockItemView,
+  StockMovementItem,
   AssetDetailsInput,
   AssetItem,
   AssetRequestItem,
@@ -38,6 +47,12 @@ import type {
   HelpdeskCategoryInput,
   HelpdeskCategoryItem,
   HelpdeskDashboard,
+  HelpdeskRequestTypeInput,
+  HelpdeskTeamInput,
+  HelpdeskTeamItem,
+  TicketAttachmentItem,
+  TicketRaiseContext,
+  TicketRaiseInput,
   KnowledgeArticleInput,
   KnowledgeArticleItem,
   KnowledgeArticleView,
@@ -108,8 +123,56 @@ export class AssetsApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/v1/assets';
 
-  dashboard(): Promise<AssetDashboard> {
-    return firstValueFrom(this.http.get<AssetDashboard>(`${this.base}/dashboard`));
+  dashboard(module: InventoryModule | null = null): Promise<AssetDashboard> {
+    return firstValueFrom(this.http.get<AssetDashboard>(`${this.base}/dashboard`, { params: params({ module }) }));
+  }
+
+  people(search: string): Promise<readonly { id: string; name: string; code: string; designation?: string }[]> {
+    return firstValueFrom(this.http.get<readonly { id: string; name: string; code: string; designation?: string }[]>(`${this.base}/people`, { params: { search } }));
+  }
+
+  clients(): Promise<readonly { id: string; code: string; name: string }[]> {
+    return firstValueFrom(this.http.get<readonly { id: string; code: string; name: string }[]>(`${this.base}/clients`));
+  }
+
+  departments(): Promise<readonly { id: string; name: string }[]> {
+    return firstValueFrom(this.http.get<readonly { id: string; name: string }[]>(`${this.base}/departments`));
+  }
+
+  places(): Promise<readonly InventoryPlaceItem[]> {
+    return firstValueFrom(this.http.get<readonly InventoryPlaceItem[]>(`${this.base}/places`));
+  }
+
+  savePlace(id: string | null, body: InventoryPlaceInput): Promise<readonly InventoryPlaceItem[]> {
+    return firstValueFrom(id ? this.http.put<readonly InventoryPlaceItem[]>(`${this.base}/places/${id}`, body) : this.http.post<readonly InventoryPlaceItem[]>(`${this.base}/places`, body));
+  }
+
+  stock(module: InventoryModule | null = null, storeId: string | null = null): Promise<readonly StockItemView[]> {
+    return firstValueFrom(this.http.get<readonly StockItemView[]>(`${this.base}/stock`, { params: params({ module, storeId }) }));
+  }
+
+  saveStockItem(id: string | null, body: StockItemInput): Promise<readonly StockItemView[]> {
+    return firstValueFrom(id ? this.http.put<readonly StockItemView[]>(`${this.base}/stock/${id}`, body) : this.http.post<readonly StockItemView[]>(`${this.base}/stock`, body));
+  }
+
+  receiveStock(id: string, body: { quantity: number; unitCost: number | null; vendor: string | null; invoiceNumber: string | null; note: string | null }): Promise<StockItemView> {
+    return firstValueFrom(this.http.post<StockItemView>(`${this.base}/stock/${id}/receive`, body));
+  }
+
+  issueStock(id: string, body: { quantity: number; target: IssueTarget; employeeId: string | null; placeId: string | null; departmentId: string | null; purpose: string | null; note: string | null }): Promise<StockItemView> {
+    return firstValueFrom(this.http.post<StockItemView>(`${this.base}/stock/${id}/issue`, body));
+  }
+
+  countStock(id: string, counted: number, note: string | null): Promise<StockItemView> {
+    return firstValueFrom(this.http.post<StockItemView>(`${this.base}/stock/${id}/count`, { counted, note }));
+  }
+
+  movements(module: InventoryModule | null = null, stockItemId: string | null = null): Promise<readonly StockMovementItem[]> {
+    return firstValueFrom(this.http.get<readonly StockMovementItem[]>(`${this.base}/stock/movements`, { params: params({ module, stockItemId }) }));
+  }
+
+  acknowledge(id: string): Promise<readonly AssetItem[]> {
+    return firstValueFrom(this.http.post<readonly AssetItem[]>(`/api/v1/me/assets/${id}/acknowledge`, {}));
   }
 
   categories(): Promise<readonly AssetCategoryItem[]> {
@@ -120,7 +183,7 @@ export class AssetsApi {
     return firstValueFrom(id ? this.http.put<readonly AssetCategoryItem[]>(`${this.base}/categories/${id}`, body) : this.http.post<readonly AssetCategoryItem[]>(`${this.base}/categories`, body));
   }
 
-  assets(query: { status?: AssetStatus | null; categoryId?: string | null; employeeId?: string | null; search?: string | null } = {}): Promise<readonly AssetItem[]> {
+  assets(query: { status?: AssetStatus | null; categoryId?: string | null; employeeId?: string | null; search?: string | null; module?: InventoryModule | null; holder?: HolderKind | null; placeId?: string | null; clientId?: string | null } = {}): Promise<readonly AssetItem[]> {
     return firstValueFrom(this.http.get<readonly AssetItem[]>(this.base, { params: params(query) }));
   }
 
@@ -128,8 +191,8 @@ export class AssetsApi {
     return firstValueFrom(this.http.get<AssetView>(`${this.base}/${id}`));
   }
 
-  register(details: AssetDetailsInput, condition: AssetCondition): Promise<AssetView> {
-    return firstValueFrom(this.http.post<AssetView>(this.base, { details, condition }));
+  register(details: AssetDetailsInput, condition: AssetCondition, storePlaceId: string | null = null): Promise<AssetView> {
+    return firstValueFrom(this.http.post<AssetView>(this.base, { details, condition, storePlaceId }));
   }
 
   update(id: string, details: AssetDetailsInput): Promise<AssetView> {
@@ -140,11 +203,15 @@ export class AssetsApi {
     return firstValueFrom(this.http.post<AssetView>(`${this.base}/${id}/assign`, { employeeId, requestId }));
   }
 
-  return(id: string, condition: AssetCondition, note: string | null): Promise<AssetView> {
-    return firstValueFrom(this.http.post<AssetView>(`${this.base}/${id}/return`, { condition, note }));
+  assignTo(id: string, body: AssetAssignInput): Promise<AssetView> {
+    return firstValueFrom(this.http.post<AssetView>(`${this.base}/${id}/assign`, body));
   }
 
-  act(id: string, action: AssetAction, body: { note?: string | null; cost?: number | null; condition?: AssetCondition | null }): Promise<AssetView> {
+  return(id: string, condition: AssetCondition, note: string | null, storePlaceId: string | null = null): Promise<AssetView> {
+    return firstValueFrom(this.http.post<AssetView>(`${this.base}/${id}/return`, { condition, note, storePlaceId }));
+  }
+
+  act(id: string, action: AssetAction, body: { note?: string | null; cost?: number | null; condition?: AssetCondition | null; vendor?: string | null; dueOn?: string | null; storePlaceId?: string | null }): Promise<AssetView> {
     return firstValueFrom(this.http.post<AssetView>(`${this.base}/${id}/${action}`, body));
   }
 
@@ -278,6 +345,51 @@ export class HelpdeskApi {
     return firstValueFrom(id ? this.http.put<readonly HelpdeskCategoryItem[]>(`${this.base}/categories/${id}`, body) : this.http.post<readonly HelpdeskCategoryItem[]>(`${this.base}/categories`, body));
   }
 
+  saveRequestType(categoryId: string, id: string | null, body: HelpdeskRequestTypeInput): Promise<readonly HelpdeskCategoryItem[]> {
+    const url = `${this.base}/categories/${categoryId}/request-types`;
+    return firstValueFrom(id ? this.http.put<readonly HelpdeskCategoryItem[]>(`${url}/${id}`, body) : this.http.post<readonly HelpdeskCategoryItem[]>(url, body));
+  }
+
+  teams(): Promise<readonly HelpdeskTeamItem[]> {
+    return firstValueFrom(this.http.get<readonly HelpdeskTeamItem[]>(`${this.base}/teams`));
+  }
+
+  saveTeam(id: string | null, body: HelpdeskTeamInput): Promise<readonly HelpdeskTeamItem[]> {
+    return firstValueFrom(id ? this.http.put<readonly HelpdeskTeamItem[]>(`${this.base}/teams/${id}`, body) : this.http.post<readonly HelpdeskTeamItem[]>(`${this.base}/teams`, body));
+  }
+
+  setCc(id: string, employeeIds: readonly string[]): Promise<TicketView> {
+    return firstValueFrom(this.http.post<TicketView>(`${this.base}/tickets/${id}/cc`, { employeeIds }));
+  }
+
+  attach(id: string, file: File): Promise<TicketAttachmentItem> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return firstValueFrom(this.http.post<TicketAttachmentItem>(`${this.base}/tickets/${id}/attachments`, form));
+  }
+
+  /** The file itself, fetched with the session so it can be opened or saved from a blob URL. */
+  attachment(id: string, attachmentId: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${this.base}/tickets/${id}/attachments/${attachmentId}/content`, { responseType: 'blob' }));
+  }
+
+  /** Active colleagues by name or code, open to every employee (for "on behalf of", CC and team members). */
+  people(search: string): Promise<readonly { id: string; name: string; code: string; designation?: string }[]> {
+    return firstValueFrom(this.http.get<readonly { id: string; name: string; code: string; designation?: string }[]>('/api/v1/me/tickets/people', { params: { search } }));
+  }
+
+  raiseContext(forEmployeeId: string | null = null): Promise<TicketRaiseContext> {
+    return firstValueFrom(this.http.get<TicketRaiseContext>('/api/v1/me/tickets/raise-context', { params: params({ forEmployeeId }) }));
+  }
+
+  approvals(): Promise<readonly TicketItem[]> {
+    return firstValueFrom(this.http.get<readonly TicketItem[]>('/api/v1/me/tickets/approvals'));
+  }
+
+  decide(id: string, approve: boolean, note: string | null): Promise<TicketView> {
+    return firstValueFrom(this.http.post<TicketView>(`/api/v1/me/tickets/${id}/${approve ? 'approve' : 'reject'}`, { note }));
+  }
+
   tickets(query: { status?: TicketStatus | null; categoryId?: string | null; requesterId?: string | null; mine?: boolean | null; breached?: boolean | null; openOnly?: boolean | null } = {}): Promise<readonly TicketItem[]> {
     return firstValueFrom(this.http.get<readonly TicketItem[]>(`${this.base}/tickets`, { params: params(query) }));
   }
@@ -290,16 +402,16 @@ export class HelpdeskApi {
     return firstValueFrom(this.http.post<TicketView>(`${this.base}/tickets/${id}/comments`, { body, isInternal }));
   }
 
-  assign(id: string, assigneeEmployeeId: string | null): Promise<TicketView> {
-    return firstValueFrom(this.http.post<TicketView>(`${this.base}/tickets/${id}/assign`, { assigneeEmployeeId }));
+  assign(id: string, assigneeEmployeeId: string | null, teamId: string | null = null): Promise<TicketView> {
+    return firstValueFrom(this.http.post<TicketView>(`${this.base}/tickets/${id}/assign`, { assigneeEmployeeId, teamId }));
   }
 
-  status(id: string, status: TicketStatus, resolution: string | null): Promise<TicketView> {
-    return firstValueFrom(this.http.post<TicketView>(`${this.base}/tickets/${id}/status`, { status, resolution }));
+  status(id: string, status: TicketStatus, resolution: string | null, note: string | null = null): Promise<TicketView> {
+    return firstValueFrom(this.http.post<TicketView>(`${this.base}/tickets/${id}/status`, { status, resolution, note }));
   }
 
-  recategorise(id: string, categoryId: string, priority: TicketPriority): Promise<TicketView> {
-    return firstValueFrom(this.http.post<TicketView>(`${this.base}/tickets/${id}/recategorise`, { categoryId, priority }));
+  recategorise(id: string, categoryId: string, priority: TicketPriority, requestTypeId: string | null = null): Promise<TicketView> {
+    return firstValueFrom(this.http.post<TicketView>(`${this.base}/tickets/${id}/recategorise`, { categoryId, priority, requestTypeId }));
   }
 
   articles(search: string | null = null, categoryId: string | null = null): Promise<readonly KnowledgeArticleItem[]> {
@@ -322,7 +434,7 @@ export class HelpdeskApi {
     return firstValueFrom(this.http.get<readonly TicketItem[]>('/api/v1/me/tickets'));
   }
 
-  raise(body: { categoryId: string; subject: string; description: string; priority: TicketPriority }): Promise<TicketView> {
+  raise(body: TicketRaiseInput | { categoryId: string; subject: string; description: string; priority: TicketPriority }): Promise<TicketView> {
     return firstValueFrom(this.http.post<TicketView>('/api/v1/me/tickets', body));
   }
 

@@ -166,6 +166,8 @@ export type InterviewStatus = 'Scheduled' | 'Completed' | 'Cancelled' | 'NoShow'
 export type Recommendation = 'StrongNo' | 'No' | 'Yes' | 'StrongYes';
 export type OfferStatus = 'Draft' | 'PendingApproval' | 'Approved' | 'Rejected' | 'Sent' | 'Accepted' | 'Declined' | 'Withdrawn';
 export type BackgroundCheckStatus = 'Initiated' | 'InProgress' | 'Clear' | 'Discrepancy' | 'Failed';
+/** How an application left the pipeline without a hire. */
+export type DropKind = 'RejectedByUs' | 'BackedOut' | 'OfferDeclined' | 'NoShow';
 export type ReferralStatus = 'Submitted' | 'InProcess' | 'Hired' | 'NotSelected' | 'BonusAwarded';
 
 export const CANDIDATE_SOURCES: readonly CandidateSource[] = ['Direct', 'Careers', 'JobBoard', 'Referral', 'Agency', 'Internal', 'Campus', 'Social'];
@@ -173,6 +175,27 @@ export const CANDIDATE_SOURCES: readonly CandidateSource[] = ['Direct', 'Careers
 export const PIPELINE_STAGES: readonly ApplicationStage[] = ['Applied', 'Screening', 'Shortlisted', 'Interview', 'Offer'];
 export const INTERVIEW_MODES: readonly InterviewMode[] = ['Video', 'InPerson', 'Phone'];
 export const RECOMMENDATIONS: readonly Recommendation[] = ['StrongNo', 'No', 'Yes', 'StrongYes'];
+export const DROP_KINDS: readonly { key: DropKind; label: string }[] = [
+  { key: 'RejectedByUs', label: 'Rejected by us' },
+  { key: 'BackedOut', label: 'Backed out' },
+  { key: 'OfferDeclined', label: 'Offer declined' },
+  { key: 'NoShow', label: 'No-show' },
+];
+/** The short list of reasons for dropping a candidate (the server holds the same codes). `by`: who usually gives it. */
+export const DROP_REASONS: readonly { code: string; label: string; by: 'us' | 'candidate' | 'both' }[] = [
+  { code: 'NotAFit', label: 'Not a fit for the role', by: 'us' },
+  { code: 'Salary', label: 'Salary expectation', by: 'both' },
+  { code: 'NoticePeriod', label: 'Notice period', by: 'both' },
+  { code: 'BetterCandidate', label: 'Better candidates in the pipeline', by: 'us' },
+  { code: 'PositionClosed', label: 'Position filled or closed', by: 'us' },
+  { code: 'OtherOffer', label: 'Took another offer', by: 'candidate' },
+  { code: 'CounterOffer', label: 'Counter-offer from current employer', by: 'candidate' },
+  { code: 'Location', label: 'Location or work mode', by: 'both' },
+  { code: 'Personal', label: 'Personal reasons', by: 'candidate' },
+  { code: 'NotReachable', label: 'Not reachable', by: 'candidate' },
+  { code: 'Other', label: 'Other', by: 'both' },
+];
+export const dropReasonLabel = (code: string | undefined) => DROP_REASONS.find((reason) => reason.code === code)?.label ?? code ?? '';
 export const BACKGROUND_CHECKS: readonly string[] = ['Identity', 'Address', 'Education', 'Employment', 'Criminal', 'Reference'];
 
 export interface RequisitionItem {
@@ -372,6 +395,11 @@ export interface JobApplicationItem {
   readonly nextStep?: string;
   /** When the next step is due (YYYY-MM-DD); before today means it is late. */
   readonly nextStepDue?: string;
+  /** Set once dropped: how, the reason code, the last open stage reached and who recorded it. */
+  readonly dropKind?: DropKind;
+  readonly dropReason?: string;
+  readonly leftAt?: ApplicationStage;
+  readonly droppedBy?: string;
 }
 
 export interface InterviewItem {
@@ -783,4 +811,10 @@ export interface OnboardingDashboard {
   readonly overdueTasks: number;
   readonly upcoming: readonly OnboardingCaseItem[];
   readonly overdueByCategory: Readonly<Record<string, number>>;
+}
+
+/** The outcome of a bulk move or reject: how many went through, and which did not and why. */
+export interface BulkResult {
+  readonly done: number;
+  readonly failed: readonly { readonly id: string; readonly candidateName?: string; readonly message: string }[];
 }

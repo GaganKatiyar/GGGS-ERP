@@ -80,7 +80,11 @@ public sealed record ApplicationItem(
     decimal? ExpectedCtc = null,
     string? ReferrerName = null,
     string? NextStep = null,
-    DateOnly? NextStepDue = null);
+    DateOnly? NextStepDue = null,
+    DropKind? DropKind = null,
+    string? DropReason = null,
+    ApplicationStage? LeftAt = null,
+    string? DroppedBy = null);
 
 public sealed record InterviewItem(
     Guid Id,
@@ -148,7 +152,18 @@ public sealed record CandidateView(CandidateItem Candidate, IReadOnlyList<Applic
 
 public sealed record MoveBody(ApplicationStage Stage, string? Note);
 
-public sealed record ReasonBody(string? Reason);
+/// <summary><c>Kind</c> only matters on a withdrawal: NoShow, or BackedOut (the default).</summary>
+public sealed record ReasonBody(string? Reason, string? ReasonCode = null, DropKind? Kind = null);
+
+public sealed record ReopenBody(string? Note);
+
+public sealed record BulkMoveBody(IReadOnlyList<Guid> Ids, ApplicationStage Stage);
+
+public sealed record BulkDropBody(IReadOnlyList<Guid> Ids, DropKind Kind, string? ReasonCode, string? Reason);
+
+public sealed record BulkFailure(Guid Id, string? CandidateName, string Message);
+
+public sealed record BulkResult(int Done, IReadOnlyList<BulkFailure> Failed);
 
 public sealed record InterviewBody(string Round, DateTime ScheduledAt, int DurationMinutes, InterviewMode Mode, string? Location, IReadOnlyList<Guid> Panel, string? Notes);
 
@@ -379,27 +394,130 @@ internal sealed class PipelineService(
         return await ApplicationAsync(id, cancellationToken);
     }
 
-    public async Task<ApplicationView> RejectAsync(Guid id, string? reason, bool withdrawn, CancellationToken cancellationToken)
+    /// <summary>
+    /// Reject (by us) or withdraw (the candidate left). A withdrawal is "backed out" unless the body
+    /// says no-show; offer declines are recorded when the offer is answered.
+    /// </summary>
+    public async Task<ApplicationView> RejectAsync(Guid id, ReasonBody body, bool withdrawn, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        JobApplication application = await VisibleApplicationAsync(id, Permissions.Recruitment.ApplicationManage, tracked: true, cancellationToken);
+        await DropAsync(application, KindFor(withdrawn, body.Kind), body.ReasonCode, body.Reason, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return await ApplicationAsync(id, cancellationToken);
+    }
+
+    /// <summary>Brings a rejected or withdrawn application back to the stage it left at.</summary>
+    public async Task<ApplicationView> ReopenAsync(Guid id, string? note, CancellationToken cancellationToken)
     {
         JobApplication application = await VisibleApplicationAsync(id, Permissions.Recruitment.ApplicationManage, tracked: true, cancellationToken);
-        if (withdrawn)
+        await EnsureCanReopenAsync(application, cancellationToken);
+        application.Reopen(access.Me, Now, note);
+        await TouchReferralAsync(application.CandidateId, application.Stage, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return await ApplicationAsync(id, cancellationToken);
+    }
+
+    /// <summary>Moves many applications at once; the ones that cannot move are listed with why.</summary>
+    public async Task<BulkResult> MoveManyAsync(BulkMoveBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        if (body.Stage == ApplicationStage.Offer)
         {
-            application.Withdraw(reason, access.Me, Now);
-        }
-        else
-        {
-            application.Reject(reason ?? string.Empty, access.Me, Now);
+            throw new DomainRuleException("APPLICATION_STAGE", "An application reaches the offer stage when an offer is drafted for it.");
         }
 
-        foreach (Interview interview in await dbContext.Interviews.Where(row => row.ApplicationId == id && row.Status == InterviewStatus.Scheduled).ToListAsync(cancellationToken))
+        return await ForEachAsync(body.Ids, async application =>
+        {
+            application.MoveTo(body.Stage, access.Me, Now, null);
+            await TouchReferralAsync(application.CandidateId, application.Stage, cancellationToken);
+        }, cancellationToken);
+    }
+
+    /// <summary>Rejects or withdraws many applications at once with one reason.</summary>
+    public async Task<BulkResult> DropManyAsync(BulkDropBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        string? code = DropReasons.Normalize(body.ReasonCode);
+        if (body.Kind == DropKind.RejectedByUs && code is null && string.IsNullOrWhiteSpace(body.Reason))
+        {
+            throw new DomainRuleException("APPLICATION_REASON", "Choose a reason or say why the applications are rejected.");
+        }
+
+        return await ForEachAsync(body.Ids, application => DropAsync(application, body.Kind, code, body.Reason, cancellationToken), cancellationToken);
+    }
+
+    private static DropKind KindFor(bool withdrawn, DropKind? asked) => withdrawn
+        ? asked is DropKind.NoShow ? DropKind.NoShow : DropKind.BackedOut
+        : DropKind.RejectedByUs;
+
+    private async Task DropAsync(JobApplication application, DropKind kind, string? reasonCode, string? remarks, CancellationToken cancellationToken)
+    {
+        if (kind == DropKind.OfferDeclined)
+        {
+            throw new DomainRuleException("DROP_KIND", "Record an offer decline on the offer itself.");
+        }
+
+        application.Drop(kind, reasonCode, remarks, access.Me, Now);
+        foreach (Interview interview in await dbContext.Interviews.Where(row => row.ApplicationId == application.Id && row.Status == InterviewStatus.Scheduled).ToListAsync(cancellationToken))
         {
             interview.Cancel(noShow: false);
         }
 
         await TouchReferralAsync(application.CandidateId, application.Stage, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return await ApplicationAsync(id, cancellationToken);
     }
+
+    private async Task EnsureCanReopenAsync(JobApplication application, CancellationToken cancellationToken)
+    {
+        Requisition requisition = await dbContext.Requisitions.AsNoTracking().FirstAsync(row => row.Id == application.RequisitionId, cancellationToken);
+        requisition.EnsureAccepting();
+        Candidate candidate = await dbContext.Candidates.AsNoTracking().FirstAsync(row => row.Id == application.CandidateId, cancellationToken);
+        if (candidate.EmployeeId is not null)
+        {
+            throw new DomainRuleException("CANDIDATE_HIRED", $"{candidate.FullName} has already been hired.");
+        }
+    }
+
+    private async Task<BulkResult> ForEachAsync(IReadOnlyList<Guid>? ids, Func<JobApplication, Task> action, CancellationToken cancellationToken)
+    {
+        List<Guid> wanted = [.. (ids ?? []).Distinct()];
+        if (wanted.Count == 0)
+        {
+            throw new DomainRuleException("BULK_EMPTY", "Select at least one candidate.");
+        }
+
+        if (wanted.Count > BulkLimit)
+        {
+            throw new DomainRuleException("BULK_LIMIT", $"Select at most {BulkLimit} candidates at a time.");
+        }
+
+        List<Guid>? visible = await access.RequisitionIdsAsync(Permissions.Recruitment.ApplicationManage, cancellationToken);
+        List<JobApplication> applications = await dbContext.JobApplications.Where(row => wanted.Contains(row.Id)).ToListAsync(cancellationToken);
+        applications = [.. applications.Where(row => visible is null || visible.Contains(row.RequisitionId))];
+        List<Guid> candidateIds = [.. applications.Select(row => row.CandidateId)];
+        Dictionary<Guid, string> names = (await dbContext.Candidates.AsNoTracking().Where(row => candidateIds.Contains(row.Id)).ToListAsync(cancellationToken))
+            .ToDictionary(row => row.Id, row => row.FullName);
+
+        List<BulkFailure> failed = [.. wanted.Except(applications.Select(row => row.Id)).Select(id => new BulkFailure(id, null, "Not found."))];
+        int done = 0;
+        foreach (JobApplication application in applications)
+        {
+            try
+            {
+                await action(application);
+                done++;
+            }
+            catch (DomainRuleException error)
+            {
+                failed.Add(new BulkFailure(application.Id, names.GetValueOrDefault(application.CandidateId), error.Message));
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return new BulkResult(done, failed);
+    }
+
+    private const int BulkLimit = 200;
 
     // ----- Interviews ---------------------------------------------------------------------------
 
@@ -836,6 +954,10 @@ internal sealed class PipelineService(
                 .Select(row => new { row.ApplicationId, row.Status, row.CreatedDate, row.SentDate, row.ExpiresOn, row.JoiningDate }).ToListAsync(cancellationToken))
             .GroupBy(row => row.ApplicationId).ToDictionary(group => group.Key, group => group.OrderByDescending(row => row.CreatedDate).Select(row => new OfferFact(row.Status, row.CreatedDate, row.SentDate, row.ExpiresOn, row.JoiningDate)).First());
         Dictionary<Guid, string> referrers = await NamesAsync(candidates.Values.Where(row => row.ReferrerEmployeeId != null).Select(row => row.ReferrerEmployeeId!.Value), cancellationToken);
+
+        // Dropped ones: the stage they left at and who recorded it, from the stage history.
+        Dictionary<Guid, IReadOnlyList<StageChange>> histories = applications.Where(row => row.IsDropped).ToDictionary(row => row.Id, row => row.History);
+        Dictionary<Guid, string> droppers = await NamesAsync(histories.Values.Select(history => history.Count > 0 ? history[^1].ByEmployeeId : null).OfType<Guid>(), cancellationToken);
         return [.. applications.Select(row =>
         {
             Candidate candidate = candidates[row.CandidateId];
@@ -843,6 +965,8 @@ internal sealed class PipelineService(
             List<InterviewFact> rounds = interviews.GetValueOrDefault(row.Id) ?? [];
             OfferFact? offer = offers.GetValueOrDefault(row.Id);
             NextStep? next = NextSteps.For(row.Stage, row.AppliedDate, row.StageChangedDate, rounds, offer);
+            IReadOnlyList<StageChange>? history = histories.GetValueOrDefault(row.Id);
+            Guid? droppedBy = history is { Count: > 0 } ? history[^1].ByEmployeeId : null;
             return new ApplicationItem(
                 row.Id, candidate.Id, candidate.Number, candidate.FullName, candidate.Email, candidate.CurrentTitle, candidate.ExperienceYears, candidate.Source,
                 requisition.Id, requisition.Number, requisition.Title, row.Stage, row.MatchScore, row.AppliedDate, row.StageChangedDate, row.RejectionReason,
@@ -850,7 +974,10 @@ internal sealed class PipelineService(
                 offer?.Status,
                 candidate.CurrentCompany, candidate.NoticePeriodDays, candidate.ExpectedCtc,
                 candidate.ReferrerEmployeeId is { } referrer ? referrers.GetValueOrDefault(referrer) : null,
-                next?.Text, next?.Due);
+                next?.Text, next?.Due,
+                row.DropKind, row.DropReason,
+                history is null ? null : JobApplication.LeftAtOf(history),
+                droppedBy is { } by ? droppers.GetValueOrDefault(by) : null);
         })];
     }
 

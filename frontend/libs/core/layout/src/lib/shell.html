@@ -332,7 +332,7 @@
     <nav class="module-tabs" [attr.aria-label]="activeGroup()?.label + ' pages'">
       <!-- A long module overflows: resting the mouse near an end scrolls it (edge-scroll.ts). -->
       <div class="module-tabs__track" gggsEdgeScroll>
-        @for (tab of tabs(); track tab.label) {
+        @for (tab of tabs(); track tab.route ?? tab.label) {
         <a class="module-tabs__tab" [routerLink]="tab.route" [class.module-tabs__tab--active]="activeEntry() === tab" [attr.aria-current]="activeEntry() === tab ? 'page' : null">{{ tab.label }}</a>
         }
         @if (settingsLink(); as link) {

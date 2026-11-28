@@ -1,9 +1,8 @@
 using Gggs.Modules.Project.Contracts;
-using Gggs.Modules.Timesheets.Contracts;
 
 namespace Gggs.Modules.ProjectFinancials.Domain;
 
-/// <summary>A line an invoice would carry, and the timesheet entries it would bill.</summary>
+/// <summary>A line an invoice would carry.</summary>
 public sealed record PlannedLine(
     InvoiceLineKind Kind,
     string Description,
@@ -12,7 +11,7 @@ public sealed record PlannedLine(
     decimal Amount,
     DateOnly? Month = null,
     Guid? ReferenceId = null,
-    IReadOnlyList<Guid>? EntryIds = null);
+    string? Unit = null);
 
 /// <summary>What can be invoiced for a project in a period, and what cannot, and why.</summary>
 public sealed record BillingPlan(IReadOnlyList<PlannedLine> Lines, decimal HeldByCap, decimal UnpricedHours)
@@ -23,12 +22,12 @@ public sealed record BillingPlan(IReadOnlyList<PlannedLine> Lines, decimal HeldB
     public decimal CreditsWaiting { get; init; }
 }
 
-/// <summary>What has already gone on an invoice: entries, and the fees, seats and milestones lines cover.</summary>
-public sealed record AlreadyBilled(IReadOnlySet<Guid> Entries, IReadOnlySet<(InvoiceLineKind Kind, DateOnly? Month, Guid? ReferenceId)> Lines, decimal Invoiced)
+/// <summary>What has already gone on an invoice: the fees, seats and milestones lines cover.</summary>
+public sealed record AlreadyBilled(IReadOnlySet<(InvoiceLineKind Kind, DateOnly? Month, Guid? ReferenceId)> Lines, decimal Invoiced)
 {
-    public static AlreadyBilled Nothing { get; } = new(new HashSet<Guid>(), new HashSet<(InvoiceLineKind, DateOnly?, Guid?)>(), 0);
+    public static AlreadyBilled Nothing { get; } = new(new HashSet<(InvoiceLineKind, DateOnly?, Guid?)>(), 0);
 
-    /// <summary>Overage invoiced so far for each month, because hours approved late can add to it.</summary>
+    /// <summary>Overage invoiced so far for each month.</summary>
     public IReadOnlyDictionary<DateOnly, decimal> Overage { get; init; } = new Dictionary<DateOnly, decimal>();
 
     /// <summary>Service credit already given for each month, as a positive amount.</summary>
@@ -49,7 +48,8 @@ public static class BillingPlanner
 
         return input.Project.BillingType switch
         {
-            "TimeAndMaterial" => Hours(input, from, to, billed, nameOf),
+            // Time and material bills the hours the project manager raises for each period, not from here.
+            "TimeAndMaterial" => new BillingPlan([], 0, 0),
             "FixedPrice" => Progress(input, billed),
             "Milestone" => Milestones(input, billed),
             "Retainer" or "ManagedService" => MonthlyFees(input, from, to, billed),
@@ -57,49 +57,6 @@ public static class BillingPlanner
             "OutcomeBased" => Outcomes(input, to, billed),
             _ => new BillingPlan([], 0, 0),
         };
-    }
-
-    /// <summary>Approved billable hours not yet on an invoice, by person and rate. Whole entries go on until the cap is reached; the rest wait.</summary>
-    private static BillingPlan Hours(FinanceInput input, DateOnly from, DateOnly to, AlreadyBilled billed, Func<Guid, string> nameOf)
-    {
-        decimal? room = input.Terms.NotToExceed is { } cap ? Math.Max(0, cap - billed.Invoiced) : null;
-        decimal held = 0;
-        decimal unpriced = 0;
-        var people = new Dictionary<(Guid Employee, decimal Rate), (decimal Hours, List<Guid> Entries)>();
-
-        foreach (LoggedHours row in input.Hours
-            .Where(row => row.Approved && row.Category == HourCategory.Billable && row.Date >= from && row.Date <= to && row.EntryId is { } id && !billed.Entries.Contains(id))
-            .OrderBy(row => row.Date))
-        {
-            if (FinanceCalculator.RatesFor(input, row.EmployeeId, row.Date).BillingRate is not { } rate)
-            {
-                unpriced += row.Hours;
-                continue;
-            }
-
-            decimal amount = row.Hours * rate;
-            if (room is { } left)
-            {
-                if (amount > left)
-                {
-                    held += amount;
-                    continue;
-                }
-
-                room = left - amount;
-            }
-
-            (decimal hours, List<Guid> entries) = people.TryGetValue((row.EmployeeId, rate), out var person) ? person : (0m, []);
-            entries.Add(row.EntryId!.Value);
-            people[(row.EmployeeId, rate)] = (hours + row.Hours, entries);
-        }
-
-        return new BillingPlan(
-            [.. people.OrderBy(pair => nameOf(pair.Key.Employee), StringComparer.CurrentCulture).Select(pair => new PlannedLine(
-                InvoiceLineKind.Hours, $"{nameOf(pair.Key.Employee)}: {pair.Value.Hours:0.##} h at {pair.Key.Rate:0.##}", pair.Value.Hours, pair.Key.Rate, Math.Round(pair.Value.Hours * pair.Key.Rate, 2),
-                EntryIds: pair.Value.Entries))],
-            held,
-            unpriced);
     }
 
     /// <summary>Accepted units not yet invoiced, up to the end of the period.</summary>
@@ -154,9 +111,8 @@ public static class BillingPlanner
             return new BillingPlan([], 0, 0);
         }
 
-        Dictionary<DateOnly, decimal> used = input.Hours.Where(row => row.Approved && row.Category == HourCategory.Billable)
-            .GroupBy(row => FirstOf(row.Date))
-            .ToDictionary(group => group.Key, group => group.Sum(row => row.Hours));
+        // Without timesheets no hours are recorded against the bucket, so no month runs over it.
+        Dictionary<DateOnly, decimal> used = [];
 
         List<PlannedLine> lines = [];
         foreach (RetainerMonth month in CommercialRules.RetainerMonths(project.StartDate, last, fee, input.Terms, used).Where(month => month.Month >= FirstOf(from)))

@@ -268,7 +268,7 @@ export class OverviewTab {
       { key: 'quality', label: 'Quality', rating: health.quality },
       { key: 'risk', label: 'Risk', rating: health.risk },
       { key: 'issues', label: 'Issues', rating: health.issues },
-      { key: 'client', label: 'Client', rating: health.clientSatisfaction },
+      { key: 'client', label: 'Customer', rating: health.clientSatisfaction },
     ];
   });
 

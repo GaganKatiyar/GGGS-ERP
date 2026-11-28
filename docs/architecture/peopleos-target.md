@@ -96,7 +96,7 @@ tests/                       architecture, tenant isolation, per-module unit + i
 | Time | Attendance | `att` | `attendance` | M4 |
 | | Shift (shifts, rosters, swaps) | `shf` | `shifts` | M4 |
 | | Leave (types, policies, ledger, holidays) | `lv` | `leave` | M4 |
-| | Timesheet | `ts` | `timesheets` | M6 |
+| | ~~Timesheet~~ (removed 2026-11-28; project check-ins in Project, `prj`) | ~~`ts`~~ | ~~`timesheets`~~ | M6 |
 | Pay | Payroll | `pay` | `payroll` | M7 |
 | | Compliance (versioned statutory rules, filings) | `cmp` | `compliance` | M7 |
 | | Compensation | `comp` | `compensation` | M7 |
@@ -216,7 +216,7 @@ SQL ── module services ── AI tool layer (typed, permission-checked tools
 
 - **Read tools** include `GetEmployee`, `GetResourceAvailability` and `GetProjectRisks` (the full
   list is spec §89). Each one runs as the calling user, so the same permissions and data scope apply.
-- **Action tools** include `ApplyLeave`, `SubmitTimesheet` and `PrepareResourcePlan`. They produce a
+- **Action tools** include `ApplyLeave` and `PrepareResourcePlan` (`SubmitTimesheet` went with timesheets on 2026-11-28). They produce a
   draft or recommendation (`AIRecommendation`/`AIAction`). Anything with external or destructive
   effect needs explicit human approval (`AIActionApproval`).
 - AI never makes final hiring, rating, reward or assignment decisions.

@@ -7,50 +7,9 @@ import type { ApplicationStage, CandidateProfile, CandidateSource, CandidateView
 import { CANDIDATE_SOURCES, PIPELINE_STAGES, humanize } from '@gggs/shared/models';
 import { OrgStructureApi } from '@gggs/shared/org-reference';
 import { Drawer, EmptyState, localIsoDate, PageHeader, Skeleton, StatusBadge } from '@gggs/shared/ui';
+import { STAGE_COLORS, avatarColor, dayDiff, dueLabel, dueState, initials, isDropped, lakh, scoreClass, today } from './pipeline-shared';
 import { CandidateForm, RequisitionForm, errorText } from './recruitment-forms';
-
-/** Stage colours, shared by the board columns, the cards' stage bars and the list. */
-export const STAGE_COLORS: Readonly<Record<string, string>> = {
-  Applied: '#7c8796',
-  Screening: '#1e6fb8',
-  Shortlisted: '#6b4fd1',
-  Interview: '#d81324',
-  Offer: '#c27a00',
-  Hired: '#0e6b30',
-};
-
-const today = () => localIsoDate(new Date());
-const dayDiff = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
-
-/** How urgent a next step is: late (due before today), soon (within two days) or on track. */
-export function dueState(due: string | undefined, on = today()): 'late' | 'soon' | '' {
-  if (!due) {
-    return '';
-  }
-  const days = dayDiff(on, due);
-  return days < 0 ? 'late' : days <= 2 ? 'soon' : '';
-}
-
-/** "3 days late", "due today", "due tomorrow", or the date. */
-export function dueLabel(due: string, on = today()): string {
-  const days = dayDiff(on, due);
-  if (days < 0) {
-    return `${-days} day${days === -1 ? '' : 's'} late`;
-  }
-  if (days === 0) {
-    return 'due today';
-  }
-  if (days === 1) {
-    return 'due tomorrow';
-  }
-  return `due ${new Date(due + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
-}
-
-const AVATAR_COLORS = ['#d81324', '#1e6fb8', '#6b4fd1', '#0e6b30', '#c27a00', '#0f766e', '#9d174d'];
-export const avatarColor = (name: string) => AVATAR_COLORS[[...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
-export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('');
-const scoreClass = (score: number) => (score >= 80 ? 'pl__score--high' : score >= 60 ? 'pl__score--mid' : 'pl__score--low');
-const lakh = (amount: number | undefined) => (amount === undefined ? '' : `₹${(amount / 100_000).toLocaleString('en-IN', { maximumFractionDigits: 1 })} L`);
+import { RequirementPipeline } from './requirement-pipeline';
 
 type StatusTab = 'Open' | 'OnHold' | 'Filled' | 'Closed' | 'All';
 const STATUS_TABS: readonly { key: StatusTab; label: string }[] = [
@@ -78,7 +37,7 @@ const noRequirementFilters = (): RequirementFilters => ({ departmentId: '', prio
  */
 @Component({
   selector: 'gggs-requirements-page',
-  imports: [DatePipe, RouterLink, PageHeader, EmptyState, Skeleton, StatusBadge, Drawer, RequisitionForm, CandidateForm],
+  imports: [DatePipe, RouterLink, PageHeader, EmptyState, Skeleton, StatusBadge, Drawer, RequisitionForm, CandidateForm, RequirementPipeline],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <gggs-page-header title="Requirements" subtitle="Each opening and its pipeline in one place. Pick a requirement to see its candidates by stage.">
@@ -213,52 +172,29 @@ const noRequirementFilters = (): RequirementFilters => ({ departmentId: '', prio
               @if (!r.roleId) {
                 <p class="pl__warn"><i class="pi pi-info-circle" aria-hidden="true"></i><span>No role is set. Choose one of the department's roles so the offer can carry its designation.</span></p>
               }
+              @if (pipelineLoaded()) {
+              <div class="pl__strip" role="group" aria-label="Candidates by stage">
+                @for (part of strip(); track part.stage) {
+                  <button type="button" [style.--c]="color(part.stage)" [attr.aria-pressed]="paneTab() === 'pipeline' && stageFilter() === part.stage" (click)="pickStage(part.stage)">
+                    <b>{{ part.count }}</b><span>{{ humanize(part.stage) }}@if (part.late) {<em>{{ part.late }} late</em>}</span>
+                  </button>
+                }
+                <button type="button" style="--c: var(--gggs-color-text-muted)" [attr.aria-pressed]="paneTab() === 'dropped'" (click)="paneTab.set('dropped')">
+                  <b>{{ dropped().length }}</b><span>Dropped</span>
+                </button>
+              </div>
+              }
             </div>
             <div class="pl__pane-tabs" role="tablist">
               <button type="button" role="tab" [attr.aria-selected]="paneTab() === 'pipeline'" (click)="paneTab.set('pipeline')">Pipeline ({{ active().length }})</button>
               <button type="button" role="tab" [attr.aria-selected]="paneTab() === 'details'" (click)="paneTab.set('details')">Job details</button>
-              @if (closed().length) {
-                <button type="button" role="tab" [attr.aria-selected]="paneTab() === 'closed'" (click)="paneTab.set('closed')">Closed ({{ closed().length }})</button>
-              }
+              <button type="button" role="tab" [attr.aria-selected]="paneTab() === 'dropped'" (click)="paneTab.set('dropped')">Dropped ({{ dropped().length }})</button>
             </div>
             <div class="pl__pane-body">
               @switch (paneTab()) {
                 @case ('pipeline') {
                   @if (pipelineLoaded()) {
-                    <div class="pl__board">
-                      @for (stage of boardStages; track stage) {
-                        <section class="pl__col" [attr.aria-label]="humanize(stage)">
-                          <div class="pl__col-head"><i [style.background]="color(stage)"></i>{{ humanize(stage) }}<span>{{ inStage(stage).length }}</span></div>
-                          @for (a of inStage(stage); track a.id) {
-                            <a class="pl__ccard" [routerLink]="['/recruitment/applications', a.id]">
-                              <span class="pl__ccard-top">
-                                <span class="pl__avatar" [style.background]="avatar(a.candidateName)" aria-hidden="true">{{ initials(a.candidateName) }}</span>
-                                <span><strong>{{ a.candidateName }}</strong><small>{{ a.currentTitle ?? '' }}{{ a.currentCompany ? ' · ' + a.currentCompany : '' }}</small></span>
-                                <span class="pl__score" [class]="score(a.matchScore)" title="Match score">{{ a.matchScore }}%</span>
-                              </span>
-                              <span class="pl__meta">
-                                @if (a.experienceYears !== undefined) {
-                                  <span>{{ a.experienceYears }} yrs</span>
-                                }
-                                @if (a.noticePeriodDays !== undefined) {
-                                  <span>{{ a.noticePeriodDays }} days notice</span>
-                                }
-                                @if (a.source === 'Referral') {
-                                  <span class="pl__pill pl__pill--info">Referral</span>
-                                }
-                              </span>
-                              @if (a.nextStep && a.nextStepDue) {
-                                <span class="pl__next" [class.pl__next--late]="due(a.nextStepDue) === 'late'" [class.pl__next--soon]="due(a.nextStepDue) === 'soon'">
-                                  <i class="pi pi-clock" aria-hidden="true"></i><span>{{ a.nextStep }} · {{ dueText(a.nextStepDue) }}</span>
-                                </span>
-                              }
-                            </a>
-                          } @empty {
-                            <p class="pl__col-empty">Nobody yet</p>
-                          }
-                        </section>
-                      }
-                    </div>
+                    <gggs-requirement-pipeline [applications]="applications()" [canManage]="canApply" [(stage)]="stageFilter" (changed)="loadPipeline(r.id, true)" />
                   } @else {
                     <gggs-skeleton [lines]="4" />
                   }
@@ -286,22 +222,12 @@ const noRequirementFilters = (): RequirementFilters => ({ departmentId: '', prio
                     <p class="rec__pre">{{ r.description }}</p>
                   }
                 }
-                @case ('closed') {
-                  <div class="pl__table-wrap">
-                    <table class="pl__table">
-                      <thead><tr><th>Candidate</th><th>Outcome</th><th>Reason</th><th>On</th></tr></thead>
-                      <tbody>
-                        @for (a of closed(); track a.id) {
-                          <tr>
-                            <td><a [routerLink]="['/recruitment/applications', a.id]"><strong>{{ a.candidateName }}</strong></a></td>
-                            <td><gggs-status-badge [status]="a.stage" /></td>
-                            <td class="pl__muted">{{ a.rejectionReason ?? '' }}</td>
-                            <td class="pl__muted">{{ a.stageChangedDate | date: 'd MMM y' }}</td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
+                @case ('dropped') {
+                  @if (pipelineLoaded()) {
+                    <gggs-requirement-pipeline mode="dropped" [applications]="applications()" [canManage]="canApply" (changed)="loadPipeline(r.id, true)" />
+                  } @else {
+                    <gggs-skeleton [lines]="4" />
+                  }
                 }
               }
             </div>
@@ -368,7 +294,7 @@ const noRequirementFilters = (): RequirementFilters => ({ departmentId: '', prio
       <gggs-candidate-form [(visible)]="candidateOpen" [requisitionId]="r.id" (saved)="loadPipeline(r.id)" />
     }
   `,
-  styleUrls: ['./recruitment.css', './pipeline.css', './lists.css', './requirements.css'],
+  styleUrls: ['./recruitment.css', './pipeline.css', './lists.css', './requirements.css', './stage-strip.css'],
 })
 export class RequirementsPage {
   private readonly api = inject(RecruitmentApi);
@@ -403,7 +329,8 @@ export class RequirementsPage {
   protected readonly selectedId = signal<string | null>(null);
   protected readonly applications = signal<readonly JobApplicationItem[]>([]);
   protected readonly pipelineLoaded = signal(false);
-  protected readonly paneTab = signal<'pipeline' | 'details' | 'closed'>('pipeline');
+  protected readonly paneTab = signal<'pipeline' | 'details' | 'dropped'>('pipeline');
+  protected readonly stageFilter = signal<ApplicationStage | ''>('');
   protected readonly formOpen = signal(false);
   protected readonly editOpen = signal(false);
   protected readonly candidateOpen = signal(false);
@@ -432,7 +359,14 @@ export class RequirementsPage {
   });
 
   protected readonly active = computed(() => this.applications().filter((a) => this.boardStages.includes(a.stage)));
-  protected readonly closed = computed(() => this.applications().filter((a) => !this.boardStages.includes(a.stage)));
+  protected readonly dropped = computed(() => this.applications().filter(isDropped));
+  /** Count per stage, with how many have a late next step: the strip above the tabs. */
+  protected readonly strip = computed(() =>
+    this.boardStages.map((stage) => {
+      const rows = this.active().filter((a) => a.stage === stage);
+      return { stage, count: rows.length, late: stage === 'Hired' ? 0 : rows.filter((a) => dueState(a.nextStepDue) === 'late').length };
+    }),
+  );
   protected readonly recruiters = computed(() => [...new Set(this.requisitions().map((r) => r.recruiterName).filter((name): name is string => !!name))].sort());
   protected readonly skillOptions = computed(() => [...new Set(this.requisitions().flatMap((r) => r.skills))].sort());
   protected readonly departmentOptions = computed(() => {
@@ -475,10 +409,10 @@ export class RequirementsPage {
     this.selectedId.set(id);
   }
 
-  protected inStage(stage: ApplicationStage): readonly JobApplicationItem[] {
-    return this.active()
-      .filter((a) => a.stage === stage)
-      .sort((a, b) => b.matchScore - a.matchScore);
+  /** A stage in the strip: show that stage in the list; again to show everyone. */
+  protected pickStage(stage: ApplicationStage): void {
+    this.stageFilter.set(this.paneTab() === 'pipeline' && this.stageFilter() === stage ? '' : stage);
+    this.paneTab.set('pipeline');
   }
 
   protected ring(r: RequisitionItem): string {
@@ -553,8 +487,12 @@ export class RequirementsPage {
     this.requisitions.update((rows) => rows.map((row) => (row.id === requisition.id ? requisition : row)));
   }
 
-  protected async loadPipeline(id: string): Promise<void> {
-    this.pipelineLoaded.set(false);
+  /** `quiet`: a refresh after a change, without blanking the pane. */
+  protected async loadPipeline(id: string, quiet = false): Promise<void> {
+    if (!quiet) {
+      this.pipelineLoaded.set(false);
+      this.stageFilter.set('');
+    }
     try {
       const rows = await this.api.applications({ requisitionId: id });
       if (this.selected()?.id === id) {

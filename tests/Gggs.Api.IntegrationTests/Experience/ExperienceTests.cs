@@ -41,6 +41,11 @@ public sealed class ExperienceTests(PeopleOsApiFactory factory)
         return (admin, department, person, self);
     }
 
+    private static JsonElement[] Rows(JsonElement array) => [.. array.EnumerateArray()];
+
+    /// <summary>Null properties are left out of responses, so a missing one reads as null.</summary>
+    private static bool Absent(JsonElement element, string name) => !element.TryGetProperty(name, out JsonElement value) || value.ValueKind == JsonValueKind.Null;
+
     private static async Task<Guid> CategoryAsync(HttpClient client, string path, string code)
         => (await client.GetFromJsonAsync<JsonElement[]>(path, Ct))!.First(row => row.GetProperty("code").GetString() == code).GetProperty("id").GetGuid();
 
@@ -281,6 +286,152 @@ public sealed class ExperienceTests(PeopleOsApiFactory factory)
             closed.GetProperty("ticket").GetProperty("status").GetString().ShouldBe("Closed");
             closed.GetProperty("ticket").GetProperty("satisfactionRating").GetInt32().ShouldBe(5);
         }
+    }
+
+    [Fact]
+    public async Task Inventory_goes_to_desks_and_rooms_by_category_and_stock_is_issued_from_a_store()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        string suffix = Guid.NewGuid().ToString("N")[..6];
+        Guid PlaceId(JsonElement[] places, string name) => places.First(row => row.GetProperty("name").GetString() == name).GetProperty("id").GetGuid();
+
+        JsonElement[] places = Rows(await OkAsync(await admin.PostAsJsonAsync("/api/v1/assets/places", new { Kind = "Office", Name = $"QA office {suffix}" }, Ct)));
+        Guid office = PlaceId(places, $"QA office {suffix}");
+        places = Rows(await OkAsync(await admin.PostAsJsonAsync("/api/v1/assets/places", new { ParentId = office, Kind = "Floor", Name = "Floor 3" }, Ct)));
+        Guid floor = places.First(row => row.GetProperty("name").GetString() == "Floor 3" && row.GetProperty("parentId").GetGuid() == office).GetProperty("id").GetGuid();
+        (await admin.PostAsJsonAsync("/api/v1/assets/places", new { ParentId = floor, Kind = "Floor", Name = "Nested floor" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        await OkAsync(await admin.PostAsJsonAsync("/api/v1/assets/places", new { ParentId = floor, Kind = "Desk", Name = $"D-{suffix}" }, Ct));
+        await OkAsync(await admin.PostAsJsonAsync("/api/v1/assets/places", new { ParentId = floor, Kind = "Room", Name = $"Room {suffix}", Capacity = 8 }, Ct));
+        places = Rows(await OkAsync(await admin.PostAsJsonAsync("/api/v1/assets/places", new { ParentId = floor, Kind = "Store", Name = $"Store {suffix}" }, Ct)));
+        Guid desk = PlaceId(places, $"D-{suffix}");
+        Guid room = PlaceId(places, $"Room {suffix}");
+        Guid store = PlaceId(places, $"Store {suffix}");
+        places.First(row => row.GetProperty("id").GetGuid() == desk).GetProperty("path").GetString().ShouldBe($"QA office {suffix} › Floor 3");
+
+        JsonElement[] categories = Rows(await OkAsync(await admin.GetAsync("/api/v1/assets/categories", Ct)));
+        JsonElement monitorCategory = categories.First(row => row.GetProperty("code").GetString() == "MONITOR");
+        monitorCategory.GetProperty("module").GetString().ShouldBe("It");
+        Guid monitor = monitorCategory.GetProperty("id").GetGuid();
+        Guid card = categories.First(row => row.GetProperty("code").GetString() == "ACCESS_CARD").GetProperty("id").GetGuid();
+        JsonElement stationeryCategory = categories.First(row => row.GetProperty("code").GetString() == "STATIONERY");
+        stationeryCategory.GetProperty("tracking").GetString().ShouldBe("Quantity");
+
+        // A monitor bought into the store, placed on a desk, then back to the store.
+        JsonElement registered = await OkAsync(await admin.PostAsJsonAsync("/api/v1/assets", new
+        {
+            Details = new { CategoryId = monitor, Name = "Dell U2723QE", SerialNumber = $"MON-{suffix}", PurchaseDate = Iso(Today.AddMonths(-2)), PurchaseCost = 32000m },
+            StorePlaceId = store,
+        }, Ct));
+        Guid asset = registered.GetProperty("asset").GetProperty("id").GetGuid();
+        registered.GetProperty("asset").GetProperty("storeName").GetString().ShouldBe($"Store {suffix}");
+        JsonElement placed = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/assets/{asset}/assign", new { Kind = "Place", PlaceId = desk, Accessories = "HDMI cable" }, Ct));
+        placed.GetProperty("asset").GetProperty("holderKind").GetString().ShouldBe("Place");
+        placed.GetProperty("asset").GetProperty("placeName").GetString().ShouldBe($"D-{suffix}");
+        Rows(await OkAsync(await admin.GetAsync($"/api/v1/assets?placeId={desk}", Ct))).ShouldContain(row => row.GetProperty("id").GetGuid() == asset);
+        Rows(await OkAsync(await admin.GetAsync("/api/v1/assets?module=Admin", Ct))).ShouldNotContain(row => row.GetProperty("id").GetGuid() == asset);
+        JsonElement back = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/assets/{asset}/return", new { Condition = "Good", StorePlaceId = store }, Ct));
+        back.GetProperty("asset").GetProperty("status").GetString().ShouldBe("InStock");
+        back.GetProperty("asset").GetProperty("holderKind").GetString().ShouldBe("None");
+
+        // Access cards go to people only.
+        Guid cardId = (await OkAsync(await admin.PostAsJsonAsync("/api/v1/assets", new { Details = new { CategoryId = card, Name = "Access card" } }, Ct))).GetProperty("asset").GetProperty("id").GetGuid();
+        (await admin.PostAsJsonAsync($"/api/v1/assets/{cardId}/assign", new { Kind = "Place", PlaceId = room }, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        // Stationery counted in the store and issued to a room, never below zero.
+        JsonElement[] stock = Rows(await OkAsync(await admin.PostAsJsonAsync("/api/v1/assets/stock", new { CategoryId = stationeryCategory.GetProperty("id").GetGuid(), Name = $"A4 paper {suffix}", Unit = "reams", StorePlaceId = store, ReorderLevel = 5, OpeningQuantity = 10 }, Ct)));
+        Guid paper = stock.First(row => row.GetProperty("name").GetString() == $"A4 paper {suffix}").GetProperty("id").GetGuid();
+        JsonElement issued = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/assets/stock/{paper}/issue", new { Quantity = 4, Target = "Room", PlaceId = room, Purpose = "Workshop" }, Ct));
+        issued.GetProperty("quantity").GetDecimal().ShouldBe(6);
+        (await admin.PostAsJsonAsync($"/api/v1/assets/stock/{paper}/issue", new { Quantity = 7, Target = "Room", PlaceId = room }, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        JsonElement received = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/assets/stock/{paper}/receive", new { Quantity = 20, UnitCost = 245m, Vendor = "Office Mart" }, Ct));
+        received.GetProperty("quantity").GetDecimal().ShouldBe(26);
+        Rows(await OkAsync(await admin.GetAsync($"/api/v1/assets/stock/movements?stockItemId={paper}", Ct)))
+            .ShouldContain(row => row.GetProperty("kind").GetString() == "Issued" && row.GetProperty("targetName").GetString() == $"Room {suffix}");
+        (await OkAsync(await admin.GetAsync("/api/v1/assets/dashboard?module=Admin", Ct))).GetProperty("stockItems").GetInt32().ShouldBeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task A_request_type_routes_to_its_team_waits_for_the_manager_and_pauses_while_waiting_on_the_requester()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid department = await CoreHrApi.DepartmentAsync(admin);
+        Guid managerId = await CoreHrApi.HireAsync(admin, department);
+        Guid person = await CoreHrApi.HireAsync(admin, department, managerId);
+        Guid firstAgent = await CoreHrApi.HireAsync(admin, department);
+        Guid secondAgent = await CoreHrApi.HireAsync(admin, department);
+        using HttpClient self = await factory.CreateScopedUserClientAsync(Email("req"), person, Employee);
+        using HttpClient manager = await factory.CreateScopedUserClientAsync(Email("mgr"), managerId, Employee);
+        using HttpClient agent = await factory.CreateScopedUserClientAsync(Email("hd-agent"), secondAgent, (Permissions.Helpdesk.TicketView, DataScope.Own));
+
+        string suffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        JsonElement[] teams = Rows(await OkAsync(await admin.PostAsJsonAsync("/api/v1/helpdesk/teams", new { Name = $"Desktop {suffix}", LeadEmployeeId = firstAgent, Assignment = "RoundRobin", MemberEmployeeIds = new[] { firstAgent, secondAgent } }, Ct)));
+        Guid team = teams.First(row => row.GetProperty("name").GetString() == $"Desktop {suffix}").GetProperty("id").GetGuid();
+        JsonElement[] desks = Rows(await OkAsync(await admin.PostAsJsonAsync("/api/v1/helpdesk/categories", new { Code = $"QA{suffix}", Name = $"QA desk {suffix}", ResponseHours = 4, ResolutionHours = 24, IsConfidential = false, DefaultTeamId = team, Color = "#2f6fd6", Icon = "desktop" }, Ct)));
+        Guid desk = desks.First(row => row.GetProperty("code").GetString() == $"QA{suffix}").GetProperty("id").GetGuid();
+        await OkAsync(await admin.PostAsJsonAsync($"/api/v1/helpdesk/categories/{desk}/request-types", new { Name = "Mouse or keyboard", Approval = "None" }, Ct));
+        desks = Rows(await OkAsync(await admin.PostAsJsonAsync($"/api/v1/helpdesk/categories/{desk}/request-types", new
+        {
+            Name = "Software installation",
+            Approval = "ReportingManager",
+            ResponseHours = 2,
+            ResolutionHours = 8,
+            Fields = new[] { new { Label = "Software", Kind = "Text", Required = true } },
+        }, Ct)));
+        JsonElement[] types = [.. desks.First(row => row.GetProperty("id").GetGuid() == desk).GetProperty("requestTypes").EnumerateArray()];
+        Guid mouse = types.First(row => row.GetProperty("name").GetString() == "Mouse or keyboard").GetProperty("id").GetGuid();
+        Guid software = types.First(row => row.GetProperty("name").GetString() == "Software installation").GetProperty("id").GetGuid();
+
+        // No approval: straight to the team's first member.
+        JsonElement plain = await OkAsync(await self.PostAsJsonAsync("/api/v1/me/tickets", new { CategoryId = desk, RequestTypeId = mouse, Subject = "Mouse broken", Description = "Left click fails." }, Ct));
+        plain.GetProperty("ticket").GetProperty("assigneeEmployeeId").GetGuid().ShouldBe(firstAgent);
+        plain.GetProperty("ticket").GetProperty("teamId").GetGuid().ShouldBe(team);
+
+        // Needs the manager first, and its own fields filled in.
+        (await self.PostAsJsonAsync("/api/v1/me/tickets", new { CategoryId = desk, RequestTypeId = software, Subject = "Install SSMS", Description = "For reports." }, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        JsonElement pending = await OkAsync(await self.PostAsJsonAsync("/api/v1/me/tickets", new
+        {
+            CategoryId = desk,
+            RequestTypeId = software,
+            Subject = "Install SSMS",
+            Description = "For reports.",
+            Fields = new Dictionary<string, string> { ["Software"] = "SSMS 21" },
+            Cc = new[] { managerId },
+        }, Ct));
+        Guid ticket = pending.GetProperty("ticket").GetProperty("id").GetGuid();
+        pending.GetProperty("ticket").GetProperty("status").GetString().ShouldBe("PendingApproval");
+        pending.GetProperty("ticket").GetProperty("approverEmployeeId").GetGuid().ShouldBe(managerId);
+        Absent(pending.GetProperty("ticket"), "assigneeEmployeeId").ShouldBeTrue();
+        pending.GetProperty("fields")[0].GetProperty("value").GetString().ShouldBe("SSMS 21");
+
+        Rows(await OkAsync(await manager.GetAsync("/api/v1/me/tickets/approvals", Ct))).ShouldContain(row => row.GetProperty("id").GetGuid() == ticket);
+        (await self.PostAsJsonAsync($"/api/v1/me/tickets/{ticket}/approve", new { Note = "Self-approval" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        JsonElement approved = await OkAsync(await manager.PostAsJsonAsync($"/api/v1/me/tickets/{ticket}/approve", new { Note = "Fine" }, Ct));
+        approved.GetProperty("ticket").GetProperty("status").GetString().ShouldBe("Open");
+        approved.GetProperty("ticket").GetProperty("approval").GetString().ShouldBe("Approved");
+        approved.GetProperty("ticket").GetProperty("assigneeEmployeeId").GetGuid().ShouldBe(secondAgent);
+
+        // The second agent works it as a team member: asking the requester pauses the clock.
+        JsonElement waiting = await OkAsync(await agent.PostAsJsonAsync($"/api/v1/helpdesk/tickets/{ticket}/status", new { Status = "WaitingOnRequester", Note = "Which edition?" }, Ct));
+        Absent(waiting.GetProperty("ticket"), "pausedAt").ShouldBeFalse();
+        JsonElement answered = await OkAsync(await self.PostAsJsonAsync($"/api/v1/helpdesk/tickets/{ticket}/comments", new { Body = "Developer edition." }, Ct));
+        answered.GetProperty("ticket").GetProperty("status").GetString().ShouldBe("InProgress");
+        Absent(answered.GetProperty("ticket"), "pausedAt").ShouldBeTrue();
+
+        // Files and people copied in.
+        using var upload = new MultipartFormDataContent();
+        var png = new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4]);
+        png.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+        upload.Add(png, "file", "error.png");
+        JsonElement file = await OkAsync(await self.PostAsync($"/api/v1/helpdesk/tickets/{ticket}/attachments", upload, Ct));
+        file.GetProperty("contentType").GetString().ShouldBe("image/png");
+        (await agent.GetByteArrayAsync($"/api/v1/helpdesk/tickets/{ticket}/attachments/{file.GetProperty("id").GetGuid()}/content", Ct)).Length.ShouldBe(12);
+        JsonElement view = await OkAsync(await manager.GetAsync($"/api/v1/helpdesk/tickets/{ticket}", Ct));
+        view.GetProperty("cc")[0].GetProperty("id").GetGuid().ShouldBe(managerId);
+        view.GetProperty("attachments").GetArrayLength().ShouldBe(1);
+
+        JsonElement dashboard = await OkAsync(await admin.GetAsync("/api/v1/helpdesk/dashboard", Ct));
+        dashboard.GetProperty("desks").EnumerateArray().ShouldContain(row => row.GetProperty("categoryId").GetGuid() == desk && row.GetProperty("open").GetInt32() == 2);
+        dashboard.GetProperty("trend").GetArrayLength().ShouldBe(14);
     }
 
     [Fact]

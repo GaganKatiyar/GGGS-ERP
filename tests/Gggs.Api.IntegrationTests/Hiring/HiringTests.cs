@@ -354,15 +354,71 @@ public sealed class HiringTests(PeopleOsApiFactory factory)
         await OkAsync(await admin.PostAsync($"/api/v1/recruitment/offers/{offerId}/submit", null, Ct));
         await OkAsync(await admin.PostAsync($"/api/v1/recruitment/offers/{offerId}/send", null, Ct));
         (await admin.PostAsJsonAsync($"/api/v1/recruitment/offers/{offerId}/hire", new { }, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        JsonElement declined = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/recruitment/offers/{offerId}/respond", new { Accepted = false, Reason = "Counter-offer" }, Ct));
+        JsonElement declined = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/recruitment/offers/{offerId}/respond", new { Accepted = false, Reason = "Matched by current employer", ReasonCode = "CounterOffer" }, Ct));
         declined.GetProperty("status").GetString().ShouldBe("Declined");
 
         JsonElement application = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/recruitment/applications/{applicationId}", Ct);
-        application.GetProperty("application").GetProperty("stage").GetString().ShouldBe("Rejected");
+        JsonElement closed = application.GetProperty("application");
+        closed.GetProperty("stage").GetString().ShouldBe("Withdrawn");
+        closed.GetProperty("dropKind").GetString().ShouldBe("OfferDeclined");
+        closed.GetProperty("dropReason").GetString().ShouldBe("CounterOffer");
+        closed.GetProperty("leftAt").GetString().ShouldBe("Offer");
         application.GetProperty("history").GetArrayLength().ShouldBeGreaterThanOrEqualTo(3);
+
+        // Reopening an offer decline puts it back at interview: that offer is over.
+        JsonElement reopened = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/recruitment/applications/{applicationId}/reopen", new { Note = (string?)null }, Ct));
+        reopened.GetProperty("application").GetProperty("stage").GetString().ShouldBe("Interview");
 
         JsonElement analytics = await admin.GetFromJsonAsync<JsonElement>("/api/v1/recruitment/analytics", Ct);
         analytics.GetProperty("offersDeclined").GetInt32().ShouldBeGreaterThanOrEqualTo(1);
+    }
+
+    [Fact]
+    public async Task Many_candidates_move_or_drop_at_once_and_a_dropped_one_shows_how_far_it_got_and_can_be_reopened()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid department = await CoreHrApi.DepartmentAsync(admin);
+        Guid requisitionId = (await OkAsync(await admin.PostAsJsonAsync("/api/v1/recruitment/requisitions", Requisition(department, openings: 2), Ct))).GetProperty("id").GetGuid();
+        var ids = new List<Guid>();
+        foreach (string name in new[] { "Arun", "Bela", "Chirag" })
+        {
+            JsonElement added = await OkAsync(await admin.PostAsJsonAsync("/api/v1/recruitment/candidates", new { Details = Candidate(name), Source = "JobBoard", RequisitionId = requisitionId }, Ct));
+            ids.Add(added.GetProperty("applications")[0].GetProperty("id").GetGuid());
+        }
+
+        // Offer can't be reached in bulk; screening can, and an unknown id is reported, not fatal.
+        (await admin.PostAsJsonAsync("/api/v1/recruitment/applications/bulk/move", new { Ids = ids, Stage = "Offer" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        JsonElement moved = await OkAsync(await admin.PostAsJsonAsync("/api/v1/recruitment/applications/bulk/move", new { Ids = ids.Append(Guid.NewGuid()), Stage = "Screening" }, Ct));
+        moved.GetProperty("done").GetInt32().ShouldBe(3);
+        moved.GetProperty("failed").GetArrayLength().ShouldBe(1);
+
+        // Rejecting needs a reason; with one, two go and the stage they left at is kept.
+        (await admin.PostAsJsonAsync("/api/v1/recruitment/applications/bulk/drop", new { Ids = ids.Take(2), Kind = "RejectedByUs" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        JsonElement dropped = await OkAsync(await admin.PostAsJsonAsync("/api/v1/recruitment/applications/bulk/drop", new { Ids = ids.Take(2), Kind = "RejectedByUs", ReasonCode = "NoticePeriod" }, Ct));
+        dropped.GetProperty("done").GetInt32().ShouldBe(2);
+
+        // The third candidate stops answering: a no-show.
+        await OkAsync(await admin.PostAsJsonAsync($"/api/v1/recruitment/applications/{ids[2]}/withdraw", new { Reason = "Three calls, no answer", ReasonCode = "NotReachable", Kind = "NoShow" }, Ct));
+
+        JsonElement[] rows = [.. (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/recruitment/applications?requisitionId={requisitionId}", Ct)).EnumerateArray()];
+        JsonElement first = rows.Single(row => row.GetProperty("id").GetGuid() == ids[0]);
+        first.GetProperty("stage").GetString().ShouldBe("Rejected");
+        first.GetProperty("dropKind").GetString().ShouldBe("RejectedByUs");
+        first.GetProperty("dropReason").GetString().ShouldBe("NoticePeriod");
+        first.GetProperty("leftAt").GetString().ShouldBe("Screening");
+        first.GetProperty("rejectionReason").GetString().ShouldBe("Notice period");
+        JsonElement third = rows.Single(row => row.GetProperty("id").GetGuid() == ids[2]);
+        third.GetProperty("stage").GetString().ShouldBe("Withdrawn");
+        third.GetProperty("dropKind").GetString().ShouldBe("NoShow");
+
+        // A second drop of a dropped one fails per row; reopen brings it back to screening.
+        JsonElement again = await OkAsync(await admin.PostAsJsonAsync("/api/v1/recruitment/applications/bulk/drop", new { Ids = ids.Take(1), Kind = "BackedOut" }, Ct));
+        again.GetProperty("done").GetInt32().ShouldBe(0);
+        again.GetProperty("failed")[0].GetProperty("message").GetString()!.ShouldContain("rejected");
+        JsonElement reopened = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/recruitment/applications/{ids[0]}/reopen", new { Note = "Notice period can be bought out" }, Ct));
+        reopened.GetProperty("application").GetProperty("stage").GetString().ShouldBe("Screening");
+        (!reopened.GetProperty("application").TryGetProperty("dropKind", out JsonElement kind) || kind.ValueKind == JsonValueKind.Null).ShouldBeTrue();
+        (await admin.PostAsJsonAsync($"/api/v1/recruitment/applications/{ids[0]}/reopen", new { Note = (string?)null }, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
     }
 
     [Fact]

@@ -21,7 +21,7 @@ interface AssistantMessage {
 
 /**
  * The help assistant: ready questions and typed ones, answered from the Help & Wiki and, where the
- * person may read them, the organisation's knowledge base and policies. No AI and nothing personal:
+ * person may read them, the organisation's policies. No AI and nothing personal:
  * it matches words against help that is the same for everyone. When it has no answer it hands over
  * to a person (a helpdesk ticket with the question filled in) and tells us, so we can write that guide.
  */
@@ -58,7 +58,7 @@ interface AssistantMessage {
                   <p class="text-sm"><strong>From your company</strong></p>
                   @for (hit of message.company; track hit.title) {
                     <a [routerLink]="hit.link" (click)="center.assistantOpen.set(false)">
-                      <i class="pi" [class.pi-book]="hit.kind === 'article'" [class.pi-file]="hit.kind === 'policy'" aria-hidden="true"></i>
+                      <i class="pi pi-file" aria-hidden="true"></i>
                       {{ hit.title }}
                     </a>
                   }
@@ -108,7 +108,7 @@ interface AssistantMessage {
           <input id="help-assistant-input" #input type="text" maxlength="300" autocomplete="off" placeholder="Type your question..." [value]="draft()" (input)="draft.set($any($event.target).value)" />
           <button type="submit" class="btn btn--primary" [disabled]="!draft().trim()">Ask</button>
         </form>
-        <p class="assistant__note">Answers come from the help pages and your company's knowledge base. The assistant never reads your pay, leave or other personal records.</p>
+        <p class="assistant__note">Answers come from the help pages and your company's policies. The assistant never reads your pay, leave or other personal records.</p>
       </section>
     } @else {
       <button type="button" class="assistant-fab" (click)="open()" aria-haspopup="dialog">

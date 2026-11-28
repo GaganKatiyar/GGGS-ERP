@@ -370,11 +370,6 @@ public sealed class PayrollSettings : TenantAggregateRoot
     /// <summary>Count absences from attendance as loss of pay, on top of unpaid leave.</summary>
     public bool LopFromAttendance { get; private set; }
 
-    /// <summary>Price approved overtime from timesheets into the month's payroll.</summary>
-    public bool OvertimeFromTimesheets { get; private set; }
-
-    public decimal OvertimeMultiplier { get; private set; }
-
     public decimal StandardHoursPerDay { get; private set; }
 
     public TaxRegime DefaultRegime { get; private set; }
@@ -400,7 +395,6 @@ public sealed class PayrollSettings : TenantAggregateRoot
     {
         PayDay = 30,
         ProrationBasis = ProrationBasis.CalendarDays,
-        OvertimeMultiplier = 2m,
         StandardHoursPerDay = 8m,
         DefaultRegime = TaxRegime.New,
         DefaultStateCode = "IN-KA",
@@ -409,16 +403,14 @@ public sealed class PayrollSettings : TenantAggregateRoot
     public void Update(PayrollSettingsValues values)
     {
         ArgumentNullException.ThrowIfNull(values);
-        if (values.PayDay is < 1 or > 31 || values.OvertimeMultiplier is < 1 or > 5 || values.StandardHoursPerDay is <= 0 or > 24)
+        if (values.PayDay is < 1 or > 31 || values.StandardHoursPerDay is <= 0 or > 24)
         {
-            throw new DomainRuleException("PAYROLL_SETTINGS", "Pay day is 1-31, the overtime multiplier 1-5 and the standard day up to 24 hours.");
+            throw new DomainRuleException("PAYROLL_SETTINGS", "Pay day is 1-31 and the standard day up to 24 hours.");
         }
 
         PayDay = values.PayDay;
         ProrationBasis = values.ProrationBasis;
         LopFromAttendance = values.LopFromAttendance;
-        OvertimeFromTimesheets = values.OvertimeFromTimesheets;
-        OvertimeMultiplier = values.OvertimeMultiplier;
         StandardHoursPerDay = values.StandardHoursPerDay;
         DefaultRegime = values.DefaultRegime;
         DefaultStateCode = Text(values.DefaultStateCode, 16)?.ToUpperInvariant();
@@ -432,7 +424,7 @@ public sealed class PayrollSettings : TenantAggregateRoot
     }
 
     public PayrollSettingsValues ToValues() => new(
-        PayDay, ProrationBasis, LopFromAttendance, OvertimeFromTimesheets, OvertimeMultiplier, StandardHoursPerDay, DefaultRegime, DefaultStateCode,
+        PayDay, ProrationBasis, LopFromAttendance, StandardHoursPerDay, DefaultRegime, DefaultStateCode,
         DefaultCurrency, EmployerName, EmployerAddress, EmployerPan, EmployerTan, PfEstablishmentCode, EsiEmployerCode);
 
     private static string? Text(string? value, int max) => string.IsNullOrWhiteSpace(value) ? null : Guard.MaxLength(value.Trim(), max);
@@ -442,8 +434,6 @@ public sealed record PayrollSettingsValues(
     int PayDay,
     ProrationBasis ProrationBasis,
     bool LopFromAttendance,
-    bool OvertimeFromTimesheets,
-    decimal OvertimeMultiplier,
     decimal StandardHoursPerDay,
     TaxRegime DefaultRegime,
     string? DefaultStateCode,
@@ -951,7 +941,14 @@ public sealed record AppliedRule(string Code, Guid RuleId, int Version, string T
 /// <summary>The PF figures an ECR needs, kept with the result.</summary>
 public sealed record ProvidentFundFigures(decimal EpfWages, decimal EpsWages, decimal EdliWages, decimal EmployeeShare, decimal PensionShare, decimal EmployerShare, decimal EdliCharge, decimal AdminCharge);
 
-/// <summary>How the month's TDS was worked out: the annual projection behind it.</summary>
+/// <summary>A Chapter VI-A section as the projection allowed it, after the section's limit.</summary>
+public sealed record TaxSectionClaim(string Section, decimal Allowed);
+
+/// <summary>
+/// How the month's TDS was worked out: the annual projection behind it. The trailing figures
+/// (the year's Basic and HRA, other and previous-employer income, sections) were added later, so
+/// results computed before then read them as null or zero.
+/// </summary>
 public sealed record TaxComputation(
     string Regime,
     int MonthsRemaining,
@@ -967,7 +964,13 @@ public sealed record TaxComputation(
     decimal Cess,
     decimal AnnualTax,
     decimal AlreadyDeducted,
-    decimal MonthlyTds);
+    decimal MonthlyTds,
+    decimal? BasicYear = null,
+    decimal? HraYear = null,
+    decimal OtherIncome = 0,
+    decimal PreviousEmployerIncome = 0,
+    decimal PreviousEmployerTds = 0,
+    IReadOnlyList<TaxSectionClaim>? Sections = null);
 
 /// <summary>One employee's result in a run (spec §21): days, every line, the rules used, the tax projection and any issues.</summary>
 public sealed class PayrollRunItem : TenantAggregateRoot

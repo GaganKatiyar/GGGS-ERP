@@ -11,7 +11,6 @@ using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.ProjectFinancials.Domain;
 using Gggs.Modules.ProjectFinancials.Infrastructure;
-using Gggs.Modules.Timesheets.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gggs.Modules.ProjectFinancials.Application;
@@ -73,7 +72,6 @@ internal sealed class BillingService(
     IContractDirectory contracts,
     IClientDirectory clients,
     IEmployeeDirectory employees,
-    ITimesheetLedger timesheets,
     ITenantClock clock)
 {
     public async Task<BillingPreview> PreviewAsync(Guid projectId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
@@ -107,9 +105,7 @@ internal sealed class BillingService(
 
         foreach (PlannedLine planned in plan.Lines)
         {
-            ProjectInvoiceLine line = ProjectInvoiceLine.For(invoice.Id, projectId, planned);
-            dbContext.ProjectInvoiceLines.Add(line);
-            dbContext.ProjectBilledHours.AddRange((planned.EntryIds ?? []).Select(entry => ProjectBilledHours.For(line, entry)));
+            dbContext.ProjectInvoiceLines.Add(ProjectInvoiceLine.For(invoice.Id, projectId, planned));
         }
 
         try
@@ -142,7 +138,6 @@ internal sealed class BillingService(
             throw new DomainRuleException("INVOICE_LAST_LINE", "This is the invoice's only line. Cancel the invoice instead.");
         }
 
-        dbContext.ProjectBilledHours.RemoveRange(await dbContext.ProjectBilledHours.Where(row => row.LineId == lineId).ToListAsync(cancellationToken));
         dbContext.ProjectInvoiceLines.Remove(line);
         invoice.SetAmount(lines.Where(row => row.Id != lineId).Sum(row => row.Amount));
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -178,8 +173,6 @@ internal sealed class BillingService(
 
         ProjectCreditNote note = ProjectCreditNote.Raise(invoice, await NextCreditNumberAsync(date, cancellationToken), date, amount, tax, body.Reason);
         dbContext.ProjectCreditNotes.Add(note);
-        List<Guid> chosenIds = [.. chosen.Select(row => row.Id)];
-        dbContext.ProjectBilledHours.RemoveRange(await dbContext.ProjectBilledHours.Where(row => chosenIds.Contains(row.LineId)).ToListAsync(cancellationToken));
         chosen.ForEach(row => row.Credit(note.Id));
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -301,20 +294,18 @@ internal sealed class BillingService(
     {
         DateOnly today = await clock.TodayAsync(cancellationToken);
         Guid id = fact.Id;
-        DateOnly hoursTo = to > today ? to : today;
-        IReadOnlyList<LoggedHours> hours = await timesheets.ProjectHoursAsync([id], fact.StartDate.AddMonths(-1), hoursTo, approvedOnly: true, cancellationToken);
         ProjectFinanceProfile? profile = await dbContext.ProjectFinanceProfiles.AsNoTracking().FirstOrDefaultAsync(row => row.ProjectId == id, cancellationToken);
         decimal? contract = profile?.ContractValue ?? (fact.ContractId is { } contractId ? (await contracts.GetManyAsync([contractId], cancellationToken)).GetValueOrDefault(contractId)?.Value : null);
         List<ProjectRate> rates = await dbContext.ProjectRates.AsNoTracking().Where(row => row.ProjectId == id).ToListAsync(cancellationToken);
 
-        var input = new FinanceInput(fact, contract, profile?.RetainerMonthlyFee, profile?.MilestoneAmounts ?? new Dictionary<Guid, decimal>(), hours, rates, [], [], [], today)
+        var input = new FinanceInput(fact, contract, profile?.RetainerMonthlyFee, profile?.MilestoneAmounts ?? new Dictionary<Guid, decimal>(), [], rates, [], [], [], today)
         {
             Terms = profile?.Terms ?? new CommercialTerms(),
             ServiceCredits = (await projects.ServiceCreditsAsync([id], cancellationToken)).ToDictionary(row => row.Month, row => row.Percent),
             OutcomeUnits = await dbContext.ProjectOutcomeUnits.AsNoTracking().Where(row => row.ProjectId == id).ToListAsync(cancellationToken),
         };
 
-        Dictionary<Guid, string> names = (await employees.GetManyAsync(hours.Select(row => row.EmployeeId).Concat(fact.Team.Select(seat => seat.EmployeeId)).Distinct(), cancellationToken))
+        Dictionary<Guid, string> names = (await employees.GetManyAsync(fact.Team.Select(seat => seat.EmployeeId).Distinct(), cancellationToken))
             .ToDictionary(person => person.Id, person => person.DisplayName);
         return BillingPlanner.Plan(input, from, to, await AlreadyBilledAsync(id, cancellationToken), employee => names.GetValueOrDefault(employee) ?? "Unknown");
     }
@@ -328,11 +319,9 @@ internal sealed class BillingService(
             .Select(row => new { row.InvoiceId, row.Kind, row.Month, row.ReferenceId, row.Amount })
             .ToListAsync(cancellationToken);
         List<Guid> built = await dbContext.ProjectInvoiceLines.AsNoTracking().Where(row => live.Contains(row.InvoiceId)).Select(row => row.InvoiceId).Distinct().ToListAsync(cancellationToken);
-        List<Guid> entries = await dbContext.ProjectBilledHours.AsNoTracking().Where(row => row.ProjectId == projectId).Select(row => row.TimesheetEntryId).ToListAsync(cancellationToken);
         // A milestone named on an invoice typed by hand has been billed too.
         IEnumerable<(InvoiceLineKind, DateOnly?, Guid?)> typedMilestones = invoices.Where(row => row.MilestoneId is not null && !built.Contains(row.Id)).Select(row => (InvoiceLineKind.Milestone, (DateOnly?)null, row.MilestoneId));
         return new AlreadyBilled(
-            entries.ToHashSet(),
             lines.Select(row => (row.Kind, row.Month, row.ReferenceId)).Concat(typedMilestones).ToHashSet(),
             invoices.Sum(row => row.OpenAmount))
         {
@@ -361,12 +350,3 @@ internal sealed class BillingService(
     }
 }
 
-/// <summary>Whether hours have been invoiced, for the timesheet module deciding whether they can be reopened.</summary>
-internal sealed class BilledHoursLookup(AppDbContext dbContext) : IBilledHours
-{
-    public Task<bool> AnyBilledAsync(IEnumerable<Guid> timesheetEntryIds, CancellationToken cancellationToken = default)
-    {
-        List<Guid> ids = [.. timesheetEntryIds.Distinct()];
-        return ids.Count == 0 ? Task.FromResult(false) : dbContext.ProjectBilledHours.AnyAsync(row => ids.Contains(row.TimesheetEntryId), cancellationToken);
-    }
-}

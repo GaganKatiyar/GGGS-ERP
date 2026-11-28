@@ -8,7 +8,6 @@ using Gggs.Modules.Platform.Contracts;
 using Gggs.Modules.Project.Application;
 using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.Project.Endpoints;
-using Gggs.Modules.Timesheets.Contracts;
 using Gggs.Modules.Workflow.Contracts;
 
 namespace Gggs.Modules.Project;
@@ -27,6 +26,7 @@ public sealed class ProjectModule : IModule
         services.AddScoped<ProjectAccess>();
         services.AddScoped<ProjectService>();
         services.AddScoped<ServiceLevelService>();
+        services.AddScoped<CheckInService>();
         services.AddScoped<TaskActivityLog>();
         services.AddScoped<TaskCollaborationService>();
         services.AddScoped<TaskViewsService>();
@@ -40,12 +40,14 @@ public sealed class ProjectModule : IModule
         services.AddScoped<IAiTool, RaiseProjectRiskTool>();
         services.AddScoped<TaskService>();
         services.AddScoped<PlanningService>();
+        services.AddScoped<ActivityService>();
         services.AddScoped<GovernanceService>();
         services.AddScoped<InsightService>();
         services.AddScoped<DefaultProjectService>();
         services.AddScoped<ProjectTemplateService>();
         services.AddScoped<ProjectCatalogSeeder>();
         services.AddScoped<IProjectDirectory, ProjectDirectory>();
+        services.AddScoped<IProjectProvisioning, ProjectProvisioning>();
         services.AddScoped<IProjectStaffing, ProjectStaffing>();
         services.AddScoped<IProjectTasks, ProjectTasks>();
         services.AddScoped<IProjectPermissions, ProjectPermissions>();
@@ -60,6 +62,8 @@ public sealed class ProjectModule : IModule
         services.AddScoped<ProjectSlaJob>();
         services.AddScoped<ProjectHealthSweep>();
         services.AddScoped<ProjectHealthJob>();
+        services.AddScoped<CheckInSweep>();
+        services.AddScoped<CheckInJob>();
         services.AddScoped<DefaultProjectSweep>();
         services.AddScoped<DefaultProjectJob>();
         services.AddHostedService<ProjectJobRegistration>();
@@ -68,8 +72,6 @@ public sealed class ProjectModule : IModule
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ApproveChangeOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, RejectChangeOnRejection>();
         services.AddGggsEventConsumer<WorkflowSentBackIntegrationEvent, ReturnChangeOnSendBack>();
-        services.AddGggsEventConsumer<TimesheetHoursApprovedIntegrationEvent, AddHoursOnTimesheetApproval>();
-        services.AddGggsEventConsumer<TimesheetReopenedIntegrationEvent, RemoveHoursOnTimesheetReopened>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapProjectEndpoints();

@@ -157,6 +157,14 @@ public sealed class ProjectCost : TenantAggregateRoot
 
 public sealed record CostDetails(CostCategory Category, DateOnly Date, decimal Amount, string? Vendor, string Description, string? Reference, bool Planned);
 
+/// <summary>How tax is shown on the invoice: none (export under LUT), IGST, or CGST and SGST split.</summary>
+public enum InvoiceTaxMode
+{
+    None = 0,
+    Igst = 1,
+    CgstSgst = 2,
+}
+
 public enum InvoiceStatus
 {
     Draft = 1,
@@ -205,6 +213,43 @@ public sealed class ProjectInvoice : TenantAggregateRoot
 
     public Guid? WorkflowInstanceId { get; private set; }
 
+    /// <summary>The addresses the invoice was emailed to, when it went from the app.</summary>
+    public string? SentTo { get; private set; }
+
+    public DateOnly? SentOn { get; private set; }
+
+    /// <summary>The service line printed first on the invoice.</summary>
+    public string? Title { get; private set; }
+
+    public string? PoNumber { get; private set; }
+
+    public DateOnly? PoDate { get; private set; }
+
+    public InvoiceTaxMode TaxMode { get; private set; }
+
+    public string? PaymentInstructions { get; private set; }
+
+    /// <summary>Generated: its number and lines are final. Changes after this are a credit note or a cancellation.</summary>
+    public DateOnly? IssuedOn { get; private set; }
+
+    public bool IsIssued => IssuedOn is not null;
+
+    /// <summary>Settled by payments: received, plus TDS and bank charges.</summary>
+    public decimal ReceivedAmount { get; private set; }
+
+    public decimal WrittenOffAmount { get; private set; }
+
+    /// <summary>The customer questions it: reminders stop and it does not count as past due.</summary>
+    public bool IsDisputed { get; private set; }
+
+    public decimal Total => Amount + TaxAmount;
+
+    /// <summary>Credit notes with their tax, at the invoice's own tax rate.</summary>
+    public decimal CreditedWithTax => Amount > 0 ? Math.Round(CreditedAmount * (1 + (TaxAmount / Amount)), 2) : CreditedAmount;
+
+    /// <summary>What is still to collect; below zero when more came in than was due.</summary>
+    public decimal Outstanding => Status == InvoiceStatus.Cancelled ? 0 : Math.Round(Total - CreditedWithTax - ReceivedAmount - WrittenOffAmount, 2);
+
     /// <summary>What still stands of the invoice after credit notes.</summary>
     public decimal OpenAmount => Status == InvoiceStatus.Cancelled ? 0 : Amount - CreditedAmount;
 
@@ -218,9 +263,11 @@ public sealed class ProjectInvoice : TenantAggregateRoot
     public void Update(InvoiceDetails details)
     {
         ArgumentNullException.ThrowIfNull(details);
-        if (Status is not (InvoiceStatus.Draft or InvoiceStatus.Sent) || CreditedAmount > 0)
+        if (Status is not (InvoiceStatus.Draft or InvoiceStatus.Sent) || CreditedAmount > 0 || (IsIssued && Status == InvoiceStatus.Draft))
         {
-            throw new DomainRuleException("INVOICE_STATE", CreditedAmount > 0 ? "An invoice with a credit note cannot change." : $"An invoice that is {Status.ToString().ToLowerInvariant()} cannot change.");
+            throw new DomainRuleException("INVOICE_STATE", CreditedAmount > 0 ? "An invoice with a credit note cannot change."
+                : IsIssued && Status == InvoiceStatus.Draft ? "A generated invoice cannot change. Cancel it or issue a credit note."
+                : $"An invoice that is {Status.ToString().ToLowerInvariant()} cannot change.");
         }
 
         if (details.Amount <= 0 || details.TaxAmount < 0)
@@ -243,6 +290,62 @@ public sealed class ProjectInvoice : TenantAggregateRoot
         Notes = string.IsNullOrWhiteSpace(details.Notes) ? null : Guard.MaxLength(details.Notes.Trim(), 1000);
     }
 
+    /// <summary>The draft as accounts set it before generating: number, dates, reference, tax and payment details.</summary>
+    public void EditDraft(InvoiceDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        EnsureEditable();
+        if (draft.DueDate < draft.InvoiceDate)
+        {
+            throw new DomainRuleException("INVOICE_DUE", "The due date is before the invoice date.");
+        }
+
+        Number = Guard.MaxLength(Guard.NotNullOrWhiteSpace(draft.Number).Trim(), 40);
+        InvoiceDate = draft.InvoiceDate;
+        DueDate = draft.DueDate;
+        Title = Optional(draft.Title, 300);
+        PoNumber = Optional(draft.PoNumber, 100);
+        PoDate = draft.PoDate;
+        TaxMode = draft.TaxMode;
+        PaymentInstructions = Optional(draft.PaymentInstructions, 1000);
+        Notes = Optional(draft.Notes, 1000);
+    }
+
+    /// <summary>The totals follow the draft's lines and its tax.</summary>
+    public void SetTotals(decimal amount, decimal tax)
+    {
+        EnsureEditable();
+        if (amount <= 0 || tax < 0)
+        {
+            throw new DomainRuleException("INVOICE_AMOUNT", "An invoice is for more than zero, with no negative tax.");
+        }
+
+        Amount = Math.Round(amount, 2);
+        TaxAmount = Math.Round(tax, 2);
+    }
+
+    /// <summary>Generated: the number and the lines are final, ready to send.</summary>
+    public void Issue(DateOnly on)
+    {
+        EnsureEditable();
+        if (Amount <= 0)
+        {
+            throw new DomainRuleException("INVOICE_AMOUNT", "An invoice is for more than zero.");
+        }
+
+        IssuedOn = on;
+    }
+
+    private void EnsureEditable()
+    {
+        if (Status != InvoiceStatus.Draft || IsIssued)
+        {
+            throw new DomainRuleException("INVOICE_STATE", IsIssued ? "This invoice is generated; its lines cannot change. Cancel it or issue a credit note." : "Only a draft invoice can change.");
+        }
+    }
+
+    private static string? Optional(string? value, int max) => string.IsNullOrWhiteSpace(value) ? null : Guard.MaxLength(value.Trim(), max);
+
     public void Send()
     {
         if (Status is not (InvoiceStatus.Draft or InvoiceStatus.PendingApproval))
@@ -252,6 +355,15 @@ public sealed class ProjectInvoice : TenantAggregateRoot
 
         Status = InvoiceStatus.Sent;
         WorkflowInstanceId = null;
+    }
+
+    /// <summary>Sent to the customer by email from the app: out, and who it went to.</summary>
+    public void SendTo(string addresses, DateOnly on)
+    {
+        IssuedOn ??= on;
+        Send();
+        SentTo = Guard.MaxLength(Guard.NotNullOrWhiteSpace(addresses).Trim(), 1000);
+        SentOn = on;
     }
 
     public void AwaitApproval(Guid workflowInstanceId)
@@ -309,23 +421,89 @@ public sealed class ProjectInvoice : TenantAggregateRoot
             throw new DomainRuleException("INVOICE_STATE", "Only a sent invoice can be marked paid.");
         }
 
+        ReceivedAmount += Math.Max(0, Outstanding);
+        IsDisputed = false;
         Status = InvoiceStatus.Paid;
         PaidOn = paidOn;
     }
 
+    /// <summary>A payment against a sent invoice. Once nothing is left to collect it is paid.</summary>
+    public void ApplyPayment(decimal applied, DateOnly on)
+    {
+        if (Status is not (InvoiceStatus.Sent or InvoiceStatus.Paid))
+        {
+            throw new DomainRuleException("INVOICE_STATE", "Payments are recorded against an invoice that has been sent.");
+        }
+
+        if (applied <= 0)
+        {
+            throw new DomainRuleException("PAYMENT_AMOUNT", "Enter what was received.");
+        }
+
+        ReceivedAmount += Math.Round(applied, 2);
+        SettleIfCleared(on);
+    }
+
+    /// <summary>Gives up part or all of what is outstanding.</summary>
+    public void WriteOff(decimal amount, DateOnly on)
+    {
+        if (Status != InvoiceStatus.Sent)
+        {
+            throw new DomainRuleException("INVOICE_STATE", "Only an invoice still being collected can have a balance written off.");
+        }
+
+        if (amount <= 0 || Math.Round(amount, 2) > Outstanding)
+        {
+            throw new DomainRuleException("WRITE_OFF_AMOUNT", $"Up to {Outstanding:0.##} can be written off on {Number}.");
+        }
+
+        WrittenOffAmount += Math.Round(amount, 2);
+        SettleIfCleared(on);
+    }
+
+    public void Dispute()
+    {
+        if (Status != InvoiceStatus.Sent)
+        {
+            throw new DomainRuleException("INVOICE_STATE", "Only an invoice that has been sent and is not yet paid can be disputed.");
+        }
+
+        if (IsDisputed)
+        {
+            throw new DomainRuleException("DISPUTE_STATE", "This invoice is already disputed.");
+        }
+
+        IsDisputed = true;
+    }
+
+    public void EndDispute() => IsDisputed = false;
+
+    /// <summary>Paid once nothing is left to collect and no dispute is open.</summary>
+    public void SettleIfCleared(DateOnly on)
+    {
+        if (Status == InvoiceStatus.Sent && !IsDisputed && Outstanding <= 0)
+        {
+            Status = InvoiceStatus.Paid;
+            PaidOn = on;
+        }
+    }
+
     public void Cancel()
     {
-        if (Status == InvoiceStatus.Paid || CreditedAmount > 0)
+        if (Status == InvoiceStatus.Paid || CreditedAmount > 0 || ReceivedAmount > 0 || WrittenOffAmount > 0)
         {
-            throw new DomainRuleException("INVOICE_STATE", "A paid or credited invoice cannot be cancelled; issue a credit note instead.");
+            throw new DomainRuleException("INVOICE_STATE", "A paid, part-paid or credited invoice cannot be cancelled; issue a credit note instead.");
         }
 
         Status = InvoiceStatus.Cancelled;
         WorkflowInstanceId = null;
     }
 
-    public bool IsOverdue(DateOnly today) => Status == InvoiceStatus.Sent && OpenAmount > 0 && DueDate is { } due && due < today;
+    public bool IsOverdue(DateOnly today) => Status == InvoiceStatus.Sent && !IsDisputed && Outstanding > 0 && DueDate is { } due && due < today;
 }
+
+public sealed record InvoiceDraft(
+    string Number, DateOnly InvoiceDate, DateOnly DueDate, string? Title, string? PoNumber, DateOnly? PoDate, InvoiceTaxMode TaxMode, string? PaymentInstructions, string? Notes);
 
 public sealed record InvoiceDetails(DateOnly InvoiceDate, DateOnly? DueDate, DateOnly? PeriodFrom, DateOnly? PeriodTo, decimal Amount, decimal TaxAmount, Guid? MilestoneId, string? Notes);
 

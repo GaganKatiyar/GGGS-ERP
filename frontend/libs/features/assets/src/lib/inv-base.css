@@ -1,0 +1,54 @@
+/* Inventory building blocks, kept quiet like the Helpdesk: neutral panels, colour only for state. */
+
+.iv-panel { background: var(--gggs-color-surface-raised); border: 1px solid var(--gggs-color-border); border-radius: var(--gggs-radius-md, 0.5rem); box-shadow: var(--gggs-shadow-1); min-width: 0; }
+.iv-panel__head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.75rem 1rem; border-block-end: 1px solid var(--gggs-color-border); }
+.iv-panel__head h2 { margin: 0; font-size: var(--gggs-font-size-md); font-weight: 600; }
+
+.iv-meta { display: block; margin: 0; font-size: 0.8125rem; color: var(--gggs-color-text-muted); }
+td.iv-meta { display: table-cell; }
+.iv-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.iv-empty { text-align: center; color: var(--gggs-color-text-muted); padding: 2rem; }
+.iv-warn { color: var(--gggs-color-warning-strong, var(--gggs-color-warning)); }
+.iv-crit { color: var(--gggs-color-danger); font-weight: 500; }
+
+.iv-status { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; white-space: nowrap; }
+.iv-status::before { content: ''; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--gggs-color-text-muted); flex: none; }
+.iv-status--stock::before { background: var(--gggs-color-success); }
+.iv-status--assigned::before { background: var(--gggs-color-info); }
+.iv-status--repair::before { background: var(--gggs-color-warning); }
+.iv-status--retired::before { background: var(--gggs-color-border-strong); }
+.iv-status--low::before { background: var(--gggs-color-danger); }
+
+.iv-kind { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gggs-color-text-muted); border: 1px solid var(--gggs-color-border-strong); border-radius: 0.25rem; padding: 0 0.3rem; white-space: nowrap; margin-block-start: 0.15rem; }
+.iv-holder { display: flex; gap: 0.5rem; align-items: flex-start; }
+
+.iv-tabs { display: flex; gap: 0.25rem; padding-inline: 0.75rem; border-block-end: 1px solid var(--gggs-color-border); overflow-x: auto; }
+.iv-tabs button { border: 0; background: none; padding: 0.75rem 0.5rem 0.65rem; color: var(--gggs-color-text-muted); font-weight: 500; border-block-end: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+.iv-tabs button[aria-selected='true'] { color: var(--gggs-color-text); border-block-end-color: var(--gggs-color-primary); }
+.iv-tabs small { margin-inline-start: 0.3rem; font-size: 0.75rem; color: var(--gggs-color-text-muted); }
+
+.iv-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem; border-block-end: 1px solid var(--gggs-color-border); align-items: center; }
+.iv-filters select { width: auto; min-width: 0; }
+.iv-search { flex: 1 1 14rem; }
+
+.iv-table-wrap { overflow-x: auto; }
+.iv-table { width: 100%; min-width: 56rem; border-collapse: collapse; }
+.iv-table th { text-align: start; font-size: 0.75rem; font-weight: 500; color: var(--gggs-color-text-muted); padding: 0.6rem 0.75rem; border-block-end: 1px solid var(--gggs-color-border); background: var(--gggs-color-surface-sunken); white-space: nowrap; }
+.iv-table td { padding: 0.7rem 0.75rem; border-block-end: 1px solid var(--gggs-color-border); vertical-align: top; }
+.iv-row { cursor: pointer; }
+.iv-row:hover td { background: var(--gggs-color-surface-hover); }
+.iv-main { display: block; font-weight: 500; }
+.iv-sub { display: block; font-size: 0.8125rem; color: var(--gggs-color-text-muted); }
+.iv-actions { display: flex; gap: 0.35rem; justify-content: flex-end; }
+
+.iv-bar { height: 0.4rem; border-radius: 999px; background: var(--gggs-color-surface-sunken); overflow: hidden; min-width: 5rem; }
+.iv-bar i { display: block; height: 100%; border-radius: 999px; background: var(--gggs-color-text-muted); }
+.iv-bar i.iv-bar--low { background: var(--gggs-color-danger); }
+
+.iv-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--gggs-space-3); }
+.iv-req { color: var(--gggs-color-primary); font-weight: 500; }
+.iv-flag { display: flex; gap: 0.5rem; align-items: center; font-size: 0.875rem; }
+.iv-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.iv-chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.25rem 0.1rem 0.6rem; border-radius: 999px; border: 1px solid var(--gggs-color-border-strong); background: var(--gggs-color-surface-sunken); font-size: 0.8125rem; }
+.iv-chip button { border: 0; background: none; cursor: pointer; color: var(--gggs-color-text-muted); padding: 0 0.2rem; }
+.field__error { font-size: 0.75rem; color: var(--gggs-color-danger); }

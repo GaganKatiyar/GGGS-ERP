@@ -1,17 +1,20 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ApiError } from '@gggs/core/http';
 import { ProjectsApi, isoToday } from '@gggs/shared/delivery';
 import { EmployeeSelect } from '@gggs/shared/employee-reference';
-import type { Milestone, MilestoneStatus, Phase, PhaseStatus } from '@gggs/shared/models';
+import type { ActivityStatus, BillingTrigger, Milestone, MilestoneActivities, MilestoneStatus, Phase, PhaseStatus, ProjectActivities } from '@gggs/shared/models';
 import { humanize } from '@gggs/shared/models';
-import { EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui';
+import { BillingApi, formatMoney } from '@gggs/shared/money';
+import { EmptyState, FormDialog, SidePanel, StatusBadge } from '@gggs/shared/ui';
+import { STATE_LABEL, STATE_TONE } from '../billing/billing-shared';
 
 /** The plan: phases (spec §43) and milestones (spec §46), each with dates, owners and progress. */
 @Component({
   selector: 'gggs-plan-tab',
-  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, FormDialog, EmptyState, StatusBadge, EmployeeSelect],
+  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, RouterLink, FormDialog, SidePanel, EmptyState, StatusBadge, EmployeeSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="plan">
@@ -65,7 +68,7 @@ import { EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui';
                 @if (milestone.acceptedOn) {
                   · accepted by {{ milestone.acceptedBy }} {{ milestone.acceptedOn | date: 'd MMM' }}
                 } @else if (milestone.requiresAcceptance && milestone.status === 'Achieved') {
-                  · <span class="plan__late">waiting for the client to accept</span>
+                  · <span class="plan__late">waiting for the customer to accept</span>
                 }
               </span>
               <gggs-status-badge [status]="milestone.status" />
@@ -80,12 +83,59 @@ import { EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui';
                     <button type="button" class="btn btn--link btn--sm" (click)="achieve(milestone)">Achieved</button>
                   }
                   @if (milestone.requiresAcceptance && !milestone.acceptedOn && milestone.status !== 'Cancelled') {
-                    <button type="button" class="btn btn--link btn--sm" (click)="askAccept(milestone)">Client accepted</button>
+                    <button type="button" class="btn btn--link btn--sm" (click)="askAccept(milestone)">Customer accepted</button>
                   }
                   <button type="button" class="btn btn--link btn--sm" (click)="editMilestone(milestone)">Edit</button>
                 </span>
               }
             </div>
+            @if (activitiesOf(milestone.id); as plan) {
+              <div class="plan__acts-bar">
+                <button type="button" class="btn btn--link btn--sm" [attr.aria-expanded]="open().has(milestone.id)" (click)="toggleOpen(milestone.id)">
+                  <i class="pi" [class.pi-chevron-down]="open().has(milestone.id)" [class.pi-chevron-right]="!open().has(milestone.id)" aria-hidden="true"></i>
+                  {{ plan.activities.length }} {{ plan.activities.length === 1 ? 'activity' : 'activities' }} · {{ hoursText(planned(plan)) }} planned
+                </button>
+                @if (canManageMilestones()) {
+                  <button type="button" class="btn btn--sm" (click)="openActivities(milestone)">+ Activities</button>
+                }
+              </div>
+              @if (open().has(milestone.id)) {
+                <div class="plan__acts">
+                  @for (activity of plan.activities; track activity.id) {
+                    <div class="plan__act">
+                      <div>
+                        <strong>{{ activity.employeeName ?? 'Someone' }}</strong> <span class="muted">· {{ activity.roleName ?? '' }} · {{ activity.startDate | date: 'd MMM' }} – {{ activity.endDate | date: 'd MMM y' }}</span>
+                        <div class="plan__tasks">
+                          @for (task of activity.tasks; track task) {
+                            <span class="plan__task">{{ task }}</span>
+                          } @empty {
+                            <span class="muted">No tasks picked</span>
+                          }
+                        </div>
+                      </div>
+                      <span class="plan__state" [class]="'plan__state plan__state--' + activityTone(activity.status)">{{ activityLabel(activity.status) }}</span>
+                      <span class="plan__num">{{ hoursText(activity.plannedHours) }} planned</span>
+                    </div>
+                  } @empty {
+                    <span class="muted">No activities yet. Plan who works on this milestone and the tasks they work on.</span>
+                  }
+                </div>
+              }
+            }
+            @if (billing().get(milestone.id); as bill) {
+              <div class="plan__bill">
+                <span class="plan__state" [class]="'plan__state plan__state--' + tone[bill.state]">{{ stateLabel[bill.state] }}</span>
+                <span class="muted">{{ bill.amount !== undefined && bill.amount !== null ? money(bill.amount, bill.currency) : '' }}{{ bill.amountEstimated ? ' so far' : '' }}{{ bill.invoiceNumber ? ' · ' + bill.invoiceNumber : '' }}</span>
+                @if (bill.daysLate > 0 && (bill.state === 'Ready' || bill.state === 'Returned')) {
+                  <span class="plan__late">{{ bill.daysLate }}d late to bill</span>
+                }
+                @if (bill.canRaise) {
+                  <a class="btn btn--primary btn--sm" [routerLink]="['/projects', projectId(), 'billing', milestone.id]">{{ bill.state === 'Returned' ? 'Resend for billing' : 'Raise for billing' }}</a>
+                } @else {
+                  <a class="btn btn--link btn--sm" [routerLink]="['/projects', projectId(), 'billing', milestone.id]">Billing</a>
+                }
+              </div>
+            }
           </div>
         } @empty {
           <gggs-empty-state icon="pi pi-flag" title="No milestones yet" />
@@ -175,7 +225,7 @@ import { EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui';
           <span><input type="checkbox" [checked]="milestoneBillable()" (change)="milestoneBillable.set($any($event.target).checked)" /> Invoiced when achieved</span>
         </label>
         <label class="field">
-          <span><input type="checkbox" [checked]="milestoneAcceptance()" (change)="milestoneAcceptance.set($any($event.target).checked)" /> The client must accept it before it counts as earned</span>
+          <span><input type="checkbox" [checked]="milestoneAcceptance()" (change)="milestoneAcceptance.set($any($event.target).checked)" /> The customer must accept it before it counts as earned</span>
         </label>
         <label class="field form-grid__full">
           <span class="field__label">Description</span>
@@ -187,11 +237,45 @@ import { EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui';
       }
     </gggs-form-dialog>
 
-    <gggs-form-dialog [(visible)]="acceptOpen" [title]="'Client acceptance: ' + (accepting()?.name ?? '')" [busy]="busy()" [error]="dialogError()" [saveDisabled]="!acceptedBy().trim()" (save)="saveAcceptance()">
+    <gggs-side-panel [(visible)]="activitiesOpen" [wide]="true" [title]="'Activities and tasks · ' + (planning()?.name ?? '')" [subtitle]="planningPeriod()" saveLabel="Save activities" [busy]="busy()" [error]="dialogError()" (save)="saveActivities()">
+      <div class="plan__panel">
+        <div class="plan__who">
+          <span class="field__label">Team</span>
+          @for (person of team(); track person.employeeId) {
+            <div class="plan__person" [class.plan__person--on]="picked() === person.employeeId">
+              <input type="checkbox" [checked]="draftOf(person.employeeId).on" (change)="toggleDraft(person.employeeId)" [attr.aria-label]="'Plan ' + person.name" />
+              <button type="button" class="plan__pick" (click)="picked.set(person.employeeId)">
+                <strong>{{ person.name }}</strong>
+                <span class="muted">{{ person.roleName ?? '' }} · {{ draftOf(person.employeeId).tasks.size }} tasks</span>
+              </button>
+              <input type="number" min="0" max="1000" [value]="draftOf(person.employeeId).hours" (input)="setDraftHours(person.employeeId, $any($event.target).value)" [attr.aria-label]="'Planned hours for ' + person.name" />
+            </div>
+          } @empty {
+            <span class="muted">Add people on the Team tab first.</span>
+          }
+        </div>
+        <div class="plan__cats">
+          <span class="field__label">Tasks for {{ pickedName() }}</span>
+          @for (group of catalog(); track group.category) {
+            <fieldset class="plan__cat">
+              <legend>{{ group.category }}</legend>
+              <label class="plan__all"><input type="checkbox" [checked]="allPicked(group.tasks)" (change)="pickAll(group.tasks)" /> Select all</label>
+              <div class="plan__choices">
+                @for (task of group.tasks; track task) {
+                  <label><input type="checkbox" [checked]="draftOf(picked()).tasks.has(task)" (change)="toggleTask(task)" /> {{ task }}</label>
+                }
+              </div>
+            </fieldset>
+          }
+        </div>
+      </div>
+    </gggs-side-panel>
+
+    <gggs-form-dialog [(visible)]="acceptOpen" [title]="'Customer acceptance: ' + (accepting()?.name ?? '')" [busy]="busy()" [error]="dialogError()" [saveDisabled]="!acceptedBy().trim()" (save)="saveAcceptance()">
       <div class="form-grid">
         <label class="field">
           <span class="field__label">Accepted by *</span>
-          <input type="text" maxlength="200" placeholder="Who at the client" [value]="acceptedBy()" (input)="acceptedBy.set($any($event.target).value)" />
+          <input type="text" maxlength="200" placeholder="Who at the customer" [value]="acceptedBy()" (input)="acceptedBy.set($any($event.target).value)" />
         </label>
         <label class="field">
           <span class="field__label">On</span>
@@ -254,16 +338,201 @@ import { EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui';
     .plan__actions {
       white-space: nowrap;
     }
+
+    .plan__acts-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gggs-space-2);
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+    }
+
+    .plan__acts {
+      display: grid;
+      gap: var(--gggs-space-2);
+      padding: var(--gggs-space-2);
+      border-radius: 0.6rem;
+      background: var(--gggs-color-surface-sunken);
+      font-size: 0.8125rem;
+    }
+
+    .plan__act {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto 9rem;
+      gap: var(--gggs-space-2);
+      align-items: center;
+      padding: 0.45rem 0.6rem;
+      border-radius: 0.5rem;
+      background: var(--gggs-color-surface-raised);
+    }
+
+    .plan__num {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .plan__tasks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-top: 0.25rem;
+    }
+
+    .plan__task {
+      padding: 0.05rem 0.4rem;
+      border: 1px solid var(--gggs-color-border);
+      border-radius: 0.35rem;
+      font-size: 0.72rem;
+      background: var(--gggs-color-surface);
+    }
+
+    .plan__panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gggs-space-3);
+      align-items: flex-start;
+    }
+
+    .plan__who {
+      flex: 1 1 16rem;
+      display: grid;
+      gap: var(--gggs-space-2);
+    }
+
+    .plan__person {
+      display: grid;
+      grid-template-columns: 1.5rem minmax(0, 1fr) 5rem;
+      gap: var(--gggs-space-2);
+      align-items: center;
+      padding: 0.45rem 0.55rem;
+      border: 1px solid var(--gggs-color-border);
+      border-radius: 0.6rem;
+    }
+
+    .plan__person--on {
+      border-color: var(--gggs-color-primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--gggs-color-primary) 25%, transparent);
+    }
+
+    .plan__pick {
+      display: grid;
+      text-align: start;
+      border: 0;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      color: inherit;
+      font: inherit;
+    }
+
+    .plan__pick span {
+      font-size: 0.75rem;
+    }
+
+    .plan__cats {
+      flex: 2 1 24rem;
+      display: grid;
+      gap: var(--gggs-space-2);
+    }
+
+    .plan__cat {
+      margin: 0;
+      border: 1px solid var(--gggs-color-border);
+      border-radius: 0.6rem;
+      padding: 0.5rem 0.7rem;
+      display: grid;
+      gap: 0.4rem;
+    }
+
+    .plan__cat legend {
+      font-weight: 600;
+      padding: 0 0.3rem;
+    }
+
+    .plan__all {
+      font-size: 0.75rem;
+      color: var(--gggs-color-text-muted);
+    }
+
+    .plan__choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1rem;
+      font-size: 0.8125rem;
+    }
+
+    .plan__bill {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gggs-space-2);
+      align-items: center;
+      font-size: 0.8125rem;
+    }
+
+    .plan__bill .btn {
+      margin-inline-start: auto;
+    }
+
+    .plan__state {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.05rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--gggs-color-surface-sunken);
+      color: var(--gggs-color-text-subtle);
+    }
+
+    .plan__state::before {
+      content: '';
+      width: 0.42rem;
+      height: 0.42rem;
+      border-radius: 50%;
+      background: var(--gggs-color-text-muted);
+    }
+
+    .plan__state--ready { background: var(--gggs-color-warning-subtle); }
+    .plan__state--ready::before { background: var(--gggs-color-warning); }
+    .plan__state--wait { background: var(--gggs-color-info-subtle); }
+    .plan__state--wait::before, .plan__state--info::before { background: var(--gggs-color-info); }
+    .plan__state--crit { background: var(--gggs-color-danger-subtle); }
+    .plan__state--crit::before { background: var(--gggs-color-danger); }
+    .plan__state--ok, .plan__state--paid { background: var(--gggs-color-success-subtle); }
+    .plan__state--ok::before, .plan__state--paid::before { background: var(--gggs-color-success); }
   `,
 })
 export class PlanTab {
   private readonly api = inject(ProjectsApi);
+  private readonly billingApi = inject(BillingApi);
+  protected readonly activities = signal<ProjectActivities | null>(null);
+  protected readonly open = signal<ReadonlySet<string>>(new Set());
+  protected readonly activitiesOpen = signal(false);
+  protected readonly planning = signal<Milestone | null>(null);
+  protected readonly picked = signal('');
+  private readonly draft = signal<ReadonlyMap<string, { on: boolean; hours: number; tasks: ReadonlySet<string> }>>(new Map());
+  protected readonly team = computed(() => this.activities()?.team ?? []);
+  protected readonly catalog = computed(() => this.activities()?.catalog ?? []);
+  protected readonly pickedName = computed(() => this.team().find((person) => person.employeeId === this.picked())?.name ?? 'the selected person');
+  protected readonly planningPeriod = computed(() => {
+    const milestone = this.planning();
+    const plan = milestone ? this.activitiesOf(milestone.id) : null;
+    return plan ? `${plan.periodFrom} to ${plan.periodTo}` : '';
+  });
 
   readonly projectId = input.required<string>();
   readonly canManage = input(false);
   readonly canManageMilestones = input(false);
 
   protected readonly humanize = humanize;
+  protected readonly stateLabel = STATE_LABEL;
+  protected readonly tone = STATE_TONE;
+  protected readonly money = (amount: number, currency: string) => formatMoney(amount, currency);
+  /** Where each billing milestone's billing stands; empty when the caller cannot see billing. */
+  private readonly triggers = signal<readonly BillingTrigger[]>([]);
+  protected readonly billing = computed(() => new Map(this.triggers().map((trigger) => [trigger.milestoneId, trigger])));
   protected readonly milestoneAcceptance = signal(false);
   protected readonly acceptOpen = signal(false);
   protected readonly accepting = signal<Milestone | null>(null);
@@ -303,6 +572,118 @@ export class PlanTab {
     effect(() => {
       void this.load(this.projectId());
     });
+  }
+
+  protected activitiesOf(milestoneId: string): MilestoneActivities | null {
+    return this.activities()?.milestones.find((row) => row.milestoneId === milestoneId) ?? null;
+  }
+
+  protected toggleOpen(milestoneId: string): void {
+    const next = new Set(this.open());
+    if (next.has(milestoneId)) {
+      next.delete(milestoneId);
+    } else {
+      next.add(milestoneId);
+    }
+    this.open.set(next);
+  }
+
+  protected planned(plan: MilestoneActivities): number {
+    return plan.activities.reduce((sum, activity) => sum + activity.plannedHours, 0);
+  }
+
+  protected hoursText(value: number): string {
+    return `${Math.round(value * 100) / 100} h`;
+  }
+
+  protected activityLabel(status: ActivityStatus): string {
+    return status === 'InProgress' ? 'In progress' : status;
+  }
+
+  protected activityTone(status: ActivityStatus): string {
+    return status === 'Closed' ? 'paid' : status === 'InProgress' ? 'wait' : 'idle';
+  }
+
+  protected openActivities(milestone: Milestone): void {
+    const plan = this.activitiesOf(milestone.id);
+    const draft = new Map<string, { on: boolean; hours: number; tasks: ReadonlySet<string> }>();
+    for (const person of this.team()) {
+      const current = plan?.activities.find((activity) => activity.employeeId === person.employeeId);
+      draft.set(person.employeeId, { on: !!current, hours: current?.plannedHours ?? Math.round((person.allocationPercent / 100) * 160), tasks: new Set(current?.tasks ?? []) });
+    }
+    this.draft.set(draft);
+    this.picked.set(plan?.activities[0]?.employeeId ?? this.team()[0]?.employeeId ?? '');
+    this.planning.set(milestone);
+    this.dialogError.set(null);
+    this.activitiesOpen.set(true);
+  }
+
+  protected draftOf(employeeId: string): { on: boolean; hours: number; tasks: ReadonlySet<string> } {
+    return this.draft().get(employeeId) ?? { on: false, hours: 0, tasks: new Set() };
+  }
+
+  protected toggleDraft(employeeId: string): void {
+    const current = this.draftOf(employeeId);
+    this.patchDraft(employeeId, { ...current, on: !current.on });
+    this.picked.set(employeeId);
+  }
+
+  protected setDraftHours(employeeId: string, value: string): void {
+    const current = this.draftOf(employeeId);
+    this.patchDraft(employeeId, { ...current, on: true, hours: Math.max(0, Number(value) || 0) });
+  }
+
+  protected toggleTask(task: string): void {
+    const employeeId = this.picked();
+    if (!employeeId) {
+      return;
+    }
+    const current = this.draftOf(employeeId);
+    const tasks = new Set(current.tasks);
+    if (tasks.has(task)) {
+      tasks.delete(task);
+    } else {
+      tasks.add(task);
+    }
+    this.patchDraft(employeeId, { ...current, on: true, tasks });
+  }
+
+  protected allPicked(tasks: readonly string[]): boolean {
+    const chosen = this.draftOf(this.picked()).tasks;
+    return tasks.every((task) => chosen.has(task));
+  }
+
+  protected pickAll(tasks: readonly string[]): void {
+    const employeeId = this.picked();
+    if (!employeeId) {
+      return;
+    }
+    const current = this.draftOf(employeeId);
+    const all = tasks.every((task) => current.tasks.has(task));
+    const next = new Set(current.tasks);
+    tasks.forEach((task) => (all ? next.delete(task) : next.add(task)));
+    this.patchDraft(employeeId, { ...current, on: true, tasks: next });
+  }
+
+  protected async saveActivities(): Promise<void> {
+    const milestone = this.planning();
+    if (!milestone) {
+      return;
+    }
+    const activities = [...this.draft()]
+      .filter(([, row]) => row.on)
+      .map(([employeeId, row]) => ({ employeeId, plannedHours: row.hours, tasks: [...row.tasks] }));
+    await this.dialog(async () => {
+      await this.api.saveActivities(this.projectId(), milestone.id, activities);
+      this.activitiesOpen.set(false);
+      this.open.set(new Set([...this.open(), milestone.id]));
+    });
+  }
+
+  private patchDraft(employeeId: string, row: { on: boolean; hours: number; tasks: ReadonlySet<string> }): void {
+    const next = new Map(this.draft());
+    next.set(employeeId, row);
+    this.draft.set(next);
   }
 
   protected editPhase(phase: Phase | null): void {
@@ -408,7 +789,7 @@ export class PlanTab {
   protected async saveAcceptance(): Promise<void> {
     const milestone = this.accepting();
     if (!milestone || !this.acceptedBy().trim()) {
-      this.dialogError.set('Say who at the client accepted it.');
+      this.dialogError.set('Say who at the customer accepted it.');
       return;
     }
 
@@ -449,6 +830,19 @@ export class PlanTab {
       this.milestones.set(milestones);
     } catch (error) {
       this.error.set(error instanceof ApiError ? error.message : 'The plan could not be loaded.');
+    }
+
+    try {
+      this.activities.set(await this.api.activities(projectId));
+    } catch {
+      this.activities.set(null);
+    }
+
+    try {
+      this.triggers.set(this.milestones().some((milestone) => milestone.isBillable) ? (await this.billingApi.triggers(projectId)).items : []);
+    } catch {
+      // Billing is not everyone's business: the plan shows without it.
+      this.triggers.set([]);
     }
   }
 }

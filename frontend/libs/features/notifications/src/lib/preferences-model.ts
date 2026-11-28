@@ -10,7 +10,6 @@ const MODULE_NAMES: Readonly<Record<string, string>> = {
   contract: 'Contracts',
   project: 'Projects',
   resource: 'Resourcing',
-  timesheet: 'Timesheets',
   separation: 'Exits',
   reward: 'Rewards',
   benefit: 'Benefits',

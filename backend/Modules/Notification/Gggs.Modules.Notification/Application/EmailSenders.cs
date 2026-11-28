@@ -36,7 +36,7 @@ public static class EmailModules
         new("reward", "Star Reward", "Recognitions, redemption updates and points about to expire.", ["reward"], "#b45309"),
         new("engagement", "Celebrations & engagement", "Birthday and work-anniversary wishes, manager notices and surveys.", ["engagement"], "#be185d"),
         new("payroll", "Payroll & finance", "Payslips, salary revisions, loans, expenses and benefits.", ["payroll", "compensation", "loan", "expense", "benefit"], "#15803d"),
-        new("time", "Leave & timesheets", "Timesheet reminders. Leave approvals go through Approvals.", ["timesheet", "leave", "attendance"], "#0369a1"),
+        new("time", "Leave & attendance", "Leave and attendance messages. Leave approvals go through Approvals.", ["leave", "attendance"], "#0369a1"),
         new("approvals", "Approvals", "Approval tasks, escalations and decisions for every workflow.", ["workflow"], "#4338ca"),
         new("exits", "Exits", "Resignations, clearances, offboarding tasks, notices and settlements.", ["separation"], "#9f1239"),
         new(OtherKey, "Everything else", "Projects, helpdesk, learning, documents, assets, compliance and reports.", [], DefaultColor),

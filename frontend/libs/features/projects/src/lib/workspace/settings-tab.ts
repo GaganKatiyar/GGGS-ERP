@@ -111,7 +111,7 @@ export class SettingsTab {
   protected readonly entries = computed<readonly TimelineEntry[]>(() =>
     this.history().map((item) => ({
       date: item.changedDate,
-      title: item.kind === 'Satisfaction' ? `Client satisfaction ${item.fromValue} → ${item.toValue}` : `${item.kind}: ${item.fromValue} → ${item.toValue}`,
+      title: item.kind === 'Satisfaction' ? `Customer satisfaction ${item.fromValue} → ${item.toValue}` : `${item.kind}: ${item.fromValue} → ${item.toValue}`,
       description: [item.changedByName, item.comment].filter((part) => !!part).join(' - ') || undefined,
       tone: item.toValue === 'Completed' ? 'success' : item.toValue === 'Cancelled' ? 'danger' : 'primary',
     })),

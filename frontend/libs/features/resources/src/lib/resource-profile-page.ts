@@ -158,7 +158,7 @@ interface RatesForm {
       </div>
       <label class="res__flag">
         <input type="checkbox" [checked]="rates().isBillable" (change)="patchRates({ isBillable: $any($event.target).checked })" />
-        <span>Can be billed to clients</span>
+        <span>Can be billed to customers</span>
       </label>
       <label class="field">
         <span class="field__label">Notes</span>

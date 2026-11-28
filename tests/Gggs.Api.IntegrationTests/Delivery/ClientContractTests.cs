@@ -14,6 +14,125 @@ public sealed class ClientContractTests(PeopleOsApiFactory factory)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task A_B2B_customer_is_billed_through_a_partner_and_keeps_the_contacts_on_its_form()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        string partnerCode = CoreHrApi.Unique("PT");
+        JsonElement[] partners = [.. (await OkAsync(await admin.PostAsJsonAsync("/api/v1/clients/partners", new
+        {
+            Code = partnerCode, Name = "Keystone " + partnerCode, Currency = "USD", PaymentTermDays = 20, City = "Raleigh", Country = "USA",
+            ContactName = "Paul Mercer", ContactEmail = "paul@keystone.example",
+        }, Ct))).EnumerateArray()];
+        Guid partnerId = partners.Single(row => row.GetProperty("code").GetString() == partnerCode).GetProperty("id").GetGuid();
+
+        HttpResponseMessage samePartnerCode = await admin.PostAsJsonAsync("/api/v1/clients/partners", new { Code = partnerCode, Name = "Again", Currency = "USD", PaymentTermDays = 30 }, Ct);
+        (await CoreHrApi.ErrorCodeAsync(samePartnerCode)).ShouldBe("PARTNER_CODE_IN_USE");
+
+        object Customer(string billing, Guid? partner, object[] contacts) => new
+        {
+            Code = CoreHrApi.Unique("CU"),
+            Name = "Bluestone " + CoreHrApi.Unique("N"),
+            IndustryCode = "INSURANCE",
+            CountryCode = "US",
+            City = "Bridgetown",
+            Address = "Warrens Business Park",
+            PostalCode = "BB22026",
+            Website = "bluestone.example",
+            Status = "Active",
+            Commercial = new
+            {
+                GeographyCode = "CARIBBEAN", LeadSourceCode = "PARTNER_NETWORK", LeadProcessingCode = "P1_P2", CustomerSince = "2023-09-14",
+                NewsletterOptOut = false, Billing = billing, PartnerId = partner, Currency = "USD", PaymentTermDays = 30,
+            },
+            Contacts = contacts,
+        };
+        object[] twoContacts =
+        [
+            new { Name = "Nadia Clarke", Designation = "CIO", Email = "nadia@bluestone.example", Salutation = "Ms.", RelationshipCode = "DELIVERY_SPOC", StakeholderRoleCode = "DECISION_MAKER" },
+            new { Name = "Owen Blake", Designation = "Finance Controller", Email = "owen@bluestone.example", Salutation = "Mr.", RelationshipCode = "ACCOUNTING_SPOC" },
+        ];
+
+        HttpResponseMessage noPartner = await admin.PostAsJsonAsync("/api/v1/clients", Customer("Partner", null, twoContacts), Ct);
+        (await CoreHrApi.ErrorCodeAsync(noPartner)).ShouldBe("CLIENT_PARTNER_REQUIRED");
+
+        JsonElement created = await OkAsync(await admin.PostAsJsonAsync("/api/v1/clients", Customer("Partner", partnerId, twoContacts), Ct), HttpStatusCode.Created);
+        JsonElement customer = created.GetProperty("client");
+        Guid customerId = customer.GetProperty("id").GetGuid();
+        customer.GetProperty("billing").GetString().ShouldBe("Partner");
+        customer.GetProperty("partnerName").GetString().ShouldBe("Keystone " + partnerCode);
+        customer.GetProperty("geographyName").GetString().ShouldBe("Caribbean");
+        customer.GetProperty("industryName").GetString().ShouldBe("Insurance");
+        customer.GetProperty("customerSince").GetString().ShouldBe("2023-09-14");
+        customer.GetProperty("hasDeliveryContact").GetBoolean().ShouldBeTrue();
+        created.GetProperty("contacts").GetArrayLength().ShouldBe(2);
+        created.GetProperty("contacts").EnumerateArray().Count(contact => contact.GetProperty("isPrimary").GetBoolean()).ShouldBe(1);
+
+        JsonElement listed = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/clients?partnerId={partnerId}&billing=Partner", Ct);
+        listed.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("id").GetGuid()).ShouldBe([customerId]);
+
+        // The form sends the contacts it shows: Owen stays (edited), Nadia goes, Grace is new.
+        JsonElement owen = created.GetProperty("contacts").EnumerateArray().Single(contact => contact.GetProperty("name").GetString() == "Owen Blake");
+        object update = Customer("Partner", partnerId,
+        [
+            new { Id = owen.GetProperty("id").GetGuid(), Name = "Owen Blake", Designation = "CFO", Email = "owen@bluestone.example", RelationshipCode = "ACCOUNTING_SPOC" },
+            new { Name = "Grace Hall", Designation = "Product Owner", Email = "grace@bluestone.example", RelationshipCode = "DELIVERY_SPOC", IsPrimary = true, IsActive = false },
+        ]);
+        JsonElement updated = await OkAsync(await admin.PutAsJsonAsync($"/api/v1/clients/{customerId}", update, Ct));
+        JsonElement[] contactsNow = [.. updated.GetProperty("contacts").EnumerateArray()];
+        contactsNow.Select(contact => contact.GetProperty("name").GetString()).Order().ShouldBe(["Grace Hall", "Owen Blake"]);
+        contactsNow.Single(contact => contact.GetProperty("name").GetString() == "Owen Blake").GetProperty("designation").GetString().ShouldBe("CFO");
+        contactsNow.Single(contact => contact.GetProperty("isPrimary").GetBoolean()).GetProperty("name").GetString().ShouldBe("Grace Hall");
+        updated.GetProperty("client").GetProperty("hasDeliveryContact").GetBoolean().ShouldBeFalse("Grace is the only delivery contact and she is inactive");
+
+        // A partner that still bills an active customer cannot be switched off.
+        HttpResponseMessage offWithCustomers = await admin.PutAsJsonAsync($"/api/v1/clients/partners/{partnerId}", new
+        {
+            Code = partnerCode, Name = "Keystone " + partnerCode, Currency = "USD", PaymentTermDays = 20, IsActive = false,
+        }, Ct);
+        (await CoreHrApi.ErrorCodeAsync(offWithCustomers)).ShouldBe("PARTNER_HAS_CUSTOMERS");
+        JsonElement partnerRow = (await admin.GetFromJsonAsync<JsonElement>("/api/v1/clients/partners", Ct)).EnumerateArray().Single(row => row.GetProperty("id").GetGuid() == partnerId);
+        partnerRow.GetProperty("activeCustomers").GetInt32().ShouldBe(1);
+
+        // A project for the customer, classified from the company's lists, with a generated code.
+        var projectBody = new
+        {
+            Code = "",
+            Name = "Broker portal " + CoreHrApi.Unique("N"),
+            Type = "Implementation",
+            Category = "DELIVERY",
+            ClientId = customerId,
+            StartDate = Iso(Today.AddDays(-10)),
+            EndDate = Iso(Today.AddDays(120)),
+            Priority = "Medium",
+            BillingType = "Milestone",
+            Currency = "USD",
+            Confidentiality = "Internal",
+            Methodology = "Agile",
+            Classification = new
+            {
+                TechStackCodes = new[] { "JAVA", "QA_TESTING_INSURANCE" },
+                OfferingCodes = new[] { "INDUSTRY_INSURANCE" },
+                ServiceTypeCode = "IMPLEMENTATION",
+                AlignmentCodes = new[] { "BROKEREDGE_CARIB" },
+            },
+        };
+        JsonElement project = await CreateProjectAsync(admin, projectBody);
+        project.GetProperty("code").GetString()!.ShouldStartWith("PRJ");
+        project.GetProperty("techStackCodes").EnumerateArray().Select(code => code.GetString()).ShouldBe(["JAVA", "QA_TESTING_INSURANCE"]);
+        project.GetProperty("serviceTypeCode").GetString().ShouldBe("IMPLEMENTATION");
+
+        HttpResponseMessage again = await admin.PostAsJsonAsync("/api/v1/projects", projectBody with { }, Ct);
+        again.StatusCode.ShouldBe(HttpStatusCode.Created, "the same body again gets the next code");
+        HttpResponseMessage unknownStack = await admin.PostAsJsonAsync("/api/v1/projects", new
+        {
+            projectBody.Name, projectBody.Type, projectBody.Category, projectBody.ClientId, projectBody.StartDate, projectBody.EndDate, projectBody.Priority,
+            projectBody.BillingType, projectBody.Currency, projectBody.Confidentiality, projectBody.Methodology,
+            Classification = new { TechStackCodes = new[] { "COBOL_ON_MARS" } },
+        }, Ct);
+        (await CoreHrApi.ErrorCodeAsync(unknownStack)).ShouldBe("PROJECT_CLASSIFICATION_INVALID");
+    }
+
+    [Fact]
     public async Task AClient_KeepsExactlyOnePrimaryContact()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
@@ -39,7 +158,7 @@ public sealed class ClientContractTests(PeopleOsApiFactory factory)
         (await CoreHrApi.ErrorCodeAsync(duplicate)).ShouldBe("CLIENT_CODE_IN_USE");
 
         HttpResponseMessage badIndustry = await admin.PostAsJsonAsync("/api/v1/clients", new { Code = CoreHrApi.Unique("CL"), Name = "Odd", IndustryCode = "NOT_AN_INDUSTRY" }, Ct);
-        (await CoreHrApi.ErrorCodeAsync(badIndustry)).ShouldBe("CLIENT_INDUSTRY_INVALID");
+        (await CoreHrApi.ErrorCodeAsync(badIndustry)).ShouldBe("CLIENT_DOMAIN_INVALID");
 
         JsonElement listed = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/clients/contacts?clientId={clientId}", Ct);
         listed.GetProperty("items").GetArrayLength().ShouldBe(1);

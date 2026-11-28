@@ -1,6 +1,5 @@
 using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.ProjectFinancials.Domain;
-using Gggs.Modules.Timesheets.Contracts;
 using Shouldly;
 
 namespace Gggs.Money.UnitTests;
@@ -18,9 +17,9 @@ public sealed class EngagementModelTests
     private static ProjectFinancialFacts Project(string billing, IReadOnlyList<ProjectAllocation>? team = null, int doneTasks = 0, int donePoints = 0) => new(
         Guid.NewGuid(), "P1", "Project", "Active", billing, "INR", null, null, null, null, null, null, null, Jan, new DateOnly(2026, 6, 30), 0, [], team ?? [], doneTasks, donePoints);
 
-    private static LoggedHours Hours(DateOnly day, decimal hours, HourCategory category = HourCategory.Billable) => new(Person, null, null, day, category, hours, true);
+    private static PlannedHours Hours(DateOnly day, decimal hours, bool billable = true) => new(Person, Guid.NewGuid(), day, billable, hours);
 
-    private static FinanceInput Input(ProjectFinancialFacts project, DateOnly today, decimal? fee = null, CommercialTerms? terms = null, IReadOnlyList<LoggedHours>? hours = null, IReadOnlyList<ProjectInvoice>? invoices = null) => new(
+    private static FinanceInput Input(ProjectFinancialFacts project, DateOnly today, decimal? fee = null, CommercialTerms? terms = null, IReadOnlyList<PlannedHours>? hours = null, IReadOnlyList<ProjectInvoice>? invoices = null) => new(
         project, null, fee, new Dictionary<Guid, decimal>(), hours ?? [], [], [], invoices ?? [], [], today) { Terms = terms ?? new CommercialTerms() };
 
     // ----- The bucket of hours --------------------------------------------------------------------
@@ -87,21 +86,21 @@ public sealed class EngagementModelTests
     }
 
     [Fact]
-    public void RetainerRevenue_IncludesOverage_AndOnlyBillableHoursBurnTheBucket()
+    public void RetainerRevenue_IsTheMonthlyFees_WithNoHoursRecordedAgainstTheBucket()
     {
         FinanceInput input = Input(
             Project("Retainer"),
             new DateOnly(2026, 2, 15),
             100000m,
             new CommercialTerms(IncludedHoursPerMonth: 40, OverageRate: 2000),
-            [Hours(new DateOnly(2026, 1, 10), 45m), Hours(new DateOnly(2026, 1, 11), 500m, HourCategory.NonBillable)]);
+            [Hours(new DateOnly(2026, 1, 10), 45m), Hours(new DateOnly(2026, 1, 11), 500m, billable: false)]);
 
         FinanceSummary summary = FinanceCalculator.Calculate(input);
 
-        summary.Revenue.ShouldBe(210000m, "two months' fees and five hours of overage");
+        summary.Revenue.ShouldBe(200000m, "two months' fees: planned hours never run over the bucket");
         summary.RetainerMonths!.Count.ShouldBe(2);
-        summary.RetainerMonths[0].UsedHours.ShouldBe(45m);
-        summary.ForecastRevenue.ShouldBe(610000m, "six months' fees and the overage so far");
+        summary.RetainerMonths[0].UsedHours.ShouldBe(0);
+        summary.ForecastRevenue.ShouldBe(600000m, "six months' fees");
     }
 
     [Fact]

@@ -11,9 +11,9 @@ import type { HelpContent, HelpTopic } from './help-model';
 /** What the help pages tell the server (`/api/v1/help/feedback`). */
 export type HelpFeedbackKind = 'Unanswered' | 'AnswerRated' | 'PageRated';
 
-/** Something from the organisation's own knowledge base or policies that may answer a question. */
+/** One of the organisation's policies that may answer a question. */
 export interface CompanyAnswer {
-  readonly kind: 'article' | 'policy';
+  readonly kind: 'policy';
   readonly title: string;
   readonly summary: string | null;
   readonly link: string;
@@ -24,21 +24,11 @@ interface HelpNoteItem {
   readonly text: string;
 }
 
-interface KnowledgeHit {
-  readonly id: string;
-  readonly title: string;
-  readonly categoryName?: string | null;
-  readonly tags?: string | null;
-}
-
 interface MyPolicyHit {
   readonly policyId: string;
   readonly title: string;
   readonly summary?: string | null;
 }
-
-/** Who may search the knowledge base (the same permissions the server asks for). */
-const KNOWLEDGE_ACCESS = ['self.ticket.create', 'helpdesk.ticket.view', 'helpdesk.knowledge.manage'];
 
 /**
  * The Help & Wiki's state, shared by the Help & Wiki page, the help panel on every screen and the
@@ -144,7 +134,7 @@ export class HelpCenter {
   }
 
   /**
-   * The organisation's own answers to a question: knowledge base articles and the person's policies
+   * The organisation's own answers to a question: the person's policies
    * whose words match. Only searched where the person may read them.
    */
   async companyAnswers(question: string): Promise<CompanyAnswer[]> {
@@ -152,29 +142,12 @@ export class HelpCenter {
       return [];
     }
 
-    const [articles, policies] = await Promise.all([this.searchKnowledge(question), this.matchPolicies(question)]);
-    return [...articles, ...policies].slice(0, 4);
+    return this.matchPolicies(question);
   }
 
   raiseTicket(question: string): void {
     this.assistantOpen.set(false);
     void this.router.navigate(['/me/tickets'], { queryParams: { raise: question.slice(0, 200) } });
-  }
-
-  private async searchKnowledge(question: string): Promise<CompanyAnswer[]> {
-    if (!KNOWLEDGE_ACCESS.some((code) => this.permissions.has(code))) {
-      return [];
-    }
-    try {
-      const hits = await firstValueFrom(this.http.get<readonly KnowledgeHit[]>('/api/v1/helpdesk/knowledge', { params: { search: keyTerms(question).join(' ').slice(0, 100) } }));
-      // The search matches loosely; keep only articles that share a meaningful word with the question.
-      return hits
-        .filter((hit) => sharesKeyTerm(`${hit.title} ${hit.tags ?? ''}`, question))
-        .slice(0, 3)
-        .map((hit) => ({ kind: 'article', title: hit.title, summary: hit.categoryName ?? null, link: '/helpdesk/knowledge' }));
-    } catch {
-      return [];
-    }
   }
 
   private async matchPolicies(question: string): Promise<CompanyAnswer[]> {

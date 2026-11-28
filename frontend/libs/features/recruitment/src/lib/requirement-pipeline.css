@@ -1,0 +1,182 @@
+/* A requirement's candidates: board or list toolbar, bulk bar, capped board columns, list paging, and the dropped view. */
+
+:host {
+  display: grid;
+  gap: var(--gggs-space-3);
+  min-width: 0;
+}
+
+:host > * {
+  min-width: 0;
+}
+
+.rp__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gggs-space-2);
+  align-items: center;
+}
+
+.rp__bar select {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rp__bar .pl__search {
+  flex: 1 1 14rem;
+}
+
+.rp__bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gggs-space-2);
+  align-items: center;
+  padding: var(--gggs-space-2) var(--gggs-space-3);
+  border-radius: var(--gggs-radius-md, 0.5rem);
+  background: var(--gggs-color-primary-subtle);
+  border: 1px solid var(--gggs-color-primary);
+}
+
+.rp__bulk select {
+  width: auto;
+}
+
+.rp__late {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gggs-color-danger);
+}
+
+.rp__more {
+  border: 1px dashed var(--gggs-color-border-strong);
+  background: transparent;
+  color: var(--gggs-color-primary);
+  border-radius: var(--gggs-radius-md, 0.5rem);
+  padding: 0.45rem;
+  font-weight: 600;
+  font-size: var(--gggs-font-size-sm);
+  cursor: pointer;
+}
+
+.rp__more:hover {
+  background: var(--gggs-color-surface-raised);
+}
+
+.rp__table td {
+  vertical-align: middle;
+}
+
+.rp__check {
+  width: 2.25rem;
+}
+
+.rp__picked td {
+  background: var(--gggs-color-primary-subtle);
+}
+
+.rp__sub {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+.rp__stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rp__stage i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.rp__pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gggs-space-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.rp__insight {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--gggs-space-2);
+}
+
+.rp__box {
+  border: 1px solid var(--gggs-color-border);
+  border-radius: var(--gggs-radius-md, 0.5rem);
+  padding: var(--gggs-space-2) var(--gggs-space-3);
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+}
+
+.rp__box h3 {
+  margin: 0 0 0.15rem;
+  font-size: var(--gggs-font-size-sm);
+}
+
+.rp__hbar {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr) 2rem;
+  gap: var(--gggs-space-2);
+  align-items: center;
+  font-size: 0.8125rem;
+}
+
+.rp__hbar b {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp__track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--gggs-color-surface-sunken);
+  overflow: hidden;
+}
+
+.rp__track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gggs-color-primary);
+}
+
+.rp__trail {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+  margin-inline-end: 0.35rem;
+}
+
+.rp__trail i {
+  width: 0.85rem;
+  height: 0.3rem;
+  border-radius: 3px;
+  background: var(--gggs-color-border);
+}
+
+.rp__trail i.rp__trail-on {
+  background: var(--c);
+}
+
+.rp__trail i.rp__trail-stop {
+  background: var(--gggs-color-danger);
+}
+
+.rp__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

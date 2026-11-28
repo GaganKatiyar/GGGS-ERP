@@ -17,9 +17,9 @@ import { FormDialog } from '@gggs/shared/ui';
     <gggs-form-dialog [(visible)]="visible" [title]="contract() ? 'Edit ' + contract()?.number : 'New contract'" size="lg" [busy]="busy()" [error]="error()" (save)="save()">
       <div class="form-grid" [formGroup]="form">
         <label class="field">
-          <span class="field__label">Client *</span>
+          <span class="field__label">Customer *</span>
           <select formControlName="clientId" (change)="onClient()">
-            <option value="">Choose a client</option>
+            <option value="">Choose a customer</option>
             @for (client of clients(); track client.id) {
               <option [value]="client.id">{{ client.name }}</option>
             }
@@ -90,7 +90,7 @@ import { FormDialog } from '@gggs/shared/ui';
           <gggs-employee-select formControlName="ownerEmployeeId" ariaLabel="Owner" />
         </label>
         <label class="field">
-          <span class="field__label">Client signatory</span>
+          <span class="field__label">Customer signatory</span>
           <select formControlName="clientContactId">
             <option value="">Not set</option>
             @for (contact of contacts(); track contact.id) {
@@ -206,7 +206,7 @@ export class ContractForm {
 
   protected async save(): Promise<void> {
     if (this.form.invalid) {
-      this.error.set('Choose the client, give the contract a title, a start date and a currency.');
+      this.error.set('Choose the customer, give the contract a title, a start date and a currency.');
       return;
     }
 

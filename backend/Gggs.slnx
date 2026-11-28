@@ -63,14 +63,13 @@
     <Project Path="Modules/Project/Gggs.Modules.Project.Contracts/Gggs.Modules.Project.Contracts.csproj" />
     <Project Path="Modules/Skills/Gggs.Modules.Skills/Gggs.Modules.Skills.csproj" />
     <Project Path="Modules/Skills/Gggs.Modules.Skills.Contracts/Gggs.Modules.Skills.Contracts.csproj" />
-    <Project Path="Modules/Timesheets/Gggs.Modules.Timesheets/Gggs.Modules.Timesheets.csproj" />
-    <Project Path="Modules/Timesheets/Gggs.Modules.Timesheets.Contracts/Gggs.Modules.Timesheets.Contracts.csproj" />
     <Project Path="Modules/Onboarding/Gggs.Modules.Onboarding/Gggs.Modules.Onboarding.csproj" />
     <Project Path="Modules/Recruitment/Gggs.Modules.Recruitment/Gggs.Modules.Recruitment.csproj" />
     <Project Path="Modules/Recruitment/Gggs.Modules.Recruitment.Contracts/Gggs.Modules.Recruitment.Contracts.csproj" />
     <Project Path="Modules/Workforce/Gggs.Modules.Workforce/Gggs.Modules.Workforce.csproj" />
     <Project Path="Modules/Workforce/Gggs.Modules.Workforce.Contracts/Gggs.Modules.Workforce.Contracts.csproj" />
     <Project Path="Modules/ProjectFinancials/Gggs.Modules.ProjectFinancials/Gggs.Modules.ProjectFinancials.csproj" />
+    <Project Path="Modules/ProjectFinancials/Gggs.Modules.ProjectFinancials.Contracts/Gggs.Modules.ProjectFinancials.Contracts.csproj" />
     <Project Path="Modules/Compensation/Gggs.Modules.Compensation/Gggs.Modules.Compensation.csproj" />
     <Project Path="Modules/Payroll/Gggs.Modules.Payroll/Gggs.Modules.Payroll.csproj" />
     <Project Path="Modules/Payroll/Gggs.Modules.Payroll.Contracts/Gggs.Modules.Payroll.Contracts.csproj" />
@@ -87,6 +86,7 @@
     <Project Path="Modules/Rewards/Gggs.Modules.Rewards/Gggs.Modules.Rewards.csproj" />
     <Project Path="Modules/Engagement/Gggs.Modules.Engagement/Gggs.Modules.Engagement.csproj" />
     <Project Path="Modules/Helpdesk/Gggs.Modules.Helpdesk/Gggs.Modules.Helpdesk.csproj" />
+    <Project Path="Modules/Sales/Gggs.Modules.Sales/Gggs.Modules.Sales.csproj" />
     <Project Path="Modules/Expense/Gggs.Modules.Expense/Gggs.Modules.Expense.csproj" />
     <Project Path="Modules/Expense/Gggs.Modules.Expense.Contracts/Gggs.Modules.Expense.Contracts.csproj" />
     <Project Path="Modules/Loans/Gggs.Modules.Loans/Gggs.Modules.Loans.csproj" />

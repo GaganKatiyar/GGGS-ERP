@@ -13,6 +13,14 @@ internal static class ClientEndpoints
 
         group.MapGet("/", async ([AsParameters] ClientListQuery query, ClientService clients, CancellationToken ct) => TypedResults.Ok(await clients.ListAsync(query, ct)))
             .WithName("ListClients").RequirePermission(Permissions.Client.View);
+        group.MapGet("/partners", async (ClientService clients, CancellationToken ct) => TypedResults.Ok(await clients.PartnersAsync(ct)))
+            .WithName("ListPartners").RequirePermission(Permissions.Client.View);
+        group.MapPost("/partners", async (PartnerBody body, ClientService clients, CancellationToken ct) => TypedResults.Ok(await clients.SavePartnerAsync(null, body, ct)))
+            .WithName("CreatePartner").RequirePermission(Permissions.Client.Manage);
+        group.MapPut("/partners/{id:guid}", async (Guid id, PartnerBody body, ClientService clients, CancellationToken ct) => TypedResults.Ok(await clients.SavePartnerAsync(id, body, ct)))
+            .WithName("UpdatePartner").RequirePermission(Permissions.Client.Manage);
+        group.MapGet("/billing-companies", async (ClientService clients, CancellationToken ct) => TypedResults.Ok(await clients.BillingCompaniesAsync(ct)))
+            .WithName("ListBillingCompanies").RequirePermission(Permissions.Client.View);
         group.MapGet("/contacts", async ([AsParameters] ContactListQuery query, ClientService clients, CancellationToken ct) => TypedResults.Ok(await clients.ContactsAsync(query, ct)))
             .WithName("ListClientContacts").RequirePermission(Permissions.Client.View);
         group.MapGet("/{id:guid}", async (Guid id, ClientService clients, CancellationToken ct) => TypedResults.Ok(await clients.GetAsync(id, ct)))

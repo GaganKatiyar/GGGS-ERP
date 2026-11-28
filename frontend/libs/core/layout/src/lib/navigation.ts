@@ -53,12 +53,12 @@ export interface SettingsSection {
  */
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { key: 'organization', label: 'Organization', icon: 'pi pi-sitemap', description: 'Companies, cost centers, departments, locations, roles, designations and levels.' },
-  { key: 'time', label: 'Time & attendance', icon: 'pi pi-clock', description: 'Shifts, leave policies, holidays and timesheets.' },
+  { key: 'time', label: 'Time & attendance', icon: 'pi pi-clock', description: 'Shifts, leave policies and holidays.' },
   { key: 'payroll', label: 'Payroll & finance', icon: 'pi pi-wallet', description: 'Pay settings, salary structures and bands, loans and statutory rules.' },
   { key: 'hiring', label: 'Hiring', icon: 'pi pi-user-plus', description: 'How the recruitment pipeline works: stages, rules and agencies.' },
   { key: 'exits', label: 'Joiners & leavers', icon: 'pi pi-sign-out', description: 'Onboarding checklists for joiners; separation policy, offboarding checklists and the exit survey for leavers.' },
   { key: 'projects', label: 'Projects', icon: 'pi pi-objects-column', description: 'Project types, stages and delivery defaults.' },
-  { key: 'lookups', label: 'Lookups', icon: 'pi pi-database', description: 'The values behind every dropdown.' },
+  { key: 'lookups', label: 'Lookups', icon: 'pi pi-database', description: 'The values behind every dropdown, and the helpdesk types and teams, and inventory categories.' },
   { key: 'access', label: 'Access & security', icon: 'pi pi-lock', description: 'Users, roles, who can see what, and the audit log. Single sign-on is in Studio.' },
   { key: 'platform', label: 'Platform', icon: 'pi pi-sliders-h', description: 'General settings, the dashboard banner, imports and what the system runs on.' },
 ];
@@ -138,7 +138,7 @@ export function locate(items: readonly NavItem[], url: string): NavLocation | nu
 /**
  * The pages a module offers as tabs above the content: every module with more than one page. In
  * Settings, where forty pages share one group, the tabs are the current page's category - and the
- * Settings home itself has none. In a department menu they are the current page's heading.
+ * Settings home itself has none. A department menu offers all its pages.
  */
 export function moduleTabs(group: NavItem | null | undefined, entry?: NavItem | null): readonly NavItem[] {
   const children = group?.children ?? [];
@@ -146,10 +146,6 @@ export function moduleTabs(group: NavItem | null | undefined, entry?: NavItem | 
     const section = entry?.section;
     const inSection = section ? children.filter((child) => child.section === section) : [];
     return inSection.length >= 2 ? inSection : [];
-  }
-  if (children.some((child) => child.heading)) {
-    const inHeading = entry?.heading ? children.filter((child) => child.heading === entry.heading) : [];
-    return inHeading.length >= 2 ? inHeading : [];
   }
   return children.length >= 2 ? children : [];
 }
@@ -298,7 +294,7 @@ export const NAVIGATION: readonly NavItem[] = [
     children: [
       { label: 'My attendance', icon: 'pi pi-clock', route: '/me/attendance', permissions: ['self.attendance.view'], feature: 'Time', needsEmployee: true },
       { label: 'My leave', icon: 'pi pi-calendar', route: '/me/leave', permissions: ['self.leave.view'], feature: 'Time', needsEmployee: true },
-      { label: 'My timesheet', icon: 'pi pi-stopwatch', route: '/me/timesheet', permissions: ['self.timesheet.submit'], feature: 'Timesheets', needsEmployee: true },
+      { label: 'My check-ins', icon: 'pi pi-comment', route: '/me/check-ins', permissions: ['self.checkin.submit'], feature: 'Projects', needsEmployee: true },
     ],
   },
   {
@@ -351,8 +347,18 @@ export const NAVIGATION: readonly NavItem[] = [
       { label: 'Jobs & referrals', icon: 'pi pi-briefcase', route: '/me/jobs', permissions: ['self.referral.create'], feature: 'Recruitment', needsEmployee: true },
       { label: 'My interviews', icon: 'pi pi-comments', route: '/me/interviews', permissions: ['self.interview.feedback'], feature: 'Recruitment', needsEmployee: true },
       { label: 'My surveys', icon: 'pi pi-heart', route: '/me/surveys', permissions: ['self.survey.respond'], feature: 'Engagement', needsEmployee: true },
-      { label: 'My tickets', icon: 'pi pi-question-circle', route: '/me/tickets', permissions: ['self.ticket.create'], feature: 'Helpdesk', needsEmployee: true },
       { label: 'My resignation', icon: 'pi pi-sign-out', route: '/me/separation', permissions: ['self.resignation.submit'], feature: 'Separation', needsEmployee: true },
+    ],
+  },
+  {
+    // Its own app, for everyone: employees raise and follow their tickets, agents work the desk.
+    label: 'Helpdesk',
+    icon: 'pi pi-question-circle',
+    feature: 'Helpdesk',
+    settingsSection: 'lookups',
+    children: [
+      { label: 'My tickets', icon: 'pi pi-question-circle', route: '/me/tickets', permissions: ['self.ticket.create'], needsEmployee: true },
+      { label: 'Ticket desk', icon: 'pi pi-inbox', route: '/helpdesk', permissions: ['helpdesk.ticket.view'] },
     ],
   },
   {
@@ -363,7 +369,6 @@ export const NAVIGATION: readonly NavItem[] = [
       { label: 'Team overview', icon: 'pi pi-chart-bar', route: '/team', permissions: ['employee.profile.view'], needsEmployee: true },
       { label: 'Team attendance', icon: 'pi pi-clock', route: '/team/attendance', permissions: ['attendance.record.view'], feature: 'Time' },
       { label: 'Team leave', icon: 'pi pi-calendar', route: '/team/leave', permissions: ['leave.request.view'], feature: 'Time' },
-      { label: 'Team timesheets', icon: 'pi pi-stopwatch', route: '/team/timesheets', permissions: ['timesheet.entry.view'], feature: 'Timesheets' },
     ],
   },
   {
@@ -463,26 +468,40 @@ export const NAVIGATION: readonly NavItem[] = [
       ]),
       ...under({ heading: 'Project finance', feature: 'ProjectFinancials', alsoNeedsFeature: 'Projects', settingsSection: 'projects' }, [
         { label: 'Financials', icon: 'pi pi-money-bill', route: '/projects/financials', permissions: ['project.financials.view'] },
-        { label: 'Billing', icon: 'pi pi-file-edit', route: '/projects/billing', permissions: ['project.financials.view'] },
       ]),
       ...under({ heading: 'Compliance', feature: 'Compliance', settingsSection: 'payroll' }, [
         { label: 'Compliance overview', icon: 'pi pi-chart-bar', route: '/compliance', permissions: ['compliance.rule.view', 'compliance.filing.view'] },
         { label: 'Filing calendar', icon: 'pi pi-calendar', route: '/compliance/filings', permissions: ['compliance.filing.view'] },
         { label: 'Licences and certificates', icon: 'pi pi-verified', route: '/compliance/registrations', permissions: ['compliance.filing.view'] },
       ]),
+      ...under({ heading: 'Accounts' }, [
+        { label: 'Currency rates', icon: 'pi pi-money-bill', route: '/finance/currency-rates', permissions: ['master-data.lookup.view'] },
+      ]),
     ],
   },
   {
-    label: 'General Administration',
-    railLabel: 'General admin',
+    // Approving what project managers raise for billing, turning it into invoices and following every invoice to payment.
+    label: 'Invoicing',
+    icon: 'pi pi-receipt',
+    feature: 'ProjectFinancials',
+    alsoNeedsFeature: 'Projects',
+    settingsSection: 'projects',
+    children: [
+      { label: 'Invoice Inbox', icon: 'pi pi-inbox', route: '/invoicing', permissions: ['project.financials.view'] },
+      { label: 'Billing approvals', icon: 'pi pi-check-square', route: '/invoicing/approvals', permissions: ['project.billing.approve'] },
+      { label: 'Billing queue', icon: 'pi pi-file-edit', route: '/invoicing/queue', permissions: ['project.financials.view'] },
+      { label: 'Invoices', icon: 'pi pi-file', route: '/invoicing/invoices', permissions: ['project.financials.view'] },
+      { label: 'Monthly billing', icon: 'pi pi-calendar', route: '/invoicing/monthly', permissions: ['project.financials.view'] },
+    ],
+  },
+  {
+    label: 'Inventory',
     icon: 'pi pi-briefcase',
     children: [
       ...under({ heading: 'Inventory & assets' }, [
-        { label: 'Assets', icon: 'pi pi-desktop', route: '/assets', permissions: ['asset.asset.view'], feature: 'Assets' },
-      ]),
-      ...under({ heading: 'Support', feature: 'Helpdesk' }, [
-        { label: 'Helpdesk', icon: 'pi pi-question-circle', route: '/helpdesk', permissions: ['helpdesk.ticket.view'] },
-        { label: 'Knowledge base', icon: 'pi pi-book', route: '/helpdesk/knowledge', permissions: ['helpdesk.knowledge.manage'] },
+        { label: 'IT equipment', icon: 'pi pi-desktop', route: '/assets/it', permissions: ['asset.asset.view'], feature: 'Assets' },
+        { label: 'Admin inventory', icon: 'pi pi-inbox', route: '/assets/admin', permissions: ['asset.asset.view'], feature: 'Assets' },
+        { label: 'Locations', icon: 'pi pi-building', route: '/assets/locations', permissions: ['asset.asset.view'], feature: 'Assets' },
       ]),
       ...under({ heading: 'Records' }, [
         { label: 'Documents', icon: 'pi pi-folder-open', route: '/documents', permissions: ['document.file.view'], feature: 'Documents' },
@@ -504,13 +523,28 @@ export const NAVIGATION: readonly NavItem[] = [
     ],
   },
   {
-    label: 'Clients',
+    label: 'Sales',
+    icon: 'pi pi-briefcase',
+    feature: 'Projects',
+    children: [
+      { label: 'Booked sales', icon: 'pi pi-chart-line', route: '/sales/bookings', permissions: ['sales.booking.create', 'sales.booking.view-all', 'sales.booking.approve'] },
+      { label: 'Add booking', icon: 'pi pi-plus-circle', route: '/sales/bookings/new', permissions: ['sales.booking.create'] },
+      { label: 'Approvals', icon: 'pi pi-check-square', route: '/sales/approvals', permissions: ['sales.booking.approve'] },
+      { label: 'Billing milestones', icon: 'pi pi-flag', route: '/sales/milestones', permissions: ['sales.booking.create', 'sales.booking.view-all', 'sales.booking.approve'] },
+      { label: 'Form fields', icon: 'pi pi-sliders-h', route: '/sales/form-fields', permissions: ['admin.custom-field.manage'] },
+    ],
+  },
+  {
+    label: 'Customers',
     icon: 'pi pi-globe',
     feature: 'Projects',
     children: [
-      { label: 'Clients', icon: 'pi pi-building', route: '/clients', permissions: ['client.client.view'] },
+      { label: 'Customers', icon: 'pi pi-building', route: '/clients', permissions: ['client.client.view'] },
+      { label: 'Projects', icon: 'pi pi-folder', route: '/clients/projects', permissions: ['project.project.view'] },
+      { label: 'Partners', icon: 'pi pi-link', route: '/clients/partners', permissions: ['client.client.view'] },
       { label: 'Contacts', icon: 'pi pi-address-book', route: '/clients/contacts', permissions: ['client.client.view'] },
       { label: 'Contracts', icon: 'pi pi-file-check', route: '/contracts', permissions: ['contract.contract.view'] },
+      { label: 'Lists', icon: 'pi pi-database', route: '/clients/lists', permissions: ['master-data.lookup.view'] },
     ],
   },
   {
@@ -519,15 +553,13 @@ export const NAVIGATION: readonly NavItem[] = [
     icon: 'pi pi-objects-column',
     feature: 'Projects',
     children: [
-      { label: 'Projects', icon: 'pi pi-folder', route: '/projects', permissions: ['project.project.view'] },
-      { label: 'Tasks', icon: 'pi pi-check-square', route: '/projects/tasks', permissions: ['project.task.view'] },
-      { label: 'Board', icon: 'pi pi-th-large', route: '/projects/board', permissions: ['project.task.view'] },
-      { label: 'Milestones', icon: 'pi pi-flag', route: '/projects/milestones', permissions: ['project.milestone.view'] },
-      { label: 'Sprints', icon: 'pi pi-replay', route: '/projects/sprints', permissions: ['project.sprint.view'] },
-      { label: 'Change requests', icon: 'pi pi-arrow-right-arrow-left', route: '/projects/change-requests', permissions: ['project.change-request.view'] },
-      { label: 'RAID log', icon: 'pi pi-exclamation-triangle', route: '/projects/raid', permissions: ['project.raid.view'] },
+      { label: 'Project Dashboard', icon: 'pi pi-folder', route: '/projects', permissions: ['project.project.view'] },
+      { label: 'Project Milestones', icon: 'pi pi-flag', route: '/projects/milestones', permissions: ['project.milestone.view'] },
       { label: 'Portfolio', icon: 'pi pi-chart-bar', route: '/projects/portfolio', permissions: ['project.financials.view'], feature: 'ProjectFinancials' },
       { label: 'Service levels', icon: 'pi pi-stopwatch', route: '/projects/service-levels', permissions: ['project.task.view'] },
+      { label: 'Project Documents', icon: 'pi pi-folder-open', route: '/projects/documents', permissions: ['document.file.view'] },
+      { label: 'Check-in Review', icon: 'pi pi-comments', route: '/projects/check-in-review', permissions: ['project.checkin.review'] },
+      { label: 'Resource Performance', icon: 'pi pi-chart-line', route: '/projects/resource-performance', permissions: ['project.checkin.review'] },
     ],
   },
   {
@@ -542,7 +574,6 @@ export const NAVIGATION: readonly NavItem[] = [
       { label: 'Capacity & demand', icon: 'pi pi-chart-bar', route: '/resources/capacity', permissions: ['resource.allocation.view'] },
       { label: 'Bench', icon: 'pi pi-pause-circle', route: '/resources/bench', permissions: ['resource.profile.view'] },
       { label: 'Utilization', icon: 'pi pi-gauge', route: '/resources/utilization', permissions: ['resource.utilization.view'] },
-      { label: 'Timesheet approvals', icon: 'pi pi-stopwatch', route: '/timesheets/approvals', permissions: ['timesheet.entry.approve', 'workflow.task.act'], feature: 'Timesheets' },
       { label: 'Transfers', icon: 'pi pi-arrow-right-arrow-left', route: '/resources/transfers', permissions: ['resource.allocation.view'] },
     ],
   },
@@ -585,7 +616,6 @@ export const NAVIGATION: readonly NavItem[] = [
       { label: 'Leave policies', icon: 'pi pi-book', route: '/leave/policies', permissions: ['leave.policy.manage'], feature: 'Time', section: 'time' },
       { label: 'Leave policy assignment', icon: 'pi pi-users', route: '/leave/policy-assignment', permissions: ['leave.policy.manage'], feature: 'Time', section: 'time' },
       { label: 'Holidays', icon: 'pi pi-sun', route: '/leave/holidays', permissions: ['leave.holiday.manage'], feature: 'Time', section: 'time' },
-      { label: 'Timesheet settings', icon: 'pi pi-cog', route: '/timesheets/settings', permissions: ['timesheet.settings.manage'], feature: 'Timesheets', section: 'time' },
       { label: 'Payroll settings', icon: 'pi pi-cog', route: '/payroll/settings', permissions: ['payroll.settings.manage'], feature: 'Payroll', section: 'payroll' },
       { label: 'Salary structures', icon: 'pi pi-sitemap', route: '/payroll/structures', permissions: ['payroll.structure.manage', 'payroll.component.manage'], feature: 'Payroll', section: 'payroll' },
       { label: 'Salary bands', icon: 'pi pi-sliders-h', route: '/compensation/bands', permissions: ['compensation.band.view'], feature: 'Compensation', section: 'payroll' },
@@ -597,7 +627,10 @@ export const NAVIGATION: readonly NavItem[] = [
       { label: 'Offboarding checklists', icon: 'pi pi-clipboard', route: '/separation/offboarding-checklists', permissions: ['separation.offboarding.manage'], feature: 'Separation', section: 'exits' },
       { label: 'Exit survey', icon: 'pi pi-comments', route: '/separation/exit-survey', permissions: ['separation.policy.manage'], feature: 'Separation', section: 'exits' },
       { label: 'Project settings', icon: 'pi pi-cog', route: '/projects/settings', permissions: ['project.settings.manage'], feature: 'Projects', section: 'projects' },
+      { label: 'Check-in settings', icon: 'pi pi-sliders-h', route: '/projects/activity-tracking', permissions: ['project.settings.manage'], feature: 'Projects', section: 'projects' },
       { label: 'Master data', icon: 'pi pi-database', route: '/admin/master-data', permissions: ['master-data.lookup.manage'], section: 'lookups' },
+      { label: 'Helpdesk setup', icon: 'pi pi-sliders-h', route: '/helpdesk/setup', permissions: ['helpdesk.category.manage'], feature: 'Helpdesk', section: 'lookups' },
+      { label: 'Inventory categories', icon: 'pi pi-tags', route: '/assets/categories', permissions: ['asset.category.manage'], feature: 'Assets', section: 'lookups' },
       { label: 'Users', icon: 'pi pi-user', route: '/admin/users', permissions: ['admin.user.view'], section: 'access' },
       { label: 'Roles', icon: 'pi pi-lock', route: '/admin/roles', permissions: ['admin.role.view'], section: 'access' },
       { label: 'Access overview', icon: 'pi pi-eye', route: '/admin/access', permissions: ['admin.user.view'], section: 'access' },

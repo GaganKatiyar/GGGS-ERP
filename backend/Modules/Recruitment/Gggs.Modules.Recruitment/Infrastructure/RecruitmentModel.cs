@@ -92,6 +92,8 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.ToTable("Application", Schema);
             entity.Property(row => row.Stage).HasConversion<byte>();
             entity.Property(row => row.RejectionReason).HasMaxLength(500);
+            entity.Property(row => row.DropKind).HasConversion<byte?>();
+            entity.Property(row => row.DropReason).HasMaxLength(40);
             entity.Property(row => row.HistoryJson).IsRequired();
             entity.HasOne<Candidate>().WithMany().HasForeignKey(row => row.CandidateId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<Requisition>().WithMany().HasForeignKey(row => row.RequisitionId).OnDelete(DeleteBehavior.Restrict);
@@ -100,6 +102,8 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.HasIndex(row => new { row.TenantId, row.CandidateId }).HasDatabaseName("IX_Application_TenantId_Candidate");
             entity.Ignore(row => row.History);
             entity.Ignore(row => row.IsClosed);
+            entity.Ignore(row => row.IsDropped);
+            entity.Ignore(row => row.LeftAt);
             entity.Ignore(row => row.DomainEvents);
         });
 

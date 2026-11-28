@@ -8,7 +8,6 @@ using Gggs.Modules.Organization.Contracts;
 using Gggs.Modules.Payroll.Contracts;
 using Gggs.Modules.Performance.Contracts;
 using Gggs.Modules.Recruitment.Contracts;
-using Gggs.Modules.Timesheets.Contracts;
 using Gggs.Modules.Workflow.Contracts;
 
 namespace Gggs.Modules.Studio.Application;
@@ -58,8 +57,6 @@ public static class StudioTriggers
             With(new TriggerField("leaveType", "Leave type code", "EL"), new TriggerField("startDate", "From", "2026-12-22"), new TriggerField("endDate", "To", "2026-12-26"), new TriggerField("days", "Days", "3"))),
         new("leave.cancelled", "Leave cancelled", "Time", "Approved leave is cancelled.", typeof(LeaveCancelledIntegrationEvent),
             With(new TriggerField("startDate", "From", "2026-12-22"), new TriggerField("endDate", "To", "2026-12-26"))),
-        new("timesheets.approved", "Timesheet approved", "Time", "A week's timesheet is approved.", typeof(TimesheetApprovedIntegrationEvent),
-            With(new TriggerField("weekStart", "Week starting", "2026-11-02"), new TriggerField("hours", "Hours", "40"))),
         new("workflow.task-assigned", "Approval waiting", "Approvals", "Someone has a new approval to decide.", typeof(WorkflowTaskAssignedIntegrationEvent),
             [new("title", "Request", "Earned leave: 3 day(s) from 22 Dec"), new("assignee", "Approver", "Vikram Shah"), new("assigneeEmail", "Approver email", "vikram.shah@example.com"), new("dueDate", "Due", "2026-11-05"), new("link", "Link", "/approvals"), new("subject", "Kind of request", "leave.request")]),
         new("workflow.approved", "Request approved", "Approvals", "An approval finishes with a yes.", typeof(WorkflowApprovedIntegrationEvent),
@@ -128,11 +125,6 @@ public sealed class TriggerFieldResolver(IEmployeeDirectory employees, IEmployee
                 await PersonAsync(fields, cancelled.EmployeeId, cancellationToken);
                 fields["startDate"] = Day(cancelled.StartDate);
                 fields["endDate"] = Day(cancelled.EndDate);
-                break;
-            case TimesheetApprovedIntegrationEvent timesheet:
-                await PersonAsync(fields, timesheet.EmployeeId, cancellationToken);
-                fields["weekStart"] = Day(timesheet.WeekStart);
-                fields["hours"] = Number(timesheet.TaskHours.Sum(task => task.Hours));
                 break;
             case WorkflowTaskAssignedIntegrationEvent task:
                 fields["title"] = task.Title;

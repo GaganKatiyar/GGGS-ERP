@@ -2,8 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Gggs.Modules.Project.Domain;
-using Gggs.Modules.Timesheets.Application;
-using Gggs.Modules.Timesheets.Contracts;
 using Shouldly;
 
 namespace Gggs.Delivery.UnitTests;
@@ -242,43 +240,4 @@ public sealed class CodeLinkAndRiskRuleTests
         RiskSignals.From(Input([.. Enumerable.Range(0, 5).Select(index => Task($"A-{index}", 5, estimate: null))])).Single().Level.ShouldBe(RiskLevel.Low);
         RiskSignals.From(Input([Task("A-1", 5, estimate: null)])).ShouldBeEmpty();
     }
-
-    // ----- A timesheet draft ----------------------------------------------------------------------
-
-    private static readonly DateOnly Monday = new(2026, 11, 2);
-
-    private static DraftDay[] Week(params int[] closed) => [.. Enumerable.Range(0, 7).Select(offset => new DraftDay(Monday.AddDays(offset), offset < 5 && !closed.Contains(offset)))];
-
-    private static DraftTarget Target() => new(Guid.NewGuid(), Guid.NewGuid(), HourCategory.Billable);
-
-    [Fact]
-    public void ADraft_FillsEachWorkingDay_SharedAcrossTheTasks()
-    {
-        IReadOnlyList<DraftLine> lines = TimesheetDraft.Build(Week(), [Target(), Target()], 8);
-
-        lines.Count.ShouldBe(10);
-        lines.Sum(line => line.Hours).ShouldBe(40);
-        lines.ShouldAllBe(line => line.Hours == 4);
-    }
-
-    [Fact]
-    public void LeaveAndHolidays_AreLeftOut()
-    {
-        IReadOnlyList<DraftLine> lines = TimesheetDraft.Build(Week(closed: [0, 2]), [Target()], 8);
-
-        lines.Select(line => line.Date).ShouldBe([Monday.AddDays(1), Monday.AddDays(3), Monday.AddDays(4)]);
-    }
-
-    [Fact]
-    public void ADayThatWillNotDivide_StillAddsUpExactly_InQuarterHours()
-    {
-        IReadOnlyList<DraftLine> lines = TimesheetDraft.Build([new DraftDay(Monday, true)], [Target(), Target(), Target()], 8);
-
-        lines.Sum(line => line.Hours).ShouldBe(8);
-        lines.Select(line => line.Hours).ShouldBe([2.75m, 2.75m, 2.5m]);
-    }
-
-    [Fact]
-    public void WithNoTasks_ThereIsNoDraft()
-        => TimesheetDraft.Build(Week(), [], 8).ShouldBeEmpty();
 }

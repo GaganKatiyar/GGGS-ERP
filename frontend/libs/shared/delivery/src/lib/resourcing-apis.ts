@@ -10,7 +10,6 @@ import type {
   ForecastReport,
   MatchItem,
   MatrixRow,
-  MissingTimesheet,
   PagedResult,
   RequestStatus,
   ResourceDashboard,
@@ -22,16 +21,6 @@ import type {
   SkillItem,
   SkillProfile,
   SkilledPerson,
-  ProjectHoursRow,
-  TimesheetApprovalRow,
-  TimesheetApprovalStatus,
-  TimesheetBankWeek,
-  TimesheetEntryInput,
-  TimesheetIssue,
-  TimesheetRow,
-  TimesheetRules,
-  TimesheetStatus,
-  TimesheetView,
   TransferItem,
   TransferStatus,
   UtilizationGrouping,
@@ -119,75 +108,6 @@ export class SkillsApi {
 
   removeMyCertification(certificationId: string): Promise<SkillProfile> {
     return firstValueFrom(this.http.delete<SkillProfile>(`/api/v1/me/skills/certifications/${certificationId}`));
-  }
-}
-
-/** Timesheets (`/api/v1/me/timesheets`, `/api/v1/timesheets`). */
-@Injectable({ providedIn: 'root' })
-export class TimesheetsApi {
-  private readonly http = inject(HttpClient);
-  private readonly mine = '/api/v1/me/timesheets';
-  private readonly base = '/api/v1/timesheets';
-
-  week(week?: string): Promise<TimesheetView> {
-    return firstValueFrom(this.http.get<TimesheetView>(this.mine, { params: params({ week }) }));
-  }
-
-  saveWeek(week: string, entries: readonly TimesheetEntryInput[], comment: string | null): Promise<TimesheetView> {
-    return firstValueFrom(this.http.put<TimesheetView>(`${this.mine}/${week}`, { entries, comment }));
-  }
-
-  bank(query: { from?: string; to?: string; status?: TimesheetStatus | ''; projectId?: string }): Promise<readonly TimesheetBankWeek[]> {
-    return firstValueFrom(this.http.get<readonly TimesheetBankWeek[]>(`${this.mine}/bank`, { params: params({ ...query }) }));
-  }
-
-  copyPrevious(week: string): Promise<TimesheetView> {
-    return firstValueFrom(this.http.post<TimesheetView>(`${this.mine}/${week}/copy-previous`, {}));
-  }
-
-  submit(week: string): Promise<{ status: TimesheetStatus; workflowInstanceId?: string; issues: readonly TimesheetIssue[] }> {
-    return firstValueFrom(this.http.post<{ status: TimesheetStatus; workflowInstanceId?: string; issues: readonly TimesheetIssue[] }>(`${this.mine}/${week}/submit`, {}));
-  }
-
-  async withdraw(week: string): Promise<void> {
-    await firstValueFrom(this.http.post(`${this.mine}/${week}/withdraw`, {}));
-  }
-
-  list(query: { weekStart?: string; status?: TimesheetStatus | ''; employeeId?: string; page?: number; pageSize?: number } = {}): Promise<PagedResult<TimesheetRow>> {
-    return firstValueFrom(this.http.get<PagedResult<TimesheetRow>>(this.base, { params: params({ ...query }) }));
-  }
-
-  get(id: string): Promise<TimesheetView> {
-    return firstValueFrom(this.http.get<TimesheetView>(`${this.base}/${id}`));
-  }
-
-  missing(week: string): Promise<readonly MissingTimesheet[]> {
-    return firstValueFrom(this.http.get<readonly MissingTimesheet[]>(`${this.base}/missing`, { params: { week } }));
-  }
-
-  /** Reopens one project's hours, or every approved share of the week when none is named. */
-  async reopen(id: string, reason: string, approvalId?: string | null): Promise<void> {
-    await firstValueFrom(this.http.post(`${this.base}/${id}/reopen`, { reason, approvalId: approvalId ?? null }));
-  }
-
-  approvals(query: { projectId?: string; status?: TimesheetApprovalStatus; page?: number; pageSize?: number } = {}): Promise<PagedResult<TimesheetApprovalRow>> {
-    return firstValueFrom(this.http.get<PagedResult<TimesheetApprovalRow>>(`${this.base}/approvals`, { params: params({ ...query }) }));
-  }
-
-  projectHours(projectId: string, from: string, to: string): Promise<readonly ProjectHoursRow[]> {
-    return firstValueFrom(this.http.get<readonly ProjectHoursRow[]>(`${this.base}/projects/${projectId}`, { params: { from, to } }));
-  }
-
-  rules(): Promise<TimesheetRules> {
-    return firstValueFrom(this.http.get<TimesheetRules>(`${this.base}/settings`));
-  }
-
-  saveRules(body: TimesheetRules): Promise<TimesheetRules> {
-    return firstValueFrom(this.http.put<TimesheetRules>(`${this.base}/settings`, body));
-  }
-
-  lock(through: string): Promise<TimesheetRules> {
-    return firstValueFrom(this.http.post<TimesheetRules>(`${this.base}/settings/lock`, { through }));
   }
 }
 

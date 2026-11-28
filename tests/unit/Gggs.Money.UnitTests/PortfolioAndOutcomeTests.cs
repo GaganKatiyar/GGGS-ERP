@@ -147,7 +147,7 @@ public sealed class PortfolioAndOutcomeTests
     {
         ProjectOutcomeUnits first = Units(2, 50000, reference: "Release 4");
         ProjectOutcomeUnits billed = Units(1, 50000, reference: "Release 3");
-        var already = new AlreadyBilled(new HashSet<Guid>(), new HashSet<(InvoiceLineKind, DateOnly?, Guid?)> { (InvoiceLineKind.Outcome, null, billed.Id) }, 50000);
+        var already = new AlreadyBilled(new HashSet<(InvoiceLineKind, DateOnly?, Guid?)> { (InvoiceLineKind.Outcome, null, billed.Id) }, 50000);
 
         PlannedLine line = BillingPlanner.Plan(Input(first, billed), new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), already, _ => "Someone").Lines.Single();
 

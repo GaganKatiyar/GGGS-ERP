@@ -32,6 +32,19 @@ public static class MasterDataEndpoints
 
         RouteGroupBuilder group = endpoints.MapGroup("/api/v1/master-data").WithTags("Master data");
 
+        // Monthly exchange rates. Literal segments, so they win over the {listCode} routes below.
+        group.MapGet("/currency-rates", async (int? year, CurrencyRateService rates, CancellationToken ct) =>
+                TypedResults.Ok(await rates.ListAsync(year ?? DateTime.UtcNow.AddMonths(-3).Year, ct)))
+            .WithName("ListCurrencyRates").RequirePermission(Permissions.MasterData.View);
+        group.MapPut("/currency-rates", async (CurrencyRateBody body, CurrencyRateService rates, CancellationToken ct) => TypedResults.Ok(await rates.SaveAsync(body, ct)))
+            .WithName("SaveCurrencyRate").RequirePermission(Permissions.MasterData.Manage);
+        group.MapDelete("/currency-rates/{id:guid}", async (Guid id, CurrencyRateService rates, CancellationToken ct) =>
+            {
+                await rates.RemoveAsync(id, ct);
+                return TypedResults.NoContent();
+            })
+            .WithName("RemoveCurrencyRate").RequirePermission(Permissions.MasterData.Manage);
+
         group.MapGet("/", ListListsAsync).WithName("ListLookupLists").RequirePermission(Permissions.MasterData.View);
         group.MapGet("/{listCode}", ListValuesAsync).WithName("ListLookupValues").RequirePermission(Permissions.MasterData.View);
         group.MapPost("/{listCode}", CreateAsync).WithName("CreateLookupValue").RequirePermission(Permissions.MasterData.Manage);

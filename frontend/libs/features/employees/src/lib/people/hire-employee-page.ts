@@ -108,7 +108,7 @@ function message(error: unknown, fallback: string): string {
   imports: [ReactiveFormsModule, RouterLink, DecimalPipe, NgTemplateOutlet, PageHeader, AssignmentFields, LookupSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Hire an employee" subtitle="Creates the employee record and everything they need on day one.">
+    <gggs-page-header title="Hire employee" subtitle="Creates the employee record and everything they need on day one.">
       <a class="btn" routerLink="..">Cancel</a>
     </gggs-page-header>
 

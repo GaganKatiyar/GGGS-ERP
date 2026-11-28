@@ -25,6 +25,7 @@ internal static class ProjectEndpoints
         MapGovernance(group);
         MapSettings(group);
         MapServiceLevels(group);
+        MapCheckIns(endpoints, group);
         MapTaskCollaboration(group);
 
         // Public: the signature is the credential, because a code host has no account here.
@@ -81,6 +82,36 @@ internal static class ProjectEndpoints
             .WithName("ProjectGantt").RequirePermission(Permissions.Project.TaskView);
         group.MapGet("/{id:guid}/workload", async (Guid id, int? weeks, TaskViewsService views, CancellationToken ct) => TypedResults.Ok(await views.WorkloadAsync(id, weeks, ct)))
             .WithName("ProjectWorkload").RequirePermission(Permissions.Project.TaskView);
+    }
+
+    private static void MapCheckIns(IEndpointRouteBuilder endpoints, RouteGroupBuilder group)
+    {
+        endpoints.MapGet("/api/v1/me/check-ins", async (CheckInService checkIns, CancellationToken ct) => TypedResults.Ok(await checkIns.MineAsync(ct)))
+            .WithTags("Projects").WithName("MyCheckIns").RequirePermission(Permissions.Self.CheckInSubmit);
+        endpoints.MapPost("/api/v1/me/check-ins", async (SubmitCheckInBody body, CheckInService checkIns, CancellationToken ct) => TypedResults.Ok(await checkIns.SubmitAsync(body, ct)))
+            .WithTags("Projects").WithName("SubmitCheckIn").RequirePermission(Permissions.Self.CheckInSubmit);
+
+        group.MapGet("/check-ins/review", async (int? days, CheckInService checkIns, CancellationToken ct) => TypedResults.Ok(await checkIns.ReviewListAsync(days, ct)))
+            .WithName("CheckInReviewList").RequirePermission(Permissions.Project.CheckInReview);
+        group.MapPost("/check-ins/{checkInId:guid}/review", async (Guid checkInId, CheckInReviewDetails body, CheckInService checkIns, CancellationToken ct) => TypedResults.Ok(await checkIns.ReviewAsync(checkInId, body, ct)))
+            .WithName("ReviewCheckIn").RequirePermission(Permissions.Project.CheckInReview);
+        group.MapPost("/check-ins/{checkInId:guid}/acknowledge", async (Guid checkInId, AcknowledgeCheckInBody body, CheckInService checkIns, CancellationToken ct) => TypedResults.Ok(await checkIns.AcknowledgeAsync(checkInId, body, ct)))
+            .WithName("AcknowledgeCheckIn").RequirePermission(Permissions.Project.CheckInReview);
+        group.MapPost("/check-ins/remind", async (RemindCheckInBody body, CheckInService checkIns, CancellationToken ct) =>
+            {
+                await checkIns.RemindAsync(body, ct);
+                return TypedResults.NoContent();
+            })
+            .WithName("RemindCheckIn").RequirePermission(Permissions.Project.CheckInReview);
+        group.MapGet("/check-ins/performance", async (CheckInService checkIns, CancellationToken ct) => TypedResults.Ok(await checkIns.PerformanceAsync(ct)))
+            .WithName("CheckInPerformance").RequirePermission(Permissions.Project.CheckInReview);
+
+        group.MapGet("/check-ins/settings", async (CheckInService checkIns, CancellationToken ct) => TypedResults.Ok(await checkIns.SettingsAsync(ct)))
+            .WithName("CheckInSettings").RequirePermission(Permissions.Project.SettingsManage);
+        group.MapPut("/check-ins/settings", async (CheckInRules body, CheckInService checkIns, CancellationToken ct) => TypedResults.Ok(await checkIns.SaveSettingsAsync(body, ct)))
+            .WithName("SaveCheckInSettings").RequirePermission(Permissions.Project.SettingsManage);
+        group.MapPut("/{id:guid}/check-in-cadence", async (Guid id, ProjectCadenceBody body, CheckInService checkIns, CancellationToken ct) => TypedResults.Ok(await checkIns.SetProjectCadenceAsync(id, body, ct)))
+            .WithName("SetProjectCheckInCadence").RequirePermission(Permissions.Project.SettingsManage);
     }
 
     private static void MapServiceLevels(RouteGroupBuilder group)
@@ -244,6 +275,15 @@ internal static class ProjectEndpoints
 
     private static void MapPlanning(RouteGroupBuilder group)
     {
+        // Activities: who works on each milestone, their planned hours and the tasks they book to.
+        group.MapGet("/activity-catalog", () => TypedResults.Ok(ActivityService.Catalog))
+            .WithName("ActivityCatalog").RequirePermission(Permissions.Project.MilestoneView);
+        group.MapGet("/{id:guid}/activities", async (Guid id, ActivityService activities, CancellationToken ct) => TypedResults.Ok(await activities.ForProjectAsync(id, ct)))
+            .WithName("ProjectActivities").RequirePermission(Permissions.Project.MilestoneView);
+        group.MapPut("/{id:guid}/milestones/{milestoneId:guid}/activities", async (Guid id, Guid milestoneId, ActivitiesBody body, ActivityService activities, CancellationToken ct) =>
+                TypedResults.Ok(await activities.SaveAsync(id, milestoneId, body, ct)))
+            .WithName("SaveMilestoneActivities").RequirePermission(Permissions.Project.MilestoneManage);
+
         group.MapGet("/milestones", async ([AsParameters] PortfolioMilestoneQuery query, PlanningService planning, CancellationToken ct) => TypedResults.Ok(await planning.PortfolioMilestonesAsync(query, ct)))
             .WithName("ListPortfolioMilestones").RequirePermission(Permissions.Project.MilestoneView);
         group.MapGet("/{id:guid}/milestones", async (Guid id, PlanningService planning, CancellationToken ct) => TypedResults.Ok(await planning.MilestonesAsync(id, ct)))

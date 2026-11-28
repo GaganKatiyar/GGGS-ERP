@@ -55,6 +55,12 @@ A research-backed deepening of the M10 Separation module, delivered in phases:
 
 Project, Timesheets, ProjectFinancials, Resources, Client and Contract were delivered in M5-M7. This work closes what they lack for an IT services company, whose projects run under different commercial models:
 
+> **2026-11-28:** Timesheets were removed. Project check-ins (daily or weekly, reviewed and rated by the
+> project manager, with Resource Performance) record the work; time & material is billed on the hours the
+> project manager enters when raising for billing; utilization, labour cost and margin use planned
+> allocations. Billing and invoices moved to their own **Invoicing** menu (`/invoicing`). The phases below
+> describe what was built at the time.
+
 | Phase | Scope | Status |
 |---|---|---|
 | **1** | Default projects: one per department and one for the organisation, available to everyone from the day they join with no allocation, so the bench stays true. Timesheet rebuilt: lines grouped by project and activity, tasks open to the whole team, notes by day, a day view, read-only leave, holiday and attendance rows, copy from any week, the Timesheet bank, and an optional rule that everyone submits | Done |

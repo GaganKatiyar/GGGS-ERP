@@ -48,7 +48,7 @@ internal sealed class AnalyticsService(
         [Executive] = new(Executive, "Executive", "Company-wide headline figures across people, delivery and money."),
         [MetricAreas.People] = new(MetricAreas.People, "People", "Headcount, joiners, exits, attrition, tenure and diversity."),
         [MetricAreas.Workforce] = new(MetricAreas.Workforce, "Workforce", "Positions, vacancies and planned hiring."),
-        [MetricAreas.Time] = new(MetricAreas.Time, "Time", "Attendance, leave and timesheets."),
+        [MetricAreas.Time] = new(MetricAreas.Time, "Time", "Attendance and leave."),
         [MetricAreas.Projects] = new(MetricAreas.Projects, "Projects", "Portfolio health, delivery and profitability."),
         [MetricAreas.Resources] = new(MetricAreas.Resources, "Resources", "Utilization, bench and allocation."),
         [MetricAreas.Payroll] = new(MetricAreas.Payroll, "Payroll", "Payroll cost, reimbursements and statutory payments."),

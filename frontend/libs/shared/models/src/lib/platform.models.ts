@@ -205,7 +205,7 @@ export const EMAIL_MODULES: readonly { readonly key: string; readonly name: stri
   { key: 'reward', name: 'Star Reward' },
   { key: 'engagement', name: 'Celebrations & engagement' },
   { key: 'payroll', name: 'Payroll & finance' },
-  { key: 'time', name: 'Leave & timesheets' },
+  { key: 'time', name: 'Leave & attendance' },
   { key: 'approvals', name: 'Approvals' },
   { key: 'exits', name: 'Exits' },
   { key: 'other', name: 'Everything else' },
@@ -524,5 +524,5 @@ export const APPROVER_KIND_LABELS: Readonly<Record<ApproverKind, string>> = {
   DepartmentHead: 'Department head',
   HrBusinessPartner: 'HR business partner',
   Employee: 'A named person',
-  SubjectOwner: "The record's owner (a timesheet's project manager)",
+  SubjectOwner: "The record's owner (such as a project's manager)",
 };

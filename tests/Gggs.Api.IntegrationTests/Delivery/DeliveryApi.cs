@@ -29,7 +29,7 @@ internal static class DeliveryApi
             {
                 Code = CoreHrApi.Unique("CL"),
                 Name = "Client " + CoreHrApi.Unique("N"),
-                IndustryCode = "IT_SERVICES",
+                IndustryCode = "HI_TECH",
                 City = "Bengaluru",
                 Email = "accounts@client.example",
                 Status = status,

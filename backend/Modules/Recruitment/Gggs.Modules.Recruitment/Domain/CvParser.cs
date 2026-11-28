@@ -22,7 +22,8 @@ public sealed record CvFields(
     string? LinkedInUrl,
     IReadOnlyList<string> Skills)
 {
-    /// <summary>How many of the form's thirteen fields the CV filled.</summary>
+    /// <summary>How many of the form's thirteen fields the CV filled. Not sent: the read result carries it once.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public int Found =>
         new object?[] { FirstName, LastName, Email, Mobile, CurrentCompany, CurrentTitle, ExperienceYears, NoticePeriodDays, CurrentCtc, ExpectedCtc, Location, LinkedInUrl }.Count(value => value is not null)
         + (Skills.Count > 0 ? 1 : 0);

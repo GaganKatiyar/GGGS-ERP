@@ -11,7 +11,7 @@ import type { HelpContent, HelpGuide } from './help-model';
 /** One sentence per screen in the menu, by route. */
 const SUMMARIES: Record<string, string> = {
   '/dashboard': 'Your home page: things waiting for you, your attendance and leave at a glance, and news from HR.',
-  '/approvals': 'Everything waiting for your yes or no in one list: leave, attendance fixes, expenses, timesheets and more.',
+  '/approvals': 'Everything waiting for your yes or no in one list: leave, attendance fixes, expenses, billing and more.',
 
   '/me/profile': 'Your personal, job, contact and family details, and your photo.',
   '/me/documents': 'Your letters and documents from HR, and documents HR has asked you to upload.',
@@ -21,7 +21,7 @@ const SUMMARIES: Record<string, string> = {
 
   '/me/attendance': 'Your check-in and check-out times, how each day counted, and requests to fix a day or swap a shift.',
   '/me/leave': 'Your leave balances, your leave requests and the holiday list. Apply for leave here.',
-  '/me/timesheet': 'Record the hours you worked on each project or task, and send your week for approval.',
+  '/me/check-ins': 'Your daily or weekly check-in on each project: what you did, what is next, what is in the way and how it went, with your reviewer’s rating and feedback.',
 
   '/me/payslips': 'Your payslip for each month and the tax deducted this year.',
   '/me/tax-declaration': 'Tell payroll about your investments and rent so the right tax is deducted, and upload proofs.',
@@ -50,7 +50,6 @@ const SUMMARIES: Record<string, string> = {
   '/team': 'The people who report to you, and what needs your attention for them.',
   '/team/attendance': 'Who in your team is in today, and how each day counted.',
   '/team/leave': 'Who in your team is away over the coming weeks.',
-  '/team/timesheets': 'Your team\'s timesheets: who has sent theirs and who has not.',
 
   '/employees': 'Everyone in the company you are allowed to see. HR hires and updates people from here.',
   '/employees/org-chart': 'Who reports to whom, as a chart.',
@@ -97,14 +96,22 @@ const SUMMARIES: Record<string, string> = {
   '/compensation/equity': 'Stock options and shares granted to employees, and when they vest.',
   '/expenses': 'Everyone\'s expense claims and travel requests: check, approve and pay them.',
   '/projects/financials': 'The money side of projects: budget, cost and margin.',
-  '/projects/billing': 'Invoices to clients for project work.',
+  '/invoicing/queue': 'Approved billing waiting for an invoice: create the invoice, edit its lines in the invoice editor, generate it and send it to the customer.',
+  '/invoicing': 'Every project invoice in one place: created, generated, sent, past due and paid, in its own currency, USD and INR, by period, department, company, customer and project.',
+  '/invoicing/approvals': 'What project managers raised for billing: check it, then approve, return or reject it.',
+  '/invoicing/invoices': 'Every project invoice: drafts to send, what customers owe, overdue and paid.',
+  '/invoicing/monthly': 'The month’s invoices for retainers, managed services, dedicated teams and other models that bill by the month.',
   '/compliance': 'An overview of legal duties: rules, filings due and licences.',
   '/compliance/filings': 'Government filings and payments due each month, and which are done.',
+  '/finance/currency-rates': 'Monthly exchange rates used to convert sales bookings and totals between currencies.',
   '/compliance/registrations': 'The company\'s licences and registrations, and when they need renewing.',
 
-  '/assets': 'Company assets such as laptops and phones: who has what, and its history.',
-  '/helpdesk': 'Tickets raised by employees: assign, answer and resolve them.',
-  '/helpdesk/knowledge': 'Articles that answer common questions, written by your HR and IT teams.',
+  '/assets/it': 'IT equipment such as laptops and phones: who or where each item is, repairs and requests.',
+  '/assets/admin': 'Furniture, access cards and office stock: what is assigned to people, desks and rooms, and stock issued from stores.',
+  '/assets/locations': 'Offices, floors, rooms, desks and stores, and what is kept at each.',
+  '/assets/categories': 'Inventory categories: IT or Admin, tracked one by one or by quantity, and where items may go.',
+  '/helpdesk': 'Tickets raised by employees: assign, answer and resolve them against their targets.',
+  '/helpdesk/setup': 'Helpdesk types and sub types, who approves each, and the teams that do the work.',
   '/documents': 'Company documents and letters, stored and shared in one place.',
 
   '/separation': 'People who are leaving: resignations, notice periods and last working days.',
@@ -115,19 +122,25 @@ const SUMMARIES: Record<string, string> = {
   '/separation/retrenchment': 'Planned job cuts and the steps for each person.',
   '/separation/analytics': 'Who is leaving, why, and how many, over time.',
 
-  '/clients': 'The companies you work for.',
-  '/clients/contacts': 'People at your clients and how to reach them.',
-  '/contracts': 'Contracts with clients: their terms, value and dates.',
+  '/sales/bookings': 'Booked sales: every booking with what it is worth, what is invoiced and the business still in hand.',
+  '/sales/bookings/new': 'Record a sale. Approval creates the customer and project and adds the billing milestones.',
+  '/sales/approvals': 'Review sales bookings, complete the customer and project set-up, name the team and approve.',
+  '/sales/milestones': 'Billing milestones across customers: what is overdue, ready to invoice, coming up, invoiced and paid.',
+  '/sales/form-fields': 'Choose what the booking form asks for, and add your own fields.',
+  '/clients': 'Customers: who you deliver for, how each is billed, and the sales team behind it.',
+  '/clients/projects': 'Projects for each customer: classification, pricing and who delivers them.',
+  '/clients/partners': 'Partners billed instead of the customer (B2B), with their terms and customers.',
+  '/clients/lists': 'The values behind the customer, project and partner dropdowns.',
+  '/clients/contacts': 'People at your customers and how to reach them.',
+  '/contracts': 'Contracts with customers: their terms, value and dates.',
 
-  '/projects': 'Your projects and how each is doing.',
-  '/projects/tasks': 'Tasks across projects: who is doing what and by when.',
-  '/projects/board': 'Tasks as cards on a board, moved from column to column as work progresses.',
-  '/projects/milestones': 'Key dates in each project and whether they were met.',
-  '/projects/sprints': 'Short planned rounds of work and what was finished in each.',
-  '/projects/change-requests': 'Requests to change what a project delivers, and their approval.',
-  '/projects/raid': 'Risks, assumptions, issues and dependencies for each project.',
+  '/projects': 'Every project you can see, by customer or as a list: health, progress, dates and team, with FTE and margin for those who see project financials.',
+  '/projects/milestones': 'Every milestone across your projects: what is due or late, and for billing milestones the amount, billing state and the Raise button.',
   '/projects/portfolio': 'All projects together: health, cost and progress.',
   '/projects/service-levels': 'Agreed response and fix times, and whether they were met.',
+  '/projects/documents': 'The SOW, designs, test plans and sign-offs of every project you can see, filtered by project and type; pick a project to upload.',
+  '/projects/check-in-review': 'Your team’s check-ins and the missed ones: rate each week, say how the person fits the project, and leave feedback and a private note.',
+  '/projects/resource-performance': 'What check-ins add up to over six weeks: each person’s own rating against the reviewer’s, their fit, how regularly they check in, and what needs attention.',
 
   '/resources': 'People available for project work, with their skills and current projects.',
   '/resources/requests': 'Requests for people to staff a project.',
@@ -135,7 +148,6 @@ const SUMMARIES: Record<string, string> = {
   '/resources/capacity': 'How much work is coming compared with the people available.',
   '/resources/bench': 'People not on a project right now.',
   '/resources/utilization': 'How much of each person\'s time goes to project work.',
-  '/timesheets/approvals': 'Timesheets waiting for your approval.',
   '/resources/transfers': 'Moving people from one project or team to another.',
 
   '/analytics': 'Reports and charts about people, pay, time and more.',
@@ -156,7 +168,6 @@ const SUMMARIES: Record<string, string> = {
   '/leave/policies': 'Leave rules: how many days of each type people get and how they build up.',
   '/leave/policy-assignment': 'Which leave policy each group of people follows, and exceptions for some.',
   '/leave/holidays': 'Public holidays, by location.',
-  '/timesheets/settings': 'How timesheets work: the week, rules and approvals.',
   '/payroll/settings': 'How each month is paid, and the employer details shown on payslips and returns.',
   '/payroll/structures': 'Salary parts (basic, allowances, deductions) and the structures that combine them.',
   '/compensation/bands': 'Salary ranges for each level or role.',
@@ -168,6 +179,7 @@ const SUMMARIES: Record<string, string> = {
   '/separation/offboarding-checklists': 'Leaving checklists used for people who are leaving.',
   '/separation/exit-survey': 'The questions people are asked when they leave.',
   '/projects/settings': 'Project types, stages and defaults.',
+  '/projects/activity-tracking': 'How project check-ins run: daily or weekly for the organisation and each project, when they are due, what is asked, and how they are reminded and reviewed.',
   '/admin/master-data': 'The values behind every dropdown list.',
   '/admin/users': 'Everyone who can sign in. Invite people and give them roles.',
   '/admin/roles': 'Roles: named sets of permissions you give to users.',
@@ -293,14 +305,15 @@ const GUIDES: Record<string, HelpGuide> = {
   '/me/tickets': {
     lead: 'Ask IT, HR, payroll or facilities for help, and follow your requests until they are sorted.',
     steps: [
-      'Open [[My Workplace]] › [[My tickets]].',
-      'Press [[Raise a ticket]].',
-      'Choose a [[Category]] and write a short [[Subject]]. Articles that may already answer it appear below.',
-      'Describe the problem in [[Details]], choose a [[Priority]] and press [[Raise]].',
+      'Open [[Helpdesk]] › [[My tickets]].',
+      'Press [[Raise ticket]]. The form opens on the right.',
+      'Choose the [[Type]] and [[Sub type]]. Fill in the [[Title]], any extra fields that sub type asks for, and the [[Description]].',
+      'Choose a [[Priority]], add screenshots or copy colleagues in if useful, and press [[Submit]].',
+      'Some requests need your manager or project manager to approve first. You see who, and the ticket waits for them.',
       'You are told when someone replies. Open the ticket to answer or see the outcome.',
     ],
-    tip: 'Read the suggested articles first: many questions already have an answer in the Knowledge base.',
-    related: ['/helpdesk/knowledge', 'getting-started'],
+    tip: 'Try the help assistant first: many questions already have an answer in Help & Wiki.',
+    related: ['getting-started'],
     keywords: ['ticket', 'help desk', 'helpdesk', 'support', 'problem', 'issue', 'complaint', 'request'],
   },
   '/me/policies': {
@@ -325,7 +338,7 @@ const GUIDES: Record<string, HelpGuide> = {
     keywords: ['address', 'phone', 'photo', 'bank', 'personal details', 'family'],
   },
   '/approvals': {
-    lead: 'Everything waiting for your decision, in one list: leave, attendance fixes, expenses, timesheets and more.',
+    lead: 'Everything waiting for your decision, in one list: leave, attendance fixes, expenses, billing and more.',
     steps: [
       'Open [[Approvals]]. The number on the menu shows how many are waiting.',
       'Open a request to see its details.',
@@ -442,17 +455,6 @@ const GUIDES: Record<string, HelpGuide> = {
     related: ['/me/policies'],
     keywords: ['policy', 'handbook', 'publish', 'acknowledgement'],
   },
-  '/helpdesk/knowledge': {
-    lead: 'Articles that answer common questions. People see them before raising a ticket, and the help assistant searches them too.',
-    steps: [
-      'Open [[General Administration]] › [[Knowledge base]] and press [[New article]].',
-      'Give it a clear [[Title]], a [[Category]] and [[Search keywords (comma-separated)]].',
-      'Write the answer in plain words and save.',
-    ],
-    tip: 'Write the title as the question people ask, such as "How do I claim mobile bills?". It is found more easily.',
-    related: ['/me/tickets', '/helpdesk'],
-    keywords: ['faq', 'article', 'knowledge', 'answers'],
-  },
   '/admin/users': {
     lead: 'Everyone who can sign in to your organisation. Invite people and give them roles.',
     steps: [
@@ -483,6 +485,131 @@ const GUIDES: Record<string, HelpGuide> = {
     ],
     related: ['/leave/policies', '/me/leave'],
     keywords: ['holiday list', 'public holiday', 'festival'],
+  },
+  '/me/check-ins': {
+    lead: 'Tell your project manager what you did and how it went, every day or week, and read their feedback.',
+    before: ['Each project you are on asks for a daily or a weekly check-in, set by your organisation. Days on leave and holidays are not expected.'],
+    steps: [
+      'Open [[My Time & Leave]] › [[My check-ins]].',
+      'Pick the project at the top. The strip below shows each recent day or week: sent, rated, missed, away or due.',
+      'Write [[What did you get done?]], and what is next.',
+      'If something is in your way, write it under [[Anything blocking you?]] and turn on [[I need help from my project manager]].',
+      'Pick how you feel about your work (1 to 5) and how your workload was.',
+      'Press [[Submit check-in]]. You can press [[Edit check-in]] to change it until it is reviewed.',
+    ],
+    tip: 'A reminder comes before the due time if you have not sent it yet.',
+    terms: [
+      ['Seen', 'Your reviewer read it without a rating.'],
+      ['Rated', 'Your reviewer gave the week a rating out of 5.'],
+      ['Away', 'You were on leave or it was a holiday, so no check-in was expected.'],
+      ['Missed', 'The due time passed with no check-in.'],
+    ],
+    faqs: [
+      ['Where do I enter hours?', 'There are no timesheets. Your check-ins are the record of your work; billable hours are entered by your project manager when they raise the project for billing.'],
+      ['Who sees my check-in?', 'Your reviewer (usually the project manager) and the managers who look after the project.'],
+    ],
+    related: ['/projects/check-in-review'],
+    keywords: ['check-in', 'check in', 'daily update', 'weekly update', 'status update', 'standup', 'what I did', 'timesheet', 'hours'],
+  },
+  '/projects/check-in-review': {
+    lead: 'Read your team\'s check-ins, rate the week and say how each person fits the project.',
+    steps: [
+      'Open [[Projects]] › [[Check-in Review]]. The list starts on check-ins [[To review]], with anyone asking for help first.',
+      'Open a check-in to read what was done, what is next, blockers and how the person feels.',
+      'Give an overall rating with the stars, and the four scores if you wish.',
+      'Choose how the person fits the project: Strong fit, Good fit, Needs support or Not a fit.',
+      'Write feedback for the person, and a private note for managers if needed.',
+      'Press [[Save review]]. Where no rating is asked, [[Acknowledge only]] marks it seen.',
+      'Under [[Missed]], press [[Send reminder]] to nudge someone.',
+    ],
+    tip: 'A rating is asked once a week by default: on weekly check-ins, and on the Friday check-in of daily ones.',
+    terms: [
+      ['Asked for help', 'The person turned on "I need help from my project manager".'],
+      ['Private note', 'Only managers see it, never the person.'],
+    ],
+    related: ['/projects/resource-performance', '/projects/activity-tracking'],
+    keywords: ['review check-in', 'rate', 'rating', 'feedback', 'project fit', 'blocker', 'team update'],
+  },
+  '/projects/resource-performance': {
+    lead: 'See what check-ins add up to over six weeks: each person\'s own rating against the reviewer\'s, their fit, and what needs attention.',
+    steps: [
+      'Open [[Projects]] › [[Resource Performance]].',
+      'Pick a project at the top, or stay on all projects.',
+      'Read the project cards: check-ins on time, average rating, average satisfaction, open blockers and fit concerns.',
+      'Under Needs attention, press [[View history]] to see a person\'s weeks and latest feedback.',
+    ],
+    terms: [
+      ['Perception gap', 'The person rates their work well above the reviewer\'s rating.'],
+      ['Low satisfaction', 'Unhappy with their own work three weeks running.'],
+      ['Fit risk', 'The latest review says they are not a fit for the project.'],
+      ['Irregular check-ins', 'Fewer than three in four check-ins were sent on time.'],
+    ],
+    related: ['/projects/check-in-review'],
+    keywords: ['performance', 'resource performance', 'fit', 'satisfaction', 'rating trend'],
+  },
+  '/projects/activity-tracking': {
+    lead: 'Set how project check-ins run: how often, when they are due, what is asked and how they are reviewed.',
+    steps: [
+      'Open [[Settings]] › [[Check-in settings]].',
+      'Choose daily or weekly, the due day and time, the reminder and after how many missed check-ins the delivery manager is told.',
+      'Turn the questions people answer on or off.',
+      'Choose who reviews, how quickly, when a rating is asked, and whether people see their feedback.',
+      'Press [[Save settings]].',
+      'Under Project settings, give a project its own daily or weekly cadence. These save at once.',
+    ],
+    related: ['/projects/check-in-review', '/me/check-ins'],
+    keywords: ['check-in settings', 'cadence', 'daily', 'weekly', 'reminder', 'due time'],
+  },
+  '/invoicing': {
+    lead: 'Every project invoice in one place, from draft to paid, with what has been received and what is still owed.',
+    steps: [
+      'Open [[Invoicing]]. [[Invoice Inbox]] opens first.',
+      'Choose [[Month & year]] or a [[Period]], and filter by company, customer, project, status or type.',
+      'Open an invoice to send it, record a payment, write off a balance or raise a dispute.',
+      'Press [[Excel]] to download the list.',
+    ],
+    terms: [
+      ['Created', 'A draft not yet generated.'],
+      ['Generated', 'Numbered and final, not yet sent.'],
+      ['Partial received', 'Some of it has been paid.'],
+      ['Past due', 'Sent, unpaid and past its due date.'],
+      ['Disputed', 'The customer has queried it; chasing is paused.'],
+    ],
+    related: ['/invoicing/queue', '/invoicing/invoices'],
+    keywords: ['invoice inbox', 'invoices', 'outstanding', 'receivable', 'paid', 'overdue', 'collection'],
+  },
+  '/invoicing/approvals': {
+    lead: 'Check what project managers raised for billing, then approve it, return it or reject it.',
+    steps: [
+      'Open [[Invoicing]] › [[Billing approvals]]. [[Waiting]] lists what is raised.',
+      'Open a request and read its lines, the checks and the support document.',
+      'Press [[Approve for billing]], or [[Return to PM]] with a comment so they can fix and resend it, or [[Reject]].',
+    ],
+    tip: 'For time and material, the hours are entered by the project manager. Check them against the customer\'s timesheet attached to the request.',
+    related: ['/invoicing/queue', '/projects/milestones'],
+    keywords: ['billing approval', 'approve billing', 'raised for billing', 'return to pm'],
+  },
+  '/invoicing/queue': {
+    lead: 'Approved billing waiting for an invoice: create the invoice, check it in the editor, generate it and send it.',
+    steps: [
+      'Open [[Invoicing]] › [[Billing queue]].',
+      'Press [[Create invoice]] on an approved request. The invoice editor opens with a draft.',
+      'Check the number, dates, PO, tax and payment details. Use [[Add line]], [[Add expense]] or [[Add discount]] if needed, and press [[Save draft]].',
+      'Press [[Generate invoice]]. The number and lines become final.',
+      'On the invoice, press [[Send to customer]].',
+    ],
+    related: ['/invoicing/approvals', '/invoicing'],
+    keywords: ['create invoice', 'raise invoice', 'billing queue', 'generate invoice', 'invoice editor'],
+  },
+  '/invoicing/invoices': {
+    lead: 'Every project invoice as a plain list: drafts to send, what customers owe, overdue and paid.',
+    steps: [
+      'Open [[Invoicing]] › [[Invoices]] and open an invoice.',
+      'Press [[Send to customer]] to email it, or [[Print or save as PDF]].',
+      'Once sent, use [[Record payment]], [[Write off balance]] or [[Raise dispute]] in the collection panel.',
+    ],
+    related: ['/invoicing', '/invoicing/queue'],
+    keywords: ['invoice', 'send invoice', 'record payment', 'write off', 'dispute', 'credit note'],
   },
   '/help': {
     lead: 'Simple guides to every screen you can use, and an assistant that answers common questions.',
@@ -583,7 +710,7 @@ const QUESTIONS: HelpContent['questions'] = [
   {
     question: 'How do I raise a helpdesk ticket?',
     keys: ['ticket', 'helpdesk', 'help desk', 'support', 'complaint', 'it problem'],
-    answer: ['Open [[My Workplace]] › [[My tickets]] and press [[Raise a ticket]]. Choose a category, write the subject and details, and press [[Raise]].'],
+    answer: ['Open [[Helpdesk]] › [[My tickets]] and press [[Raise a ticket]]. Choose a category, write the subject and details, and press [[Raise]].'],
     topic: '/me/tickets',
   },
   {
@@ -629,6 +756,22 @@ const QUESTIONS: HelpContent['questions'] = [
     answer: ['Open [[Settings]] › [[Users]], press [[Invite user]], enter their work email and choose their roles. They get an email to set a password.'],
     topic: '/admin/users',
   },
+  {
+    question: 'How do I send my check-in?',
+    keys: ['check-in', 'check in', 'daily update', 'weekly update', 'status update', 'timesheet', 'hours', 'standup'],
+    answer: ['Open [[My Time & Leave]] › [[My check-ins]], pick the project, write what you got done and how it went, and press [[Submit check-in]]. There are no timesheets.'],
+    topic: '/me/check-ins',
+  },
+  {
+    question: 'How does a milestone become an invoice?',
+    keys: ['invoice', 'billing', 'raise for billing', 'milestone', 'create invoice', 'approve billing'],
+    answer: [
+      'The project manager opens [[Projects]] › [[Project Milestones]], presses [[Raise]] and [[Raise for billing]] (for time and material, they enter each person\'s hours).',
+      'A billing approver approves it in [[Invoicing]] › [[Billing approvals]].',
+      'Accounts press [[Create invoice]] in [[Invoicing]] › [[Billing queue]], check it, press [[Generate invoice]] and then [[Send to customer]]. [[Invoice Inbox]] tracks it until it is paid.',
+    ],
+    topic: '/invoicing/queue',
+  },
 ];
 
 export const HELP_CONTENT: HelpContent = {
@@ -643,6 +786,8 @@ export const HELP_CONTENT: HelpContent = {
     ['/me/tickets', 'Raise a ticket'],
     ['/employees', 'Hire an employee'],
     ['/payroll/runs', 'Run payroll'],
+    ['/me/check-ins', 'Send a check-in'],
+    ['/invoicing/queue', 'Create an invoice'],
     ['getting-started', 'Getting started'],
   ],
 };

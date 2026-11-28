@@ -125,7 +125,6 @@ public sealed record SubmitRunOutcome(RunStatus Status, Guid? WorkflowInstanceId
 internal sealed class RunService(
     AppDbContext dbContext,
     PayrollCatalog catalog,
-    InputService inputs,
     IEmployeeDirectory employees,
     IEmployeePayrollDetails payrollDetails,
     IOrgStructure organization,
@@ -217,11 +216,6 @@ internal sealed class RunService(
 
         List<EmployeeSummary> people = await PeopleAsync(run, cancellationToken);
         List<Guid> ids = [.. people.Select(person => person.Id)];
-
-        if (settings.OvertimeFromTimesheets)
-        {
-            await inputs.ImportOvertimeAsync(run.Period, ids, cancellationToken);
-        }
 
         List<EmployeeSalary> salaries = run.SalaryExcluded ? [] : await dbContext.EmployeeSalaries.AsNoTracking()
             .Where(salary => ids.Contains(salary.EmployeeId) && salary.EffectiveFrom <= run.PeriodEnd && (salary.EffectiveTo == null || salary.EffectiveTo >= run.Period))
@@ -465,13 +459,14 @@ internal sealed class RunService(
         IReadOnlyDictionary<Guid, PayrollIdentity> identities = await payrollDetails.GetAsync(paidIds, reveal: false, cancellationToken);
         Dictionary<Guid, EmployeeSummary> people = (await employees.GetManyAsync(paidIds, cancellationToken)).ToDictionary(person => person.Id);
         IReadOnlyDictionary<Guid, string> departments = await organization.GetNamesAsync(OrgUnitKind.Department, paid.Select(item => item.DepartmentId).OfType<Guid>(), cancellationToken);
+        IReadOnlyList<CompanyInfo> companies = await organization.CompaniesAsync(cancellationToken);
         IReadOnlyDictionary<Guid, YearToDate> ytd = await YearToDateAsync(paidIds, run.Period, cancellationToken);
         Dictionary<Guid, (decimal Gross, decimal Deductions, decimal Net)> ytdTotals = await YearToDateTotalsAsync(paidIds, run.Period, cancellationToken);
 
         foreach (PayrollRunItem item in paid)
         {
             PayslipDocument document = PayslipDocuments.Build(
-                run, item, settings, identities.GetValueOrDefault(item.EmployeeId), people.GetValueOrDefault(item.EmployeeId),
+                run, item, Employer.For(settings, companies, people.GetValueOrDefault(item.EmployeeId)?.CompanyId), identities.GetValueOrDefault(item.EmployeeId), people.GetValueOrDefault(item.EmployeeId),
                 item.DepartmentId is { } department ? departments.GetValueOrDefault(department) : null,
                 ytd.GetValueOrDefault(item.EmployeeId) ?? YearToDate.None, ytdTotals.GetValueOrDefault(item.EmployeeId));
             dbContext.Payslips.Add(Payslip.Publish(run, item, JsonSerializer.Serialize(document, PayslipDocuments.Json), Now));
@@ -607,7 +602,7 @@ internal sealed class RunService(
 
         if (run.Status == RunStatus.Draft)
         {
-            checks.Add(new ReadinessCheck("NOT_CALCULATED", "Info", "Lock attendance, leave and timesheets for the month, enter variable inputs, then calculate.", 0));
+            checks.Add(new ReadinessCheck("NOT_CALCULATED", "Info", "Lock attendance and leave for the month, enter variable inputs, then calculate.", 0));
         }
 
         return checks;

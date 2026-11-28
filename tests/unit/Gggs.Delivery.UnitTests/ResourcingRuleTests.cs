@@ -1,8 +1,6 @@
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.Modules.Resources.Domain;
 using Gggs.Modules.Skills.Domain;
-using Gggs.Modules.Timesheets.Contracts;
-using Gggs.Modules.Timesheets.Domain;
 using Shouldly;
 
 namespace Gggs.Delivery.UnitTests;
@@ -124,85 +122,5 @@ public sealed class MatchingTests
         request.Fulfil();
         request.Status.ShouldBe(RequestStatus.Fulfilled);
         Should.Throw<DomainRuleException>(() => request.Fulfil());
-    }
-}
-
-public sealed class TimesheetRuleTests
-{
-    private static readonly DateOnly Monday = new(2026, 10, 5);
-
-    private static List<DayFacts> Week(string? holidayOnWednesday = null, decimal leaveOnFriday = 0) =>
-    [
-        .. Enumerable.Range(0, 7).Select(offset =>
-        {
-            DateOnly date = Monday.AddDays(offset);
-            bool working = offset < 5;
-            return new DayFacts(date, working, offset == 2 ? holidayOnWednesday : null, offset == 4 ? leaveOnFriday : 0);
-        }),
-    ];
-
-    private static IEnumerable<(DateOnly, decimal)> Hours(params decimal[] perDay) => perDay.Select((hours, offset) => (Monday.AddDays(offset), hours));
-
-    [Fact]
-    public void AFullWeek_RaisesNothing()
-        => TimesheetChecks.Check(TimesheetRules.Default, Week(), Hours(8, 8, 8, 8, 8)).ShouldBeEmpty();
-
-    [Fact]
-    public void ADayOverTheMaximum_IsAnError_AndExtraHoursAreOvertime()
-    {
-        IReadOnlyList<TimesheetIssue> issues = TimesheetChecks.Check(TimesheetRules.Default, Week(), Hours(13, 8, 8, 8, 8));
-        issues.ShouldContain(issue => issue.Level == IssueLevel.Error && issue.Code == "TIMESHEET_DAY_MAX");
-        TimesheetChecks.Overtime(TimesheetRules.Default, Week(), Hours(13, 8, 8, 8, 8)).ShouldBe(5);
-    }
-
-    [Fact]
-    public void HolidaysAndLeave_LowerTheWeeklyMinimum()
-    {
-        // A holiday Wednesday and a day's leave Friday: 24 hours is a full week.
-        TimesheetChecks.Check(TimesheetRules.Default, Week("Diwali", 1), Hours(8, 8, 0, 8, 0)).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void AShortWeek_IsWarned_OrBlockedWhenTheTenantInsists()
-    {
-        TimesheetChecks.Check(TimesheetRules.Default, Week(), Hours(8, 8, 8, 8)).ShouldContain(issue => issue.Code == "TIMESHEET_WEEK_SHORT" && issue.Level == IssueLevel.Warning);
-        TimesheetChecks.Check(TimesheetRules.Default with { EnforceWeeklyMinimum = true }, Week(), Hours(8, 8, 8, 8))
-            .ShouldContain(issue => issue.Code == "TIMESHEET_WEEK_SHORT" && issue.Level == IssueLevel.Error);
-    }
-
-    [Fact]
-    public void WeekendHours_AreRefusedWhenTheTenantSaysSo()
-    {
-        IEnumerable<(DateOnly, decimal)> withSaturday = Hours(8, 8, 8, 8, 8, 4);
-        TimesheetChecks.Check(TimesheetRules.Default, Week(), withSaturday).ShouldNotContain(issue => issue.Level == IssueLevel.Error);
-        TimesheetChecks.Check(TimesheetRules.Default with { AllowWeekendEntries = false }, Week(), withSaturday).ShouldContain(issue => issue.Code == "TIMESHEET_WEEKEND");
-    }
-
-    [Fact]
-    public void Entries_StayInTheWeek_InQuarterHours_WithTheirProject()
-    {
-        Timesheet sheet = Timesheet.Open(Guid.NewGuid(), Monday);
-        Should.Throw<DomainRuleException>(() => TimesheetEntry.Book(sheet, Monday.AddDays(7), null, null, HourCategory.Internal, 8, null, null));
-        Should.Throw<DomainRuleException>(() => TimesheetEntry.Book(sheet, Monday, null, null, HourCategory.Internal, 1.1m, null, null));
-        Should.Throw<DomainRuleException>(() => TimesheetEntry.Book(sheet, Monday, null, null, HourCategory.Billable, 8, null, null));
-        TimesheetEntry.Book(sheet, Monday, null, null, HourCategory.Training, 1.25m, null, null).Hours.ShouldBe(1.25m);
-        Should.Throw<DomainRuleException>(() => Timesheet.Open(Guid.NewGuid(), Monday.AddDays(1)));
-    }
-
-    [Fact]
-    public void Lateness_CountsFromTheWeekEndPlusTheGraceDays()
-    {
-        DateOnly sunday = Monday.AddDays(6);
-        TimesheetChecks.IsLate(sunday, sunday.AddDays(2), 2).ShouldBeFalse();
-        TimesheetChecks.IsLate(sunday, sunday.AddDays(3), 2).ShouldBeTrue();
-    }
-
-    [Fact]
-    public void ASkillGap_IsTargetMinusCurrent()
-    {
-        EmployeeSkill skill = EmployeeSkill.Record(Guid.NewGuid(), Guid.NewGuid());
-        skill.Assess(2, 4, 1, true, AssessmentSource.Manager, null, Monday);
-        skill.Gap.ShouldBe(2);
-        Should.Throw<DomainRuleException>(() => skill.Assess(6, null, null, false, AssessmentSource.Self, null, Monday));
     }
 }

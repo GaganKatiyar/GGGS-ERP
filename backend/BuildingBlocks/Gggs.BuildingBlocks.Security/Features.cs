@@ -40,7 +40,6 @@ public static class Features
     // Delivery: the IT-services half of the product.
     public const string Projects = "Projects";
     public const string Resources = "Resources";
-    public const string Timesheets = "Timesheets";
     public const string ProjectFinancials = "ProjectFinancials";
 
     public const string Analytics = "Analytics";
@@ -51,6 +50,6 @@ public static class Features
     [
         CoreHr, Workforce, Recruitment, Onboarding, Time, Payroll, Compensation, Benefits, Expenses,
         Performance, Learning, Career, Rewards, Engagement, Helpdesk, Assets, Documents, Compliance,
-        Separation, Projects, Resources, Timesheets, ProjectFinancials, Analytics, AI,
+        Separation, Projects, Resources, ProjectFinancials, Analytics, AI,
     ];
 }

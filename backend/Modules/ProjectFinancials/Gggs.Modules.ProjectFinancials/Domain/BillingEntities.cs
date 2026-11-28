@@ -19,6 +19,9 @@ public enum InvoiceLineKind
 
     /// <summary>Units of outcome the client has accepted.</summary>
     Outcome = 8,
+
+    /// <summary>Added by accounts on the invoice: an expense, a discount, anything not from the plan.</summary>
+    Other = 9,
 }
 
 /// <summary>Units of outcome the client accepted, at the price then in force. Accepted is what earns: delivered is not enough.</summary>
@@ -99,6 +102,9 @@ public sealed class ProjectInvoiceLine : TenantAggregateRoot
 
     public Guid? CreditNoteId { get; private set; }
 
+    /// <summary>What the quantity counts, as printed: Man Hours, Man Months, Fixed.</summary>
+    public string? Unit { get; private set; }
+
     public bool IsCredited => CreditNoteId is not null;
 
     public static ProjectInvoiceLine For(Guid invoiceId, Guid projectId, PlannedLine planned)
@@ -115,35 +121,34 @@ public sealed class ProjectInvoiceLine : TenantAggregateRoot
             Amount = Math.Round(planned.Amount, 2),
             Month = planned.Month,
             ReferenceId = planned.ReferenceId,
+            Unit = planned.Unit is null ? (planned.Kind == InvoiceLineKind.Hours ? "Man Hours" : null) : Guard.MaxLength(planned.Unit.Trim(), 40),
         };
     }
 
+    /// <summary>Accounts' own line on a draft.</summary>
+    public static ProjectInvoiceLine Added(Guid invoiceId, Guid projectId, string description, decimal quantity, string? unit, decimal rate)
+    {
+        var line = new ProjectInvoiceLine { InvoiceId = Guard.NotEmpty(invoiceId), ProjectId = Guard.NotEmpty(projectId), Kind = InvoiceLineKind.Other, Description = string.Empty };
+        line.Change(description, quantity, unit, rate);
+        return line;
+    }
+
+    /// <summary>Changed on a draft before it is generated: the amount follows quantity times rate.</summary>
+    public void Change(string description, decimal quantity, string? unit, decimal rate)
+    {
+        if (quantity < 0)
+        {
+            throw new DomainRuleException("INVOICE_LINE", "A line's quantity cannot be negative.");
+        }
+
+        Description = Guard.MaxLength(Guard.NotNullOrWhiteSpace(description).Trim(), 300);
+        Quantity = Math.Round(quantity, 2);
+        Rate = Math.Round(rate, 2);
+        Unit = string.IsNullOrWhiteSpace(unit) ? null : Guard.MaxLength(unit.Trim(), 40);
+        Amount = Math.Round(Quantity * Rate, 2);
+    }
+
     public void Credit(Guid creditNoteId) => CreditNoteId = Guard.NotEmpty(creditNoteId);
-}
-
-/// <summary>
-/// A timesheet entry that has been invoiced. A unique index on the entry is the last word on double billing:
-/// even two people preparing an invoice at once cannot bill the same hours. Cancelling or crediting removes the row.
-/// </summary>
-public sealed class ProjectBilledHours : TenantAggregateRoot
-{
-    private ProjectBilledHours()
-    {
-    }
-
-    public Guid ProjectId { get; private set; }
-
-    public Guid InvoiceId { get; private set; }
-
-    public Guid LineId { get; private set; }
-
-    public Guid TimesheetEntryId { get; private set; }
-
-    public static ProjectBilledHours For(ProjectInvoiceLine line, Guid timesheetEntryId)
-    {
-        ArgumentNullException.ThrowIfNull(line);
-        return new ProjectBilledHours { ProjectId = line.ProjectId, InvoiceId = line.InvoiceId, LineId = line.Id, TimesheetEntryId = Guard.NotEmpty(timesheetEntryId) };
-    }
 }
 
 /// <summary>Takes back some or all of an invoice that has gone out. The accounting system keeps the tax position; this says what was reversed and why.</summary>

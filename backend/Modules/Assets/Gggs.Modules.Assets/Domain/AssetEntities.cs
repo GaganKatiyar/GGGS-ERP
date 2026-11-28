@@ -22,12 +22,64 @@ public sealed class AssetCategory : TenantAggregateRoot
 
     public bool RequiresSerial { get; private set; }
 
+    /// <summary>The team whose inventory this is: IT equipment or Admin.</summary>
+    public InventoryModule Module { get; private set; } = InventoryModule.It;
+
+    public InventoryTracking Tracking { get; private set; } = InventoryTracking.Tracked;
+
+    /// <summary>The start of each item's tag (IT-LAP); a default from the code when empty.</summary>
+    public string? TagPrefix { get; private set; }
+
+    public AssignTargets AssignableTo { get; private set; } = AssignTargets.Employee | AssignTargets.Desk | AssignTargets.Room | AssignTargets.Client;
+
+    /// <summary>Whether exit clearance asks for these items back.</summary>
+    public bool CollectAtExit { get; private set; } = true;
+
     public static AssetCategory Create(string code, string name, int depreciationYears, bool requiresSerial)
     {
         var category = new AssetCategory();
         category.Update(code, name, depreciationYears, requiresSerial, active: true);
         return category;
     }
+
+    /// <summary>Which module the category sits in, how its items are counted, and where they may go.</summary>
+    public void Classify(InventoryModule module, InventoryTracking tracking, string? tagPrefix, AssignTargets assignableTo, bool collectAtExit)
+    {
+        if (!Enum.IsDefined(module) || !Enum.IsDefined(tracking))
+        {
+            throw new DomainRuleException("ASSET_CATEGORY_KIND", "Choose the module and how items are counted.");
+        }
+
+        string? prefix = string.IsNullOrWhiteSpace(tagPrefix) ? null : tagPrefix.Trim().ToUpperInvariant().TrimEnd('-');
+        if (prefix is not null && (prefix.Length > 12 || !prefix.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '-')))
+        {
+            throw new DomainRuleException("ASSET_CATEGORY_PREFIX", "A tag prefix has up to 12 letters, digits or hyphens.");
+        }
+
+        AssignTargets allowed = tracking == InventoryTracking.Quantity
+            ? assignableTo & (AssignTargets.Employee | AssignTargets.Room | AssignTargets.Department)
+            : assignableTo & ~AssignTargets.Department;
+        if (allowed == AssignTargets.None)
+        {
+            throw new DomainRuleException("ASSET_CATEGORY_TARGETS", tracking == InventoryTracking.Quantity
+                ? "Stock is issued to an employee, a room or a department; choose at least one."
+                : "Choose where items can be assigned: an employee, a desk, a room or a client.");
+        }
+
+        Module = module;
+        Tracking = tracking;
+        TagPrefix = tracking == InventoryTracking.Tracked ? prefix : null;
+        AssignableTo = allowed;
+        CollectAtExit = collectAtExit;
+        if (tracking == InventoryTracking.Quantity)
+        {
+            RequiresSerial = false;
+            DepreciationYears = 0;
+        }
+    }
+
+    /// <summary>The prefix tags start with, ending in a hyphen.</summary>
+    public string EffectiveTagPrefix => $"{TagPrefix ?? "AST-" + Code[..Math.Min(4, Code.Length)]}-";
 
     public void Update(string code, string name, int depreciationYears, bool requiresSerial, bool active)
     {
@@ -119,6 +171,35 @@ public sealed class Asset : TenantAggregateRoot
 
     public DateOnly? AssignedOn { get; private set; }
 
+    /// <summary>Who or what holds it now: an employee, a desk or room, or a client.</summary>
+    public HolderKind HolderKind { get; private set; }
+
+    /// <summary>The desk or room it is assigned to.</summary>
+    public Guid? PlaceId { get; private set; }
+
+    public Guid? ClientId { get; private set; }
+
+    public Guid? ProjectId { get; private set; }
+
+    /// <summary>Where at the client it is (an office, a site address).</summary>
+    public string? ClientSite { get; private set; }
+
+    /// <summary>When it is due back; empty for permanent use.</summary>
+    public DateOnly? ExpectedReturnOn { get; private set; }
+
+    /// <summary>The store it sits in while not assigned.</summary>
+    public Guid? StorePlaceId { get; private set; }
+
+    /// <summary>What went with it at handover (charger, bag).</summary>
+    public string? Accessories { get; private set; }
+
+    /// <summary>When the employee confirmed they received it.</summary>
+    public DateOnly? AcknowledgedOn { get; private set; }
+
+    public string? RepairVendor { get; private set; }
+
+    public DateOnly? RepairDueOn { get; private set; }
+
     public static Asset Register(string tag, AssetDetails details, AssetCondition condition)
     {
         var asset = new Asset { Tag = Guard.MaxLength(Guard.NotNullOrWhiteSpace(tag), 30), Status = AssetStatus.InStock, Condition = condition };
@@ -148,18 +229,67 @@ public sealed class Asset : TenantAggregateRoot
     }
 
     public void Assign(Guid employeeId, DateOnly on)
+        => AssignTo(new AssetHolder(HolderKind.Employee, employeeId, null, null, null, null), on, null, null, null);
+
+    /// <summary>Hands the item to an employee, places it at a desk or room, or with a client.</summary>
+    public void AssignTo(AssetHolder holder, DateOnly on, DateOnly? expectedReturn, string? accessories, AssetCondition? condition)
     {
+        ArgumentNullException.ThrowIfNull(holder);
         if (Status != AssetStatus.InStock)
         {
             throw new DomainRuleException("ASSET_STATE", $"Only an asset in stock can be assigned; this one is {Describe(Status)}.");
         }
 
+        switch (holder.Kind)
+        {
+            case HolderKind.Employee when holder.EmployeeId is not null:
+            case HolderKind.Place when holder.PlaceId is not null:
+            case HolderKind.Client when holder.ClientId is not null:
+                break;
+            default:
+                throw new DomainRuleException("ASSET_HOLDER", "Say whom or where it goes to: an employee, a desk or room, or a customer.");
+        }
+
+        if (holder.Kind == HolderKind.Client && expectedReturn is null)
+        {
+            throw new DomainRuleException("ASSET_RETURN_DATE", "Give the date the customer returns it by.");
+        }
+
+        if (expectedReturn is { } due && due < on)
+        {
+            throw new DomainRuleException("ASSET_RETURN_DATE", "The return date is before the handover date.");
+        }
+
         Status = AssetStatus.Assigned;
-        AssignedEmployeeId = Guard.NotEmpty(employeeId);
+        HolderKind = holder.Kind;
+        AssignedEmployeeId = holder.Kind == HolderKind.Employee ? holder.EmployeeId : null;
+        PlaceId = holder.Kind == HolderKind.Place ? holder.PlaceId : null;
+        ClientId = holder.Kind == HolderKind.Client ? holder.ClientId : null;
+        ProjectId = holder.Kind == HolderKind.Client ? holder.ProjectId : null;
+        ClientSite = holder.Kind == HolderKind.Client ? Optional(holder.ClientSite, 200) : null;
         AssignedOn = on;
+        ExpectedReturnOn = expectedReturn;
+        Accessories = Optional(accessories, 300);
+        AcknowledgedOn = null;
+        StorePlaceId = null;
+        if (condition is { } handedOver)
+        {
+            Condition = handedOver;
+        }
     }
 
-    public void Return(AssetCondition condition)
+    /// <summary>The employee confirms they have it.</summary>
+    public void Acknowledge(Guid employeeId, DateOnly on)
+    {
+        if (Status != AssetStatus.Assigned || HolderKind != HolderKind.Employee || AssignedEmployeeId != employeeId)
+        {
+            throw new DomainRuleException("ASSET_ACKNOWLEDGE", "Only the person it is assigned to can confirm receiving it.");
+        }
+
+        AcknowledgedOn ??= on;
+    }
+
+    public void Return(AssetCondition condition, Guid? storePlaceId = null)
     {
         if (Status != AssetStatus.Assigned)
         {
@@ -168,11 +298,11 @@ public sealed class Asset : TenantAggregateRoot
 
         Status = condition == AssetCondition.Damaged ? AssetStatus.InRepair : AssetStatus.InStock;
         Condition = condition;
-        AssignedEmployeeId = null;
-        AssignedOn = null;
+        StorePlaceId = storePlaceId ?? StorePlaceId;
+        ClearHolder();
     }
 
-    public void SendForRepair()
+    public void SendForRepair(string? vendor = null, DateOnly? dueOn = null)
     {
         if (Status is not (AssetStatus.InStock or AssetStatus.Assigned))
         {
@@ -180,11 +310,12 @@ public sealed class Asset : TenantAggregateRoot
         }
 
         Status = AssetStatus.InRepair;
-        AssignedEmployeeId = null;
-        AssignedOn = null;
+        RepairVendor = Optional(vendor, 200);
+        RepairDueOn = dueOn;
+        ClearHolder();
     }
 
-    public void Repaired(AssetCondition condition)
+    public void Repaired(AssetCondition condition, Guid? storePlaceId = null)
     {
         if (Status != AssetStatus.InRepair)
         {
@@ -193,6 +324,9 @@ public sealed class Asset : TenantAggregateRoot
 
         Status = AssetStatus.InStock;
         Condition = condition;
+        StorePlaceId = storePlaceId ?? StorePlaceId;
+        RepairVendor = null;
+        RepairDueOn = null;
     }
 
     public void Retire(bool lost)
@@ -203,8 +337,33 @@ public sealed class Asset : TenantAggregateRoot
         }
 
         Status = lost ? AssetStatus.Lost : AssetStatus.Retired;
+        StorePlaceId = null;
+        ClearHolder();
+    }
+
+    /// <summary>Puts an unassigned item in a store.</summary>
+    public void Store(Guid? storePlaceId)
+    {
+        if (Status == AssetStatus.Assigned)
+        {
+            throw new DomainRuleException("ASSET_STATE", "Return the asset before moving it to a store.");
+        }
+
+        StorePlaceId = storePlaceId;
+    }
+
+    private void ClearHolder()
+    {
+        HolderKind = HolderKind.None;
         AssignedEmployeeId = null;
+        PlaceId = null;
+        ClientId = null;
+        ProjectId = null;
+        ClientSite = null;
         AssignedOn = null;
+        ExpectedReturnOn = null;
+        Accessories = null;
+        AcknowledgedOn = null;
     }
 
     /// <summary>Straight-line book value on a day: the cost spread evenly over the depreciation years, never below zero.</summary>
@@ -245,6 +404,8 @@ public enum AssetEventKind
     Retired = 6,
     Lost = 7,
     Note = 8,
+    Acknowledged = 9,
+    Moved = 10,
 }
 
 /// <summary>One thing that happened to an asset - its history.</summary>
@@ -359,5 +520,21 @@ public static class AssetDefaults
         ("HEADSET", "Headset", 2, false),
         ("ACCESS_CARD", "Access card", 0, false),
         ("FURNITURE", "Furniture", 10, false),
+        ("STATIONERY", "Stationery", 0, false),
+        ("PANTRY", "Pantry supplies", 0, false),
     ];
+
+    /// <summary>The module, tracking, tag prefix and targets each default category starts with.</summary>
+    public static IReadOnlyDictionary<string, (InventoryModule Module, InventoryTracking Tracking, string? Prefix, AssignTargets To)> Classes { get; } =
+        new Dictionary<string, (InventoryModule, InventoryTracking, string?, AssignTargets)>
+        {
+            ["LAPTOP"] = (InventoryModule.It, InventoryTracking.Tracked, "IT-LAP", AssignTargets.Employee | AssignTargets.Client),
+            ["MONITOR"] = (InventoryModule.It, InventoryTracking.Tracked, "IT-MON", AssignTargets.Employee | AssignTargets.Desk | AssignTargets.Room | AssignTargets.Client),
+            ["PHONE"] = (InventoryModule.It, InventoryTracking.Tracked, "IT-PHN", AssignTargets.Employee),
+            ["HEADSET"] = (InventoryModule.It, InventoryTracking.Tracked, "IT-HDS", AssignTargets.Employee | AssignTargets.Desk),
+            ["ACCESS_CARD"] = (InventoryModule.Admin, InventoryTracking.Tracked, "AD-CRD", AssignTargets.Employee),
+            ["FURNITURE"] = (InventoryModule.Admin, InventoryTracking.Tracked, "AD-FUR", AssignTargets.Employee | AssignTargets.Desk | AssignTargets.Room | AssignTargets.Client),
+            ["STATIONERY"] = (InventoryModule.Admin, InventoryTracking.Quantity, null, AssignTargets.Employee | AssignTargets.Room | AssignTargets.Department),
+            ["PANTRY"] = (InventoryModule.Admin, InventoryTracking.Quantity, null, AssignTargets.Room | AssignTargets.Department),
+        };
 }

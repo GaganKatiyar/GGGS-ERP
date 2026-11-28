@@ -1,0 +1,60 @@
+/* The sales screens' lists: the full-height card, its toolbar and filters, tables that fit the width, status marks.
+   Uses the depth tokens from sales-3d.css. */
+/* Cards and the full-height list card. */
+.s-card { display: flex; flex-direction: column; min-width: 0; background: var(--gggs-color-surface-raised); border: 1px solid color-mix(in srgb, var(--gggs-color-border) 70%, transparent); border-radius: 1rem; box-shadow: var(--s-raise); overflow: hidden; }
+.s-card--pad { padding: 0.9rem; display: grid; gap: 0.65rem; overflow: visible; }
+.s-fill { height: calc(100dvh - 12.5rem); min-height: 26rem; }
+.s-bar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.6rem 0.75rem; border-block-end: 1px solid var(--gggs-color-border); }
+.s-search { position: relative; flex: 1 1 14rem; min-width: 0; }
+.s-search .pi { position: absolute; inset-inline-start: 0.6rem; top: 50%; transform: translateY(-50%); font-size: 0.8rem; color: var(--gggs-color-text-muted); }
+.s-search input { width: 100%; height: 2rem; padding-inline-start: 1.9rem; }
+.s-bar select { height: 2rem; max-width: 11rem; font-size: 0.8125rem; }
+.s-adv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: 0.6rem; padding: 0.75rem; border-block-end: 1px solid var(--gggs-color-border); background: var(--gggs-color-surface); }
+.s-adv .s-acts { grid-column: 1 / -1; display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
+.s-chips { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; padding: 0.45rem 0.75rem; border-block-end: 1px solid var(--gggs-color-border); }
+.s-chip { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.05rem 0.25rem 0.05rem 0.6rem; border: 1px solid var(--gggs-color-border-strong); border-radius: 999px; font-size: 0.75rem; background: var(--gggs-color-surface-raised); }
+.s-chip button { border: 0; background: none; cursor: pointer; color: var(--gggs-color-text-muted); padding: 0 0.2rem; }
+.s-view { border: 1px solid var(--gggs-color-border-strong); border-radius: 999px; padding: 0.1rem 0.65rem; font-size: 0.75rem; background: linear-gradient(180deg, var(--gggs-color-surface-raised), var(--gggs-color-surface)); box-shadow: inset 0 1px 0 var(--s-hi), 0 2px 5px -3px rgb(16 24 40 / 30%); cursor: pointer; color: var(--gggs-color-text-subtle); }
+.s-view[aria-pressed='true'] { box-shadow: var(--s-press); background: var(--gggs-color-surface-sunken); border-color: var(--gggs-color-text); color: var(--gggs-color-text); font-weight: 600; }
+.s-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.s-foot { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.5rem 0.75rem; border-block-start: 1px solid var(--gggs-color-border); font-size: 0.8125rem; color: var(--gggs-color-text-muted); }
+.s-empty { padding: 2.25rem; text-align: center; color: var(--gggs-color-text-muted); }
+
+/* Tables that fit the width: fixed layout, ellipsis, two-line cells. */
+.s-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.s-table th { position: sticky; top: 0; z-index: 1; background: linear-gradient(180deg, var(--gggs-color-surface-raised), var(--gggs-color-surface)); box-shadow: inset 0 -1px 0 var(--gggs-color-border); text-align: start; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gggs-color-text-muted); padding: 0.5rem 0.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-table td { padding: 0.4rem 0.6rem; border-block-end: 1px solid var(--gggs-color-border); vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-table .r { text-align: end; }
+.s-table tr.s-row { cursor: pointer; }
+.s-table tr.s-row:hover td, .s-table tr.s-row:focus-visible td { background: color-mix(in srgb, var(--gggs-color-primary) 4%, var(--gggs-color-surface-raised)); }
+.s-table tr.s-row:focus-visible { outline: 2px solid var(--gggs-color-focus); outline-offset: -2px; }
+.s-two { display: block; overflow: hidden; text-overflow: ellipsis; }
+.s-two + .s-two { font-size: 0.75rem; color: var(--gggs-color-text-muted); }
+.s-strong { font-weight: 600; }
+
+/* Status dots, category marks, tags, avatars. */
+.s-st { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; }
+.s-st::before { content: ''; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--gggs-color-text-muted); }
+.s-st--Approved::before { background: var(--s-ok); }
+.s-st--Submitted::before { background: var(--s-info); }
+.s-st--Returned::before { background: var(--s-warn); }
+.s-st--Rejected::before { background: var(--s-crit); }
+.s-cat { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.05rem 0.4rem; border-radius: 0.3rem; border: 1px solid var(--gggs-color-border-strong); color: var(--gggs-color-text-subtle); background: var(--gggs-color-surface); box-shadow: inset 0 1px 0 var(--s-hi), 0 1px 2px var(--s-lo); }
+.s-cat--NN { color: var(--s-ok); border-color: currentColor; }
+.s-cat--EN { color: var(--s-info); border-color: currentColor; }
+.s-tag { display: inline-block; font-size: 0.72rem; padding: 0.05rem 0.45rem; border-radius: 0.35rem; background: var(--gggs-color-surface-sunken); border: 1px solid var(--gggs-color-border); color: var(--gggs-color-text-subtle); }
+.s-av { width: 1.4rem; height: 1.4rem; border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.62rem; font-weight: 600; background: linear-gradient(160deg, var(--gggs-color-surface-raised), var(--gggs-color-surface-sunken)); box-shadow: inset 0 1px 0 var(--s-hi), 0 2px 4px -2px rgb(16 24 40 / 35%); border: 1px solid var(--gggs-color-border-strong); color: var(--gggs-color-text-subtle); vertical-align: middle; margin-inline-end: 0.4rem; }
+.s-meter { height: 3px; border-radius: 2px; background: var(--gggs-color-surface-sunken); overflow: hidden; margin-block-start: 3px; }
+.s-meter i { display: block; height: 100%; background: var(--s-ok); }
+
+/* Columns that give way on narrow screens instead of scrolling sideways. */
+@media (max-width: 1240px) { .h-xl { display: none; } }
+@media (max-width: 1060px) { .h-lg { display: none; } }
+@media (max-width: 860px) { .h-md { display: none; } }
+@media (max-width: 640px) { .h-sm { display: none; } .s-bar select { max-width: none; flex: 1 1 8rem; } }
+
+/* Delete (tenant administrators): a quiet button that turns red on hover. */
+.s-danger { color: var(--gggs-color-danger); }
+.s-danger:hover:not(:disabled) { background: var(--gggs-color-danger-subtle); color: var(--gggs-color-danger-hover); }
+.s-del { border: 0; background: none; color: var(--gggs-color-text-muted); cursor: pointer; padding: 0.3rem; border-radius: 0.4rem; }
+.s-del:hover { background: var(--gggs-color-danger-subtle); color: var(--gggs-color-danger); }

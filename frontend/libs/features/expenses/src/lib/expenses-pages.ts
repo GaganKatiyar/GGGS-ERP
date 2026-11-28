@@ -23,7 +23,7 @@ const blankLine = (categoryId: string): ClaimLineInput => ({ categoryId, date: t
   imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, KeyValuePipe, PageHeader, KpiCard, StatusBadge, EmptyState, FormDialog, Skeleton, Tabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Expenses and travel" subtitle="Claims checked against policy, approved through the workflow, and reimbursed through payroll or directly." />
+    <gggs-page-header title="Expenses" subtitle="Claims checked against policy, approved through the workflow, and reimbursed through payroll or directly." />
     @if (dashboard(); as d) {
       <div class="xp__kpis">
         <gggs-kpi-card label="Awaiting approval" [value]="d.pendingApproval" [hint]="(d.pendingAmount | number: '1.0-0') + ' in all'" />
@@ -504,7 +504,7 @@ export class TripPage {
       <div class="stack">
         <label class="field">
           <span class="field__label">Title</span>
-          <input type="text" maxlength="200" placeholder="Client visit, Pune" [value]="claimTitle()" (input)="claimTitle.set($any($event.target).value)" />
+          <input type="text" maxlength="200" placeholder="Customer visit, Pune" [value]="claimTitle()" (input)="claimTitle.set($any($event.target).value)" />
         </label>
         <label class="field">
           <span class="field__label">For a trip (optional)</span>

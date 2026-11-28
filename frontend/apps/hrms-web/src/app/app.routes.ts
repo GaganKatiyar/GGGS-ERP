@@ -88,12 +88,6 @@ export const appRoutes: Route[] = [
           import('@gggs/features/time').then((m) => m.TEAM_LEAVE_ROUTES),
       },
       {
-        path: 'team/timesheets',
-        ...withPermissions(['timesheet.entry.view']),
-        loadChildren: () =>
-          import('@gggs/features/timesheets').then((m) => m.TEAM_TIMESHEETS_ROUTES),
-      },
-      {
         path: 'team',
         ...withPermissions(['employee.profile.view']),
         loadChildren: () =>
@@ -190,6 +184,19 @@ export const appRoutes: Route[] = [
           import('@gggs/features/clients').then((m) => m.CLIENTS_ROUTES),
       },
       {
+        path: 'sales',
+        ...withPermissions(['sales.booking.create', 'sales.booking.view-all', 'sales.booking.approve', 'admin.custom-field.manage']),
+        loadChildren: () =>
+          import('@gggs/features/sales').then((m) => m.SALES_ROUTES),
+      },
+      {
+        path: 'finance/currency-rates',
+        ...withPermissions(['master-data.lookup.view']),
+        loadComponent: () =>
+          import('@gggs/features/admin').then((m) => m.CurrencyRatesPage),
+        title: 'Currency rates',
+      },
+      {
         path: 'contracts',
         ...withPermissions(['contract.contract.view']),
         loadChildren: () =>
@@ -202,16 +209,16 @@ export const appRoutes: Route[] = [
           import('@gggs/features/projects').then((m) => m.PROJECTS_ROUTES),
       },
       {
-        path: 'me/timesheet',
-        ...withPermissions(['self.timesheet.submit']),
+        path: 'invoicing',
+        ...withPermissions(['project.financials.view', 'project.billing.approve']),
         loadChildren: () =>
-          import('@gggs/features/timesheets').then((m) => m.MY_TIMESHEET_ROUTES),
+          import('@gggs/features/projects').then((m) => m.INVOICING_ROUTES),
       },
       {
-        path: 'timesheets',
-        ...withPermissions(['timesheet.entry.approve', 'timesheet.settings.manage']),
+        path: 'me/check-ins',
+        ...withPermissions(['self.checkin.submit']),
         loadChildren: () =>
-          import('@gggs/features/timesheets').then((m) => m.TIMESHEETS_ROUTES),
+          import('@gggs/features/projects').then((m) => m.MY_CHECK_INS_ROUTES),
       },
       {
         path: 'me/skills',
@@ -358,7 +365,7 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'helpdesk',
-        ...withPermissions(['helpdesk.ticket.view', 'helpdesk.knowledge.manage', 'self.ticket.create']),
+        ...withPermissions(['helpdesk.ticket.view', 'self.ticket.create', 'helpdesk.category.manage']),
         loadChildren: () =>
           import('@gggs/features/helpdesk').then((m) => m.HELPDESK_ROUTES),
       },

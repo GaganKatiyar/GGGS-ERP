@@ -4,8 +4,6 @@ using Gggs.Modules.Project.Domain;
 using Gggs.Modules.Resources.Domain;
 using Gggs.Modules.Skills.Application;
 using Gggs.Modules.Skills.Domain;
-using Gggs.Modules.Timesheets.Contracts;
-using Gggs.Modules.Timesheets.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ProjectEntity = Gggs.Modules.Project.Domain.Project;
@@ -14,8 +12,7 @@ namespace Gggs.DevSeed;
 
 /// <summary>
 /// Development-only resourcing data (M6): the skill catalog and the demo people's skills, resource
-/// profiles with rates, an open request on NWCOM, and approved timesheets for the last two weeks so
-/// utilization has something to measure.
+/// profiles with rates, and an open request on NWCOM.
 /// </summary>
 internal static class ResourceDemo
 {
@@ -84,34 +81,7 @@ internal static class ResourceDemo
             null, "Senior Angular developer for checkout", [new SkillRequirement(skills["ANGULAR"], 4), new SkillRequirement(skills["TYPESCRIPT"], 3)],
             4, 1, 100, today.AddDays(14), today.AddMonths(3), true, null, "HYBRID", 2500, RequestPriority.High, "Second front-end pair for checkout.")));
 
-        // Approved timesheets for the last two full weeks, against NWCOM's tasks where people have them.
-        List<ProjectTask> tasks = await db.Set<ProjectTask>().Where(task => task.ProjectId == project.Id && task.AssigneeEmployeeId != null && task.Type != TaskType.Epic).ToListAsync();
-        DateOnly thisWeek = Timesheet.WeekOf(today);
-        foreach (string code in new[] { "EMP00003", "EMP00004", "EMP00005", "EMP00006" })
-        {
-            Guid employeeId = people[code];
-            ProjectTask? task = tasks.FirstOrDefault(row => row.AssigneeEmployeeId == employeeId);
-            foreach (DateOnly week in new[] { thisWeek.AddDays(-14), thisWeek.AddDays(-7) })
-            {
-                Timesheet sheet = Timesheet.Open(employeeId, week);
-                List<TimesheetEntry> entries = [];
-                for (int day = 0; day < 5; day++)
-                {
-                    bool meetingHeavy = code == "EMP00006" && day == 4;
-                    entries.Add(TimesheetEntry.Book(sheet, week.AddDays(day), project.Id, task?.Id, HourCategory.Billable, meetingHeavy ? 5 : 7, "Development", null));
-                    entries.Add(TimesheetEntry.Book(sheet, week.AddDays(day), null, null, HourCategory.Internal, meetingHeavy ? 3 : 1, "Team meetings", null));
-                }
-
-                sheet.Recalculate(entries, null);
-                sheet.Submit(DateTime.UtcNow, isLate: false);
-                sheet.Approve(DateTime.UtcNow);
-                db.Add(sheet);
-                db.AddRange(entries);
-                task?.AddActualHours(entries.Where(entry => entry.TaskId is not null).Sum(entry => entry.Hours));
-            }
-        }
-
         await db.SaveChangesAsync();
-        Console.WriteLine($"Skills: {catalog} added. Demo resourcing: 14 employee skills, 7 resource profiles, 1 open request, 8 approved timesheets.");
+        Console.WriteLine($"Skills: {catalog} added. Demo resourcing: 14 employee skills, 7 resource profiles, 1 open request.");
     }
 }

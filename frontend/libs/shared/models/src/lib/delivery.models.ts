@@ -4,6 +4,9 @@
 
 export type ClientStatus = 'Prospect' | 'Active' | 'Inactive';
 
+/** Direct: we invoice the customer. Partner (B2B): we invoice the partner instead. */
+export type CustomerBilling = 'Direct' | 'Partner';
+
 export interface ClientItem {
   readonly id: string;
   readonly code: string;
@@ -28,6 +31,22 @@ export interface ClientItem {
   readonly primaryContactEmail?: string;
   readonly contactCount: number;
   readonly createdDate: string;
+  readonly geographyCode?: string;
+  readonly geographyName?: string;
+  readonly subDomainCode?: string;
+  readonly subDomainName?: string;
+  readonly leadSourceCode?: string;
+  readonly leadProcessingCode?: string;
+  readonly customerSince?: string;
+  readonly newsletterOptOut?: boolean;
+  readonly billing?: CustomerBilling;
+  readonly partnerId?: string;
+  readonly partnerName?: string;
+  readonly billingCompanyId?: string;
+  readonly billingCompanyName?: string;
+  readonly currency?: string;
+  readonly paymentTermDays?: number;
+  readonly hasDeliveryContact?: boolean;
 }
 
 export interface ContactItem {
@@ -41,6 +60,11 @@ export interface ContactItem {
   readonly department?: string;
   readonly isPrimary: boolean;
   readonly notes?: string;
+  readonly salutation?: string;
+  readonly relationshipCode?: string;
+  readonly stakeholderRoleCode?: string;
+  readonly linkedIn?: string;
+  readonly isActive?: boolean;
 }
 
 export interface ClientDetail {
@@ -66,6 +90,66 @@ export interface ClientInput {
   readonly notes?: string | null;
   readonly status?: ClientStatus | null;
   readonly primaryContact?: ContactInput | null;
+  /** Sent by the customer form; left out by screens that only edit the profile. */
+  readonly commercial?: CommercialInput | null;
+  /** The full list of contacts: rows with an id are updated, new rows added, missing ones removed. */
+  readonly contacts?: readonly ContactInput[] | null;
+}
+
+export interface CommercialInput {
+  readonly geographyCode: string | null;
+  readonly subDomainCode: string | null;
+  readonly leadSourceCode: string | null;
+  readonly leadProcessingCode: string | null;
+  readonly customerSince: string | null;
+  readonly newsletterOptOut: boolean;
+  readonly billing: CustomerBilling;
+  readonly partnerId: string | null;
+  readonly billingCompanyId: string | null;
+  readonly currency: string | null;
+  readonly paymentTermDays: number | null;
+}
+
+export interface PartnerItem {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly billingCompanyId?: string;
+  readonly billingCompanyName?: string;
+  readonly currency: string;
+  readonly paymentTermDays: number;
+  readonly address?: string;
+  readonly city?: string;
+  readonly state?: string;
+  readonly country?: string;
+  readonly contactName?: string;
+  readonly contactEmail?: string;
+  readonly contactPhone?: string;
+  readonly isActive: boolean;
+  readonly activeCustomers: number;
+  readonly inactiveCustomers: number;
+}
+
+export interface PartnerInput {
+  readonly code: string;
+  readonly name: string;
+  readonly billingCompanyId: string | null;
+  readonly currency: string;
+  readonly paymentTermDays: number;
+  readonly address: string | null;
+  readonly city: string | null;
+  readonly state: string | null;
+  readonly country: string | null;
+  readonly contactName: string | null;
+  readonly contactEmail: string | null;
+  readonly contactPhone: string | null;
+  readonly isActive: boolean;
+}
+
+/** One of our own companies that raises invoices. */
+export interface BillingCompanyItem {
+  readonly id: string;
+  readonly name: string;
 }
 
 export interface ContactInput {
@@ -76,6 +160,12 @@ export interface ContactInput {
   readonly department?: string | null;
   readonly notes?: string | null;
   readonly isPrimary?: boolean | null;
+  readonly id?: string | null;
+  readonly salutation?: string | null;
+  readonly relationshipCode?: string | null;
+  readonly stakeholderRoleCode?: string | null;
+  readonly linkedIn?: string | null;
+  readonly isActive?: boolean | null;
 }
 
 // ----- Contracts -----------------------------------------------------------------------------
@@ -292,6 +382,17 @@ export interface ProjectItem {
   readonly progressPercent: number;
   readonly teamSize: number;
   readonly openTasks: number;
+  readonly techStackCodes?: readonly string[];
+  readonly subTechStackCodes?: readonly string[];
+  readonly offeringCodes?: readonly string[];
+  readonly serviceTypeCode?: string;
+  readonly alignmentCodes?: readonly string[];
+  readonly programManagerEmployeeId?: string;
+  readonly programManagerName?: string;
+  readonly onsiteManagerEmployeeId?: string;
+  readonly onsiteManagerName?: string;
+  readonly projectLeadEmployeeId?: string;
+  readonly projectLeadName?: string;
 }
 
 export interface ProjectAbilities {
@@ -337,16 +438,19 @@ export interface ProjectInput {
   readonly confidentiality: Confidentiality;
   readonly methodology: DeliveryMethodology;
   readonly stage?: ProjectStage | null;
+  /** Sent by the customer-side project form; left out elsewhere so what is there is kept. */
+  readonly classification?: ProjectClassification | null;
 }
 
-export interface PortfolioSummary {
-  readonly total: number;
-  readonly byStatus: Readonly<Record<string, number>>;
-  readonly byStage: Readonly<Record<string, number>>;
-  readonly byHealth: Readonly<Record<string, number>>;
-  readonly overdueMilestones: number;
-  readonly openHighRisks: number;
-  readonly pendingChangeRequests: number;
+export interface ProjectClassification {
+  readonly techStackCodes: readonly string[];
+  readonly subTechStackCodes: readonly string[];
+  readonly offeringCodes: readonly string[];
+  readonly serviceTypeCode: string | null;
+  readonly alignmentCodes: readonly string[];
+  readonly programManagerEmployeeId: string | null;
+  readonly onsiteManagerEmployeeId: string | null;
+  readonly projectLeadEmployeeId: string | null;
 }
 
 export interface HistoryItem {
@@ -364,6 +468,8 @@ export type TeamMemberStatus = 'Active' | 'Released';
 
 export interface TeamMember {
   readonly monthlyRate?: number;
+  /** What the rate is per when not per hour: "Per server", "Per environment". */
+  readonly billingUnit?: string;
   readonly id: string;
   readonly employeeId: string;
   readonly employeeName?: string;
@@ -385,6 +491,7 @@ export interface TeamMember {
 
 export interface TeamMemberInput {
   readonly monthlyRate?: number | null;
+  readonly billingUnit?: string | null;
   readonly employeeId: string;
   readonly projectRoleId: string;
   readonly startDate: string;
@@ -567,41 +674,6 @@ export interface TaskImportPreview {
   readonly willCreate: number;
   readonly alreadyImported: number;
   readonly withErrors: number;
-}
-
-export interface GanttTaskRow {
-  readonly id: string;
-  readonly code: string;
-  readonly title: string;
-  readonly type: TaskType;
-  readonly parentTaskId?: string;
-  readonly assigneeName?: string;
-  readonly startDate?: string;
-  readonly dueDate?: string;
-  readonly baselineStartDate?: string;
-  readonly baselineDueDate?: string;
-  readonly progress: number;
-  readonly isDone: boolean;
-  readonly isOverdue: boolean;
-}
-
-export interface GanttView {
-  readonly projectStart: string;
-  readonly projectEnd: string;
-  readonly baselinedOn?: string;
-  readonly baselineEndDate?: string;
-  readonly today: string;
-  readonly tasks: readonly GanttTaskRow[];
-  readonly dependencies: readonly {
-    readonly id: string;
-    readonly predecessorTaskId: string;
-    readonly successorTaskId: string;
-    readonly type: DependencyType;
-    readonly lagDays: number;
-  }[];
-  readonly milestones: readonly { readonly id: string; readonly name: string; readonly plannedDate: string; readonly actualDate?: string; readonly status: string }[];
-  readonly truncated: boolean;
-  readonly canEdit: boolean;
 }
 
 export interface ProjectWorkload {
@@ -842,17 +914,6 @@ export interface Requirement {
   readonly doneTaskCount: number;
 }
 
-export interface RequirementInput {
-  readonly title: string;
-  readonly description?: string | null;
-  readonly type: RequirementType;
-  readonly priority: RequirementPriority;
-  readonly source?: string | null;
-  readonly ownerEmployeeId?: string | null;
-  readonly status?: RequirementStatus | null;
-  readonly acceptanceCriteria?: string | null;
-}
-
 export type MilestoneStatus = 'Planned' | 'InProgress' | 'Achieved' | 'Cancelled';
 
 export interface Milestone {
@@ -877,6 +938,9 @@ export interface Milestone {
   readonly taskCount: number;
   readonly isBillable: boolean;
   readonly daysOverdue: number;
+  /** The project's customer, on the register across projects. */
+  readonly clientId?: string;
+  readonly clientName?: string;
 }
 
 export interface MilestoneInput {
@@ -946,99 +1010,6 @@ export interface CalendarEvent {
   readonly end: string;
   readonly status?: string;
   readonly detail?: string;
-}
-
-export type ChangeRequestStatus = 'Draft' | 'PendingApproval' | 'Approved' | 'Rejected' | 'Implementing' | 'Testing' | 'Closed' | 'Withdrawn';
-
-export interface ChangeRequest {
-  readonly id: string;
-  readonly projectId: string;
-  readonly projectCode?: string;
-  readonly projectName?: string;
-  readonly code: string;
-  readonly title: string;
-  readonly description: string;
-  readonly reason?: string;
-  readonly impact?: string;
-  readonly estimatedHours?: number;
-  readonly estimatedCost?: number;
-  readonly scheduleImpactDays?: number;
-  readonly priority: WorkPriority;
-  readonly requestedByEmployeeId?: string;
-  readonly requestedByName?: string;
-  readonly status: ChangeRequestStatus;
-  readonly workflowInstanceId?: string;
-  readonly decidedDate?: string;
-  readonly clientApprovedOn?: string;
-  readonly clientApprovalReference?: string;
-  readonly implementationDate?: string;
-  readonly closedOn?: string;
-  readonly createdDate: string;
-}
-
-export interface ChangeRequestInput {
-  readonly title: string;
-  readonly description: string;
-  readonly reason?: string | null;
-  readonly impact?: string | null;
-  readonly estimatedHours?: number | null;
-  readonly estimatedCost?: number | null;
-  readonly scheduleImpactDays?: number | null;
-  readonly priority: WorkPriority;
-  readonly requestedByEmployeeId?: string | null;
-  readonly requestedByName?: string | null;
-}
-
-export type RaidKind = 'Risk' | 'Assumption' | 'Issue' | 'Dependency';
-export type RaidStatus = 'Open' | 'InProgress' | 'Resolved' | 'Closed' | 'Accepted';
-export type Severity = 'Low' | 'Medium' | 'High' | 'Critical';
-
-export interface RaidItem {
-  readonly id: string;
-  readonly projectId: string;
-  readonly projectCode?: string;
-  readonly projectName?: string;
-  readonly code: string;
-  readonly kind: RaidKind;
-  readonly title: string;
-  readonly description?: string;
-  readonly category?: string;
-  readonly probability?: number;
-  readonly impact?: number;
-  readonly score?: number;
-  readonly severity?: Severity;
-  readonly priority: WorkPriority;
-  readonly ownerEmployeeId?: string;
-  readonly ownerName?: string;
-  readonly assigneeEmployeeId?: string;
-  readonly assigneeName?: string;
-  readonly dueDate?: string;
-  readonly mitigation?: string;
-  readonly contingencyPlan?: string;
-  readonly rootCause?: string;
-  readonly resolution?: string;
-  readonly status: RaidStatus;
-  readonly resolvedOn?: string;
-  readonly isOverdue: boolean;
-}
-
-export interface RaidInput {
-  readonly kind: RaidKind;
-  readonly title: string;
-  readonly description?: string | null;
-  readonly category?: string | null;
-  readonly probability?: number | null;
-  readonly impact?: number | null;
-  readonly severity?: Severity | null;
-  readonly priority: WorkPriority;
-  readonly ownerEmployeeId?: string | null;
-  readonly assigneeEmployeeId?: string | null;
-  readonly dueDate?: string | null;
-  readonly mitigation?: string | null;
-  readonly contingencyPlan?: string | null;
-  readonly rootCause?: string | null;
-  readonly resolution?: string | null;
-  readonly status?: RaidStatus | null;
 }
 
 export type MeetingType = 'Kickoff' | 'StatusReview' | 'SprintPlanning' | 'SprintReview' | 'Retrospective' | 'Steering' | 'Client' | 'Other';
@@ -1187,4 +1158,52 @@ export function humanize(value: string | undefined | null): string {
 
   const spaced = value.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+// ----- Plan activities: who works on each milestone, their planned hours and tasks -----
+
+export type ActivityStatus = 'New' | 'InProgress' | 'Closed';
+
+export interface ActivityTaskGroup {
+  readonly category: string;
+  readonly tasks: readonly string[];
+}
+
+export interface ActivityTeamOption {
+  readonly employeeId: string;
+  readonly name: string;
+  readonly roleName?: string;
+  readonly allocationPercent: number;
+}
+
+export interface MilestoneActivityItem {
+  readonly id: string;
+  readonly employeeId: string;
+  readonly employeeName?: string;
+  readonly roleName?: string;
+  readonly plannedHours: number;
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly status: ActivityStatus;
+  readonly tasks: readonly string[];
+}
+
+export interface MilestoneActivities {
+  readonly milestoneId: string;
+  readonly periodFrom: string;
+  readonly periodTo: string;
+  readonly activities: readonly MilestoneActivityItem[];
+}
+
+export interface ProjectActivities {
+  readonly milestones: readonly MilestoneActivities[];
+  readonly team: readonly ActivityTeamOption[];
+  readonly catalog: readonly ActivityTaskGroup[];
+}
+
+export interface ActivityInput {
+  readonly employeeId: string;
+  readonly plannedHours: number;
+  readonly status?: ActivityStatus | null;
+  readonly tasks: readonly string[];
 }

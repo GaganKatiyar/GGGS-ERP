@@ -16,7 +16,7 @@ const STATUS_VARIANTS: Readonly<Record<string, BadgeVariant>> = { succeeded: 'su
   imports: [DatePipe, KeyValuePipe, PageHeader, EmptyState, Skeleton, StatusBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Deliveries" subtitle="What automations sent. A failed send is tried again after 1, 5, 15 and 60 minutes, then left here for you." />
+    <gggs-page-header title="Automation log" subtitle="What automations sent. A failed send is tried again after 1, 5, 15 and 60 minutes, then left here for you." />
 
     <label class="field deliveries__filter">
       <span class="field__label">Status</span>

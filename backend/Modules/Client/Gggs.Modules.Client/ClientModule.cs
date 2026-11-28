@@ -17,6 +17,8 @@ public sealed class ClientModule : IModule
         services.AddScoped<ISearchSource, ClientSearch>();
         services.AddScoped<ClientService>();
         services.AddScoped<IClientDirectory, ClientDirectory>();
+        services.AddScoped<ICustomerProvisioning, ClientProvisioning>();
+        services.AddScoped<ICustomerBilling, CustomerBillingDirectory>();
         services.AddScoped<IDocumentOwnerAccess, ClientDocumentAccess>();
     }
 

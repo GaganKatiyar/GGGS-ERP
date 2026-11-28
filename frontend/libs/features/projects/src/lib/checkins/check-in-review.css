@@ -1,0 +1,30 @@
+/* Check-in Review: rating controls and the review list. */
+
+/* Review controls */
+.ci-stars { display: inline-flex; gap: 0.1rem; }
+.ci-star { border: 0; background: none; padding: 0.1rem; cursor: pointer; color: var(--gggs-color-border-strong); font-size: 1.3rem; line-height: 1; }
+.ci-star--on { color: #d97706; }
+.ci-dims { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1rem; }
+.ci-dots { display: flex; gap: 0.25rem; }
+.ci-dot { width: 2rem; height: 1.8rem; border-radius: 0.45rem; border: 1px solid var(--gggs-color-border-strong); background: var(--gggs-color-surface-raised); font: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; color: inherit; }
+.ci-dot[aria-pressed='true'] { background: var(--gggs-color-primary); border-color: var(--gggs-color-primary); color: var(--gggs-color-primary-contrast); }
+.ci-fits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+.ci-fit { display: grid; gap: 0.05rem; text-align: start; padding: 0.45rem 0.55rem; border-radius: 0.65rem; border: 1px solid var(--gggs-color-border-strong); background: var(--gggs-color-surface-raised); cursor: pointer; font: inherit; color: inherit; }
+.ci-fit b { font-size: 0.78rem; }
+.ci-fit span { font-size: 0.7rem; color: var(--gggs-color-text-muted); }
+.ci-fit[aria-pressed='true'] { border-color: var(--gggs-color-primary); background: color-mix(in srgb, var(--gggs-color-primary) 10%, var(--gggs-color-surface)); }
+.ci-fit--risk[aria-pressed='true'] { border-color: var(--gggs-color-warning); background: var(--gggs-color-warning-subtle); }
+.ci-sep { height: 1px; background: var(--gggs-color-border); margin-block: 0.25rem; }
+
+/* Review list */
+.ci-list { display: grid; max-height: 42rem; overflow-y: auto; }
+.ci-item { display: flex; gap: 0.6rem; align-items: flex-start; text-align: start; padding: 0.6rem 0.75rem; border: 0; border-block-end: 1px solid var(--gggs-color-border); background: none; cursor: pointer; font: inherit; color: inherit; width: 100%; }
+.ci-item:hover { background: var(--gggs-color-surface); }
+.ci-item[aria-pressed='true'] { background: color-mix(in srgb, var(--gggs-color-primary) 8%, var(--gggs-color-surface)); box-shadow: inset 3px 0 0 var(--gggs-color-primary); }
+.ci-item-body { display: grid; gap: 0.15rem; min-width: 0; flex: 1; }
+.ci-item-top { display: flex; justify-content: space-between; gap: 0.5rem; font-weight: 600; font-size: 0.8125rem; }
+
+
+@media (max-width: 40rem) {
+  .ci-dims, .ci-fits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -96,7 +96,6 @@ public static class NotificationTemplates
     public const string ContractRenewalDue = "contract.renewal-due";
     public const string ProjectTeamAdded = "project.team-added";
     public const string ProjectTaskAssigned = "project.task-assigned";
-    public const string TimesheetMissing = "timesheet.missing";
     public const string ResourceTransferDecided = "resource.transfer-decided";
     public const string PayslipPublished = "payroll.payslip-published";
     public const string ComplianceFilingDue = "compliance.filing-due";
@@ -137,7 +136,33 @@ public static class NotificationTemplates
     public const string TicketUpdate = "helpdesk.ticket-update";
     public const string TicketAssigned = "helpdesk.ticket-assigned";
     public const string TicketSlaBreached = "helpdesk.sla-breached";
+    public const string TicketApprovalRequested = "helpdesk.approval-requested";
+    public const string TicketCcUpdate = "helpdesk.ticket-cc-update";
     public const string AssetAssigned = "asset.assigned";
+    public const string BookingSubmitted = "sales.booking-submitted";
+    public const string BookingDecided = "sales.booking-decided";
+    public const string ProjectAssigned = "project.assigned";
+
+    /// <summary>A project manager raised a milestone or period for billing: to the billing approvers.</summary>
+    public const string ProjectBillingRaised = "project.billing-raised";
+
+    /// <summary>The billing approver approved, returned or rejected it: to the project manager who raised it.</summary>
+    public const string ProjectBillingDecided = "project.billing-decided";
+
+    /// <summary>Approved billing waiting for an invoice: to the accounts team.</summary>
+    public const string ProjectBillingToInvoice = "project.billing-to-invoice";
+
+    /// <summary>The invoice itself, emailed to the customer's billing contacts.</summary>
+    public const string ProjectInvoiceToCustomer = "project.invoice-to-customer";
+
+    /// <summary>An invoice went to the customer: to the project manager and account manager.</summary>
+    public const string ProjectInvoiceSent = "project.invoice-sent";
+
+    /// <summary>A payment, write-off or dispute on an invoice: to the project manager, account manager and dispute owner.</summary>
+    public const string ProjectInvoiceCollection = "project.invoice-collection";
+
+    /// <summary>Project check-ins: a reminder, a review, missed check-ins or reviews waiting.</summary>
+    public const string ProjectCheckIn = "project.check-in";
     public const string ExpenseDecided = "expense.decided";
     public const string LoanUpdate = "loan.update";
     public const string ResignationSubmitted = "separation.resignation-submitted";

@@ -1,10 +1,10 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { ResourceProfileView, SkillProfile, TimesheetRow } from '@gggs/shared/models';
+import type { ResourceProfileView, SkillProfile } from '@gggs/shared/models';
 import { SKILL_LEVEL_LABELS } from '@gggs/shared/models';
 import { EmptyState, KpiCard, StatusBadge } from '@gggs/shared/ui';
-import { ResourcesApi, SkillsApi, TimesheetsApi } from './resourcing-apis';
+import { ResourcesApi, SkillsApi } from './resourcing-apis';
 
 const message = (error: unknown, fallback: string) => (error instanceof Error && error.message ? error.message : fallback);
 
@@ -126,44 +126,3 @@ export class EmployeeAllocation {
   }
 }
 
-/** Employee 360 timesheet tab: the person's recent weeks. */
-@Component({
-  selector: 'gggs-employee-timesheets',
-  imports: [DatePipe, DecimalPipe, StatusBadge, EmptyState],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="stack">
-      @for (row of rows(); track row.id) {
-        <div class="e-res__row">
-          <strong>Week of {{ row.weekStart | date: 'd MMM y' }}</strong>
-          <span>{{ row.totalHours | number: '1.0-2' }} h · {{ row.billableHours | number: '1.0-2' }} billable</span>
-          <span class="muted">{{ row.isLate ? 'late' : '' }}{{ row.correctionCount ? ' · corrected' : '' }}</span>
-          <gggs-status-badge [status]="row.status" />
-        </div>
-      } @empty {
-        <gggs-empty-state icon="pi pi-stopwatch" title="No timesheets yet" />
-      }
-      @if (error()) {
-        <p class="alert alert--danger" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ error() }}</span></p>
-      }
-    </div>
-  `,
-  styleUrl: './employee-resourcing.css',
-})
-export class EmployeeTimesheets {
-  private readonly api = inject(TimesheetsApi);
-
-  readonly employeeId = input.required<string>();
-
-  protected readonly rows = signal<readonly TimesheetRow[]>([]);
-  protected readonly error = signal<string | null>(null);
-
-  constructor() {
-    effect(() => {
-      this.api.list({ employeeId: this.employeeId(), pageSize: 12 }).then(
-        (page) => this.rows.set(page.items),
-        (error: unknown) => this.error.set(message(error, 'Timesheets could not be loaded.')),
-      );
-    });
-  }
-}

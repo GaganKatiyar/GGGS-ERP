@@ -118,7 +118,7 @@ internal sealed class ExpenseService(
         [
             new WorkflowSubjectField("amount", "Amount", WorkflowFieldType.Number),
             new WorkflowSubjectField("policyFlags", "Lines outside policy", WorkflowFieldType.Number),
-            new WorkflowSubjectField("billable", "Billable to a client (true/false)", WorkflowFieldType.Text),
+            new WorkflowSubjectField("billable", "Billable to a customer (true/false)", WorkflowFieldType.Text),
         ]);
 
     public static WorkflowSubject TravelSubject { get; } = new(

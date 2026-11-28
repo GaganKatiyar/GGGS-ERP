@@ -8,7 +8,6 @@ using Gggs.Modules.Platform.Contracts;
 using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.Project.Domain;
 using Gggs.Modules.Project.Infrastructure;
-using Gggs.Modules.Timesheets.Contracts;
 using Gggs.Modules.Workflow.Contracts;
 using Hangfire;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Gggs.Modules.Project.Application;
 
 /// <summary>Project lookups for other modules.</summary>
-internal sealed class ProjectDirectory(AppDbContext dbContext, DefaultProjectService defaults, ServiceLevelService serviceLevels) : IProjectDirectory
+internal sealed class ProjectDirectory(AppDbContext dbContext, ServiceLevelService serviceLevels) : IProjectDirectory
 {
     public Task<IReadOnlyList<ServiceCreditMonth>> ServiceCreditsAsync(IEnumerable<Guid> projectIds, CancellationToken cancellationToken = default)
         => serviceLevels.CreditsAsync(projectIds, cancellationToken);
@@ -71,58 +70,7 @@ internal sealed class ProjectDirectory(AppDbContext dbContext, DefaultProjectSer
         return [.. rows.Select(row => new ProjectAllocation(
             row.member.Id, row.project.Id, row.project.Code, row.project.Name, row.project.Status.ToString(), row.member.EmployeeId, row.member.ProjectRoleId,
             row.RoleName, row.member.AllocationPercent, row.member.StartDate, row.member.EndDate, row.member.Billable, row.member.BillingRate,
-            row.member.CostRate, row.member.Status == TeamMemberStatus.Active, row.member.MonthlyRate))];
-    }
-
-    public async Task<bool> IsOnTeamAsync(Guid projectId, Guid employeeId, DateOnly day, CancellationToken cancellationToken = default)
-        => await dbContext.ProjectTeamMembers.AnyAsync(
-                member => member.ProjectId == projectId && member.EmployeeId == employeeId && member.StartDate <= day && (member.EndDate == null || member.EndDate >= day),
-                cancellationToken)
-            || await dbContext.Projects.AnyAsync(
-                project => project.Id == projectId
-                    && (project.ProjectManagerEmployeeId == employeeId || project.DeliveryManagerEmployeeId == employeeId || project.AccountManagerEmployeeId == employeeId),
-                cancellationToken)
-            || (await dbContext.Projects.AnyAsync(project => project.Id == projectId && project.Type == ProjectType.DepartmentDefault, cancellationToken)
-                && (await defaults.ForEmployeeAsync(employeeId, day, day, cancellationToken)).Contains(projectId));
-
-    public async Task<IReadOnlyList<TimesheetTarget>> TimesheetTargetsAsync(Guid employeeId, DateOnly firstDay, DateOnly lastDay, CancellationToken cancellationToken = default)
-    {
-        List<Guid> memberOf = await dbContext.ProjectTeamMembers.AsNoTracking()
-            .Where(member => member.EmployeeId == employeeId && member.StartDate <= lastDay && (member.EndDate == null || member.EndDate >= firstDay))
-            .Select(member => member.ProjectId)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-        var billable = await dbContext.ProjectTeamMembers.AsNoTracking()
-            .Where(member => member.EmployeeId == employeeId && memberOf.Contains(member.ProjectId))
-            .GroupBy(member => member.ProjectId)
-            .Select(group => new { group.Key, Billable = group.Any(member => member.Billable) })
-            .ToDictionaryAsync(row => row.Key, row => row.Billable, cancellationToken);
-
-        IReadOnlyCollection<Guid> defaultProjects = await defaults.ForEmployeeAsync(employeeId, firstDay, lastDay, cancellationToken);
-        List<Domain.Project> projects = await dbContext.Projects.AsNoTracking()
-            .Where(project => memberOf.Contains(project.Id) || defaultProjects.Contains(project.Id)
-                || project.ProjectManagerEmployeeId == employeeId || project.DeliveryManagerEmployeeId == employeeId || project.AccountManagerEmployeeId == employeeId)
-            .Where(project => project.Status == ProjectStatus.Active || project.Status == ProjectStatus.OnHold)
-            .OrderBy(project => project.Type == ProjectType.DepartmentDefault)
-            .ThenBy(project => project.Code)
-            .ToListAsync(cancellationToken);
-        List<Guid> projectIds = [.. projects.Select(project => project.Id)];
-        var tasks = await dbContext.ProjectTasks.AsNoTracking()
-            .Where(task => projectIds.Contains(task.ProjectId) && (task.AssigneeEmployeeId == employeeId || task.OpenToTeam) && task.Type != TaskType.Epic
-                && (task.CompletedDate == null || task.CompletedDate >= firstDay.ToDateTime(TimeOnly.MinValue)))
-            .OrderBy(task => task.Number)
-            .Select(task => new { task.ProjectId, task.Id, task.Code, task.Title, task.ParentTaskId, Assigned = task.AssigneeEmployeeId == employeeId })
-            .ToListAsync(cancellationToken);
-        List<Guid> parentIds = [.. tasks.Select(task => task.ParentTaskId).OfType<Guid>().Distinct()];
-        Dictionary<Guid, string> parents = await dbContext.ProjectTasks.AsNoTracking()
-            .Where(task => parentIds.Contains(task.Id))
-            .ToDictionaryAsync(task => task.Id, task => task.Title, cancellationToken);
-
-        return [.. projects.Select(project => new TimesheetTarget(
-            project.Id, project.Code, project.Name,
-            billable.TryGetValue(project.Id, out bool isBillable) ? isBillable : project.BillingType != ProjectBillingType.NonBillable,
-            [.. tasks.Where(task => task.ProjectId == project.Id).Select(task => new TimesheetTask(task.Id, task.Code, task.Title, task.ParentTaskId is { } parent ? parents.GetValueOrDefault(parent) : null, task.Assigned))],
-            project.Type == ProjectType.DepartmentDefault))];
+            row.member.CostRate, row.member.Status == TeamMemberStatus.Active, row.member.MonthlyRate, row.member.BillingUnit))];
     }
 
     public async Task<IReadOnlyDictionary<Guid, Guid>> TaskProjectsAsync(IEnumerable<Guid> taskIds, CancellationToken cancellationToken = default)
@@ -174,11 +122,12 @@ internal sealed class ProjectDirectory(AppDbContext dbContext, DefaultProjectSer
                 project.RevenueTarget, project.CostBudget, project.ClientId, project.ContractId, project.ProjectManagerEmployeeId, project.DepartmentId,
                 project.StartDate, project.EndDate, progress,
                 [.. milestones.Where(milestone => milestone.ProjectId == project.Id).Select(milestone => new MilestoneFact(
-                    milestone.Id, milestone.Name, milestone.PlannedDate, milestone.ActualDate, milestone.Status.ToString(), milestone.IsBillable, milestone.RequiresAcceptance, milestone.AcceptedOn))],
+                    milestone.Id, milestone.Name, milestone.PlannedDate, milestone.ActualDate, milestone.Status.ToString(), milestone.IsBillable, milestone.RequiresAcceptance, milestone.AcceptedOn,
+                    milestone.AcceptedBy, milestone.AcceptanceEvidence))],
                 [.. team.Where(row => row.member.ProjectId == project.Id).Select(row => new ProjectAllocation(
                     row.member.Id, project.Id, project.Code, project.Name, project.Status.ToString(), row.member.EmployeeId, row.member.ProjectRoleId,
                     row.RoleName, row.member.AllocationPercent, row.member.StartDate, row.member.EndDate, row.member.Billable, row.member.BillingRate,
-                    row.member.CostRate, row.member.Status == TeamMemberStatus.Active, row.member.MonthlyRate))],
+                    row.member.CostRate, row.member.Status == TeamMemberStatus.Active, row.member.MonthlyRate, row.member.BillingUnit))],
                 tasks.Count(task => task.ProjectId == project.Id && task.Done && task.Type != TaskType.Epic && task.Type != TaskType.Story),
                 tasks.Where(task => task.ProjectId == project.Id && task.Done && task.Type != TaskType.Epic).Sum(task => task.StoryPoints ?? 0),
                 project.HealthStatus.ToString());
@@ -203,6 +152,10 @@ internal sealed class ProjectDocumentAccess(AppDbContext dbContext, ProjectAcces
         List<Guid> ids = [.. ownerIds.Distinct()];
         return await dbContext.Projects.AsNoTracking().Where(project => ids.Contains(project.Id)).ToDictionaryAsync(project => project.Id, project => $"{project.Code} {project.Name}", cancellationToken);
     }
+
+    /// <summary>Project Documents browses the documents of every project the caller can see.</summary>
+    public Task<IReadOnlyCollection<Guid>?> ReadableIdsAsync(CancellationToken cancellationToken = default)
+        => access.VisibleIdsAsync(Permissions.Project.View, cancellationToken);
 }
 
 /// <summary>The project roles a new tenant starts with (spec §42); editable after.</summary>
@@ -322,44 +275,6 @@ internal sealed class ReturnChangeOnSendBack(GovernanceService governance) : IIn
     }
 }
 
-/// <summary>Approved timesheet hours become tasks' actual hours (spec §70: timesheets feed the project).</summary>
-internal sealed class AddHoursOnTimesheetApproval(AppDbContext dbContext) : IIntegrationEventConsumer<TimesheetHoursApprovedIntegrationEvent>
-{
-    public Task HandleAsync(TimesheetHoursApprovedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(integrationEvent);
-        return TaskHoursLedger.ApplyAsync(dbContext, integrationEvent.TaskHours, sign: 1, cancellationToken);
-    }
-}
-
-/// <summary>A reopened timesheet's hours come off its tasks until it is approved again.</summary>
-internal sealed class RemoveHoursOnTimesheetReopened(AppDbContext dbContext) : IIntegrationEventConsumer<TimesheetReopenedIntegrationEvent>
-{
-    public Task HandleAsync(TimesheetReopenedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(integrationEvent);
-        return TaskHoursLedger.ApplyAsync(dbContext, integrationEvent.TaskHours, sign: -1, cancellationToken);
-    }
-}
-
-internal static class TaskHoursLedger
-{
-    public static async Task ApplyAsync(AppDbContext dbContext, IReadOnlyList<TaskHours> hours, int sign, CancellationToken cancellationToken)
-    {
-        List<Guid> ids = [.. hours.Select(row => row.TaskId)];
-        if (ids.Count == 0)
-        {
-            return;
-        }
-
-        List<ProjectTask> tasks = await dbContext.ProjectTasks.Where(task => ids.Contains(task.Id)).ToListAsync(cancellationToken);
-        foreach (ProjectTask task in tasks)
-        {
-            task.AddActualHours(sign * hours.Where(row => row.TaskId == task.Id).Sum(row => row.Hours));
-        }
-    }
-}
-
 /// <summary>Fans the nightly health assessment out to every tenant.</summary>
 [PlatformJob("Project health sweep: fans out one health check per active tenant.")]
 internal sealed class ProjectHealthSweep(ITenantFanOutScheduler fanOut)
@@ -408,6 +323,7 @@ internal sealed class ProjectJobRegistration(IRecurringJobManager recurringJobs,
     {
         recurringJobs.AddOrUpdate<ProjectSlaSweep>(ProjectSlaSweep.RecurringJobName, sweep => sweep.RunAsync(), "*/30 * * * *");
         recurringJobs.AddOrUpdate<ProjectHealthSweep>(ProjectHealthSweep.RecurringJobName, sweep => sweep.RunAsync(), "45 2 * * *");
+        recurringJobs.AddOrUpdate<CheckInSweep>(CheckInSweep.RecurringJobName, sweep => sweep.RunAsync(), "10 * * * *");
 
         // Creates only what is missing, so queuing it at every start is harmless.
         backgroundJobs.Enqueue<DefaultProjectSweep>(sweep => sweep.RunAsync());

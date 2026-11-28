@@ -14,7 +14,6 @@ using Gggs.Modules.Performance.Domain;
 using Gggs.Modules.Performance.Infrastructure;
 using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.Skills.Contracts;
-using Gggs.Modules.Timesheets.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gggs.Modules.Performance.Application;
@@ -137,7 +136,6 @@ internal sealed class ReviewService(
     ICurrentUser currentUser,
     INotifier notifier,
     IIntegrationEventPublisher publisher,
-    ITimesheetLedger timesheets,
     IProjectDirectory projects,
     ISkillDirectory skills,
     ILearningRecords learning,
@@ -565,7 +563,7 @@ internal sealed class ReviewService(
         return cycle;
     }
 
-    /// <summary>The goals in the review's period, project hours from approved timesheets, learning completed and current skills.</summary>
+    /// <summary>The goals in the review's period, planned project hours from their allocations, learning completed and current skills.</summary>
     private async Task<ReviewEvidence> EvidenceAsync(Review review, ReviewCycle cycle, CancellationToken cancellationToken)
     {
         List<Goal> goals = await dbContext.Goals.AsNoTracking()
@@ -575,8 +573,8 @@ internal sealed class ReviewService(
             .ToListAsync(cancellationToken);
         decimal? achievement = RatingScale.GoalAchievement([.. goals.Select(goal => (goal.Progress, goal.Weight))]);
 
-        IReadOnlyList<LoggedHours> hours = await timesheets.HoursAsync([review.EmployeeId], cycle.PeriodStart, cycle.PeriodEnd, approvedOnly: true, cancellationToken);
-        List<Guid> projectIds = [.. hours.Where(row => row.ProjectId != null).Select(row => row.ProjectId!.Value).Distinct()];
+        List<PlannedHours> hours = [.. PlannedEffort.Daily(await projects.AllocationsAsync([review.EmployeeId], cycle.PeriodStart, cycle.PeriodEnd, cancellationToken), cycle.PeriodStart, cycle.PeriodEnd)];
+        List<Guid> projectIds = [.. hours.Select(row => row.ProjectId).Distinct()];
         IReadOnlyDictionary<Guid, ProjectSummary> names = await projects.GetManyAsync(projectIds, cancellationToken);
         Dictionary<Guid, string> roles = (await projects.MembershipsAsync(review.EmployeeId, cancellationToken))
             .GroupBy(row => row.ProjectId).ToDictionary(group => group.Key, group => group.First().RoleName);
@@ -584,9 +582,9 @@ internal sealed class ReviewService(
             .GroupBy(row => row.ProjectId)
             .Select(group => new ProjectEvidence(
                 group.Key,
-                group.Key is { } project ? names.TryGetValue(project, out ProjectSummary? summary) ? $"{summary.Code} · {summary.Name}" : "Project" : "Non-project time",
+                names.TryGetValue(group.Key, out ProjectSummary? summary) ? $"{summary.Code} · {summary.Name}" : "Project",
                 group.Sum(row => row.Hours),
-                group.Key is { } key ? roles.GetValueOrDefault(key) : null))
+                roles.GetValueOrDefault(group.Key)))
             .OrderByDescending(row => row.Hours)];
 
         IReadOnlyList<LearningCompletion> completions = await learning.CompletionsAsync([review.EmployeeId], cycle.PeriodStart, cycle.PeriodEnd, cancellationToken);

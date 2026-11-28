@@ -473,10 +473,10 @@ export class ReviewForm {
             @for (project of v.evidence.projects; track project.project) {
               <div class="perf__evidence">
                 <span>{{ project.project }}</span>
-                <span class="muted">{{ project.hours }} h approved{{ project.role ? ' · ' + project.role : '' }}</span>
+                <span class="muted">{{ project.hours }} h planned{{ project.role ? ' · ' + project.role : '' }}</span>
               </div>
             } @empty {
-              <p class="muted">No approved timesheet hours in this period.</p>
+              <p class="muted">Not allocated to a project in this period.</p>
             }
           </section>
           <section class="panel stack">

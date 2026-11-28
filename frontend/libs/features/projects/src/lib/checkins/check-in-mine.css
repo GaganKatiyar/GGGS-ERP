@@ -1,0 +1,28 @@
+/* My check-ins: the project chooser and the period strip. */
+
+/* Project chooser */
+.ci-projects { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ci-project { display: grid; gap: 0.1rem; text-align: start; min-width: 13rem; padding: 0.55rem 0.8rem; border-radius: 0.8rem; border: 1px solid var(--gggs-color-border); background: var(--gggs-color-surface-raised); cursor: pointer; font: inherit; color: inherit; }
+.ci-project:hover { border-color: var(--gggs-color-primary); }
+.ci-project[aria-pressed='true'] { border-color: var(--gggs-color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gggs-color-primary) 18%, transparent); }
+.ci-project b { font-size: 0.72rem; letter-spacing: 0.03em; color: var(--gggs-color-primary); }
+.ci-project span { font-size: 0.8125rem; }
+.ci-project small { font-size: 0.75rem; color: var(--gggs-color-text-muted); }
+
+/* Period strip */
+.ci-days { display: grid; grid-template-columns: repeat(var(--ci-count, 5), minmax(0, 1fr)); gap: 0.4rem; }
+.ci-day { display: grid; gap: 0.05rem; padding: 0.4rem 0.55rem; border-radius: 0.6rem; border: 1px solid var(--gggs-color-border); background: var(--gggs-color-surface); }
+.ci-day span { font-size: 0.7rem; color: var(--gggs-color-text-muted); }
+.ci-day b { font-size: 0.85rem; }
+.ci-day small { font-size: 0.7rem; font-weight: 600; color: var(--gggs-color-text-muted); }
+.ci-day--done small { color: var(--gggs-color-info); }
+.ci-day--missed { background: var(--gggs-color-warning-subtle); }
+.ci-day--missed small { color: var(--gggs-color-warning); }
+.ci-day--due { border-color: var(--gggs-color-primary); }
+.ci-day--due small { color: var(--gggs-color-primary); }
+.ci-day--away { background: var(--gggs-color-surface-sunken); border-style: dashed; }
+
+
+@media (max-width: 40rem) {
+  .ci-days { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

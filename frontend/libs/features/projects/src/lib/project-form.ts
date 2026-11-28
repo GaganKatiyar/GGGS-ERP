@@ -71,24 +71,28 @@ const COMMERCIAL_KINDS: readonly ProjectType[] = ['FixedPrice', 'TimeAndMaterial
           <span class="field__label">Category</span>
           <input type="text" formControlName="category" maxlength="100" placeholder="e.g. Digital commerce" />
         </label>
-        <label class="field">
-          <span class="field__label">Client</span>
-          <select formControlName="clientId" (change)="onClient()">
-            <option value="">Internal (no client)</option>
-            @for (client of clients(); track client.id) {
-              <option [value]="client.id">{{ client.name }}</option>
-            }
-          </select>
-        </label>
-        <label class="field">
-          <span class="field__label">Contract</span>
-          <select formControlName="contractId" (change)="onContract()">
-            <option value="">None</option>
-            @for (contract of contracts(); track contract.id) {
-              <option [value]="contract.id">{{ contract.number }} - {{ contract.title }}</option>
-            }
-          </select>
-        </label>
+        @if (project()) {
+          <label class="field">
+            <span class="field__label">Customer</span>
+            <select formControlName="clientId" (change)="onClient()">
+              <option value="">Internal (no customer)</option>
+              @for (client of clients(); track client.id) {
+                <option [value]="client.id">{{ client.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label">Contract</span>
+            <select formControlName="contractId" (change)="onContract()">
+              <option value="">None</option>
+              @for (contract of contracts(); track contract.id) {
+                <option [value]="contract.id">{{ contract.number }} - {{ contract.title }}</option>
+              }
+            </select>
+          </label>
+        } @else {
+          <p class="form-grid__full muted">This creates an internal project. Customer projects are created when a sales booking is approved (Sales › Add booking).</p>
+        }
         <label class="field">
           <span class="field__label">Project manager</span>
           <gggs-employee-select formControlName="projectManagerEmployeeId" ariaLabel="Project manager" />

@@ -8,7 +8,6 @@ using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Payroll.Contracts;
 using Gggs.Modules.Payroll.Domain;
 using Gggs.Modules.Payroll.Infrastructure;
-using Gggs.Modules.Timesheets.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gggs.Modules.Payroll.Application;
@@ -34,16 +33,16 @@ public sealed record InputBody(Guid EmployeeId, DateOnly Period, Guid ComponentI
 
 /// <summary>
 /// One-off payroll inputs (spec §21, §94): entered by payroll, raised by other modules (a bonus
-/// award), or priced from approved overtime in timesheets. Payroll stays the engine that pays them.
+/// award). Payroll stays the engine that pays them.
 /// </summary>
 internal sealed class InputService(
     AppDbContext dbContext,
     PayrollCatalog catalog,
     PayrollSeeder seeder,
-    IEmployeeDirectory employees,
-    ITimesheetLedger timesheets) : IPayrollInputs
+    IEmployeeDirectory employees) : IPayrollInputs
 {
     public const string ManualSource = "Manual";
+    /// <summary>Overtime imported from timesheets before they were removed; such inputs are kept, never raised again.</summary>
     public const string TimesheetSource = "Timesheets";
 
     public async Task<IReadOnlyList<InputItem>> ListAsync(DateOnly period, Guid? employeeId, CancellationToken cancellationToken)
@@ -92,69 +91,6 @@ internal sealed class InputService(
 
         input.Cancel();
         await dbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// Prices the month's approved overtime from timesheets (spec §94): hours × (fixed monthly gross ÷
-    /// the month's standard hours) × the overtime multiplier. Re-running refreshes the amounts.
-    /// Returns how many people have overtime.
-    /// </summary>
-    public async Task<int> ImportOvertimeAsync(DateOnly period, IReadOnlyCollection<Guid> employeeIds, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(employeeIds);
-        DateOnly month = new(period.Year, period.Month, 1);
-        DateOnly end = month.AddMonths(1).AddDays(-1);
-        SalaryComponent? component = (await catalog.ComponentsAsync(cancellationToken)).FirstOrDefault(row => row.IsActive && row.InputKind == PayrollInputKind.Overtime);
-        if (component is null || employeeIds.Count == 0)
-        {
-            return 0;
-        }
-
-        PayrollSettings settings = await catalog.SettingsAsync(cancellationToken);
-        IReadOnlyDictionary<Guid, decimal> overtime = await timesheets.OvertimeAsync(employeeIds, month, end, cancellationToken);
-        List<PayrollInput> existing = await dbContext.PayrollInputs
-            .Where(input => input.Period == month && input.Source == TimesheetSource && (input.Status == InputStatus.Pending || input.Status == InputStatus.Included))
-            .ToListAsync(cancellationToken);
-
-        List<EmployeeSalary> salaries = await dbContext.EmployeeSalaries.AsNoTracking()
-            .Where(salary => employeeIds.Contains(salary.EmployeeId) && salary.EffectiveFrom <= end && (salary.EffectiveTo == null || salary.EffectiveTo >= month))
-            .ToListAsync(cancellationToken);
-        IReadOnlyDictionary<Guid, ResolvedStructure> structures = await catalog.StructuresAsync(salaries.Select(salary => salary.StructureId), cancellationToken);
-        decimal monthHours = (end.Day) * settings.StandardHoursPerDay;
-
-        foreach (PayrollInput stale in existing.Where(input => !overtime.ContainsKey(input.EmployeeId)))
-        {
-            stale.Cancel();
-        }
-
-        foreach ((Guid employeeId, decimal hours) in overtime)
-        {
-            EmployeeSalary? salary = salaries.Where(row => row.EmployeeId == employeeId).MaxBy(row => row.EffectiveFrom);
-            if (salary is null || !structures.TryGetValue(salary.StructureId, out ResolvedStructure? structure))
-            {
-                continue;
-            }
-
-            decimal gross = SalaryBreakdown.Calculate(salary.AnnualCtc, structure.Rules, new CtcRules(null, null, null, false)).Gross;
-            decimal amount = Money.Rupees(hours * gross / monthHours * settings.OvertimeMultiplier);
-            if (amount <= 0)
-            {
-                continue;
-            }
-
-            PayrollInput? current = existing.Find(input => input.EmployeeId == employeeId);
-            if (current is null)
-            {
-                dbContext.PayrollInputs.Add(PayrollInput.Raise(employeeId, month, component, PayrollInputKind.Overtime, amount, hours, $"{hours:0.##} h overtime from timesheets", TimesheetSource, null));
-            }
-            else
-            {
-                current.Reprice(amount, hours);
-            }
-        }
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return overtime.Count;
     }
 
     // ----- IPayrollInputs -----------------------------------------------------------------------

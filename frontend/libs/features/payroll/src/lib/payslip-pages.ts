@@ -89,7 +89,7 @@ export class PayslipsPage {
       <button type="button" class="btn pay__no-print" (click)="print()"><i class="pi pi-print" aria-hidden="true"></i> Print</button>
     </gggs-page-header>
     @if (payslip(); as p) {
-      <gggs-payslip-document [document]="p.document" />
+      <gggs-payslip-document [document]="p.document" [taxDetails]="p.taxDetails" />
     } @else if (!error()) {
       <gggs-skeleton [lines]="12" />
     }

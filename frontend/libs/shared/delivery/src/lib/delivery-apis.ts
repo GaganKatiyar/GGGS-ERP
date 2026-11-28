@@ -1,11 +1,17 @@
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
+  ActivityInput,
+  MilestoneActivities,
+  ProjectActivities,
+  BillingCompanyItem,
+  CustomerBilling,
+  PartnerInput,
+  PartnerItem,
   BoardView,
   BulkTaskInput,
   CodeLinkSetup,
   BurndownPoint,
-  GanttView,
   ProjectWorkload,
   SavedTaskView,
   TaskConversationView,
@@ -19,9 +25,6 @@ import type {
   ProjectTemplate,
   ProjectTemplateInput,
   CalendarEvent,
-  ChangeRequest,
-  ChangeRequestInput,
-  ChangeRequestStatus,
   ClientDetail,
   ClientInput,
   ClientItem,
@@ -46,7 +49,6 @@ import type {
   PagedResult,
   Phase,
   PhaseInput,
-  PortfolioSummary,
   ProjectDashboard,
   ProjectDetail,
   ProjectHealthThresholds,
@@ -57,15 +59,9 @@ import type {
   ProjectStage,
   ProjectStatus,
   ProjectTask,
-  RaidInput,
-  RaidItem,
-  RaidKind,
-  RaidStatus,
   Requirement,
-  RequirementInput,
   Sprint,
   SprintInput,
-  SprintStatus,
   TaskInput,
   TaskType,
   WorkPriority,
@@ -107,7 +103,20 @@ export class ClientsApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/v1/clients';
 
-  list(query: { search?: string; status?: ClientStatus | ''; industryCode?: string; page?: number; pageSize?: number; sort?: string } = {}): Promise<PagedResult<ClientItem>> {
+  list(
+    query: {
+      search?: string;
+      status?: ClientStatus | '';
+      industryCode?: string;
+      geographyCode?: string;
+      billing?: CustomerBilling | '';
+      billingCompanyId?: string;
+      partnerId?: string;
+      page?: number;
+      pageSize?: number;
+      sort?: string;
+    } = {},
+  ): Promise<PagedResult<ClientItem>> {
     return firstValueFrom(this.http.get<PagedResult<ClientItem>>(this.base, { params: params(query) }));
   }
 
@@ -143,6 +152,22 @@ export class ClientsApi {
 
   async removeContact(clientId: string, contactId: string): Promise<void> {
     await firstValueFrom(this.http.delete(`${this.base}/${clientId}/contacts/${contactId}`));
+  }
+
+  /** Partners we bill instead of the customer (B2B), with how many customers come through each. */
+  partners(): Promise<readonly PartnerItem[]> {
+    return firstValueFrom(this.http.get<readonly PartnerItem[]>(`${this.base}/partners`));
+  }
+
+  savePartner(id: string | null, body: PartnerInput): Promise<readonly PartnerItem[]> {
+    return firstValueFrom(
+      id ? this.http.put<readonly PartnerItem[]>(`${this.base}/partners/${id}`, body) : this.http.post<readonly PartnerItem[]>(`${this.base}/partners`, body),
+    );
+  }
+
+  /** Our own companies that can raise invoices. */
+  billingCompanies(): Promise<readonly BillingCompanyItem[]> {
+    return firstValueFrom(this.http.get<readonly BillingCompanyItem[]>(`${this.base}/billing-companies`));
   }
 }
 
@@ -263,14 +288,6 @@ export class ProjectsApi {
   }
 
   // Seeing the project over time and by person
-  gantt(id: string): Promise<GanttView> {
-    return firstValueFrom(this.http.get<GanttView>(`${this.base}/${id}/gantt`));
-  }
-
-  scheduleTask(id: string, taskId: string, startDate: string | null, dueDate: string | null): Promise<ProjectTask> {
-    return firstValueFrom(this.http.post<ProjectTask>(`${this.base}/${id}/tasks/${taskId}/schedule`, { startDate, dueDate }));
-  }
-
   workload(id: string): Promise<ProjectWorkload> {
     return firstValueFrom(this.http.get<ProjectWorkload>(`${this.base}/${id}/workload`));
   }
@@ -316,10 +333,6 @@ export class ProjectsApi {
   // Projects
   list(query: ProjectQuery = {}): Promise<PagedResult<ProjectItem>> {
     return firstValueFrom(this.http.get<PagedResult<ProjectItem>>(this.base, { params: params({ ...query }) }));
-  }
-
-  summary(): Promise<PortfolioSummary> {
-    return firstValueFrom(this.http.get<PortfolioSummary>(`${this.base}/summary`));
   }
 
   get(id: string): Promise<ProjectDetail> {
@@ -424,10 +437,6 @@ export class ProjectsApi {
     await firstValueFrom(this.http.delete(`${this.base}/${id}/tasks/${taskId}`));
   }
 
-  portfolioTasks(query: { assignedToMe?: boolean; projectId?: string; done?: boolean; overdue?: boolean; search?: string; page?: number; pageSize?: number } = {}): Promise<PagedResult<ProjectTask>> {
-    return firstValueFrom(this.http.get<PagedResult<ProjectTask>>('/api/v1/project-tasks', { params: params({ ...query }) }));
-  }
-
   dependencies(id: string, taskId?: string): Promise<readonly Dependency[]> {
     return firstValueFrom(this.http.get<readonly Dependency[]>(`${this.base}/${id}/dependencies`, { params: params({ taskId }) }));
   }
@@ -444,12 +453,6 @@ export class ProjectsApi {
     return firstValueFrom(this.http.get<readonly Requirement[]>(`${this.base}/${id}/requirements`));
   }
 
-  saveRequirement(id: string, requirementId: string | null, body: RequirementInput): Promise<Requirement> {
-    return firstValueFrom(
-      requirementId ? this.http.put<Requirement>(`${this.base}/${id}/requirements/${requirementId}`, body) : this.http.post<Requirement>(`${this.base}/${id}/requirements`, body),
-    );
-  }
-
   async deleteRequirement(id: string, requirementId: string): Promise<void> {
     await firstValueFrom(this.http.delete(`${this.base}/${id}/requirements/${requirementId}`));
   }
@@ -459,8 +462,17 @@ export class ProjectsApi {
     return firstValueFrom(this.http.get<readonly Milestone[]>(`${this.base}/${id}/milestones`));
   }
 
-  portfolioMilestones(query: { projectId?: string; withinDays?: number; overdueOnly?: boolean } = {}): Promise<readonly Milestone[]> {
+  portfolioMilestones(query: { projectId?: string; withinDays?: number; overdueOnly?: boolean; scope?: 'open' | 'allopen' | 'achieved' } = {}): Promise<readonly Milestone[]> {
     return firstValueFrom(this.http.get<readonly Milestone[]>(`${this.base}/milestones`, { params: params({ ...query }) }));
+  }
+
+  /** Who works on each milestone, the team to plan from and the task catalog. */
+  activities(id: string): Promise<ProjectActivities> {
+    return firstValueFrom(this.http.get<ProjectActivities>(`${this.base}/${id}/activities`));
+  }
+
+  saveActivities(id: string, milestoneId: string, activities: readonly ActivityInput[]): Promise<MilestoneActivities> {
+    return firstValueFrom(this.http.put<MilestoneActivities>(`${this.base}/${id}/milestones/${milestoneId}/activities`, { activities }));
   }
 
   saveMilestone(id: string, milestoneId: string | null, body: MilestoneInput): Promise<Milestone> {
@@ -493,10 +505,6 @@ export class ProjectsApi {
 
   sprints(id: string): Promise<readonly Sprint[]> {
     return firstValueFrom(this.http.get<readonly Sprint[]>(`${this.base}/${id}/sprints`));
-  }
-
-  portfolioSprints(status: SprintStatus = 'Active'): Promise<readonly Sprint[]> {
-    return firstValueFrom(this.http.get<readonly Sprint[]>(`${this.base}/sprints`, { params: { status } }));
   }
 
   saveSprint(id: string, sprintId: string | null, body: SprintInput): Promise<Sprint> {
@@ -532,44 +540,8 @@ export class ProjectsApi {
   }
 
   // Governance
-  changeRequests(id: string): Promise<readonly ChangeRequest[]> {
-    return firstValueFrom(this.http.get<readonly ChangeRequest[]>(`${this.base}/${id}/change-requests`));
-  }
-
-  portfolioChangeRequests(status?: ChangeRequestStatus | ''): Promise<readonly ChangeRequest[]> {
-    return firstValueFrom(this.http.get<readonly ChangeRequest[]>(`${this.base}/change-requests`, { params: params({ status }) }));
-  }
-
-  saveChangeRequest(id: string, crId: string | null, body: ChangeRequestInput): Promise<ChangeRequest> {
-    return firstValueFrom(crId ? this.http.put<ChangeRequest>(`${this.base}/${id}/change-requests/${crId}`, body) : this.http.post<ChangeRequest>(`${this.base}/${id}/change-requests`, body));
-  }
-
-  submitChangeRequest(id: string, crId: string): Promise<{ status: ChangeRequestStatus; workflowInstanceId?: string }> {
-    return firstValueFrom(this.http.post<{ status: ChangeRequestStatus; workflowInstanceId?: string }>(`${this.base}/${id}/change-requests/${crId}/submit`, {}));
-  }
-
-  recordClientApproval(id: string, crId: string, on: string, reference: string | null): Promise<ChangeRequest> {
-    return firstValueFrom(this.http.post<ChangeRequest>(`${this.base}/${id}/change-requests/${crId}/client-approval`, { on, reference }));
-  }
-
-  advanceChangeRequest(id: string, crId: string, status: ChangeRequestStatus): Promise<ChangeRequest> {
-    return firstValueFrom(this.http.post<ChangeRequest>(`${this.base}/${id}/change-requests/${crId}/advance`, { status }));
-  }
-
   async withdrawChangeRequest(id: string, crId: string): Promise<void> {
     await firstValueFrom(this.http.post(`${this.base}/${id}/change-requests/${crId}/withdraw`, {}));
-  }
-
-  raid(id: string, kind?: RaidKind | '', status?: RaidStatus | ''): Promise<readonly RaidItem[]> {
-    return firstValueFrom(this.http.get<readonly RaidItem[]>(`${this.base}/${id}/raid`, { params: params({ kind, status }) }));
-  }
-
-  portfolioRaid(query: { projectId?: string; kind?: RaidKind | ''; status?: RaidStatus | ''; openOnly?: boolean } = {}): Promise<readonly RaidItem[]> {
-    return firstValueFrom(this.http.get<readonly RaidItem[]>(`${this.base}/raid`, { params: params({ ...query }) }));
-  }
-
-  saveRaid(id: string, itemId: string | null, body: RaidInput): Promise<RaidItem> {
-    return firstValueFrom(itemId ? this.http.put<RaidItem>(`${this.base}/${id}/raid/${itemId}`, body) : this.http.post<RaidItem>(`${this.base}/${id}/raid`, body));
   }
 
   meetings(id: string): Promise<readonly Meeting[]> {

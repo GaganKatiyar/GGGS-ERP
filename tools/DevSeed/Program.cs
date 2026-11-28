@@ -291,6 +291,19 @@ await RunAsync(provider, "loans", async (scope, tenant) =>
     await Gggs.DevSeed.LoansDemo.SeedAsync(scope);
 });
 
+// Billing from the plan: customers, projects, the hours entered and billing in every state.
+await RunAsync(provider, "billing", async (scope, tenant) =>
+{
+    tenant.SetTenant(tenantId);
+    await Gggs.DevSeed.BillingDemo.SeedAsync(scope);
+});
+
+await RunAsync(provider, "plan activities", async (scope, tenant) =>
+{
+    tenant.SetTenant(tenantId);
+    await Gggs.DevSeed.BillingDemo.SeedPlanAsync(scope);
+});
+
 Console.WriteLine();
 Console.WriteLine("Done. Sign in with:");
 Console.WriteLine($"  Organisation code: {tenantCode}");

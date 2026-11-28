@@ -35,6 +35,12 @@ public interface IDocumentOwnerAccess
     Task<bool> CanWriteAsync(Guid ownerId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IEnumerable<Guid> ownerIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The records of this kind the caller may read, for browsing documents across them; null means all of them.
+    /// Closed (none) unless the owning module opts in.
+    /// </summary>
+    Task<IReadOnlyCollection<Guid>?> ReadableIdsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyCollection<Guid>?>(Array.Empty<Guid>());
 }
 
 /// <summary>A document was signed. A module that sent it for signature (onboarding, separation) reacts to this.</summary>

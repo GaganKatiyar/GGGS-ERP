@@ -560,22 +560,12 @@ export class SalaryStructuresPage {
           <input type="checkbox" [checked]="s.lopFromAttendance" (change)="patch({ lopFromAttendance: $any($event.target).checked })" />
           <span>Count absences in attendance as loss of pay (unpaid leave always counts)</span>
         </label>
-        <label class="pay__flag">
-          <input type="checkbox" [checked]="s.overtimeFromTimesheets" (change)="patch({ overtimeFromTimesheets: $any($event.target).checked })" />
-          <span>Pay approved overtime from timesheets</span>
-        </label>
-        @if (s.overtimeFromTimesheets) {
-          <div class="pay__grid">
-            <label class="field">
-              <span class="field__label">Overtime multiplier</span>
-              <input type="number" min="1" max="5" step="0.25" [value]="s.overtimeMultiplier" (input)="patch({ overtimeMultiplier: +$any($event.target).value })" />
-            </label>
+        <div class="pay__grid">
             <label class="field">
               <span class="field__label">Standard hours a day</span>
               <input type="number" min="1" max="24" step="0.5" [value]="s.standardHoursPerDay" (input)="patch({ standardHoursPerDay: +$any($event.target).value })" />
             </label>
-          </div>
-        }
+        </div>
       </section>
       <section class="panel stack">
         <h2 class="pay__heading">Employer details</h2>

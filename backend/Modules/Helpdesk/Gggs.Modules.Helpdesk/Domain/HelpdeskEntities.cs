@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Gggs.BuildingBlocks.Domain.Abstractions;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Domain.Primitives;
@@ -33,11 +34,39 @@ public sealed class HelpdeskCategory : TenantAggregateRoot
 
     public bool IsConfidential { get; private set; }
 
+    /// <summary>The team that works this desk's tickets when the request type names none.</summary>
+    public Guid? DefaultTeamId { get; private set; }
+
+    /// <summary>The desk's colour on tiles and cards, as #rrggbb; a default by code when empty.</summary>
+    public string? Color { get; private set; }
+
+    /// <summary>A PrimeIcons name without the prefix (for example <c>desktop</c>).</summary>
+    public string? Icon { get; private set; }
+
     public static HelpdeskCategory Create(string code, string name, string? description, Guid? ownerEmployeeId, int responseHours, int resolutionHours, bool confidential)
     {
         var category = new HelpdeskCategory();
         category.Update(code, name, description, ownerEmployeeId, responseHours, resolutionHours, confidential, active: true);
         return category;
+    }
+
+    public void Style(Guid? defaultTeamId, string? color, string? icon)
+    {
+        string? hex = string.IsNullOrWhiteSpace(color) ? null : color.Trim().ToLowerInvariant();
+        if (hex is not null && (hex.Length != 7 || hex[0] != '#' || !hex[1..].All(Uri.IsHexDigit)))
+        {
+            throw new DomainRuleException("HELPDESK_COLOR", "Give the colour as #rrggbb.");
+        }
+
+        string? name = string.IsNullOrWhiteSpace(icon) ? null : icon.Trim().ToLowerInvariant();
+        if (name is not null && (name.Length > 30 || !name.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '-')))
+        {
+            throw new DomainRuleException("HELPDESK_ICON", "Choose an icon from the list.");
+        }
+
+        DefaultTeamId = defaultTeamId;
+        Color = hex;
+        Icon = name;
     }
 
     public void Update(string code, string name, string? description, Guid? ownerEmployeeId, int responseHours, int resolutionHours, bool confidential, bool active)
@@ -74,6 +103,17 @@ public enum TicketStatus
     Resolved = 4,
     Closed = 5,
     Cancelled = 6,
+
+    /// <summary>Waiting for the approver named by the request type; the clock is paused.</summary>
+    PendingApproval = 7,
+}
+
+public enum TicketApproval
+{
+    NotNeeded = 0,
+    Pending = 1,
+    Approved = 2,
+    Rejected = 3,
 }
 
 /// <summary>
@@ -84,6 +124,10 @@ public sealed class Ticket : TenantAggregateRoot
 {
     /// <summary>Days a resolved ticket stays open for the requester to reopen before it closes itself.</summary>
     public const int AutoCloseDays = 7;
+
+    public const int MaxCc = 10;
+
+    private readonly List<Guid> _ccEmployeeIds = [];
 
     private Ticket()
     {
@@ -132,7 +176,37 @@ public sealed class Ticket : TenantAggregateRoot
 
     public int ReopenCount { get; private set; }
 
-    public bool IsOpen => Status is TicketStatus.Open or TicketStatus.InProgress or TicketStatus.WaitingOnRequester;
+    public Guid? RequestTypeId { get; private set; }
+
+    public Guid? TeamId { get; private set; }
+
+    /// <summary>Who raised it when it was raised for someone else.</summary>
+    public Guid? RaisedByEmployeeId { get; private set; }
+
+    public Guid? ProjectId { get; private set; }
+
+    public TicketApproval Approval { get; private set; }
+
+    public Guid? ApproverEmployeeId { get; private set; }
+
+    public DateTime? ApprovalDecidedAt { get; private set; }
+
+    public string? ApprovalNote { get; private set; }
+
+    /// <summary>The request type's questions and the answers, as JSON.</summary>
+    public string? FieldValuesJson { get; private set; }
+
+    /// <summary>Since when the clock has been paused (waiting on the requester or an approver).</summary>
+    public DateTime? PausedAt { get; private set; }
+
+    /// <summary>Minutes the clock has spent paused, added to the targets.</summary>
+    public int PausedMinutes { get; private set; }
+
+    public IReadOnlyList<Guid> CcEmployeeIds => _ccEmployeeIds;
+
+    public IReadOnlyList<TicketFieldValue> FieldValues => FieldValuesJson is null ? [] : JsonSerializer.Deserialize<List<TicketFieldValue>>(FieldValuesJson, HelpdeskJson.Options) ?? [];
+
+    public bool IsOpen => Status is TicketStatus.Open or TicketStatus.InProgress or TicketStatus.WaitingOnRequester or TicketStatus.PendingApproval;
 
     /// <summary>How priority scales the category's targets: urgent a quarter, low double.</summary>
     public static double SlaFactor(TicketPriority priority) => priority switch
@@ -143,7 +217,7 @@ public sealed class Ticket : TenantAggregateRoot
         _ => 1,
     };
 
-    public static Ticket Raise(string number, Guid requesterEmployeeId, HelpdeskCategory category, string subject, string description, TicketPriority priority, DateTime now)
+    public static Ticket Raise(string number, Guid requesterEmployeeId, HelpdeskCategory category, string subject, string description, TicketPriority priority, DateTime now, TicketRouting? routing = null)
     {
         ArgumentNullException.ThrowIfNull(category);
         if (!Enum.IsDefined(priority))
@@ -160,27 +234,110 @@ public sealed class Ticket : TenantAggregateRoot
             Description = Guard.MaxLength(Guard.NotNullOrWhiteSpace(description).Trim(), 4000),
             Priority = priority,
             Status = TicketStatus.Open,
-            AssigneeEmployeeId = category.OwnerEmployeeId,
+            AssigneeEmployeeId = routing is null ? category.OwnerEmployeeId : routing.AssigneeEmployeeId,
             IsConfidential = category.IsConfidential,
+            RequestTypeId = routing?.RequestTypeId,
+            TeamId = routing?.TeamId,
+            RaisedByEmployeeId = routing?.RaisedByEmployeeId == requesterEmployeeId ? null : routing?.RaisedByEmployeeId,
+            ProjectId = routing?.ProjectId,
+            FieldValuesJson = routing is { Fields.Count: > 0 } ? JsonSerializer.Serialize(routing.Fields, HelpdeskJson.Options) : null,
         };
-        ticket.SetTargets(category, now);
+        ticket.SetCc(routing?.Cc ?? []);
+        ticket.SetTargets(routing?.ResponseHours ?? category.ResponseHours, routing?.ResolutionHours ?? category.ResolutionHours, now);
+        if (routing?.ApproverEmployeeId is { } approver)
+        {
+            ticket.Status = TicketStatus.PendingApproval;
+            ticket.Approval = TicketApproval.Pending;
+            ticket.ApproverEmployeeId = approver;
+            ticket.AssigneeEmployeeId = null;
+            ticket.PausedAt = now;
+        }
+
         return ticket;
     }
 
-    /// <summary>Moves the ticket to another category, re-targeting it and re-routing it to the new owner.</summary>
-    public void Recategorise(HelpdeskCategory category, TicketPriority priority, DateTime now)
+    /// <summary>The approver agrees: the ticket joins the team's queue and the clock starts.</summary>
+    public void Approve(string? note, DateTime now)
+    {
+        EnsurePendingApproval();
+        Approval = TicketApproval.Approved;
+        ApprovalDecidedAt = now;
+        ApprovalNote = string.IsNullOrWhiteSpace(note) ? null : Guard.MaxLength(note.Trim(), 500);
+        Status = TicketStatus.Open;
+        Resume(now);
+    }
+
+    /// <summary>The approver says no, with a reason: the ticket is cancelled.</summary>
+    public void Reject(string note, DateTime now)
+    {
+        EnsurePendingApproval();
+        if (string.IsNullOrWhiteSpace(note))
+        {
+            throw new DomainRuleException("TICKET_APPROVAL_NOTE", "Say why you are not approving it.");
+        }
+
+        Approval = TicketApproval.Rejected;
+        ApprovalDecidedAt = now;
+        ApprovalNote = Guard.MaxLength(note.Trim(), 500);
+        Status = TicketStatus.Cancelled;
+        ClosedAt = now;
+        PausedAt = null;
+    }
+
+    /// <summary>Who works the ticket: a team, and the person in it (or nobody, for the team queue).</summary>
+    public void Route(Guid? teamId, Guid? assigneeEmployeeId)
+    {
+        EnsureOpen();
+        TeamId = teamId;
+        AssigneeEmployeeId = assigneeEmployeeId;
+    }
+
+    /// <summary>The people who also get updates and can read the ticket.</summary>
+    public void SetCc(IEnumerable<Guid> employeeIds)
+    {
+        ArgumentNullException.ThrowIfNull(employeeIds);
+        List<Guid> cc = [.. employeeIds.Where(id => id != Guid.Empty && id != RequesterEmployeeId).Distinct()];
+        if (cc.Count > MaxCc)
+        {
+            throw new DomainRuleException("TICKET_CC", $"Copy in at most {MaxCc} people.");
+        }
+
+        _ccEmployeeIds.Clear();
+        _ccEmployeeIds.AddRange(cc);
+    }
+
+    /// <summary>
+    /// Moves the ticket to another desk or request type, or changes its priority, re-targeting it.
+    /// A move re-routes it: to the routing given, or else to the new desk's owner when unassigned.
+    /// </summary>
+    public void Recategorise(HelpdeskCategory category, TicketPriority priority, DateTime now, TicketRouting? routing = null)
     {
         ArgumentNullException.ThrowIfNull(category);
         EnsureOpen();
+        if (!Enum.IsDefined(priority))
+        {
+            throw new DomainRuleException("TICKET_PRIORITY", "Choose a priority.");
+        }
+
         Priority = priority;
-        if (category.Id != CategoryId)
+        bool moved = category.Id != CategoryId || (routing is not null && routing.RequestTypeId != RequestTypeId);
+        if (moved)
         {
             CategoryId = category.Id;
             IsConfidential = category.IsConfidential;
-            AssigneeEmployeeId ??= category.OwnerEmployeeId;
+            if (routing is null)
+            {
+                AssigneeEmployeeId ??= category.OwnerEmployeeId;
+            }
+            else
+            {
+                RequestTypeId = routing.RequestTypeId;
+                TeamId = routing.TeamId;
+                AssigneeEmployeeId = routing.AssigneeEmployeeId;
+            }
         }
 
-        SetTargets(category, CreatedDate == default ? now : CreatedDate);
+        SetTargets(routing?.ResponseHours ?? category.ResponseHours, routing?.ResolutionHours ?? category.ResolutionHours, CreatedDate == default ? now : CreatedDate);
     }
 
     public void Assign(Guid? assigneeEmployeeId)
@@ -200,11 +357,12 @@ public sealed class Ticket : TenantAggregateRoot
     }
 
     /// <summary>A reply from the requester puts a waiting ticket back in the queue.</summary>
-    public void RequesterReplied()
+    public void RequesterReplied(DateTime now)
     {
         if (Status == TicketStatus.WaitingOnRequester)
         {
             Status = TicketStatus.InProgress;
+            Resume(now);
         }
     }
 
@@ -214,11 +372,20 @@ public sealed class Ticket : TenantAggregateRoot
         switch (status)
         {
             case TicketStatus.InProgress:
-            case TicketStatus.WaitingOnRequester:
+                EnsureApproved();
+                Resume(now);
                 FirstRespondedAt ??= now;
                 Status = status;
                 break;
+            case TicketStatus.WaitingOnRequester:
+                EnsureApproved();
+                FirstRespondedAt ??= now;
+                Status = status;
+                Pause(now);
+                break;
             case TicketStatus.Resolved:
+                EnsureApproved();
+                Resume(now);
                 if (string.IsNullOrWhiteSpace(resolution))
                 {
                     throw new DomainRuleException("TICKET_RESOLUTION", "Say how the ticket was resolved.");
@@ -271,6 +438,7 @@ public sealed class Ticket : TenantAggregateRoot
         EnsureOpen();
         Status = TicketStatus.Cancelled;
         ClosedAt = now;
+        PausedAt = null;
     }
 
     public void Rate(int rating, string? comment)
@@ -292,7 +460,7 @@ public sealed class Ticket : TenantAggregateRoot
     /// <summary>Marks targets missed as of now; returns which kinds were newly breached.</summary>
     public (bool Response, bool Resolution) CheckSla(DateTime now)
     {
-        if (!IsOpen)
+        if (!IsOpen || PausedAt is not null)
         {
             return (false, false);
         }
@@ -304,11 +472,50 @@ public sealed class Ticket : TenantAggregateRoot
         return (response, resolution);
     }
 
-    private void SetTargets(HelpdeskCategory category, DateTime from)
+    private void SetTargets(int responseHours, int resolutionHours, DateTime from)
     {
         double factor = SlaFactor(Priority);
-        ResponseDueAt = from.AddHours(Math.Max(1, category.ResponseHours * factor));
-        ResolutionDueAt = from.AddHours(Math.Max(1, category.ResolutionHours * factor));
+        DateTime start = from.AddMinutes(PausedMinutes);
+        ResponseDueAt = start.AddHours(Math.Max(1, responseHours * factor));
+        ResolutionDueAt = start.AddHours(Math.Max(1, resolutionHours * factor));
+    }
+
+    /// <summary>Stops the clock (waiting on the requester); nothing breaches while it is stopped.</summary>
+    private void Pause(DateTime now) => PausedAt ??= now;
+
+    /// <summary>Restarts the clock, moving the targets on by the time it was stopped.</summary>
+    private void Resume(DateTime now)
+    {
+        if (PausedAt is not { } since)
+        {
+            return;
+        }
+
+        TimeSpan paused = now > since ? now - since : TimeSpan.Zero;
+        PausedMinutes += (int)Math.Round(paused.TotalMinutes);
+        if (FirstRespondedAt is null)
+        {
+            ResponseDueAt += paused;
+        }
+
+        ResolutionDueAt += paused;
+        PausedAt = null;
+    }
+
+    private void EnsurePendingApproval()
+    {
+        if (Status != TicketStatus.PendingApproval || Approval != TicketApproval.Pending)
+        {
+            throw new DomainRuleException("TICKET_APPROVAL", "This ticket is not waiting for approval.");
+        }
+    }
+
+    private void EnsureApproved()
+    {
+        if (Status == TicketStatus.PendingApproval)
+        {
+            throw new DomainRuleException("TICKET_AWAITING_APPROVAL", "The ticket is waiting for approval.");
+        }
     }
 
     private void EnsureOpen()
@@ -411,6 +618,33 @@ internal static class HelpdeskDefaults
         ("PAYROLL", "Payroll and tax", "Salary, payslips, tax declarations and reimbursements.", 8, 72, false),
         ("ADMIN", "Facilities and admin", "Seating, ID cards, travel desk and office services.", 8, 48, false),
         ("GRIEVANCE", "Grievance", "Confidential concerns about conduct or the workplace; seen only by the grievance team.", 24, 240, true),
+    ];
+
+    /// <summary>Starter request types per desk; teams are left for the tenant to set up.</summary>
+    public static readonly (string Category, string Name, HelpdeskApproval Approval, RequestField[] Fields)[] RequestTypes =
+    [
+        ("IT", "Laptop or hardware issue", HelpdeskApproval.None, [new("Asset tag", "Text", false)]),
+        ("IT", "Software installation", HelpdeskApproval.ReportingManager, [new("Software and version", "Text", true)]),
+        ("IT", "Access to a system or repository", HelpdeskApproval.ProjectManager, [new("System or repository", "Text", true), new("Access level", "Choice", true, ["Read", "Write", "Admin"])]),
+        ("IT", "VPN or remote access", HelpdeskApproval.ReportingManager, []),
+        ("IT", "Email and Office 365", HelpdeskApproval.None, []),
+        ("IT", "Password reset", HelpdeskApproval.None, []),
+        ("IT", "Other", HelpdeskApproval.None, []),
+        ("HR", "Letter or certificate", HelpdeskApproval.None, [new("Letter type", "Choice", true, ["Address proof", "Employment", "Salary", "Visa"]), new("Addressed to", "Text", false)]),
+        ("HR", "Health insurance", HelpdeskApproval.None, []),
+        ("HR", "Change of personal details", HelpdeskApproval.None, []),
+        ("HR", "Other", HelpdeskApproval.None, []),
+        ("PAYROLL", "Salary query", HelpdeskApproval.None, [new("Month", "Month", true)]),
+        ("PAYROLL", "Income tax and declarations", HelpdeskApproval.None, []),
+        ("PAYROLL", "Provident fund", HelpdeskApproval.None, []),
+        ("PAYROLL", "Reimbursement", HelpdeskApproval.ReportingManager, [new("Amount", "Number", true)]),
+        ("PAYROLL", "Other", HelpdeskApproval.None, []),
+        ("ADMIN", "Seating, furniture or electrical", HelpdeskApproval.None, [new("Floor and seat", "Text", true)]),
+        ("ADMIN", "ID or access card", HelpdeskApproval.None, []),
+        ("ADMIN", "Courier", HelpdeskApproval.None, []),
+        ("ADMIN", "Travel booking", HelpdeskApproval.ReportingManager, [new("From", "Text", true), new("To", "Text", true), new("Travel date", "Date", true)]),
+        ("ADMIN", "Other", HelpdeskApproval.None, []),
+        ("GRIEVANCE", "Workplace concern", HelpdeskApproval.None, []),
     ];
 
     public static readonly (string Category, string Title, string Body, string Tags)[] Articles =

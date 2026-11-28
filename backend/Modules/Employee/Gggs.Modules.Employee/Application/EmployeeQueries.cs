@@ -384,7 +384,6 @@ public sealed class EmployeeQueries(
             Section("leave", "Leave", true, Features.Time, null),
             Section("projects", "Projects", true, Features.Projects, null),
             Section("resources", "Allocation", true, Features.Resources, null),
-            Section("timesheet", "Timesheet", true, Features.Timesheets, null),
             Section("skills", "Skills", true, null, null),
             Section("payroll", "Payroll", true, Features.Payroll, null),
             Section("compensation", "Compensation", true, Features.Compensation, null),

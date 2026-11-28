@@ -298,8 +298,6 @@ export interface PayrollSettings {
   readonly payDay: number;
   readonly prorationBasis: 'CalendarDays' | 'ThirtyDays';
   readonly lopFromAttendance: boolean;
-  readonly overtimeFromTimesheets: boolean;
-  readonly overtimeMultiplier: number;
   readonly standardHoursPerDay: number;
   readonly defaultRegime: TaxRegime;
   readonly defaultStateCode?: string;
@@ -546,6 +544,43 @@ export interface PayslipView {
   readonly employeeId: string;
   readonly runId: string;
   readonly document: PayslipDocument;
+  /** The TDS working printed under the payslip; absent when the month had no tax projection. */
+  readonly taxDetails?: PayslipTaxDetails | null;
+}
+
+/** One salary head of the year's projection. */
+export interface PayslipTaxHead {
+  readonly name: string;
+  readonly gross: number;
+  readonly exempt: number;
+  readonly taxable: number;
+}
+
+/** TDS deducted in one month of the financial year; null for months not yet paid. */
+export interface PayslipTaxMonth {
+  readonly period: string;
+  readonly label: string;
+  readonly tds: number | null;
+}
+
+export interface PayslipTaxDetails {
+  readonly regime: string;
+  readonly heads: readonly PayslipTaxHead[];
+  readonly grossSalary: number;
+  readonly professionalTax: number;
+  readonly standardDeduction: number;
+  readonly otherIncome: number;
+  readonly sections: readonly { readonly section: string; readonly allowed: number }[];
+  readonly chapterVIA: number;
+  readonly taxableIncome: number;
+  readonly totalTax: number;
+  readonly rebate: number;
+  readonly surchargeAndCess: number;
+  readonly previousEmployerTds: number;
+  readonly deductedTillDate: number;
+  readonly toBeDeducted: number;
+  readonly monthlyProjected: number;
+  readonly months: readonly PayslipTaxMonth[];
 }
 
 export interface TaxStatement {
@@ -836,7 +871,7 @@ export interface TotalRewards {
 
 export type CostCategory = 'Labour' | 'Vendor' | 'Expense' | 'Infrastructure' | 'Other' | 'AiUsage';
 export type InvoiceStatus = 'Draft' | 'PendingApproval' | 'Sent' | 'Paid' | 'Cancelled';
-export type InvoiceLineKind = 'Hours' | 'Milestone' | 'MonthlyFee' | 'Overage' | 'Seat' | 'Progress' | 'ServiceCredit' | 'Outcome';
+export type InvoiceLineKind = 'Hours' | 'Milestone' | 'MonthlyFee' | 'Overage' | 'Seat' | 'Progress' | 'ServiceCredit' | 'Outcome' | 'Other';
 
 export interface OutcomeUnits {
   readonly id: string;
@@ -1021,6 +1056,12 @@ export interface FinanceInvoice {
   readonly isOverdue: boolean;
   readonly creditedAmount: number;
   readonly lines?: readonly FinanceInvoiceLine[];
+  /** Generated: number and lines are final. */
+  readonly issuedOn?: string;
+  readonly receivedAmount?: number;
+  readonly writtenOffAmount?: number;
+  readonly outstanding?: number;
+  readonly isDisputed?: boolean;
 }
 
 export interface FinanceInvoiceLine {
@@ -1032,6 +1073,7 @@ export interface FinanceInvoiceLine {
   readonly amount: number;
   readonly month?: string;
   readonly isCredited: boolean;
+  readonly unit?: string;
 }
 
 export interface BillingPreviewLine {

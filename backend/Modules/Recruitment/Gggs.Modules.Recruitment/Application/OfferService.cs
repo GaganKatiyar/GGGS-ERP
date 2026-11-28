@@ -41,7 +41,8 @@ public sealed record OfferItem(
 
 public sealed record OfferBody(Guid ApplicationId, OfferTerms Terms, bool Submit);
 
-public sealed record RespondBody(bool Accepted, string? Reason);
+/// <summary><c>ReasonCode</c>: why an offer was declined, from <see cref="DropReasons"/>.</summary>
+public sealed record RespondBody(bool Accepted, string? Reason, string? ReasonCode = null);
 
 /// <summary>
 /// Who the new joiner reports to and what they are hired as. Unset values come from the requisition;
@@ -240,7 +241,7 @@ internal sealed class OfferService(
                 if (!response.Accepted)
                 {
                     JobApplication application = await dbContext.JobApplications.FirstAsync(row => row.Id == offer.ApplicationId, cancellationToken);
-                    application.Reject($"Declined the offer{(string.IsNullOrWhiteSpace(response.Reason) ? string.Empty : ": " + response.Reason.Trim())}", access.Me, Now);
+                    application.Drop(DropKind.OfferDeclined, response.ReasonCode, response.Reason, access.Me, Now);
                 }
                 else
                 {
@@ -338,7 +339,7 @@ internal sealed class OfferService(
 
             foreach (JobApplication other in await dbContext.JobApplications.Where(row => row.RequisitionId == requisition.Id && row.Id != application.Id && row.Stage < ApplicationStage.Hired).ToListAsync(cancellationToken))
             {
-                other.Reject("The position has been filled.", access.Me, Now);
+                other.Drop(DropKind.RejectedByUs, "PositionClosed", "The position has been filled.", access.Me, Now);
             }
 
             publisher.Publish(new RequisitionFilledIntegrationEvent(requisition.Id, requisition.ManpowerRequestId, requisition.Hired));

@@ -38,7 +38,7 @@ public static class PlanCatalog
             Features.Recruitment, Features.Onboarding, Features.Payroll, Features.Expenses,
             Features.Performance, Features.Learning, Features.Rewards, Features.Engagement,
             Features.Separation, Features.Compliance,
-            Features.Projects, Features.Resources, Features.Timesheets,
+            Features.Projects, Features.Resources,
         ]),
 
         // Everything, including the delivery financials, workforce planning, analytics and AI.

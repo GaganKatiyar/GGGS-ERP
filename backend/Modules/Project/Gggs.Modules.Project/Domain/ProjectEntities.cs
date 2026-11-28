@@ -5,6 +5,17 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 
 namespace Gggs.Modules.Project.Domain;
 
+/// <summary>A project's classification on the customer side: what it is built with and sold as, and its reporting line.</summary>
+public sealed record ProjectClassification(
+    IReadOnlyList<string>? TechStackCodes,
+    IReadOnlyList<string>? SubTechStackCodes,
+    IReadOnlyList<string>? OfferingCodes,
+    string? ServiceTypeCode,
+    IReadOnlyList<string>? AlignmentCodes,
+    Guid? ProgramManagerEmployeeId,
+    Guid? OnsiteManagerEmployeeId,
+    Guid? ProjectLeadEmployeeId);
+
 public enum ProjectType
 {
     FixedPrice = 1,
@@ -218,10 +229,42 @@ public sealed class Project : TenantAggregateRoot
 
     public int RaidSequence { get; private set; }
 
+    /// <summary>Technology stack codes, comma-separated (master data <c>tech-stack</c>).</summary>
+    public string? TechStackCodes { get; private set; }
+
+    public string? SubTechStackCodes { get; private set; }
+
+    public string? OfferingCodes { get; private set; }
+
+    /// <summary>Product development, implementation, support and so on (master data <c>project-service-type</c>).</summary>
+    public string? ServiceTypeCode { get; private set; }
+
+    public string? AlignmentCodes { get; private set; }
+
+    public Guid? ProgramManagerEmployeeId { get; private set; }
+
+    public Guid? OnsiteManagerEmployeeId { get; private set; }
+
+    public Guid? ProjectLeadEmployeeId { get; private set; }
+
+    /// <summary>Daily or weekly check-ins; null follows the organisation's check-in settings.</summary>
+    public CheckInCadence? CheckInCadence { get; private set; }
+
     /// <summary>The date health is judged against: the forecast when there is one.</summary>
     public DateOnly TargetEndDate => PlannedEndDate ?? EndDate;
 
     public bool IsOpen => Status is ProjectStatus.Active or ProjectStatus.OnHold;
+
+    /// <summary>Sets daily or weekly check-ins for this project; null follows the organisation default.</summary>
+    public void SetCheckInCadence(CheckInCadence? cadence)
+    {
+        if (cadence is { } every && !Enum.IsDefined(every))
+        {
+            throw new DomainRuleException("PROJECT_CHECKIN_CADENCE", "Choose daily or weekly check-ins.");
+        }
+
+        CheckInCadence = cadence;
+    }
 
     public static Project Create(string code, ProjectProfile profile, ProjectStage stage)
     {
@@ -234,6 +277,30 @@ public sealed class Project : TenantAggregateRoot
         };
         project.Update(profile);
         return project;
+    }
+
+    /// <summary>How the project is classified and who reports on it, beyond its core profile.</summary>
+    public void Classify(ProjectClassification classification)
+    {
+        ArgumentNullException.ThrowIfNull(classification);
+        TechStackCodes = JoinCodes(classification.TechStackCodes);
+        SubTechStackCodes = JoinCodes(classification.SubTechStackCodes);
+        OfferingCodes = JoinCodes(classification.OfferingCodes);
+        ServiceTypeCode = string.IsNullOrWhiteSpace(classification.ServiceTypeCode) ? null : classification.ServiceTypeCode.Trim().ToUpperInvariant();
+        AlignmentCodes = JoinCodes(classification.AlignmentCodes);
+        ProgramManagerEmployeeId = classification.ProgramManagerEmployeeId;
+        OnsiteManagerEmployeeId = classification.OnsiteManagerEmployeeId;
+        ProjectLeadEmployeeId = classification.ProjectLeadEmployeeId;
+    }
+
+    public static IReadOnlyList<string> SplitCodes(string? codes)
+        => string.IsNullOrEmpty(codes) ? [] : codes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static string? JoinCodes(IReadOnlyList<string>? codes)
+    {
+        List<string> clean = [.. (codes ?? []).Where(code => !string.IsNullOrWhiteSpace(code)).Select(code => code.Trim().ToUpperInvariant()).Distinct()];
+        string joined = string.Join(',', clean);
+        return joined.Length == 0 ? null : Guard.MaxLength(joined, 2000);
     }
 
     public static string NormalizeCode(string code)
@@ -269,12 +336,12 @@ public sealed class Project : TenantAggregateRoot
 
         if (profile.ContractId is not null && profile.ClientId is null)
         {
-            throw new DomainRuleException("PROJECT_CONTRACT_WITHOUT_CLIENT", "A project delivered under a contract needs that contract's client.");
+            throw new DomainRuleException("PROJECT_CONTRACT_WITHOUT_CLIENT", "A project delivered under a contract needs that contract's customer.");
         }
 
         if (profile.Type == ProjectType.DepartmentDefault && (profile.ClientId is not null || profile.BillingType != ProjectBillingType.NonBillable))
         {
-            throw new DomainRuleException("PROJECT_DEFAULT_TERMS", "A department's default project has no client and is not billed.");
+            throw new DomainRuleException("PROJECT_DEFAULT_TERMS", "A department's default project has no customer and is not billed.");
         }
 
         Name = Guard.MaxLength(Guard.NotNullOrWhiteSpace(profile.Name).Trim(), 200);
@@ -361,7 +428,7 @@ public sealed class Project : TenantAggregateRoot
     {
         if (score is < 1 or > 5)
         {
-            throw new DomainRuleException("PROJECT_SATISFACTION", "Client satisfaction is a score from 1 to 5.");
+            throw new DomainRuleException("PROJECT_SATISFACTION", "Customer satisfaction is a score from 1 to 5.");
         }
 
         ClientSatisfaction = score;
@@ -482,7 +549,8 @@ public sealed record TeamAssignment(
     decimal? BillingRate,
     decimal? CostRate,
     string? Notes,
-    decimal? MonthlyRate = null);
+    decimal? MonthlyRate = null,
+    string? BillingUnit = null);
 
 /// <summary>Someone on a project (spec §41): their role, share of time, dates and rates.</summary>
 public sealed class ProjectTeamMember : TenantAggregateRoot
@@ -513,6 +581,9 @@ public sealed class ProjectTeamMember : TenantAggregateRoot
 
     /// <summary>What the client pays a month for this seat, on a dedicated team.</summary>
     public decimal? MonthlyRate { get; private set; }
+
+    /// <summary>What the rate is per when it is not per hour: "Per server", "Per environment". Null bills hours.</summary>
+    public string? BillingUnit { get; private set; }
 
     public TeamMemberStatus Status { get; private set; }
 
@@ -557,6 +628,9 @@ public sealed class ProjectTeamMember : TenantAggregateRoot
         BillingRate = assignment.BillingRate;
         CostRate = assignment.CostRate;
         MonthlyRate = assignment.MonthlyRate;
+        BillingUnit = string.IsNullOrWhiteSpace(assignment.BillingUnit) || assignment.BillingUnit.Trim().Equals("Hours", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : Guard.MaxLength(assignment.BillingUnit.Trim(), 40);
         Notes = Project.Clean(assignment.Notes, 500);
     }
 
