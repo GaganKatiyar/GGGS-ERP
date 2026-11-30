@@ -97,6 +97,14 @@ public static class TenantSettingEndpoints
         string normalizedModule = module.Trim().ToLowerInvariant();
         string normalizedKey = key.Trim();
 
+        if (normalizedModule == Contracts.TenantPresentationKeys.Module
+            && string.Equals(normalizedKey, Contracts.TenantPresentationKeys.Demo, StringComparison.OrdinalIgnoreCase))
+        {
+            // The demo flag is the operator's: it puts the banner on every screen and is what the demo
+            // reset tool checks before it deletes anything, so no organisation may set or clear it.
+            throw new DomainRuleException("SETTING_RESERVED", "This setting is managed by the platform operator and cannot be changed here.");
+        }
+
         TenantSetting? setting = await database.TenantSettings
             .FirstOrDefaultAsync(
                 candidate => candidate.Module == normalizedModule && candidate.Key == normalizedKey,

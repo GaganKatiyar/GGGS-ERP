@@ -27,7 +27,7 @@ internal static class SecurityDemo
             ClientId: "00000000-0000-0000-0000-000000000000",
             ClientSecret: null,
             Scopes: "openid profile email",
-            AllowedDomains: "acme.example",
+            AllowedDomains: DemoProfile.Current.EmailDomain,
             Enabled: false), CancellationToken.None);
         Console.WriteLine("Security demo: an example (disabled) Entra ID provider added.");
     }

@@ -190,6 +190,12 @@ export const appRoutes: Route[] = [
           import('@gggs/features/sales').then((m) => m.SALES_ROUTES),
       },
       {
+        path: 'crm',
+        ...withPermissions(['crm.prospect.view', 'crm.lead.view', 'crm.deal.view', 'crm.presales.view', 'crm.proposal.view', 'crm.campaign.view', 'crm.success.view', 'crm.settings.manage']),
+        loadChildren: () =>
+          import('@gggs/features/crm').then((m) => m.CRM_ROUTES),
+      },
+      {
         path: 'finance/currency-rates',
         ...withPermissions(['master-data.lookup.view']),
         loadComponent: () =>

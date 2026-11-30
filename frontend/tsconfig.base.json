@@ -37,6 +37,7 @@
       "@gggs/features/assets": ["./libs/features/assets/src/index.ts"],
       "@gggs/features/helpdesk": ["./libs/features/helpdesk/src/index.ts"],
       "@gggs/features/engagement": ["./libs/features/engagement/src/index.ts"],
+      "@gggs/features/crm": ["./libs/features/crm/src/index.ts"],
       "@gggs/features/rewards": ["./libs/features/rewards/src/index.ts"],
       "@gggs/shared/experience": ["./libs/shared/experience/src/index.ts"],
       "@gggs/features/career": ["./libs/features/career/src/index.ts"],

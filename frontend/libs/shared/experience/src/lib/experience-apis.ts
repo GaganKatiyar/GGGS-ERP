@@ -60,6 +60,10 @@ import type {
   PaymentMode,
   PointLedgerItem,
   RecognitionItem,
+  WallView,
+  CabinetView,
+  GiveOptions,
+  AnnounceWinner,
   RecognitionStatus,
   RecognitionTypeInput,
   RecognitionTypeItem,
@@ -608,6 +612,32 @@ export class RewardsApi {
 
   cancelMine(id: string): Promise<RedemptionItem> {
     return firstValueFrom(this.http.post<RedemptionItem>(`/api/v1/me/rewards/redemptions/${id}/cancel`, {}));
+  }
+
+  /** The Wall of Fame: this season's medals and one year's awards (the latest when none is given). */
+  wall(year: number | null = null): Promise<WallView> {
+    return firstValueFrom(this.http.get<WallView>(`${this.base}/wall`, { params: params({ year }) }));
+  }
+
+  cabinet(): Promise<CabinetView> {
+    return firstValueFrom(this.http.get<CabinetView>('/api/v1/me/rewards/cabinet'));
+  }
+
+  /** Medals and trophies waiting, sealed, to be opened. */
+  sealed(): Promise<readonly RecognitionItem[]> {
+    return firstValueFrom(this.http.get<readonly RecognitionItem[]>('/api/v1/me/rewards/sealed'));
+  }
+
+  unbox(id: string): Promise<RecognitionItem> {
+    return firstValueFrom(this.http.post<RecognitionItem>(`/api/v1/me/rewards/recognitions/${id}/unbox`, {}));
+  }
+
+  giveOptions(recipientId: string | null): Promise<GiveOptions> {
+    return firstValueFrom(this.http.get<GiveOptions>('/api/v1/me/rewards/give', { params: params({ recipientId }) }));
+  }
+
+  announce(winners: readonly AnnounceWinner[]): Promise<readonly RecognitionItem[]> {
+    return firstValueFrom(this.http.post<readonly RecognitionItem[]>(`${this.base}/awards/announce`, { winners }));
   }
 }
 

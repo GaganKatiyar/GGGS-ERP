@@ -118,8 +118,9 @@ internal static class DemoData
 
         DateOnly opened = new(2020, 4, 1);
 
-        Company company = Company.Create("ACME-IN", "Acme Technologies India", "IN", "INR");
-        company.UpdateDetails("Acme Technologies India", "Acme Technologies India Private Limited", "IN", "INR",
+        DemoProfile profile = DemoProfile.Current;
+        Company company = Company.Create(profile.CompanyCode, profile.CompanyName, "IN", "INR");
+        company.UpdateDetails(profile.CompanyName, profile.LegalName, "IN", "INR",
             new PostalAddress("Outer Ring Road", "Marathahalli", "Bengaluru", "IN-KA", "IN", "560037"));
         company.UpdateRegistration("29ABCDE1234F1Z5", "ABCDE1234F", "U72200KA2020PTC000001", "BLRA00001A");
         db.Add(company);
@@ -131,7 +132,7 @@ internal static class DemoData
         // Cost centers are the company names offices work under: the company's own by default, and
         // the Pune office's sister company there.
         CostCenter acmeCost = CostCenter.DefaultFor(company);
-        CostCenter puneCost = CostCenter.Create("ACME-PNQ", "Acme Infotech", company.Id, null);
+        CostCenter puneCost = CostCenter.Create(profile.SisterCostCenterCode, profile.SisterCostCenterName, company.Id, null);
         puneCost.UpdateRegistration("27ABCDE1234F1Z9", null, new PostalAddress("Hinjewadi Phase 1", null, "Pune", "IN-MH", "IN", "411057"));
         db.AddRange(acmeCost, puneCost);
 
@@ -190,13 +191,13 @@ internal static class DemoData
             return hired.Id;
         }
 
-        Guid anita = await Hire("EMP00001", "Anita", "Rao", "anita.rao@acme.example", new DateOnly(2020, 4, 1), "MGMT", "MGMT-EVP", "L3", blr, null);
-        Guid vikram = await Hire("EMP00002", "Vikram", "Shah", "vikram.shah@acme.example", new DateOnly(2021, 1, 11), "CNI", "TS-CIH", "L3", blr, anita);
-        await Hire("EMP00003", "Meera", "Iyer", "meera.iyer@acme.example", new DateOnly(2021, 6, 7), "ENG", "TS-AIE", "L2", blr, vikram);
-        await Hire("EMP00004", "Arjun", "Nair", "arjun.nair@acme.example", new DateOnly(2023, 2, 1), "ENG", "TS-AIE", "L1", remote, vikram, "REMOTE");
-        await Hire("EMP00005", "Sara", "Khan", "sara.khan@acme.example", new DateOnly(2024, 7, 15), "ENG", "TS-AIE", "L1", blr, vikram, "HYBRID");
-        await Hire("EMP00006", "Rohan", "Das", "rohan.das@acme.example", new DateOnly(2022, 9, 5), "QA", "TS-QAE", "L2", pune, vikram);
-        await Hire("EMP00007", "Priya", "Menon", "priya.menon@acme.example", new DateOnly(2021, 3, 1), "GH", "HR-PP", "L3", blr, anita);
+        Guid anita = await Hire("EMP00001", "Anita", "Rao", profile.Email("anita.rao"), new DateOnly(2020, 4, 1), "MGMT", "MGMT-EVP", "L3", blr, null);
+        Guid vikram = await Hire("EMP00002", "Vikram", "Shah", profile.Email("vikram.shah"), new DateOnly(2021, 1, 11), "CNI", "TS-CIH", "L3", blr, anita);
+        await Hire("EMP00003", "Meera", "Iyer", profile.Email("meera.iyer"), new DateOnly(2021, 6, 7), "ENG", "TS-AIE", "L2", blr, vikram);
+        await Hire("EMP00004", "Arjun", "Nair", profile.Email("arjun.nair"), new DateOnly(2023, 2, 1), "ENG", "TS-AIE", "L1", remote, vikram, "REMOTE");
+        await Hire("EMP00005", "Sara", "Khan", profile.Email("sara.khan"), new DateOnly(2024, 7, 15), "ENG", "TS-AIE", "L1", blr, vikram, "HYBRID");
+        await Hire("EMP00006", "Rohan", "Das", profile.Email("rohan.das"), new DateOnly(2022, 9, 5), "QA", "TS-QAE", "L2", pune, vikram);
+        await Hire("EMP00007", "Priya", "Menon", profile.Email("priya.menon"), new DateOnly(2021, 3, 1), "GH", "HR-PP", "L3", blr, anita);
 
         Console.WriteLine($"Demo company created: 1 company, {plan.Departments.Count} departments, {plan.Functions.Count} functions, {plan.Roles.Count} roles, 7 employees.");
     }

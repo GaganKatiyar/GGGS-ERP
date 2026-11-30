@@ -9,6 +9,7 @@ using Gggs.Modules.Client;
 using Gggs.Modules.Compensation;
 using Gggs.Modules.Compliance;
 using Gggs.Modules.Contract;
+using Gggs.Modules.Crm;
 using Gggs.Modules.Documents;
 using Gggs.Modules.Employee;
 using Gggs.Modules.Engagement;
@@ -86,6 +87,7 @@ public static class ModuleCatalog
         new EngagementModule(),
         new HelpdeskModule(),
         new SalesModule(),
+        new CrmModule(),
         new ExpenseModule(),
         new LoansModule(),
         new StudioModule(),

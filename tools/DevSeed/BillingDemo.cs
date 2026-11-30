@@ -111,6 +111,9 @@ internal static class BillingDemo
             return [.. plan.Where(row => row.Project == project.Id).Select(row => new PersonAdjustment(row.Employee, row.Hours * weekdays, null, null, null))];
         }
 
+        // The billing service reads projects, teams and milestones from the database, so they must be saved first.
+        await db.SaveChangesAsync();
+
         // ----- Billing in every state, through the billing service -----
         BillingRequestService billing = scope.GetRequiredService<BillingRequestService>();
         FinanceService finance = scope.GetRequiredService<FinanceService>();

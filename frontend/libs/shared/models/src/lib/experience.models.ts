@@ -812,8 +812,27 @@ export type RuleTrigger = 'WorkAnniversary' | 'ReviewRating' | 'CourseCompleted'
 export type PointEntryKind = 'Earned' | 'Redeemed' | 'Expired' | 'Refunded' | 'Adjusted';
 export type RedemptionStatus = 'Requested' | 'Fulfilled' | 'Cancelled';
 
+export type MedalTier = 'Bronze' | 'Silver' | 'Gold' | 'Platinum';
+export type MedalEmblem = 'Star' | 'Bolt' | 'Heart';
+export type TrophyStyle = 'Cup' | 'Star' | 'Crystal' | 'Laurel';
+export type TrophyMetal = 'Gold' | 'Silver' | 'Platinum' | 'Rose' | 'BlueGlass' | 'RoseGlass';
+export type AwardPeriod = 'Anytime' | 'Quarterly' | 'Annual';
+
 export const RECOGNITION_KINDS: readonly RecognitionKind[] = ['Peer', 'Manager', 'Award'];
 export const RULE_TRIGGERS: readonly RuleTrigger[] = ['WorkAnniversary', 'ReviewRating', 'CourseCompleted'];
+export const MEDAL_TIERS: readonly MedalTier[] = ['Platinum', 'Gold', 'Silver', 'Bronze'];
+export const MEDAL_EMBLEMS: readonly MedalEmblem[] = ['Star', 'Bolt', 'Heart'];
+export const TROPHY_STYLES: readonly TrophyStyle[] = ['Cup', 'Star', 'Crystal', 'Laurel'];
+export const TROPHY_METALS: readonly TrophyMetal[] = ['Gold', 'Silver', 'Platinum', 'Rose', 'BlueGlass', 'RoseGlass'];
+
+/** How a recognition type looks: a medal (tier, emblem) for peer and manager recognition, a trophy (style, metal) for awards. */
+export interface RecognitionLook {
+  readonly tier: MedalTier;
+  readonly emblem: MedalEmblem;
+  readonly trophy: TrophyStyle;
+  readonly metal: TrophyMetal;
+  readonly period: AwardPeriod;
+}
 
 export interface RewardSettings {
   readonly pointValue: number;
@@ -832,6 +851,7 @@ export interface RecognitionTypeItem {
   readonly requiresApproval: boolean;
   readonly cashAmount?: number;
   readonly isActive: boolean;
+  readonly look: RecognitionLook;
 }
 
 export interface RecognitionTypeInput {
@@ -843,6 +863,7 @@ export interface RecognitionTypeInput {
   readonly requiresApproval: boolean;
   readonly cashAmount: number | null;
   readonly isActive: boolean;
+  readonly look: RecognitionLook;
 }
 
 export interface RewardRuleItem {
@@ -875,6 +896,58 @@ export interface RecognitionItem {
   readonly givenOn: string;
   readonly cheers: number;
   readonly cheeredByMe: boolean;
+  readonly typeId?: string;
+  /** Empty for points from an automatic rule, which have no medal. */
+  readonly look?: RecognitionLook;
+  readonly recipientTitle?: string;
+  readonly recipientDepartment?: string;
+  /** False while it waits, sealed, for the recipient to open it. */
+  readonly unboxed: boolean;
+  readonly workflowInstanceId?: string;
+}
+
+export interface WallView {
+  readonly medals: readonly RecognitionItem[];
+  readonly awards: readonly RecognitionItem[];
+  readonly year?: number;
+  readonly years: readonly number[];
+  readonly stats: { readonly moments: number; readonly people: number; readonly honours: number };
+}
+
+export interface CollectionEntry {
+  readonly type: RecognitionTypeItem;
+  readonly count: number;
+  readonly firstId?: string;
+}
+
+export interface CabinetView {
+  readonly medals: readonly RecognitionItem[];
+  readonly trophies: readonly RecognitionItem[];
+  readonly collection: readonly CollectionEntry[];
+  readonly cheers: number;
+  readonly pointsEarned: number;
+  readonly since?: string;
+}
+
+export interface GiveRecipient {
+  readonly id: string;
+  readonly name: string;
+  readonly title?: string;
+  readonly department?: string;
+  readonly isMyReport: boolean;
+}
+
+export interface GiveOptions {
+  readonly allowance: number;
+  readonly allowanceLeft: number;
+  readonly recipient?: GiveRecipient;
+  readonly types: readonly { readonly type: RecognitionTypeItem; readonly locked?: string }[];
+}
+
+export interface AnnounceWinner {
+  readonly typeId: string;
+  readonly employeeId: string;
+  readonly message: string;
 }
 
 export interface PointLedgerItem {
@@ -958,6 +1031,7 @@ export interface RewardDashboard {
   readonly topRecipients: readonly LeaderEntry[];
   readonly topGivers: readonly LeaderEntry[];
   readonly budgets: readonly RewardBudgetItem[];
+  readonly medalsByTier: readonly { readonly tier: MedalTier; readonly count: number }[];
 }
 
 // ----- Separation -----------------------------------------------------------------------------

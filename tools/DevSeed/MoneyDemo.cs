@@ -98,7 +98,7 @@ internal static class MoneyDemo
         HashSet<Guid> paid = [.. await db.Set<EmployeeSalary>().Select(row => row.EmployeeId).Distinct().ToListAsync()];
         foreach (EmployeeEntity person in people.Where(person => !paid.Contains(person.Id)))
         {
-            decimal ctc = Ctcs.GetValueOrDefault(person.EmployeeCode, 800_000m);
+            decimal ctc = Ctcs.GetValueOrDefault(person.EmployeeCode, DemoWorkforce.CtcFor(person.EmployeeCode) ?? 800_000m);
             await salaries.ReviseAsync(new SalaryRevisionRequest(person.Id, ctc, person.JoiningDate, null, "Hire", "DevSeed", null));
         }
 

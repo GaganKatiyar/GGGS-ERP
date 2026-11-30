@@ -204,6 +204,38 @@ public sealed class RewardTests
     }
 
     [Fact]
+    public void A_medal_has_a_tier_and_emblem_but_no_period_and_cannot_be_presented()
+    {
+        var medal = RecognitionType.Create("GO_GETTER", "Go-getter", null, RecognitionKind.Peer, 150, false, null, RecognitionLook.Default with { Tier = MedalTier.Gold, Emblem = MedalEmblem.Bolt, Period = AwardPeriod.Annual });
+
+        medal.Tier.ShouldBe(MedalTier.Gold);
+        medal.Emblem.ShouldBe(MedalEmblem.Bolt);
+        medal.Period.ShouldBe(AwardPeriod.Anytime);
+        Should.Throw<DomainRuleException>(() => medal.Restyle(RecognitionLook.Default with { Tier = (MedalTier)9 })).ErrorCode.ShouldBe("RECOGNITION_LOOK");
+        Should.Throw<DomainRuleException>(() => Recognition.Present(Employee, Guid.NewGuid(), medal, "Well done", null, new DateOnly(2026, 12, 18))).ErrorCode.ShouldBe("RECOGNITION_PRESENT_KIND");
+    }
+
+    [Fact]
+    public void An_award_is_presented_publicly_and_unboxed_once_it_is_approved()
+    {
+        var award = RecognitionType.Create("EMPLOYEE_YEAR", "Employee of the Year", null, RecognitionKind.Award, 5000, false, null, RecognitionLook.Default with { Trophy = TrophyStyle.Laurel, Metal = TrophyMetal.Platinum, Period = AwardPeriod.Annual });
+        award.Period.ShouldBe(AwardPeriod.Annual);
+
+        Recognition presented = Recognition.Present(Employee, Employee, award, " Carried the year. ", null, new DateOnly(2026, 12, 18));
+
+        presented.GiverEmployeeId.ShouldBeNull();
+        presented.IsPublic.ShouldBeTrue();
+        presented.Message.ShouldBe("Carried the year.");
+        Should.Throw<DomainRuleException>(() => presented.Unbox(DateTime.UtcNow)).ErrorCode.ShouldBe("RECOGNITION_NOT_APPROVED");
+
+        presented.Decide(approved: true);
+        var first = new DateTime(2026, 12, 18, 10, 0, 0, DateTimeKind.Utc);
+        presented.Unbox(first);
+        presented.Unbox(first.AddHours(2));
+        presented.UnboxedAt.ShouldBe(first);
+    }
+
+    [Fact]
     public void Settings_give_the_expiry_date_of_new_points()
     {
         RewardSettings settings = RewardSettings.Default();

@@ -655,6 +655,9 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
             Permissions.DataHub.ImportRun, Permissions.DataHub.IntegrationView, Permissions.DataHub.IntegrationManage,
             Permissions.Ai.AssistantUse, Permissions.Ai.UsageView, Permissions.Admin.IdentityProviderManage,
             Permissions.Sales.BookingCreate, Permissions.Sales.BookingViewAll, Permissions.Sales.BookingApprove, Permissions.Sales.BookingDelete, Permissions.Admin.CustomFieldManage,
+            Permissions.Crm.ProspectView, Permissions.Crm.ProspectManage, Permissions.Crm.LeadView, Permissions.Crm.LeadManage, Permissions.Crm.LeadAssign, Permissions.Crm.DealView, Permissions.Crm.DealManage,
+            Permissions.Crm.PresalesView, Permissions.Crm.PresalesManage, Permissions.Crm.ProposalView, Permissions.Crm.ProposalManage, Permissions.Crm.CampaignView, Permissions.Crm.CampaignManage,
+            Permissions.Crm.SuccessView, Permissions.Crm.TicketManage, Permissions.Crm.SettingsManage,
         })
         {
             role.Grant(permission, DataScope.Tenant);

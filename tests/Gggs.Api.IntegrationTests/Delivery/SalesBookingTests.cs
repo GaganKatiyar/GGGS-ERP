@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -36,9 +36,11 @@ public sealed class SalesBookingTests(PeopleOsApiFactory factory)
         object[]? milestones = null,
         object[]? rates = null,
         Dictionary<string, string>? custom = null,
-        Guid? owner = null)
+        Guid? owner = null,
+        Guid? sourceDeal = null)
         => new
         {
+            SourceDealId = sourceDeal,
             TypeCode = existingProject is null ? "NEW_ORDER" : "CHANGE_REQUEST",
             OwnerEmployeeId = owner,
             ContractCompanyId = company,
@@ -229,6 +231,47 @@ public sealed class SalesBookingTests(PeopleOsApiFactory factory)
         advance.GetProperty("billing").GetString().ShouldBe("ReadyToBill", "an immediate milestone can be invoiced on the booking date");
         advance.GetProperty("delivery").GetString().ShouldBe("Planned");
         billing.Single(item => item.GetProperty("name").GetString() == "Go-live").GetProperty("billing").GetString().ShouldNotBe("NotApproved");
+    }
+
+    [Fact]
+    public async Task A_won_crm_deal_follows_its_booking_to_the_customer_and_project_it_creates()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        TestOrg org = await PlatformServicesApi.OrgAsync(admin);
+        await UnitAsync(admin);
+        string name = "Seaboard " + CoreHrApi.Unique("N");
+        Guid companyId = (await OkAsync(await admin.PostAsJsonAsync("/api/v1/crm/companies", new { Name = name, Lifecycle = "Opportunity", OwnerEmployeeId = org.Requester }, Ct)))
+            .GetProperty("row").GetProperty("id").GetGuid();
+        Guid dealId = (await OkAsync(await admin.PostAsJsonAsync("/api/v1/crm/deals", new { Name = "Support AS 400 ERP", CompanyId = companyId, Amount = 120_000m, Currency = "USD", CloseOn = Iso(DateOnly.FromDateTime(DateTime.UtcNow)), OwnerEmployeeId = org.Requester }, Ct)))
+            .GetProperty("row").GetProperty("id").GetGuid();
+        await OkAsync(await admin.PostAsJsonAsync($"/api/v1/crm/deals/{dealId}/win", new { }, Ct));
+        (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/crm/deals/{dealId}/booking-prefill", Ct)).GetProperty("customerName").GetString().ShouldBe(name);
+
+        // The sales owner records the booking from the deal; the deal points at it at once.
+        using HttpClient sales = await SalesUserAsync(factory, org.Requester);
+        Guid id = await CreateAsync(sales, Body(customerName: name, sourceDeal: dealId));
+        JsonElement deal = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/crm/deals/{dealId}", Ct);
+        deal.GetProperty("row").GetProperty("bookingId").GetGuid().ShouldBe(id);
+        deal.GetProperty("row").GetProperty("bookingReference").GetString().ShouldNotBeNullOrWhiteSpace();
+        deal.TryGetProperty("projectId", out JsonElement noProject).ShouldBeFalse(noProject.ToString());
+
+        await AttachAsync(sales, id, "Contract", "MSA");
+        await AttachAsync(sales, id, "Delivery", null, "handover.pdf");
+        await OkAsync(await sales.PostAsync($"/api/v1/sales/bookings/{id}/submit", null, Ct));
+        string code = CoreHrApi.Unique("SB").Replace("-", "", StringComparison.Ordinal);
+        JsonElement booking = (await OkAsync(await admin.PostAsJsonAsync($"/api/v1/sales/approvals/{id}/approve", new { Setup = Setup(code, org.Department, org.Manager) }, Ct))).GetProperty("booking");
+
+        // Approving it created the customer and project; the deal, its company and its handover all know.
+        deal = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/crm/deals/{dealId}", Ct);
+        deal.GetProperty("clientId").GetGuid().ShouldBe(booking.GetProperty("clientId").GetGuid());
+        deal.GetProperty("projectId").GetGuid().ShouldBe(booking.GetProperty("projectId").GetGuid());
+        JsonElement company = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/crm/companies/{companyId}", Ct);
+        company.GetProperty("row").GetProperty("clientId").GetGuid().ShouldBe(booking.GetProperty("clientId").GetGuid());
+        company.GetProperty("row").GetProperty("lifecycle").GetString().ShouldBe("Customer");
+        Guid handoverId = deal.GetProperty("handover").GetProperty("id").GetGuid();
+        JsonElement handover = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/crm/handovers/{handoverId}", Ct);
+        handover.GetProperty("items").EnumerateArray().Single(item => item.GetProperty("text").GetString()!.StartsWith("Booking approved", StringComparison.Ordinal)).GetProperty("done").GetBoolean().ShouldBeTrue();
+        handover.GetProperty("row").GetProperty("projectId").GetGuid().ShouldBe(booking.GetProperty("projectId").GetGuid());
     }
 
     [Fact]

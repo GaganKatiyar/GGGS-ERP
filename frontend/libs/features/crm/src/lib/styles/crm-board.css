@@ -1,0 +1,19 @@
+/* CRM: the pipeline board and its deal cards. */
+.crm-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(14.5rem, 1fr); gap: 0.75rem; overflow-x: auto; padding-bottom: 0.5rem; }
+.crm-col { background: var(--gggs-color-surface-sunken); border: 1px solid var(--gggs-color-border); border-radius: var(--gggs-radius-lg); display: flex; flex-direction: column; min-height: 26rem; }
+.crm-col--over { outline: 2px dashed var(--gggs-color-primary); outline-offset: -2px; }
+.crm-col header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.1rem 0.5rem; align-items: center; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--gggs-color-border); }
+.crm-col header i { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+.crm-col header span { color: var(--gggs-color-text-muted); font-weight: 600; }
+.crm-col header em { grid-column: 2 / 4; font-style: normal; color: var(--gggs-color-text-muted); font-size: 0.8125rem; }
+.crm-cards { display: grid; gap: 0.5rem; padding: 0.6rem; align-content: start; flex: 1; }
+.crm-deal { background: var(--gggs-color-surface-raised); border: 1px solid var(--gggs-color-border); border-radius: var(--gggs-radius-md); padding: 0.6rem 0.75rem; display: grid; gap: 0.2rem; cursor: grab; text-align: left; font: inherit; color: inherit; width: 100%; }
+.crm-deal:hover { border-color: var(--gggs-color-border-strong); }
+.crm-deal--dragging { opacity: 0.5; }
+.crm-deal > span { color: var(--gggs-color-text-muted); font-size: 0.8125rem; }
+.crm-deal div { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.2rem; }
+.crm-deal div strong { margin-right: auto; white-space: nowrap; }
+.crm-deal small { color: var(--gggs-color-text-muted); white-space: nowrap; }
+.crm-deal .crm-av { width: 1.5rem; height: 1.5rem; font-size: 0.65rem; }
+.crm-stale { font-size: 0.8125rem; color: var(--gggs-color-warning); }
+.crm-hint { color: var(--gggs-color-text-muted); text-align: center; font-size: 0.8125rem; margin: 1rem 0; }

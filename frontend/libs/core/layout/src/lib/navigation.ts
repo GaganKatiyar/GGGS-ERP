@@ -335,8 +335,17 @@ export const NAVIGATION: readonly NavItem[] = [
     icon: 'pi pi-gift',
     feature: 'Rewards',
     children: [
-      { label: 'My rewards', icon: 'pi pi-star', route: '/me/rewards', permissions: ['self.reward.view'], needsEmployee: true },
-      { label: 'Manage rewards', icon: 'pi pi-gift', route: '/rewards', permissions: ['reward.recognition.view', 'reward.program.manage', 'reward.catalog.manage', 'reward.redemption.manage'] },
+      { label: 'Wall of Fame', icon: 'pi pi-star', route: '/me/rewards', permissions: ['self.reward.view'] },
+      { label: 'My trophy cabinet', icon: 'pi pi-verified', route: '/me/rewards/cabinet', permissions: ['self.reward.view'], needsEmployee: true },
+      { label: 'Give a star', icon: 'pi pi-heart', route: '/me/rewards/give', permissions: ['self.recognition.give'], needsEmployee: true },
+      { label: 'Rewards store', icon: 'pi pi-tags', route: '/me/rewards/store', permissions: ['self.reward.view'], needsEmployee: true },
+      { label: 'My points', icon: 'pi pi-wallet', route: '/me/rewards/points', permissions: ['self.reward.view'], needsEmployee: true },
+      { label: 'Programme overview', icon: 'pi pi-chart-bar', route: '/rewards', permissions: ['reward.recognition.view', 'reward.program.manage'] },
+      { label: 'Reward approvals', icon: 'pi pi-check-square', route: '/rewards/approvals', permissions: ['reward.recognition.view'] },
+      { label: 'Redemptions', icon: 'pi pi-inbox', route: '/rewards/redemptions', permissions: ['reward.redemption.manage'] },
+      { label: 'Catalogue', icon: 'pi pi-gift', route: '/rewards/catalogue', permissions: ['reward.catalog.manage'] },
+      { label: 'Medals & awards', icon: 'pi pi-sparkles', route: '/rewards/medals', permissions: ['reward.program.manage'] },
+      { label: 'Rules & budgets', icon: 'pi pi-sliders-h', route: '/rewards/programme', permissions: ['reward.program.manage'] },
     ],
   },
   {
@@ -520,6 +529,55 @@ export const NAVIGATION: readonly NavItem[] = [
       { label: 'Absconding', icon: 'pi pi-user-minus', route: '/separation/absconding', permissions: ['separation.termination.manage'], feature: 'Separation' },
       { label: 'Retrenchment', icon: 'pi pi-users', route: '/separation/retrenchment', permissions: ['separation.termination.manage'], feature: 'Separation' },
       { label: 'Attrition', icon: 'pi pi-chart-line', route: '/separation/analytics', permissions: ['separation.analytics.view'], feature: 'Separation' },
+    ],
+  },
+  {
+    // Prospect to won deal: leads, the pipeline, presales and proposals, marketing and customer success. A won deal ends in a Sales booking.
+    label: 'CRM',
+    icon: 'pi pi-compass',
+    children: [
+      ...under({ heading: 'Overview' }, [
+        { label: 'Sales home', icon: 'pi pi-home', route: '/crm', permissions: ['crm.deal.view'] },
+        { label: 'Forecast', icon: 'pi pi-chart-line', route: '/crm/forecast', permissions: ['crm.deal.view'] },
+        { label: 'Scoreboard', icon: 'pi pi-sort-amount-up', route: '/crm/scoreboard', permissions: ['crm.deal.view'] },
+      ]),
+      ...under({ heading: 'Prospecting' }, [
+        { label: 'Prospect database', icon: 'pi pi-building', route: '/crm/companies', permissions: ['crm.prospect.view'] },
+        { label: 'Import prospects', icon: 'pi pi-upload', route: '/crm/import', permissions: ['crm.prospect.manage'] },
+        { label: 'Duplicates', icon: 'pi pi-clone', route: '/crm/duplicates', permissions: ['crm.prospect.manage'] },
+      ]),
+      ...under({ heading: 'Leads' }, [
+        { label: 'Inbound queue', icon: 'pi pi-inbox', route: '/crm/inbound', permissions: ['crm.lead.view'] },
+        { label: 'Leads', icon: 'pi pi-user-plus', route: '/crm/leads', permissions: ['crm.lead.view'] },
+      ]),
+      ...under({ heading: 'Deals' }, [
+        { label: 'Pipeline', icon: 'pi pi-objects-column', route: '/crm/pipeline', permissions: ['crm.deal.view'] },
+        { label: 'Deal feed', icon: 'pi pi-history', route: '/crm/feed', permissions: ['crm.deal.view'] },
+      ]),
+      ...under({ heading: 'Presales' }, [
+        { label: 'Requests', icon: 'pi pi-comments', route: '/crm/presales', permissions: ['crm.presales.view'] },
+        { label: 'Estimates', icon: 'pi pi-clipboard', route: '/crm/estimates', permissions: ['crm.presales.view'] },
+        { label: 'Proposals', icon: 'pi pi-file-edit', route: '/crm/proposals', permissions: ['crm.proposal.view'] },
+        { label: 'Handovers', icon: 'pi pi-send', route: '/crm/handovers', permissions: ['crm.proposal.view', 'crm.deal.view'] },
+      ]),
+      ...under({ heading: 'Marketing' }, [
+        { label: 'Campaigns', icon: 'pi pi-megaphone', route: '/crm/campaigns', permissions: ['crm.campaign.view'] },
+        { label: 'Audiences', icon: 'pi pi-users', route: '/crm/audiences', permissions: ['crm.campaign.view'] },
+        { label: 'Sequences', icon: 'pi pi-list-check', route: '/crm/sequences', permissions: ['crm.campaign.view', 'crm.lead.manage'] },
+        { label: 'Suppression list', icon: 'pi pi-user-minus', route: '/crm/suppression', permissions: ['crm.campaign.view'] },
+      ]),
+      ...under({ heading: 'Customer success' }, [
+        { label: 'Account health', icon: 'pi pi-heart', route: '/crm/health', permissions: ['crm.success.view'] },
+        { label: 'Customer tickets', icon: 'pi pi-comment', route: '/crm/tickets', permissions: ['crm.success.view'] },
+        { label: 'Competitors', icon: 'pi pi-flag', route: '/crm/competitors', permissions: ['crm.deal.view', 'crm.success.view'] },
+      ]),
+      ...under({ heading: 'CRM settings' }, [
+        { label: 'Pipeline stages', icon: 'pi pi-sliders-h', route: '/crm/settings/stages', permissions: ['crm.settings.manage'] },
+        { label: 'Lead scoring', icon: 'pi pi-percentage', route: '/crm/settings/scoring', permissions: ['crm.settings.manage'] },
+        { label: 'Territories', icon: 'pi pi-map-marker', route: '/crm/settings/territories', permissions: ['crm.settings.manage'] },
+        { label: 'SLA policies', icon: 'pi pi-stopwatch', route: '/crm/settings/sla', permissions: ['crm.settings.manage'] },
+        { label: 'Connections', icon: 'pi pi-link', route: '/crm/settings/connections', permissions: ['crm.settings.manage'] },
+      ]),
     ],
   },
   {

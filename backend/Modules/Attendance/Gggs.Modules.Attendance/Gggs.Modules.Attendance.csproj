@@ -25,6 +25,7 @@
     <InternalsVisibleTo Include="Gggs.Time.UnitTests" />
     <InternalsVisibleTo Include="Gggs.Insight.UnitTests" />
     <InternalsVisibleTo Include="Gggs.Api.IntegrationTests" />
+    <InternalsVisibleTo Include="Gggs.DevSeed" />
   </ItemGroup>
 
 </Project>

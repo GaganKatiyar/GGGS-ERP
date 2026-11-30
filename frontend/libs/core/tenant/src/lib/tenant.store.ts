@@ -17,6 +17,9 @@ export class TenantStore {
   readonly name = computed(() => this.tenant()?.name ?? '');
   readonly currency = computed(() => this.tenant()?.defaultCurrency ?? 'USD');
   readonly timeZone = computed(() => this.tenant()?.defaultTimeZone ?? 'UTC');
+  readonly logoUrl = computed(() => this.tenant()?.branding?.logoUrl ?? null);
+  /** Set for a demonstration organisation, whose every screen must say so. */
+  readonly demo = computed(() => this.tenant()?.demo ?? null);
 
   setTenant(tenant: TenantContext): void {
     this.tenant.set(tenant);
@@ -25,6 +28,7 @@ export class TenantStore {
 
   clear(): void {
     this.tenant.set(null);
+    this.applyBranding(undefined);
   }
 
   /**

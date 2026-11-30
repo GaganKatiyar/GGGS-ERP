@@ -24,15 +24,44 @@ using Microsoft.Extensions.Logging;
 // developer can sign in through the Angular app with nothing running but the API.
 //
 //   dotnet run --project tools/DevSeed -- [tenantCode] [adminEmail] [adminPassword]
+//   dotnet run --project tools/DevSeed -- --demo [--reset]
+//
+// --demo builds the customer demonstration organisation (code demo001, Demo Technologies Pvt. Ltd.) with
+// a larger workforce, attendance, persona accounts and the DEMO ENVIRONMENT banner. Its passwords come
+// from the operator's git-ignored .local/demo/credentials.json (created on first run). --reset first
+// empties that organisation (only a demo one) and then builds it again. See demo-assets/README.md.
 //
 // It composes the same modules as the hosts and provisions through the real services - plan
 // catalog, tenant provisioning, role seeding - rather than writing rows by hand, so what it creates
 // is exactly what a real tenant gets. The one shortcut: the administrator is given a password
 // directly instead of being sent an invitation, because no mail is configured locally.
 
-string tenantCode = args.Length > 0 ? args[0] : "gggs";
-string adminEmail = args.Length > 1 ? args[1] : $"admin@{tenantCode}.example";
-string adminPassword = args.Length > 2 ? args[2] : "Passw0rd!2026";
+bool demo = args.Contains("--demo", StringComparer.OrdinalIgnoreCase);
+bool reset = args.Contains("--reset", StringComparer.OrdinalIgnoreCase);
+string[] positional = [.. args.Where(arg => !arg.StartsWith("--", StringComparison.Ordinal))];
+
+if (reset && !demo)
+{
+    Console.Error.WriteLine("--reset is only for the demo organisation: use --demo --reset.");
+    return 1;
+}
+
+Gggs.DevSeed.DemoCredentials? demoCredentials = null;
+if (demo)
+{
+    Gggs.DevSeed.DemoProfile.Current = Gggs.DevSeed.DemoProfile.CustomerDemo;
+    demoCredentials = Gggs.DevSeed.DemoCredentials.LoadOrCreate(Gggs.DevSeed.DemoCredentials.DefaultPath, positional.Length > 0 ? positional[0] : "demo001");
+}
+
+string tenantCode = positional.Length > 0 ? positional[0] : demoCredentials?.TenantCode ?? "gggs";
+string adminEmail = positional.Length > 1 ? positional[1] : demoCredentials?.Operator.Email ?? $"admin@{tenantCode}.example";
+string adminPassword = positional.Length > 2 ? positional[2] : demoCredentials?.Operator.Password ?? "Passw0rd!2026";
+
+if (demo && !tenantCode.StartsWith("demo", StringComparison.OrdinalIgnoreCase))
+{
+    Console.Error.WriteLine($"--demo builds a demonstration organisation; its code must start with 'demo' (got '{tenantCode}').");
+    return 1;
+}
 
 // Seeding creates organisations in the platform database and reads across organisations here, so it
 // runs as the owner login on both (infra/sql/peopleos-logins.sql, GGGS-ERP-PLATFORM scripts/nabplatform-logins.sql).
@@ -136,7 +165,7 @@ await RunAsync(provider, "tenant", async (scope, tenant) =>
     ProvisionTenantResult result = await scope.GetRequiredService<TenantProvisioningService>().ProvisionAsync(new ProvisionTenantRequest
     {
         Code = tenantCode,
-        Name = "GGGS Technologies",
+        Name = Gggs.DevSeed.DemoProfile.Current.TenantName,
         CountryCode = "IN",
         DataRegion = "centralindia",
         DefaultTimeZone = "Asia/Kolkata",
@@ -149,6 +178,15 @@ await RunAsync(provider, "tenant", async (scope, tenant) =>
     tenantId = result.TenantId;
     Console.WriteLine($"Tenant '{tenantCode}' provisioned on {PlanCatalog.Enterprise} ({tenantId}).");
 });
+
+if (reset)
+{
+    await RunAsync(provider, "reset", async (scope, tenant) =>
+    {
+        tenant.SetTenant(tenantId);
+        await Gggs.DevSeed.DemoReset.RunAsync(scope, tenantId, tenantCode);
+    });
+}
 
 // What the worker does on TenantProvisioned: seed the role templates and the first administrator.
 // Run inline here so the seed does not depend on the worker being up; the event it staged is still
@@ -219,6 +257,15 @@ await RunAsync(provider, "demo company", async (scope, tenant) =>
     await Gggs.DevSeed.DemoData.SeedDemoCompanyAsync(scope);
 });
 
+if (demo)
+{
+    await RunAsync(provider, "demo workforce", async (scope, tenant) =>
+    {
+        tenant.SetTenant(tenantId);
+        await Gggs.DevSeed.DemoWorkforce.SeedAsync(scope);
+    });
+}
+
 await RunAsync(provider, "leave", async (scope, tenant) =>
 {
     tenant.SetTenant(tenantId);
@@ -237,11 +284,15 @@ await RunAsync(provider, "resourcing", async (scope, tenant) =>
     await Gggs.DevSeed.ResourceDemo.SeedAsync(scope);
 });
 
-await RunAsync(provider, "administrator employee", async (scope, tenant) =>
+// In the demo the operator account stays unlinked: Priya Menon's sign-in is the Demo Administrator persona.
+if (!demo)
 {
-    tenant.SetTenant(tenantId);
-    await Gggs.DevSeed.DemoData.LinkAdministratorToEmployeeAsync(scope, adminEmail);
-});
+    await RunAsync(provider, "administrator employee", async (scope, tenant) =>
+    {
+        tenant.SetTenant(tenantId);
+        await Gggs.DevSeed.DemoData.LinkAdministratorToEmployeeAsync(scope, adminEmail);
+    });
+}
 
 await RunAsync(provider, "money", async (scope, tenant) =>
 {
@@ -304,11 +355,56 @@ await RunAsync(provider, "plan activities", async (scope, tenant) =>
     await Gggs.DevSeed.BillingDemo.SeedPlanAsync(scope);
 });
 
+// CRM: prospects, leads, a pipeline across every stage, presales, a proposal, campaigns and tickets.
+await RunAsync(provider, "crm", async (scope, tenant) =>
+{
+    tenant.SetTenant(tenantId);
+    await Gggs.DevSeed.CrmDemo.SeedAsync(scope);
+});
+
+if (demo)
+{
+    await RunAsync(provider, "demo workflows", async (scope, tenant) =>
+    {
+        tenant.SetTenant(tenantId);
+        await Gggs.DevSeed.DemoWorkforce.SeedApprovalWorkflowsAsync(scope);
+    });
+
+    await RunAsync(provider, "demo sales", async (scope, tenant) =>
+    {
+        tenant.SetTenant(tenantId);
+        await Gggs.DevSeed.SalesDemo.SeedAsync(scope);
+    });
+
+    await RunAsync(provider, "demo attendance", async (scope, tenant) =>
+    {
+        tenant.SetTenant(tenantId);
+        await Gggs.DevSeed.DemoWorkforce.SeedAttendanceAsync(scope);
+    });
+
+    await RunAsync(provider, "demo personas", async (scope, tenant) =>
+    {
+        tenant.SetTenant(tenantId);
+        await Gggs.DevSeed.DemoWorkforce.SeedPersonasAsync(scope, demoCredentials!);
+    });
+
+    await RunAsync(provider, "demo presentation", async (scope, tenant) =>
+    {
+        tenant.SetTenant(tenantId);
+        await Gggs.DevSeed.DemoWorkforce.SeedPresentationAsync(scope);
+    });
+
+    Console.WriteLine();
+    Console.WriteLine($"Done. Demo organisation '{tenantCode}' is ready. Sign-in details are in {Gggs.DevSeed.DemoCredentials.DefaultPath}.");
+    return 0;
+}
+
 Console.WriteLine();
 Console.WriteLine("Done. Sign in with:");
 Console.WriteLine($"  Organisation code: {tenantCode}");
 Console.WriteLine($"  Work email:        {adminEmail}");
 Console.WriteLine($"  Password:          {adminPassword}");
+return 0;
 
 // Each step in its own scope, as each request or message would be: a fresh DbContext and a fresh
 // tenant context, so one step's tenant can never leak into the next.

@@ -82,6 +82,10 @@ public sealed class RewardsModule : IModule
             .WithName("GiveRecognition").RequirePermission(Permissions.Self.RecognitionGive);
         group.MapPost("/recognitions/{id:guid}/cheer", async (Guid id, RewardService service, CancellationToken ct) => TypedResults.Ok(await service.CheerAsync(id, ct)))
             .WithName("CheerRecognition").RequirePermission(Permissions.Self.RewardView);
+        group.MapGet("/wall", async (int? year, RewardService service, CancellationToken ct) => TypedResults.Ok(await service.WallAsync(year, ct)))
+            .WithName("WallOfFame").RequirePermission(Permissions.Self.RewardView, Permissions.Reward.RecognitionView);
+        group.MapPost("/awards/announce", async (AnnounceBody body, RewardService service, CancellationToken ct) => TypedResults.Ok(await service.AnnounceAsync(body, ct)))
+            .WithName("AnnounceAwards").RequirePermission(Permissions.Reward.ProgramManage);
 
         group.MapGet("/catalog", async (bool? all, RewardService service, CancellationToken ct) => TypedResults.Ok(await service.CatalogAsync(all == true, ct)))
             .WithName("RewardCatalog").RequirePermission(Permissions.Reward.CatalogView, Permissions.Self.RewardView);
@@ -99,7 +103,15 @@ public sealed class RewardsModule : IModule
         RouteGroupBuilder me = endpoints.MapGroup("/api/v1/me/rewards").WithTags("Rewards");
         me.MapGet("/", async (RewardService service, CancellationToken ct) => TypedResults.Ok(await service.WalletAsync(ct)))
             .WithName("MyRewardWallet").RequirePermission(Permissions.Self.RewardView);
-        me.MapGet("/ledger", async (RewardService service, CancellationToken ct) => TypedResults.Ok(await service.LedgerAsync(ct)))
+        me.MapGet("/cabinet", async (RewardService service, CancellationToken ct) => TypedResults.Ok(await service.CabinetAsync(ct)))
+            .WithName("MyTrophyCabinet").RequirePermission(Permissions.Self.RewardView);
+        me.MapGet("/sealed", async (RewardService service, CancellationToken ct) => TypedResults.Ok(await service.SealedAsync(ct)))
+            .WithName("MySealedRecognitions").RequirePermission(Permissions.Self.RewardView);
+        me.MapPost("/recognitions/{id:guid}/unbox", async (Guid id, RewardService service, CancellationToken ct) => TypedResults.Ok(await service.UnboxAsync(id, ct)))
+            .WithName("UnboxRecognition").RequirePermission(Permissions.Self.RewardView);
+        me.MapGet("/give", async (Guid? recipientId, RewardService service, CancellationToken ct) => TypedResults.Ok(await service.GiveOptionsAsync(recipientId, ct)))
+            .WithName("GiveOptions").RequirePermission(Permissions.Self.RecognitionGive);
+        me.MapGet("/ledger",async (RewardService service, CancellationToken ct) => TypedResults.Ok(await service.LedgerAsync(ct)))
             .WithName("MyPointsLedger").RequirePermission(Permissions.Self.RewardView);
         me.MapGet("/redemptions", async (RewardService service, CancellationToken ct) => TypedResults.Ok(await service.MyRedemptionsAsync(ct)))
             .WithName("MyRedemptions").RequirePermission(Permissions.Self.RewardView);

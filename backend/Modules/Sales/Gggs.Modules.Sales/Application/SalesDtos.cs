@@ -36,7 +36,8 @@ public sealed record BookingBody(
     IReadOnlyList<BookingRate>? Rates,
     string? NotesToDelivery,
     string? NotesToAccounts,
-    IReadOnlyDictionary<string, string>? CustomValues);
+    IReadOnlyDictionary<string, string>? CustomValues,
+    Guid? SourceDealId = null);
 
 public sealed record BookingQuery
 {

@@ -40,6 +40,8 @@ import { HelpCenter } from './help-center';
     }
   `,
   styles: `
+    /* Only fixed-position layers inside: the host takes no cell in the shell grid. */
+    :host { display: contents; }
     .help-panel {
       position: fixed;
       inset-block: 0;

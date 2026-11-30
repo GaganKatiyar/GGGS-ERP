@@ -14,6 +14,9 @@ gggs-shell {
   // minmax(0, 1fr): a wide child (a Kanban board, a big table) scrolls inside the content column
   // instead of widening it past the window.
   grid-template-columns: var(--gggs-rail-width) minmax(0, 1fr);
+  // One full-height row: anything else placed in the shell (help layers, the step-up dialog) is
+  // fixed-position and must not open a second row that shortens the menu and the page.
+  grid-template-rows: minmax(0, 1fr);
   height: 100%;
   background: var(--gggs-color-surface);
 

@@ -35,7 +35,7 @@ internal static class InsightDemo
         await integrations.SaveAsync(null, new ConnectionBody("accounting-journal", "Tally Prime books", new Dictionary<string, string>
         {
             ["format"] = "tally",
-            ["company"] = "Acme Technologies Pvt Ltd",
+            ["company"] = DemoProfile.Current.LegalName,
         }), CancellationToken.None);
 
         User? admin = await scope.GetRequiredService<IUserRepository>().FindByEmailAsync(User.NormalizeEmailForLookup(adminEmail));

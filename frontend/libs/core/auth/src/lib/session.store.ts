@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { PermissionStore } from '@gggs/core/permissions';
+import { TenantStore } from '@gggs/core/tenant';
 import type { UserSession } from '@gggs/shared/models';
 import { firstValueFrom } from 'rxjs';
 
@@ -44,6 +45,7 @@ export interface SsoOption {
 export class SessionStore {
   private readonly http = inject(HttpClient);
   private readonly permissions = inject(PermissionStore);
+  private readonly tenant = inject(TenantStore);
 
   private readonly session = signal<UserSession | null>(null);
   private readonly state = signal<SessionState>('unknown');
@@ -69,6 +71,12 @@ export class SessionStore {
       this.session.set(session);
       this.state.set('authenticated');
       this.permissions.setPermissions(session.permissions, session.features);
+      // The organisation's name, branding and demo flag, for the shell. Platform staff have none.
+      if (session.tenant) {
+        this.tenant.setTenant(session.tenant);
+      } else {
+        this.tenant.clear();
+      }
       return session;
     } catch {
       this.clear();
@@ -163,5 +171,6 @@ export class SessionStore {
     this.session.set(null);
     this.state.set('anonymous');
     this.permissions.clear();
+    this.tenant.clear();
   }
 }

@@ -1,0 +1,11 @@
+/* CRM: tiles, editable rows, colour swatches, small screens and print. */
+.crm-tile { border: 1px solid var(--gggs-color-border); border-radius: var(--gggs-radius-lg); padding: 1rem; background: var(--gggs-color-surface-raised); display: grid; gap: 0.5rem; align-content: start; }
+.crm-tile h3 { margin: 0; font: 600 0.95rem var(--gggs-font-family-display); display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; }
+.crm-tile p { margin: 0; color: var(--gggs-color-text-muted); }
+.crm-tile p b { color: var(--gggs-color-text); }
+.crm-edit { display: grid; gap: 0.5rem; }
+.crm-edit-row { display: grid; grid-template-columns: minmax(0, 2fr) 7rem 7rem auto; gap: 0.5rem; align-items: center; }
+.crm-edit-row input, .crm-edit-row select { width: 100%; }
+.crm-swatch { width: 2.5rem; height: 2.25rem; padding: 0.1rem; border: 1px solid var(--gggs-color-border); border-radius: var(--gggs-radius-sm); background: none; }
+@media (max-width: 640px) { .crm-pair { grid-template-columns: minmax(0, 1fr); } .crm-edit-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .crm-paper { padding: 1rem; } }
+@media print { .crm-noprint, .shell__sidebar, .shell__topbar, gggs-module-tabs { display: none !important; } .crm-paper { box-shadow: none; border: 0; } }

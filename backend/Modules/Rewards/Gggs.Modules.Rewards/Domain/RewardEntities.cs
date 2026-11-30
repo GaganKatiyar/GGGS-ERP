@@ -52,6 +52,64 @@ public enum RecognitionKind
     Award = 3,
 }
 
+public enum MedalTier
+{
+    Bronze = 1,
+    Silver = 2,
+    Gold = 3,
+    Platinum = 4,
+}
+
+/// <summary>The emblem struck on a medal's face.</summary>
+public enum MedalEmblem
+{
+    /// <summary>Above and beyond.</summary>
+    Star = 1,
+
+    /// <summary>Initiative.</summary>
+    Bolt = 2,
+
+    /// <summary>Team spirit.</summary>
+    Heart = 3,
+}
+
+public enum TrophyStyle
+{
+    Cup = 1,
+    Star = 2,
+    Crystal = 3,
+    Laurel = 4,
+}
+
+public enum TrophyMetal
+{
+    Gold = 1,
+    Silver = 2,
+    Platinum = 3,
+    Rose = 4,
+    BlueGlass = 5,
+    RoseGlass = 6,
+}
+
+/// <summary>How often an award is presented; medals are given any time.</summary>
+public enum AwardPeriod
+{
+    Anytime = 1,
+    Quarterly = 2,
+    Annual = 3,
+}
+
+/// <summary>
+/// How a recognition type looks on the Wall of Fame: peer and manager recognition is a medal (its
+/// tier and emblem), an award is a trophy (its style and metal) presented once a quarter or a year.
+/// </summary>
+public sealed record RecognitionLook(MedalTier Tier, MedalEmblem Emblem, TrophyStyle Trophy, TrophyMetal Metal, AwardPeriod Period)
+{
+    public static RecognitionLook Default { get; } = new(MedalTier.Silver, MedalEmblem.Star, TrophyStyle.Cup, TrophyMetal.Gold, AwardPeriod.Anytime);
+
+    public bool IsValid => Enum.IsDefined(Tier) && Enum.IsDefined(Emblem) && Enum.IsDefined(Trophy) && Enum.IsDefined(Metal) && Enum.IsDefined(Period);
+}
+
 /// <summary>A badge or award people can give - its points, who gives it, whether it needs approval and any cash with it.</summary>
 public sealed class RecognitionType : TenantAggregateRoot
 {
@@ -59,6 +117,11 @@ public sealed class RecognitionType : TenantAggregateRoot
     {
         Code = null!;
         Name = null!;
+        Tier = MedalTier.Silver;
+        Emblem = MedalEmblem.Star;
+        Trophy = TrophyStyle.Cup;
+        Metal = TrophyMetal.Gold;
+        Period = AwardPeriod.Anytime;
     }
 
     public string Code { get; private set; }
@@ -76,11 +139,40 @@ public sealed class RecognitionType : TenantAggregateRoot
     /// <summary>Cash paid through payroll as a bonus when the recognition is approved.</summary>
     public decimal? CashAmount { get; private set; }
 
-    public static RecognitionType Create(string code, string name, string? description, RecognitionKind kind, int points, bool requiresApproval, decimal? cashAmount)
+    public MedalTier Tier { get; private set; }
+
+    public MedalEmblem Emblem { get; private set; }
+
+    public TrophyStyle Trophy { get; private set; }
+
+    public TrophyMetal Metal { get; private set; }
+
+    public AwardPeriod Period { get; private set; }
+
+    public RecognitionLook Look => new(Tier, Emblem, Trophy, Metal, Period);
+
+    public static RecognitionType Create(string code, string name, string? description, RecognitionKind kind, int points, bool requiresApproval, decimal? cashAmount, RecognitionLook? look = null)
     {
         var type = new RecognitionType();
         type.Update(code, name, description, kind, points, requiresApproval, cashAmount, active: true);
+        type.Restyle(look ?? RecognitionLook.Default);
         return type;
+    }
+
+    /// <summary>Sets the medal or trophy the type is shown as; medals are given any time, so only awards keep a period.</summary>
+    public void Restyle(RecognitionLook look)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        if (!look.IsValid)
+        {
+            throw new DomainRuleException("RECOGNITION_LOOK", "Choose a medal tier and emblem, and for an award a trophy, metal and period.");
+        }
+
+        Tier = look.Tier;
+        Emblem = look.Emblem;
+        Trophy = look.Trophy;
+        Metal = look.Metal;
+        Period = Kind == RecognitionKind.Award ? look.Period : AwardPeriod.Anytime;
     }
 
     public void Update(string code, string name, string? description, RecognitionKind kind, int points, bool requiresApproval, decimal? cashAmount, bool active)
@@ -219,6 +311,48 @@ public sealed class Recognition : TenantAggregateRoot
     public DateOnly GivenOn { get; private set; }
 
     public int Cheers { get; private set; }
+
+    /// <summary>When the recipient opened it - a medal or trophy arrives sealed and is unboxed once.</summary>
+    public DateTime? UnboxedAt { get; private set; }
+
+    /// <summary>
+    /// An award presented by the programme team (Annual Day, Star of the Quarter): public, from the
+    /// presenter (or from the company when they present it to themselves), approved when credited.
+    /// </summary>
+    public static Recognition Present(Guid? presenterEmployeeId, Guid recipientEmployeeId, RecognitionType type, string message, Guid? budgetId, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        if (type.Kind != RecognitionKind.Award)
+        {
+            throw new DomainRuleException("RECOGNITION_PRESENT_KIND", "Only awards are presented; medals are given.");
+        }
+
+        return new Recognition
+        {
+            GiverEmployeeId = presenterEmployeeId == recipientEmployeeId ? null : presenterEmployeeId,
+            RecipientEmployeeId = Guard.NotEmpty(recipientEmployeeId),
+            TypeId = type.Id,
+            Kind = type.Kind,
+            Message = Guard.MaxLength(Guard.NotNullOrWhiteSpace(message).Trim(), 1000),
+            Points = type.Points,
+            CashAmount = type.CashAmount,
+            IsPublic = true,
+            Status = RecognitionStatus.Pending,
+            BudgetId = budgetId,
+            GivenOn = today,
+        };
+    }
+
+    /// <summary>The recipient opened it; the first time counts.</summary>
+    public void Unbox(DateTime at)
+    {
+        if (Status != RecognitionStatus.Approved)
+        {
+            throw new DomainRuleException("RECOGNITION_NOT_APPROVED", "Only an approved recognition can be opened.");
+        }
+
+        UnboxedAt ??= at;
+    }
 
     public static Recognition Give(Guid giverEmployeeId, Guid recipientEmployeeId, RecognitionType type, string message, bool isPublic, Guid? budgetId, DateOnly today)
     {
@@ -564,13 +698,29 @@ public sealed class RewardBudget : TenantAggregateRoot
 
 internal static class RewardDefaults
 {
-    public static readonly (string Code, string Name, string Description, RecognitionKind Kind, int Points, bool Approval, decimal? Cash)[] Types =
+    private static RecognitionLook Medal(MedalTier tier, MedalEmblem emblem) => RecognitionLook.Default with { Tier = tier, Emblem = emblem };
+
+    private static RecognitionLook Trophy(TrophyStyle trophy, TrophyMetal metal, AwardPeriod period) => RecognitionLook.Default with { Tier = MedalTier.Gold, Trophy = trophy, Metal = metal, Period = period };
+
+    /// <summary>
+    /// The starter medals and awards. A data migration (RewardMedalsAndAwards) gives organisations
+    /// that already existed the same looks and the types added with them; keep the two in step.
+    /// </summary>
+    public static readonly (string Code, string Name, string Description, RecognitionKind Kind, int Points, bool Approval, decimal? Cash, RecognitionLook Look)[] Types =
     [
-        ("THANKS", "Thank you", "A quick thanks to a colleague who helped.", RecognitionKind.Peer, 50, false, null),
-        ("TEAM_PLAYER", "Team player", "Went out of their way for the team.", RecognitionKind.Peer, 100, false, null),
-        ("CUSTOMER_HERO", "Customer hero", "Delighted a customer or client.", RecognitionKind.Manager, 300, false, null),
-        ("SPOT_AWARD", "Spot award", "Outstanding work deserving an on-the-spot award.", RecognitionKind.Manager, 1000, true, 2000m),
-        ("STAR_QUARTER", "Star of the quarter", "The quarter's standout contributor.", RecognitionKind.Award, 5000, true, 10000m),
+        ("THANKS", "Thank you", "A quick thanks to a colleague who helped.", RecognitionKind.Peer, 50, false, null, Medal(MedalTier.Bronze, MedalEmblem.Heart)),
+        ("TEAM_PLAYER", "Team player", "Went out of their way for the team.", RecognitionKind.Peer, 100, false, null, Medal(MedalTier.Silver, MedalEmblem.Heart)),
+        ("GO_GETTER", "Go-getter", "Took the lead on something nobody asked them to.", RecognitionKind.Peer, 150, false, null, Medal(MedalTier.Silver, MedalEmblem.Bolt)),
+        ("CUSTOMER_HERO", "Customer hero", "Delighted a customer or client.", RecognitionKind.Manager, 300, false, null, Medal(MedalTier.Gold, MedalEmblem.Star)),
+        ("MENTOR", "Mentor", "Grew someone else through coaching or sharing what they know.", RecognitionKind.Manager, 300, false, null, Medal(MedalTier.Gold, MedalEmblem.Bolt)),
+        ("SPOT_AWARD", "Spot award", "Outstanding work deserving an on-the-spot award.", RecognitionKind.Manager, 1000, true, 2000m, Medal(MedalTier.Platinum, MedalEmblem.Star)),
+        ("STAR_QUARTER", "Star of the quarter", "The quarter's standout contributor.", RecognitionKind.Award, 5000, true, 10000m, Trophy(TrophyStyle.Star, TrophyMetal.Silver, AwardPeriod.Quarterly)),
+        ("EMPLOYEE_YEAR", "Employee of the Year", "The year's most outstanding contributor, presented at Annual Day.", RecognitionKind.Award, 5000, false, null, Trophy(TrophyStyle.Cup, TrophyMetal.Gold, AwardPeriod.Annual)),
+        ("INNOVATOR_YEAR", "Innovator of the Year", "An idea that changed how we work.", RecognitionKind.Award, 3000, false, null, Trophy(TrophyStyle.Crystal, TrophyMetal.BlueGlass, AwardPeriod.Annual)),
+        ("RISING_STAR", "Rising Star", "Made a mark in their first years with us.", RecognitionKind.Award, 3000, false, null, Trophy(TrophyStyle.Star, TrophyMetal.Gold, AwardPeriod.Annual)),
+        ("LEADERSHIP", "Leadership Excellence", "Led people and work through the year with care.", RecognitionKind.Award, 3000, false, null, Trophy(TrophyStyle.Laurel, TrophyMetal.Platinum, AwardPeriod.Annual)),
+        ("TEAM_SPIRIT", "Team Spirit Award", "The person who held the team together.", RecognitionKind.Award, 2000, false, null, Trophy(TrophyStyle.Cup, TrophyMetal.Rose, AwardPeriod.Annual)),
+        ("CUSTOMER_CHAMPION", "Customer Champion", "Put customers first, all year.", RecognitionKind.Award, 2000, false, null, Trophy(TrophyStyle.Crystal, TrophyMetal.RoseGlass, AwardPeriod.Annual)),
     ];
 
     public static readonly (string Name, RuleTrigger Trigger, int Points, int Threshold, bool PerYear, string Message)[] Rules =

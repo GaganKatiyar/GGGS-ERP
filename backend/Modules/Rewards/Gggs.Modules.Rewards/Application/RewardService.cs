@@ -18,9 +18,12 @@ namespace Gggs.Modules.Rewards.Application;
 
 public sealed record SettingsView(decimal PointValue, string Currency, int ExpiryMonths, int MonthlyPeerAllowance);
 
-public sealed record TypeItem(Guid Id, string Code, string Name, string? Description, RecognitionKind Kind, int Points, bool RequiresApproval, decimal? CashAmount, bool IsActive);
+public sealed record TypeItem(Guid Id, string Code, string Name, string? Description, RecognitionKind Kind, int Points, bool RequiresApproval, decimal? CashAmount, bool IsActive, RecognitionLook Look)
+{
+    internal static TypeItem From(RecognitionType row) => new(row.Id, row.Code, row.Name, row.Description, row.Kind, row.Points, row.RequiresApproval, row.CashAmount, row.IsActive, row.Look);
+}
 
-public sealed record TypeBody(string Code, string Name, string? Description, RecognitionKind Kind, int Points, bool RequiresApproval, decimal? CashAmount, bool IsActive = true);
+public sealed record TypeBody(string Code, string Name, string? Description, RecognitionKind Kind, int Points, bool RequiresApproval, decimal? CashAmount, bool IsActive = true, RecognitionLook? Look = null);
 
 public sealed record RuleItem(Guid Id, string Name, RuleTrigger Trigger, int Points, int Threshold, bool PerYear, string Message, bool IsActive);
 
@@ -42,7 +45,37 @@ public sealed record RecognitionItem(
     RecognitionStatus Status,
     DateOnly GivenOn,
     int Cheers,
-    bool CheeredByMe);
+    bool CheeredByMe,
+    Guid? TypeId = null,
+    RecognitionLook? Look = null,
+    string? RecipientTitle = null,
+    string? RecipientDepartment = null,
+    bool Unboxed = true,
+    Guid? WorkflowInstanceId = null);
+
+public sealed record WallStats(int Moments, int People, int Honours);
+
+/// <summary>The Wall of Fame: this season's medals, one year's awards, and the years that have awards.</summary>
+public sealed record WallView(IReadOnlyList<RecognitionItem> Medals, IReadOnlyList<RecognitionItem> Awards, int? Year, IReadOnlyList<int> Years, WallStats Stats);
+
+/// <summary>One medal the company gives, and how many of it the person holds.</summary>
+public sealed record CollectionEntry(TypeItem Type, int Count, Guid? FirstId);
+
+/// <summary>A person's trophy cabinet: their medals and trophies, the medal collection, and totals.</summary>
+public sealed record CabinetView(IReadOnlyList<RecognitionItem> Medals, IReadOnlyList<RecognitionItem> Trophies, IReadOnlyList<CollectionEntry> Collection, int Cheers, int PointsEarned, DateOnly? Since);
+
+public sealed record GiveRecipient(Guid Id, string Name, string? Title, string? Department, bool IsMyReport);
+
+/// <summary>A medal one can give, or why not (to this person, or with what is left of the allowance).</summary>
+public sealed record GiveType(TypeItem Type, string? Locked);
+
+public sealed record GiveOptions(int Allowance, int AllowanceLeft, GiveRecipient? Recipient, IReadOnlyList<GiveType> Types);
+
+public sealed record AnnounceWinner(Guid TypeId, Guid EmployeeId, string Message);
+
+public sealed record AnnounceBody(IReadOnlyList<AnnounceWinner> Winners);
+
+public sealed record TierCount(MedalTier Tier, int Count);
 
 public sealed record GiveBody(Guid RecipientEmployeeId, Guid TypeId, string Message, bool IsPublic = true);
 
@@ -77,7 +110,8 @@ public sealed record RewardDashboard(
     int PointsOutstanding,
     IReadOnlyList<LeaderEntry> TopRecipients,
     IReadOnlyList<LeaderEntry> TopGivers,
-    IReadOnlyList<BudgetItem> Budgets);
+    IReadOnlyList<BudgetItem> Budgets,
+    IReadOnlyList<TierCount> MedalsByTier);
 
 /// <summary>
 /// Rewards and recognition (spec: rewards): recognition types and rules, a public feed with cheers,
@@ -126,8 +160,7 @@ internal sealed class RewardService(
     }
 
     public async Task<IReadOnlyList<TypeItem>> TypesAsync(CancellationToken cancellationToken)
-        => [.. (await dbContext.RecognitionTypes.AsNoTracking().OrderBy(row => row.Kind).ThenBy(row => row.Points).ToListAsync(cancellationToken))
-            .Select(row => new TypeItem(row.Id, row.Code, row.Name, row.Description, row.Kind, row.Points, row.RequiresApproval, row.CashAmount, row.IsActive))];
+        => [.. (await dbContext.RecognitionTypes.AsNoTracking().OrderBy(row => row.Kind).ThenBy(row => row.Points).ToListAsync(cancellationToken)).Select(TypeItem.From)];
 
     public async Task<IReadOnlyList<TypeItem>> SaveTypeAsync(Guid? id, TypeBody body, CancellationToken cancellationToken)
     {
@@ -142,10 +175,11 @@ internal sealed class RewardService(
         {
             RecognitionType type = await dbContext.RecognitionTypes.FirstOrDefaultAsync(row => row.Id == existing, cancellationToken) ?? throw new NotFoundException(nameof(RecognitionType), existing);
             type.Update(code, body.Name, body.Description, body.Kind, body.Points, body.RequiresApproval, body.CashAmount, body.IsActive);
+            type.Restyle(body.Look ?? type.Look);
         }
         else
         {
-            dbContext.RecognitionTypes.Add(RecognitionType.Create(code, body.Name, body.Description, body.Kind, body.Points, body.RequiresApproval, body.CashAmount));
+            dbContext.RecognitionTypes.Add(RecognitionType.Create(code, body.Name, body.Description, body.Kind, body.Points, body.RequiresApproval, body.CashAmount, body.Look));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -302,7 +336,7 @@ internal sealed class RewardService(
                     SubjectId = recognition.Id,
                     Title = $"{type.Name} for {recipient.DisplayName} ({type.Points} points)",
                     RequesterEmployeeId = me,
-                    Link = "/rewards/recognitions",
+                    Link = "/rewards/approvals",
                     Fields = new Dictionary<string, string>
                     {
                         ["points"] = type.Points.ToString(CultureInfo.InvariantCulture),
@@ -356,6 +390,161 @@ internal sealed class RewardService(
         }
 
         return (await ItemsAsync([recognition], cancellationToken))[0];
+    }
+
+    // ----- Wall of Fame, cabinet, unboxing --------------------------------------------------------
+
+    /// <summary>
+    /// The Wall of Fame: public medals of the last 90 days, newest first, and the awards of one year
+    /// (the latest with any when none is asked for). No ranks: the wall is a gallery, not a board.
+    /// </summary>
+    public async Task<WallView> WallAsync(int? year, CancellationToken cancellationToken)
+    {
+        DateOnly today = await clock.TodayAsync(cancellationToken);
+        DateOnly seasonStart = today.AddDays(-90);
+        IQueryable<Recognition> shown = dbContext.Recognitions.AsNoTracking().Where(row => row.Status == RecognitionStatus.Approved && row.IsPublic && row.TypeId != null);
+        List<Recognition> medals = await shown.Where(row => row.Kind != RecognitionKind.Award && row.GivenOn >= seasonStart)
+            .OrderByDescending(row => row.GivenOn).ThenByDescending(row => row.CreatedDate).Take(60).ToListAsync(cancellationToken);
+        List<int> years = await shown.Where(row => row.Kind == RecognitionKind.Award).Select(row => row.GivenOn.Year).Distinct().OrderByDescending(row => row).ToListAsync(cancellationToken);
+        int? wanted = year is { } asked && years.Contains(asked) ? asked : years.Count > 0 ? years[0] : null;
+        List<Recognition> awards = wanted is { } awardYear
+            ? await shown.Where(row => row.Kind == RecognitionKind.Award && row.GivenOn.Year == awardYear).OrderBy(row => row.GivenOn).ThenBy(row => row.CreatedDate).ToListAsync(cancellationToken)
+            : [];
+        var stats = new WallStats(
+            await shown.CountAsync(cancellationToken),
+            await shown.Select(row => row.RecipientEmployeeId).Distinct().CountAsync(cancellationToken),
+            await shown.CountAsync(row => row.Kind == RecognitionKind.Award, cancellationToken));
+        List<RecognitionItem> items = await ItemsAsync([.. medals, .. awards], cancellationToken);
+        return new WallView([.. items.Take(medals.Count)], [.. items.Skip(medals.Count)], wanted, years, stats);
+    }
+
+    /// <summary>One's own trophy cabinet: every medal and trophy received, and which of the company's medals are still to find.</summary>
+    public async Task<CabinetView> CabinetAsync(CancellationToken cancellationToken)
+    {
+        Guid me = Me();
+        List<Recognition> mine = await dbContext.Recognitions.AsNoTracking()
+            .Where(row => row.RecipientEmployeeId == me && row.Status == RecognitionStatus.Approved && row.TypeId != null)
+            .OrderByDescending(row => row.GivenOn).ThenByDescending(row => row.CreatedDate).ToListAsync(cancellationToken);
+        List<RecognitionItem> items = await ItemsAsync(mine, cancellationToken);
+        List<RecognitionItem> medals = [.. items.Where(row => row.Kind != RecognitionKind.Award)];
+        List<RecognitionType> types = await dbContext.RecognitionTypes.AsNoTracking().Where(row => row.IsActive && row.Kind != RecognitionKind.Award)
+            .OrderBy(row => row.Kind).ThenBy(row => row.Points).ToListAsync(cancellationToken);
+        int earned = await dbContext.PointEntries.AsNoTracking().Where(row => row.EmployeeId == me && row.Points > 0 && row.Kind != PointEntryKind.Refunded).SumAsync(row => row.Points, cancellationToken);
+        return new CabinetView(
+            medals,
+            [.. items.Where(row => row.Kind == RecognitionKind.Award)],
+            [.. types.Select(type => new CollectionEntry(TypeItem.From(type), medals.Count(row => row.TypeId == type.Id), medals.LastOrDefault(row => row.TypeId == type.Id)?.Id))],
+            mine.Sum(row => row.Cheers),
+            earned,
+            mine.Count == 0 ? null : mine.Min(row => row.GivenOn));
+    }
+
+    /// <summary>Medals and trophies that arrived sealed and are still to be opened, oldest first.</summary>
+    public async Task<IReadOnlyList<RecognitionItem>> SealedAsync(CancellationToken cancellationToken)
+    {
+        Guid me = Me();
+        List<Recognition> rows = await dbContext.Recognitions.AsNoTracking()
+            .Where(row => row.RecipientEmployeeId == me && row.Status == RecognitionStatus.Approved && row.TypeId != null && row.UnboxedAt == null)
+            .OrderBy(row => row.GivenOn).ThenBy(row => row.CreatedDate).Take(10).ToListAsync(cancellationToken);
+        return await ItemsAsync(rows, cancellationToken);
+    }
+
+    public async Task<RecognitionItem> UnboxAsync(Guid id, CancellationToken cancellationToken)
+    {
+        Guid me = Me();
+        Recognition recognition = await dbContext.Recognitions.FirstOrDefaultAsync(row => row.Id == id && row.RecipientEmployeeId == me, cancellationToken)
+            ?? throw new NotFoundException(nameof(Recognition), id);
+        recognition.Unbox(DateTime.UtcNow);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return (await ItemsAsync([recognition], cancellationToken))[0];
+    }
+
+    /// <summary>
+    /// The medals one can give, each with the reason it is locked if it is: peer medals come out of
+    /// the monthly allowance, manager medals are for one's own team (or anyone, for the programme team).
+    /// </summary>
+    public async Task<GiveOptions> GiveOptionsAsync(Guid? recipientId, CancellationToken cancellationToken)
+    {
+        Guid me = Me();
+        DateOnly today = await clock.TodayAsync(cancellationToken);
+        RewardSettings settings = await SettingsRowAsync(cancellationToken);
+        int left = Math.Max(0, settings.MonthlyPeerAllowance - await PeerGivenAsync(me, today, cancellationToken));
+        bool programme = (await permissions.GetCurrentAsync(cancellationToken)).Has(Permissions.Reward.ProgramManage);
+        EmployeeSummary? person = recipientId is { } id ? await employees.GetAsync(id, cancellationToken) : null;
+        if (person is { ExitDate: not null })
+        {
+            person = null;
+        }
+
+        GiveRecipient? recipient = null;
+        if (person is not null)
+        {
+            IReadOnlyDictionary<Guid, string> departments = await DepartmentNamesAsync(person.DepartmentId is { } department ? [department] : [], cancellationToken);
+            recipient = new GiveRecipient(person.Id, person.DisplayName, person.Designation, person.DepartmentId is { } dept ? departments.GetValueOrDefault(dept) : null, person.ManagerEmployeeId == me);
+        }
+
+        List<RecognitionType> types = await dbContext.RecognitionTypes.AsNoTracking().Where(row => row.IsActive && row.Kind != RecognitionKind.Award)
+            .OrderBy(row => row.Kind).ThenBy(row => row.Points).ToListAsync(cancellationToken);
+        return new GiveOptions(settings.MonthlyPeerAllowance, left, recipient, [.. types.Select(type => new GiveType(TypeItem.From(type), Locked(type)))]);
+
+        string? Locked(RecognitionType type)
+        {
+            if (person?.Id == me)
+            {
+                return "You cannot recognise yourself";
+            }
+
+            return type.Kind switch
+            {
+                RecognitionKind.Peer when type.Points > left => $"Needs {type.Points} points; you have {left} left this month",
+                RecognitionKind.Manager when person is not null && !programme && person.ManagerEmployeeId != me => "Only for your own team",
+                _ => null,
+            };
+        }
+    }
+
+    /// <summary>
+    /// Presents awards - the Annual Day winners, or a Star of the Quarter - as the programme team:
+    /// each goes on the Wall of Fame at once, credits its points and cash, and arrives sealed.
+    /// </summary>
+    public async Task<IReadOnlyList<RecognitionItem>> AnnounceAsync(AnnounceBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        if (body.Winners is not { Count: > 0 })
+        {
+            throw new DomainRuleException("AWARD_WINNERS", "Choose at least one winner.");
+        }
+
+        Guid? me = currentUser.EmployeeId;
+        DateOnly today = await clock.TodayAsync(cancellationToken);
+        List<Guid> typeIds = [.. body.Winners.Select(row => row.TypeId).Distinct()];
+        Dictionary<Guid, RecognitionType> types = await dbContext.RecognitionTypes.AsNoTracking().Where(row => typeIds.Contains(row.Id) && row.IsActive && row.Kind == RecognitionKind.Award)
+            .ToDictionaryAsync(row => row.Id, cancellationToken);
+        Dictionary<Guid, EmployeeSummary> people = (await employees.GetManyAsync(body.Winners.Select(row => row.EmployeeId).Distinct(), cancellationToken))
+            .Where(row => row.ExitDate is null).ToDictionary(row => row.Id);
+        List<Recognition> presented = [];
+        foreach (AnnounceWinner winner in body.Winners)
+        {
+            RecognitionType type = types.GetValueOrDefault(winner.TypeId) ?? throw new DomainRuleException("AWARD_TYPE", "Each winner needs an active award.");
+            EmployeeSummary person = people.GetValueOrDefault(winner.EmployeeId) ?? throw new DomainRuleException("AWARD_RECIPIENT", $"Choose an active colleague for {type.Name}.");
+            if (string.IsNullOrWhiteSpace(winner.Message))
+            {
+                throw new DomainRuleException("AWARD_CITATION", $"Say why {person.DisplayName} wins {type.Name}.");
+            }
+
+            // Saved one by one, so each budget check counts the awards presented before it.
+            var recognition = Recognition.Present(me, person.Id, type, winner.Message, await BudgetForAsync(person, type.Points, today, cancellationToken), today);
+            dbContext.Recognitions.Add(recognition);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            presented.Add(recognition);
+        }
+
+        foreach (Recognition recognition in presented)
+        {
+            await ApproveAsync(recognition, types[recognition.TypeId!.Value].Name, cancellationToken);
+        }
+
+        return await ItemsAsync(presented, cancellationToken);
     }
 
     // ----- Rules --------------------------------------------------------------------------------
@@ -612,7 +801,14 @@ internal sealed class RewardService(
                 .OrderByDescending(row => row.Points).Take(5)],
             [.. quarter.Where(row => row.GiverEmployeeId != null).GroupBy(row => row.GiverEmployeeId!.Value).Select(group => new LeaderEntry(group.Key, names.GetValueOrDefault(group.Key), group.Count(), group.Sum(row => row.Points)))
                 .OrderByDescending(row => row.Count).Take(5)],
-            await BudgetsAsync(today.Year, cancellationToken));
+            await BudgetsAsync(today.Year, cancellationToken),
+            await MedalsByTierAsync(approved, cancellationToken));
+    }
+
+    private async Task<IReadOnlyList<TierCount>> MedalsByTierAsync(List<Recognition> approved, CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, MedalTier> tiers = await dbContext.RecognitionTypes.AsNoTracking().Where(row => row.Kind != RecognitionKind.Award).ToDictionaryAsync(row => row.Id, row => row.Tier, cancellationToken);
+        return [.. Enum.GetValues<MedalTier>().Reverse().Select(tier => new TierCount(tier, approved.Count(row => row.TypeId is { } type && tiers.TryGetValue(type, out MedalTier found) && found == tier)))];
     }
 
     // ----- Internals ----------------------------------------------------------------------------
@@ -701,6 +897,9 @@ internal sealed class RewardService(
                 },
                 "/me/rewards"),
             cancellationToken);
+
+        // The notifier only adds its rows; they are written here.
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<int> FireAsync(RewardRule rule, Guid employeeId, int points, string message, string sourceKey, CancellationToken cancellationToken)
@@ -734,18 +933,33 @@ internal sealed class RewardService(
         return list.Count == 0 ? new Dictionary<Guid, string>() : await organization.GetNamesAsync(OrgUnitKind.Department, list, cancellationToken);
     }
 
-    private async Task<List<RecognitionItem>> ItemsAsync(IReadOnlyList<Recognition> rows, CancellationToken cancellationToken)
+    private async Task<List<RecognitionItem>> ItemsAsync(List<Recognition> rows, CancellationToken cancellationToken)
     {
-        Dictionary<Guid, string> names = await NamesAsync(rows.Select(row => row.RecipientEmployeeId).Concat(rows.Where(row => row.GiverEmployeeId != null).Select(row => row.GiverEmployeeId!.Value)), cancellationToken);
-        Dictionary<Guid, string> types = await dbContext.RecognitionTypes.AsNoTracking().ToDictionaryAsync(row => row.Id, row => row.Name, cancellationToken);
+        if (rows.Count == 0)
+        {
+            return [];
+        }
+
+        Dictionary<Guid, EmployeeSummary> people = (await employees.GetManyAsync(rows.Select(row => row.RecipientEmployeeId).Concat(rows.Where(row => row.GiverEmployeeId != null).Select(row => row.GiverEmployeeId!.Value)).Distinct(), cancellationToken))
+            .ToDictionary(person => person.Id);
+        IReadOnlyDictionary<Guid, string> departments = await DepartmentNamesAsync(people.Values.Where(person => person.DepartmentId != null).Select(person => person.DepartmentId!.Value), cancellationToken);
+        List<Guid> typeIds = [.. rows.Where(row => row.TypeId != null).Select(row => row.TypeId!.Value).Distinct()];
+        Dictionary<Guid, RecognitionType> types = await dbContext.RecognitionTypes.AsNoTracking().Where(row => typeIds.Contains(row.Id)).ToDictionaryAsync(row => row.Id, cancellationToken);
         Dictionary<Guid, string> rules = await dbContext.RewardRules.AsNoTracking().ToDictionaryAsync(row => row.Id, row => row.Name, cancellationToken);
         List<Guid> ids = [.. rows.Select(row => row.Id)];
         Guid? me = currentUser.EmployeeId;
         HashSet<Guid> cheered = [.. await dbContext.RecognitionCheers.AsNoTracking().Where(row => row.EmployeeId == me && ids.Contains(row.RecognitionId)).Select(row => row.RecognitionId).ToListAsync(cancellationToken)];
-        return [.. rows.Select(row => new RecognitionItem(
-            row.Id, row.GiverEmployeeId, row.GiverEmployeeId is { } giver ? names.GetValueOrDefault(giver) : null, row.RecipientEmployeeId, names.GetValueOrDefault(row.RecipientEmployeeId),
-            row.TypeId is { } type ? types.GetValueOrDefault(type) : null, row.RuleId is { } rule ? rules.GetValueOrDefault(rule) : null, row.Kind, row.Message, row.Points, row.CashAmount,
-            row.IsPublic, row.Status, row.GivenOn, row.Cheers, cheered.Contains(row.Id)))];
+        return [.. rows.Select(row =>
+        {
+            RecognitionType? type = row.TypeId is { } typeId ? types.GetValueOrDefault(typeId) : null;
+            EmployeeSummary? recipient = people.GetValueOrDefault(row.RecipientEmployeeId);
+            return new RecognitionItem(
+                row.Id, row.GiverEmployeeId, row.GiverEmployeeId is { } giver ? people.GetValueOrDefault(giver)?.DisplayName : null, row.RecipientEmployeeId, recipient?.DisplayName,
+                type?.Name, row.RuleId is { } rule ? rules.GetValueOrDefault(rule) : null, row.Kind, row.Message, row.Points, row.CashAmount,
+                row.IsPublic, row.Status, row.GivenOn, row.Cheers, cheered.Contains(row.Id),
+                row.TypeId, type?.Look, recipient?.Designation, recipient?.DepartmentId is { } department ? departments.GetValueOrDefault(department) : null,
+                row.UnboxedAt != null || row.TypeId == null, row.WorkflowInstanceId);
+        })];
     }
 
     private async Task<List<RedemptionItem>> RedemptionItemsAsync(IReadOnlyList<Redemption> rows, CancellationToken cancellationToken)
@@ -768,9 +982,9 @@ public sealed class RewardSeeder(AppDbContext dbContext)
         }
 
         HashSet<string> codes = [.. await dbContext.RecognitionTypes.IgnoreQueryFilters([QueryFilters.SoftDelete]).Select(row => row.Code).ToListAsync(cancellationToken)];
-        foreach ((string code, string name, string description, RecognitionKind kind, int points, bool approval, decimal? cash) in RewardDefaults.Types.Where(row => !codes.Contains(row.Code)))
+        foreach ((string code, string name, string description, RecognitionKind kind, int points, bool approval, decimal? cash, RecognitionLook look) in RewardDefaults.Types.Where(row => !codes.Contains(row.Code)))
         {
-            dbContext.RecognitionTypes.Add(RecognitionType.Create(code, name, description, kind, points, approval, cash));
+            dbContext.RecognitionTypes.Add(RecognitionType.Create(code, name, description, kind, points, approval, cash, look));
             added++;
         }
 

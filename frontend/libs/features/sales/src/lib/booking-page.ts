@@ -24,6 +24,7 @@ import { ConfirmationService } from 'primeng/api';
 import { confirmBookingDelete } from './confirm-delete';
 import {
   type BookingFormValue,
+  DELIVERY_CONTACT,
   type SectionId,
   bookedValueOf,
   bookingForm,
@@ -659,6 +660,10 @@ export class BookingPage {
   readonly id = input<string>();
   /** On /new: a booking to raise a change against (same customer and project). */
   readonly from = input<string>();
+  /** On /new: the won CRM deal the booking is raised from; its customer, contacts and value fill in. */
+  readonly deal = input<string>();
+  /** The CRM deal the first save tells, so the deal follows its booking. */
+  private sourceDealId: string | null = null;
 
   protected readonly lists = LOOKUP_LISTS;
   protected readonly sections = SECTIONS;
@@ -777,7 +782,8 @@ export class BookingPage {
     effect(() => {
       const id = this.id();
       const from = this.from();
-      untracked(() => void this.load(id ?? null, from ?? null));
+      const deal = this.deal();
+      untracked(() => void this.load(id ?? null, from ?? null, deal ?? null));
     });
   }
 
@@ -862,7 +868,7 @@ export class BookingPage {
     this.applyMode();
   }
 
-  private async load(id: string | null, from: string | null): Promise<void> {
+  private async load(id: string | null, from: string | null, deal: string | null): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     try {
@@ -871,6 +877,8 @@ export class BookingPage {
         this.show(view);
       } else if (from) {
         await this.prefillChange(from);
+      } else if (deal) {
+        await this.prefillDeal(deal);
       }
     } catch (error) {
       this.error.set(message(error, 'The booking could not be loaded.'));
@@ -937,6 +945,45 @@ export class BookingPage {
     this.notice.set(`A change booking for ${source.customerName} · ${source.projectTitle}. Add what changes and its billing milestones.`);
   }
 
+  /** A booking for a won CRM deal: its customer (or the company's details), contacts, title, value and owner. */
+  private async prefillDeal(dealId: string): Promise<void> {
+    const deal = await this.api.dealPrefill(dealId);
+    this.sourceDealId = deal.dealId;
+    if (deal.contacts.length) {
+      this.form.controls.contacts.clear({ emitEvent: false });
+      deal.contacts.forEach((contact, index) =>
+        this.form.controls.contacts.push(contactGroup({ name: contact.name, jobTitle: contact.title, email: contact.email, relationshipCode: index === 0 ? DELIVERY_CONTACT : null }), { emitEvent: false }),
+      );
+    }
+
+    this.form.patchValue(
+      {
+        ownerEmployeeId: deal.ownerEmployeeId,
+        customerMode: deal.clientId ? 'existing' : 'new',
+        existingClientId: deal.clientId ?? '',
+        customer: deal.clientId ? {} : { name: deal.customerName, website: deal.website ?? '', city: deal.city ?? '', phone: deal.phone ?? '' },
+        projectTitle: deal.projectTitle,
+        currency: deal.currency,
+        bookedValue: deal.value,
+        notesToDelivery: deal.notesToDelivery ?? '',
+      },
+      { emitEvent: false },
+    );
+    if (deal.rates.length) {
+      this.form.controls.rates.clear({ emitEvent: false });
+      for (const rate of deal.rates) {
+        this.form.controls.rates.push(rateGroup({ role: rate.role, unit: 'PerHour', rate: rate.rate, contractUnits: rate.hours }), { emitEvent: false });
+      }
+    }
+
+    this.value.set(this.form.getRawValue());
+    if (deal.clientId) {
+      await this.loadCustomer(deal.clientId, true);
+    }
+
+    this.notice.set(`Filled in from the won deal “${deal.dealName}”. Check it, add the billing milestones and dates, then save; approving the booking creates the customer and project and links them to the deal.`);
+  }
+
   private async loadCustomer(clientId: string, applyDefaults: boolean): Promise<void> {
     if (!clientId) {
       this.customerContext.set(null);
@@ -996,7 +1043,9 @@ export class BookingPage {
     this.error.set(null);
     this.notice.set(null);
     try {
-      let view = await this.api.save(this.currentId(), toInput(this.form.getRawValue()));
+      const creating = !this.currentId();
+      let view = await this.api.save(this.currentId(), { ...toInput(this.form.getRawValue()), sourceDealId: creating ? this.sourceDealId : null });
+      this.sourceDealId = null;
       this.remember(view);
       if (submit) {
         view = await this.api.submit(view.booking.id);

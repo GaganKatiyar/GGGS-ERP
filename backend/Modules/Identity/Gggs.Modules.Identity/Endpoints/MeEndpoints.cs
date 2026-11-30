@@ -6,6 +6,7 @@ using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Identity.Domain.Users;
 using Gggs.Modules.Identity.Infrastructure;
+using Gggs.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,7 +23,15 @@ public sealed record TenantContextResponse(
     string CountryCode,
     string DefaultCurrency,
     string DefaultTimeZone,
-    string DefaultLocale);
+    string DefaultLocale,
+    TenantBrandingResponse? Branding = null,
+    TenantDemoResponse? Demo = null);
+
+/// <summary>The organisation's logo and brand colour, when it has set them.</summary>
+public sealed record TenantBrandingResponse(string? LogoUrl, string? PrimaryColor);
+
+/// <summary>Present only for a demonstration organisation: the shell shows it as a banner on every screen.</summary>
+public sealed record TenantDemoResponse(string Label, string? Message);
 
 /// <summary>Another tenant this user could switch into.</summary>
 public sealed record TenantSummaryResponse(Guid Id, string Code, string Name);
@@ -214,8 +223,9 @@ public static class MeEndpoints
         ITenantContext tenantContext,
         ITenantRegistry registry,
         IPermissionProvider permissions,
+        ITenantPresentationReader presentation,
         CancellationToken cancellationToken)
-        => TypedResults.Ok(await BuildSessionAsync(principal, tenantContext, registry, permissions, cancellationToken));
+        => TypedResults.Ok(await BuildSessionAsync(principal, tenantContext, registry, permissions, presentation, cancellationToken));
 
     /// <summary>
     /// The session document. Shared with <c>/bff/user</c>, which is what the browser actually calls:
@@ -226,6 +236,7 @@ public static class MeEndpoints
         ITenantContext tenantContext,
         ITenantRegistry registry,
         IPermissionProvider permissions,
+        ITenantPresentationReader presentation,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(principal);
@@ -236,6 +247,10 @@ public static class MeEndpoints
         TenantInfo? tenant = tenantContext.IsResolved
             ? await registry.GetAsync(tenantContext.TenantId, cancellationToken)
             : null;
+
+        TenantPresentation look = tenant is null
+            ? TenantPresentation.None
+            : await presentation.GetAsync(cancellationToken);
 
         return new SessionResponse
         {
@@ -257,7 +272,9 @@ public static class MeEndpoints
                     tenant.CountryCode,
                     tenant.DefaultCurrency,
                     tenant.DefaultTimeZone,
-                    tenant.DefaultLocale),
+                    tenant.DefaultLocale,
+                    look.Branding is { } branding ? new TenantBrandingResponse(branding.LogoUrl, branding.PrimaryColor) : null,
+                    look.Demo is { } demo ? new TenantDemoResponse(demo.Label, demo.Message) : null),
             Permissions =
             [
                 .. held.All

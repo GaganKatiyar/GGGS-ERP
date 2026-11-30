@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\..\backend\Modules\Project\Gggs.Modules.Project\Gggs.Modules.Project.csproj" />
     <ProjectReference Include="..\..\..\backend\Modules\Resources\Gggs.Modules.Resources\Gggs.Modules.Resources.csproj" />
     <ProjectReference Include="..\..\..\backend\Modules\Sales\Gggs.Modules.Sales\Gggs.Modules.Sales.csproj" />
+    <ProjectReference Include="..\..\..\backend\Modules\Crm\Gggs.Modules.Crm\Gggs.Modules.Crm.csproj" />
     <ProjectReference Include="..\..\..\backend\Modules\MasterData\Gggs.Modules.MasterData\Gggs.Modules.MasterData.csproj" />
     <ProjectReference Include="..\..\..\backend\Modules\Skills\Gggs.Modules.Skills\Gggs.Modules.Skills.csproj" />
   </ItemGroup>

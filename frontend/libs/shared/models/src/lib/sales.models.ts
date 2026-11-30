@@ -84,6 +84,26 @@ export interface BookingInput {
   readonly notesToDelivery: string | null;
   readonly notesToAccounts: string | null;
   readonly customValues: Readonly<Record<string, string>>;
+  /** On a new booking: the won CRM deal it is raised from, which then follows the booking. */
+  readonly sourceDealId?: string | null;
+}
+
+/** What Add booking fills in from a won CRM deal (`/api/v1/crm/deals/{id}/booking-prefill`). */
+export interface DealBookingPrefill {
+  readonly dealId: string;
+  readonly dealName: string;
+  readonly clientId: string | null;
+  readonly customerName: string;
+  readonly website: string | null;
+  readonly city: string | null;
+  readonly phone: string | null;
+  readonly contacts: readonly { readonly name: string; readonly title: string | null; readonly email: string | null }[];
+  readonly projectTitle: string;
+  readonly value: number;
+  readonly currency: string;
+  readonly ownerEmployeeId: string;
+  readonly notesToDelivery: string | null;
+  readonly rates: readonly { readonly role: string; readonly rate: number; readonly hours: number }[];
 }
 
 export interface BookingQuery {

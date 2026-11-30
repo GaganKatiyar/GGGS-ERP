@@ -82,6 +82,7 @@ export default [
                 'scope:policies',
                 'scope:clients',
                 'scope:sales',
+                'scope:crm',
                 'scope:projects',
                 'scope:resources',
                 'scope:skills',
@@ -174,6 +175,10 @@ export default [
             {
               sourceTag: 'scope:sales',
               onlyDependOnLibsWithTags: ['scope:core', 'scope:shared', 'scope:sales'],
+            },
+            {
+              sourceTag: 'scope:crm',
+              onlyDependOnLibsWithTags: ['scope:core', 'scope:shared', 'scope:crm'],
             },
             {
               sourceTag: 'scope:time',

@@ -87,6 +87,8 @@
     <Project Path="Modules/Engagement/Gggs.Modules.Engagement/Gggs.Modules.Engagement.csproj" />
     <Project Path="Modules/Helpdesk/Gggs.Modules.Helpdesk/Gggs.Modules.Helpdesk.csproj" />
     <Project Path="Modules/Sales/Gggs.Modules.Sales/Gggs.Modules.Sales.csproj" />
+    <Project Path="Modules/Crm/Gggs.Modules.Crm/Gggs.Modules.Crm.csproj" />
+    <Project Path="Modules/Crm/Gggs.Modules.Crm.Contracts/Gggs.Modules.Crm.Contracts.csproj" />
     <Project Path="Modules/Expense/Gggs.Modules.Expense/Gggs.Modules.Expense.csproj" />
     <Project Path="Modules/Expense/Gggs.Modules.Expense.Contracts/Gggs.Modules.Expense.Contracts.csproj" />
     <Project Path="Modules/Loans/Gggs.Modules.Loans/Gggs.Modules.Loans.csproj" />

@@ -1,0 +1,32 @@
+/* CRM pages: shared frame, cards, figures, chips and lists. Tokens come from the theme, so dark mode follows. */
+.crm { display: grid; gap: 1rem; align-content: start; }
+.crm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
+.crm-head h1 { margin: 0; font: 700 1.5rem/1.2 var(--gggs-font-family-display); }
+.crm-head p { margin: 0.25rem 0 0; color: var(--gggs-color-text-muted); max-width: 70ch; }
+.crm-acts { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.crm-card { background: var(--gggs-color-surface-raised); border: 1px solid var(--gggs-color-border); border-radius: var(--gggs-radius-lg); padding: 1rem; min-width: 0; }
+.crm-card > h3 { margin: 0 0 0.75rem; font: 600 0.95rem var(--gggs-font-family-display); display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.crm-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.75rem; }
+.crm-kpi span { display: block; color: var(--gggs-color-text-muted); font-size: 0.8125rem; }
+.crm-kpi b { display: block; font: 700 1.45rem/1.3 var(--gggs-font-family-display); white-space: nowrap; }
+.crm-g2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.crm-g3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.crm-stack { display: grid; gap: 1rem; min-width: 0; }
+@media (max-width: 1100px) { .crm-g2 { grid-template-columns: minmax(0, 1fr); } }
+.crm-table { width: 100%; }
+.crm-table tr.crm-link { cursor: pointer; }
+.crm-table td .crm-sub { margin-top: 0.1rem; }
+.crm-r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.crm-person { display: inline-flex; align-items: center; gap: 0.5rem; }
+.crm-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.45rem 1rem; margin: 0; }
+.crm-dl dt { color: var(--gggs-color-text-muted); }
+.crm-dl dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.crm-mini { display: grid; gap: 0.15rem; padding: 0.6rem 0.75rem; border: 1px solid var(--gggs-color-border); border-radius: var(--gggs-radius-md); text-decoration: none; color: inherit; }
+.crm-mini + .crm-mini { margin-top: 0.5rem; }
+a.crm-mini:hover { background: var(--gggs-color-surface-hover); }
+.crm-mini b { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; }
+.crm-note { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; padding: 0.65rem 0.9rem; border-radius: var(--gggs-radius-md); background: var(--gggs-color-info-subtle); color: var(--gggs-color-info); font-weight: 500; }
+.crm-note--ok { background: var(--gggs-color-success-subtle); color: var(--gggs-color-success); }
+.crm-note--warn { background: var(--gggs-color-warning-subtle); color: var(--gggs-color-warning); }
+.crm-form { display: grid; gap: 0.75rem; }
+.crm-form .form-grid { gap: 0.75rem; }

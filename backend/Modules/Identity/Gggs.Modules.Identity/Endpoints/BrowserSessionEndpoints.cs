@@ -183,6 +183,7 @@ public static class BrowserSessionEndpoints
         ITenantContext tenantContext,
         ITenantRegistry registry,
         IPermissionProvider permissions,
+        Gggs.Modules.Platform.Contracts.ITenantPresentationReader presentation,
         CancellationToken cancellationToken)
     {
         if (principal.Identity?.IsAuthenticated != true)
@@ -190,6 +191,6 @@ public static class BrowserSessionEndpoints
             return TypedResults.Unauthorized();
         }
 
-        return TypedResults.Ok(await MeEndpoints.BuildSessionAsync(principal, tenantContext, registry, permissions, cancellationToken));
+        return TypedResults.Ok(await MeEndpoints.BuildSessionAsync(principal, tenantContext, registry, permissions, presentation, cancellationToken));
     }
 }

@@ -36,6 +36,7 @@
     <ProjectReference Include="..\..\Modules\Engagement\Gggs.Modules.Engagement\Gggs.Modules.Engagement.csproj" />
     <ProjectReference Include="..\..\Modules\Helpdesk\Gggs.Modules.Helpdesk\Gggs.Modules.Helpdesk.csproj" />
     <ProjectReference Include="..\..\Modules\Sales\Gggs.Modules.Sales\Gggs.Modules.Sales.csproj" />
+    <ProjectReference Include="..\..\Modules\Crm\Gggs.Modules.Crm\Gggs.Modules.Crm.csproj" />
     <ProjectReference Include="..\..\Modules\Expense\Gggs.Modules.Expense\Gggs.Modules.Expense.csproj" />
     <ProjectReference Include="..\..\Modules\Loans\Gggs.Modules.Loans\Gggs.Modules.Loans.csproj" />
     <ProjectReference Include="..\..\Modules\Studio\Gggs.Modules.Studio\Gggs.Modules.Studio.csproj" />

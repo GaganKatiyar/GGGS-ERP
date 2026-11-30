@@ -3,6 +3,7 @@ using Gggs.BuildingBlocks.Messaging;
 using Gggs.BuildingBlocks.MultiTenancy;
 using Gggs.BuildingBlocks.Web.Modules;
 using Gggs.Modules.Platform.Application.Audit;
+using Gggs.Modules.Platform.Application.Presentation;
 using Gggs.Modules.Platform.Application.Provisioning;
 using Gggs.Modules.Platform.Application.Usage;
 using Gggs.Modules.Platform.Endpoints;
@@ -43,6 +44,7 @@ public sealed class PlatformModule : IModule
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<TenantProvisioningService>();
         services.AddScoped<IActiveTenantProvider, ActiveTenantProvider>();
+        services.AddScoped<Gggs.Modules.Platform.Contracts.ITenantPresentationReader, TenantPresentationReader>();
         services.AddScoped<PlatformUsageRecorder>();
     }
 

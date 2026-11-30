@@ -170,7 +170,16 @@ describe('filterNavigation', () => {
       '/me/skills',
       '/me/career',
       '/me/rewards',
+      '/me/rewards/cabinet',
+      '/me/rewards/give',
+      '/me/rewards/store',
+      '/me/rewards/points',
       '/rewards',
+      '/rewards/approvals',
+      '/rewards/redemptions',
+      '/rewards/catalogue',
+      '/rewards/medals',
+      '/rewards/programme',
       '/me/onboarding',
       '/me/jobs',
       '/me/interviews',
@@ -242,6 +251,32 @@ describe('filterNavigation', () => {
       '/separation/absconding',
       '/separation/retrenchment',
       '/separation/analytics',
+      '/crm',
+      '/crm/forecast',
+      '/crm/scoreboard',
+      '/crm/companies',
+      '/crm/import',
+      '/crm/duplicates',
+      '/crm/inbound',
+      '/crm/leads',
+      '/crm/pipeline',
+      '/crm/feed',
+      '/crm/presales',
+      '/crm/estimates',
+      '/crm/proposals',
+      '/crm/handovers',
+      '/crm/campaigns',
+      '/crm/audiences',
+      '/crm/sequences',
+      '/crm/suppression',
+      '/crm/health',
+      '/crm/tickets',
+      '/crm/competitors',
+      '/crm/settings/stages',
+      '/crm/settings/scoring',
+      '/crm/settings/territories',
+      '/crm/settings/sla',
+      '/crm/settings/connections',
       '/sales/bookings',
       '/sales/bookings/new',
       '/sales/approvals',
@@ -387,7 +422,7 @@ describe('department menus', () => {
   it('are in the agreed order among the top-level entries', () => {
     expect(nav.map((group) => group.label)).toEqual([
       'Dashboard', 'Approvals', 'My Profile & Documents', 'My Time & Leave', 'My Pay & Benefits', 'My Appraisal', 'My Growth', 'Star Reward', 'My Workplace', 'Helpdesk', 'My Team', 'HR Portal', 'Appraisal Admin', 'Learning & Development', 'Recruitment', 'Finance & Accounts', 'Invoicing', 'Inventory',
-      'Exits', 'Sales', 'Customers', 'Projects', 'Resources', 'Analytics', 'Calendar', 'AI Assistant', 'Settings', 'Studio', 'Help & Wiki',
+      'Exits', 'CRM', 'Sales', 'Customers', 'Projects', 'Resources', 'Analytics', 'Calendar', 'AI Assistant', 'Settings', 'Studio', 'Help & Wiki',
     ]);
   });
 
@@ -447,14 +482,27 @@ describe('department menus', () => {
     expect(employee.find((group) => group.label === 'Learning & Development')?.children?.map((page) => page.label)).toEqual(['My learning']);
   });
 
-  it('gather rewards into Star Reward, where an employee sees only their own page', () => {
+  it('gather rewards into Star Reward: the Wall of Fame and own pages first, then the programme team pages', () => {
     const star = nav.find((group) => group.label === 'Star Reward')!;
-    expect(star.children!.map((page) => page.route)).toEqual(['/me/rewards', '/rewards']);
+    expect(star.children!.map((page) => page.route)).toEqual([
+      '/me/rewards',
+      '/me/rewards/cabinet',
+      '/me/rewards/give',
+      '/me/rewards/store',
+      '/me/rewards/points',
+      '/rewards',
+      '/rewards/approvals',
+      '/rewards/redemptions',
+      '/rewards/catalogue',
+      '/rewards/medals',
+      '/rewards/programme',
+    ]);
     expect(nav.find((group) => group.label === 'HR Portal')!.children!.map((page) => page.route)).not.toContain('/rewards');
     expect(nav.find((group) => group.label === 'My Growth')!.children!.map((page) => page.route)).not.toContain('/me/rewards');
+    expect(locate(nav, '/rewards/medals')?.group.label).toBe('Star Reward');
 
     const employee = filterNavigation(NAVIGATION, (item) => isBuilt(item) && (item.permissions === undefined || item.permissions.includes('self.reward.view')));
-    expect(employee.find((group) => group.label === 'Star Reward')?.children?.map((page) => page.label)).toEqual(['My rewards']);
+    expect(employee.find((group) => group.label === 'Star Reward')?.children?.map((page) => page.label)).toEqual(['Wall of Fame', 'My trophy cabinet', 'Rewards store', 'My points']);
   });
 
   it('list HR Portal as one flat run, with every page as a tab', () => {
@@ -481,6 +529,18 @@ describe('department menus', () => {
     expect(entryRoute(invoicing)).toBe('/invoicing');
     expect(locate(nav, '/invoicing/invoices/42/edit')?.entry.route).toBe('/invoicing/invoices');
     expect(locate(nav, '/invoicing/queue')?.entry.route).toBe('/invoicing/queue');
+  });
+
+  it('give the CRM its own menu: eight headings in order, every page a tab, detail pages kept inside', () => {
+    const crm = nav.find((group) => group.label === 'CRM')!;
+    expect(sectionsOf(crm).map((section) => section.label)).toEqual(['Overview', 'Prospecting', 'Leads', 'Deals', 'Presales', 'Marketing', 'Customer success', 'CRM settings']);
+    expect(crm.children!.every((page) => page.heading)).toBe(true);
+    const pipeline = crm.children!.find((page) => page.route === '/crm/pipeline')!;
+    expect(moduleTabs(crm, pipeline).map((page) => page.route)).toEqual(crm.children!.map((page) => page.route));
+    expect(entryRoute(crm)).toBe('/crm');
+    expect(locate(nav, '/crm/pipeline/42')?.entry.route).toBe('/crm/pipeline');
+    expect(locate(nav, '/crm/companies/7')?.entry.route).toBe('/crm/companies');
+    expect(locate(nav, '/crm/settings/sla')?.entry.route).toBe('/crm/settings/sla');
   });
 
   it('keep what a page needs from its plan after leaving its old module', () => {

@@ -1,0 +1,15 @@
+.sr-cheer{position:relative;height:34px;padding:0 11px;border-radius:12px;border:0;background:var(--sr-card);display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:800;color:var(--sr-text);box-shadow:inset 0 0 0 1px var(--sr-line),0 3px 0 var(--sr-line);cursor:pointer}
+.sr-cheer svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+.sr-cheer--on{background:linear-gradient(180deg,#fff7e2,#ffe9b8);color:#6b4204;box-shadow:inset 0 0 0 1px #f2d38b,0 3px 0 #e3b553}
+.sr-cheer--on svg{fill:#e3a82c;stroke:#a56d08}
+.sr-closing{margin-top:40px;display:flex;align-items:center;gap:18px;padding:22px 26px;border-radius:24px;background:var(--sr-warm);border:1px solid var(--sr-edge);flex-wrap:wrap}
+.sr-closing .sr-trophy{width:50px}
+.sr-closing h3{margin:0;font-size:21px}
+.sr-closing p{margin:4px 0 0;color:var(--sr-text)}
+.sr-closing .sr-btn{margin-left:auto}
+.sr-nudge{position:fixed;right:24px;bottom:24px;z-index:900;display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:22px;border:1.5px solid #f2c26e;background:var(--sr-card);box-shadow:0 26px 60px rgba(120,60,20,.22);animation:sr-pop .7s both;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.sr-nudge__gift{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,#fffbe8,#ffe7a0 30%,#f2b636 70%,#b9800f)}
+.sr-nudge__gift svg{width:22px;height:22px;fill:#fff}
+.sr-nudge b{display:block;font-size:13.5px}
+.sr-nudge span{font-size:12.5px;color:var(--sr-text)}
+@media(max-width:700px){.sr-nudge{left:14px;right:14px}}

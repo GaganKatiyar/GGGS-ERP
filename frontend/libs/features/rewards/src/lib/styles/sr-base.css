@@ -1,0 +1,31 @@
+/* Star Reward: shared tokens and parts. Unscoped (ViewEncapsulation.None) so drawn medals pick
+   them up; every class starts with sr- so nothing else in the app is touched. */
+.sr{--sr-red-deep:#a51218;--sr-red-soft:#fff0ee;--sr-ink:var(--gggs-color-text);--sr-text:var(--gggs-color-text-muted);--sr-line:var(--gggs-color-border);--sr-card:var(--gggs-color-surface-raised);--sr-soft:var(--gggs-color-surface-sunken);--sr-gold:#7c5106;--sr-warm:#fffaf1;--sr-warm2:#fff1e4;--sr-edge:#f1dcc0;--sr-shadow:0 12px 30px rgba(90,45,30,.07);--sr-serif:Fraunces,Georgia,'Times New Roman',serif;color:var(--sr-ink)}
+.gggs-dark .sr{--sr-red-deep:#ff8a80;--sr-red-soft:#3b1d1d;--sr-gold:#f0c35a;--sr-warm:#2b221a;--sr-warm2:#33261c;--sr-edge:#4a3a28;--sr-shadow:0 12px 30px rgba(0,0,0,.35)}
+.sr *{box-sizing:border-box;min-width:0}
+.sr h2,.sr h3,.sr-serif{font-family:var(--sr-serif);font-weight:600;letter-spacing:-.4px}
+.sr-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:99px;background:var(--sr-warm);border:1px solid var(--sr-edge);color:var(--sr-gold);font-size:12px;font-weight:800}
+.sr-eyebrow i{width:6px;height:6px;border-radius:50%;background:#e3a82c;box-shadow:0 0 0 4px rgba(227,168,44,.18)}
+.sr-btn{border:0;border-radius:14px;height:44px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;text-decoration:none;transition:transform .12s}
+.sr-btn:hover{transform:translateY(-1px)}
+.sr-btn:active{transform:translateY(3px)}
+.sr-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.sr-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr-btn--red{color:#fff;background:linear-gradient(180deg,#ee4a3b,#c41c22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 0 #8b0f15,0 14px 26px rgba(196,28,34,.25)}
+.sr-btn--gold{color:#4d3002;background:linear-gradient(180deg,#ffe48a,#f2b636);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 4px 0 #b37a0d,0 14px 26px rgba(214,150,30,.28)}
+.sr-btn--ghost{color:var(--sr-ink);background:var(--sr-card);box-shadow:inset 0 0 0 1px var(--sr-line),0 4px 0 var(--sr-line)}
+.sr-btn--sm{height:36px;padding:0 14px;font-size:12.5px;border-radius:12px}
+.sr-link{border:0;background:none;padding:4px 6px;font:inherit;font-size:13px;font-weight:800;color:var(--gggs-color-primary);cursor:pointer;text-decoration:none}
+.sr-card{background:var(--sr-card);border:1px solid var(--sr-line);border-radius:22px;box-shadow:var(--sr-shadow)}
+.sr-panel{padding:20px 22px}
+.sr-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.sr-head h2{margin:8px 0 0;font-size:clamp(26px,3vw,36px);letter-spacing:-.8px;line-height:1.05}
+.sr-head p{margin:6px 0 0;color:var(--sr-text);max-width:640px}
+.sr-acts{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sr-chips{display:flex;gap:6px;flex-wrap:wrap}
+.sr-chip{height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--sr-line);background:var(--sr-card);font:inherit;font-size:12.5px;font-weight:700;color:var(--sr-text);display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.sr-chip--on{background:var(--sr-ink);color:var(--gggs-color-surface);border-color:var(--sr-ink)}
+.sr-dot{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--c2),var(--c1));box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sr-panel-head{display:flex;align-items:flex-end;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.sr-panel-head h3{margin:0;font-size:21px}
+.sr-panel-head p{margin:3px 0 0;font-size:13px;color:var(--sr-text)}

@@ -51,6 +51,13 @@ export interface TenantContext {
   readonly defaultCurrency: string;
   readonly defaultTimeZone: string;
   readonly branding?: TenantBranding;
+  /** Present only for a demonstration organisation: the shell shows it on every screen. */
+  readonly demo?: TenantDemo;
+}
+
+export interface TenantDemo {
+  readonly label: string;
+  readonly message?: string;
 }
 
 export interface TenantSummary {

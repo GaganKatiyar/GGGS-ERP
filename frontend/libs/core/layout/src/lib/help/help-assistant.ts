@@ -117,6 +117,8 @@ interface AssistantMessage {
     }
   `,
   styles: `
+    /* Only fixed-position layers inside: the host takes no cell in the shell grid. */
+    :host { display: contents; }
     .assistant-fab {
       position: fixed;
       inset-inline-end: max(1.25rem, calc(env(safe-area-inset-right, 0px) + 1rem));

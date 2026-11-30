@@ -5,6 +5,7 @@ using Gggs.BuildingBlocks.MultiTenancy;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Client.Contracts;
+using Gggs.Modules.Crm.Contracts;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Identity.Contracts;
 using Gggs.Modules.MasterData.Contracts;
@@ -36,7 +37,8 @@ internal sealed class BookingService(
     ICurrentUser currentUser,
     IFileStorage fileStorage,
     ITenantClock clock,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ICrmDealLinks crmDeals)
 {
     public const long MaxFileBytes = 15 * 1024 * 1024;
     public const int MaxFiles = 40;
@@ -413,6 +415,12 @@ internal sealed class BookingService(
         if (existingName is not null)
         {
             booking.NameCustomer(existingName);
+        }
+
+        // A booking raised from a won CRM deal: the deal points at it, and at the customer and project once approved.
+        if (existing is null && body.SourceDealId is { } dealId)
+        {
+            await crmDeals.BookingRecordedAsync(dealId, booking.Id, booking.Reference, cancellationToken);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

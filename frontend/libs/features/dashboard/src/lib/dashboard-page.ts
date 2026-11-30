@@ -42,7 +42,7 @@ const QUICK_LINKS: readonly DashboardLink[] = [
   { label: 'My attendance', icon: 'pi pi-clock', route: '/me/attendance', permissions: ['self.attendance.view', 'self.attendance.punch'], feature: 'Time' },
   { label: 'My payslips', icon: 'pi pi-file', route: '/me/payslips', permissions: ['self.payslip.view'], feature: 'Payroll' },
   { label: 'My learning', icon: 'pi pi-book', route: '/me/learning', permissions: ['self.learning.view'], feature: 'Learning' },
-  { label: 'My rewards', icon: 'pi pi-heart', route: '/me/rewards', permissions: ['self.reward.view', 'self.recognition.give'], feature: 'Rewards' },
+  { label: 'Wall of Fame', icon: 'pi pi-star', route: '/me/rewards', permissions: ['self.reward.view', 'self.recognition.give'], feature: 'Rewards' },
 ];
 
 const REQUESTS: readonly DashboardLink[] = [

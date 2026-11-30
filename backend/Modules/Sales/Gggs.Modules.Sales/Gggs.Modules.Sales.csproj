@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Gggs.BuildingBlocks.Web\Gggs.BuildingBlocks.Web.csproj" />
     <ProjectReference Include="..\..\..\Data\Gggs.Data\Gggs.Data.csproj" />
     <ProjectReference Include="..\..\Client\Gggs.Modules.Client.Contracts\Gggs.Modules.Client.Contracts.csproj" />
+    <ProjectReference Include="..\..\Crm\Gggs.Modules.Crm.Contracts\Gggs.Modules.Crm.Contracts.csproj" />
     <ProjectReference Include="..\..\Employee\Gggs.Modules.Employee.Contracts\Gggs.Modules.Employee.Contracts.csproj" />
     <ProjectReference Include="..\..\Identity\Gggs.Modules.Identity.Contracts\Gggs.Modules.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\MasterData\Gggs.Modules.MasterData.Contracts\Gggs.Modules.MasterData.Contracts.csproj" />
@@ -27,6 +28,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Gggs.Delivery.UnitTests" />
     <InternalsVisibleTo Include="Gggs.Api.IntegrationTests" />
+    <InternalsVisibleTo Include="Gggs.DevSeed" />
   </ItemGroup>
 
 </Project>

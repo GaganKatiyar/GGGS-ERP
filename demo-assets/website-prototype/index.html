@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuts and Bolts — HR, payroll, projects and billing in one platform</title>
+<meta name="description" content="Nuts and Bolts by GGGS Technologies: HR, Indian payroll, projects, resources, invoicing and analytics for IT services and consulting companies.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+  /* Website prototype for the product page. Every screenshot is a real screen of the app with the
+     fictional demo company (Demo Technologies Pvt. Ltd.). Bracketed text is a placeholder to fill in. */
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f6f7f9;
+    --bg-deep: #0f1720;
+    --surface: #ffffff;
+    --text: #141a21;
+    --muted: #5b6673;
+    --line: #e3e7ec;
+    --brand: #c8102e;
+    --brand-strong: #a00d24;
+    --brand-soft: #fdecef;
+    --ok: #157f3d;
+    --shadow: 0 24px 60px -24px rgba(16, 24, 40, .28), 0 8px 20px -10px rgba(16, 24, 40, .14);
+    --radius: 16px;
+    --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-head: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1218; --bg-soft: #131a22; --bg-deep: #090d12; --surface: #161e27; --text: #e9eef3; --muted: #9aa7b4;
+      --line: #263240; --brand: #ff4d63; --brand-strong: #ff6b7e; --brand-soft: #3a1520; --ok: #6ee7a0; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1218; --bg-soft: #131a22; --bg-deep: #090d12; --surface: #161e27; --text: #e9eef3; --muted: #9aa7b4;
+    --line: #263240; --brand: #ff4d63; --brand-strong: #ff6b7e; --brand-soft: #3a1520; --ok: #6ee7a0; color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+  img { max-width: 100%; height: auto; display: block; }
+  a { color: inherit; }
+  .wrap { width: min(1180px, 100% - 32px); margin-inline: auto; }
+  h1, h2, h3 { font-family: var(--font-head); line-height: 1.12; margin: 0; letter-spacing: -.01em; }
+  h2 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); text-wrap: balance; }
+  .eyebrow { display: inline-block; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); margin-bottom: 12px; }
+  .lead { color: var(--muted); font-size: 1.08rem; max-width: 62ch; }
+  section { padding: 88px 0; }
+  .center { text-align: center; }
+  .center .lead { margin-inline: auto; }
+  .placeholder { background: #fff3c4; color: #6b4e00; padding: 0 4px; border-radius: 4px; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid transparent; cursor: pointer; font-size: .98rem; transition: transform .15s ease, background .15s ease; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 10px 24px -10px var(--brand); }
+  .btn-primary:hover { background: var(--brand-strong); }
+  .btn-ghost { border-color: var(--line); background: var(--surface); color: var(--text); }
+
+  /* Header */
+  header.site { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; gap: 24px; height: 68px; }
+  .logo { display: flex; align-items: center; gap: 10px; font: 700 1.15rem var(--font-head); text-decoration: none; }
+  .logo svg { width: 30px; height: 30px; }
+  .nav nav { display: flex; gap: 22px; margin-left: auto; }
+  .nav nav a { text-decoration: none; color: var(--muted); font-weight: 500; font-size: .95rem; }
+  .nav nav a:hover { color: var(--text); }
+  .theme-toggle { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 10px; width: 40px; height: 40px; cursor: pointer; font-size: 1rem; }
+  .logo, .nav .btn { white-space: nowrap; }
+  @media (max-width: 860px) { .nav nav { display: none; } .theme-toggle { margin-left: auto; } }
+  @media (max-width: 520px) { .nav { gap: 10px; } .logo { font-size: 1rem; } .nav .btn { padding: 9px 12px; font-size: .86rem; } }
+
+  /* Hero */
+  .hero { padding: 72px 0 40px; background: radial-gradient(1200px 500px at 80% -10%, var(--brand-soft), transparent 60%); overflow: hidden; }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 48px; align-items: center; }
+  .hero h1 { font-size: clamp(2.3rem, 4.6vw, 3.7rem); text-wrap: balance; }
+  .hero h1 em { font-style: normal; color: var(--brand); }
+  .hero .lead { margin: 20px 0 28px; }
+  .hero .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero-note { margin-top: 18px; font-size: .88rem; color: var(--muted); }
+  .hero-visual { position: relative; }
+  .hero-visual .frame { transform: perspective(1600px) rotateY(-8deg) rotateX(3deg); transform-origin: left center; }
+  .hero-visual .float { position: absolute; width: 46%; right: -6%; bottom: -14%; transform: perspective(1600px) rotateY(-8deg); }
+  @media (max-width: 960px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .hero-visual .frame, .hero-visual .float { transform: none; }
+    .hero-visual .float { display: none; }
+  }
+
+  /* Browser frame around screenshots */
+  .frame { border-radius: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .frame-bar { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; background: var(--bg-soft); border-bottom: 1px solid var(--line); }
+  .frame-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  .frame-bar span { margin-left: 10px; font-size: .74rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .frame img { aspect-ratio: 16 / 10; width: 100%; object-fit: cover; object-position: top; }
+
+  /* Facts strip */
+  .facts { padding: 34px 0; border-block: 1px solid var(--line); background: var(--bg-soft); }
+  .facts-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .fact b { display: block; font: 700 1.25rem var(--font-head); }
+  .fact span { color: var(--muted); font-size: .92rem; }
+  @media (max-width: 760px) { .facts-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  /* Product tour */
+  .tour { display: grid; grid-template-columns: 280px 1fr; gap: 36px; margin-top: 48px; align-items: start; }
+  .tour-list { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 92px; }
+  .tour-list button { text-align: left; border: 1px solid transparent; background: transparent; color: var(--muted); padding: 12px 14px; border-radius: 12px; cursor: pointer; font: 600 .98rem var(--font); display: flex; gap: 12px; align-items: center; }
+  .tour-list button .ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--bg-soft); color: var(--muted); flex: none; }
+  .tour-list button .ico svg { width: 18px; height: 18px; }
+  .tour-list button:hover { color: var(--text); background: var(--bg-soft); }
+  .tour-list button[aria-selected="true"] { color: var(--text); background: var(--surface); border-color: var(--line); box-shadow: 0 8px 24px -16px rgba(0,0,0,.4); }
+  .tour-list button[aria-selected="true"] .ico { background: var(--brand-soft); color: var(--brand); }
+  .tour-panel h3 { font-size: 1.6rem; }
+  .tour-panel .lead { margin: 10px 0 18px; }
+  .tour-points { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 22px; margin: 0 0 24px; padding: 0; list-style: none; }
+  .tour-points li { position: relative; padding-left: 26px; font-size: .96rem; }
+  .tour-points li::before { content: ""; position: absolute; left: 0; top: .45em; width: 16px; height: 16px; border-radius: 50%; background: var(--brand-soft); box-shadow: inset 0 0 0 5px var(--brand); }
+  .thumbs { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .thumbs button { border: 2px solid transparent; padding: 0; border-radius: 10px; overflow: hidden; cursor: pointer; width: 132px; background: none; opacity: .7; }
+  .thumbs button img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+  .thumbs button[aria-pressed="true"] { border-color: var(--brand); opacity: 1; }
+  .thumbs button span { display: block; font-size: .74rem; color: var(--muted); padding: 4px 2px; text-align: left; background: var(--bg); }
+  .zoom { cursor: zoom-in; }
+  @media (max-width: 960px) {
+    .tour { grid-template-columns: 1fr; }
+    .tour-list { position: static; flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+    .tour-list button { white-space: nowrap; }
+    .tour-list button .ico { display: none; }
+    .tour-points { grid-template-columns: 1fr; }
+  }
+
+  /* Flow */
+  .flow-section { background: var(--bg-deep); color: #e9eef3; }
+  .flow-section .lead { color: #a9b5c1; }
+  .flow-section .eyebrow { color: #ff6b7e; }
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 44px; counter-reset: step; }
+  .step { position: relative; background: #151e28; border: 1px solid #243140; border-radius: var(--radius); padding: 18px; }
+  .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #ff4d63; color: #fff; font-weight: 700; font-size: .9rem; margin-bottom: 12px; }
+  .step:not(:last-child)::after { content: ""; position: absolute; top: 32px; right: -14px; width: 12px; height: 2px; background: #3b4b5d; }
+  .step h3 { font-size: 1.05rem; color: #fff; }
+  .step p { margin: 6px 0 0; color: #a9b5c1; font-size: .9rem; }
+  .step .who { display: inline-block; margin-top: 10px; font-size: .75rem; color: #ffb3bd; background: #3a1520; border-radius: 999px; padding: 2px 10px; }
+  .flow-shot { margin-top: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .flow-shot .frame { border-color: #243140; background: #151e28; }
+  .flow-shot .frame-bar { background: #111922; border-color: #243140; }
+  .flow-shot .frame-bar span { background: #151e28; border-color: #243140; color: #8a97a5; }
+  @media (max-width: 960px) { .flow { grid-template-columns: 1fr; } .step:not(:last-child)::after { display: none; } .flow-shot { grid-template-columns: 1fr; } }
+
+  /* Feature cards */
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 44px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .card .ico { width: 42px; height: 42px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; margin-bottom: 14px; }
+  .card .ico svg { width: 22px; height: 22px; }
+  .card h3 { font-size: 1.12rem; }
+  .card p { color: var(--muted); margin: 8px 0 0; font-size: .95rem; }
+  @media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
+
+  /* Split */
+  .split { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; align-items: center; }
+  .split.reverse { grid-template-columns: 1.15fr 1fr; }
+  .split.reverse .split-text { order: 2; }
+  .checks { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 10px; }
+  .checks li { display: flex; gap: 10px; }
+  .checks li::before { content: "✓"; color: var(--ok); font-weight: 700; }
+  @media (max-width: 900px) { .split, .split.reverse { grid-template-columns: 1fr; } .split.reverse .split-text { order: 0; } }
+
+  /* Gallery */
+  .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 40px; }
+  .gallery figure { margin: 0; }
+  .gallery button { padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: zoom-in; background: var(--surface); width: 100%; transition: transform .2s ease, box-shadow .2s ease; }
+  .gallery button:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .gallery img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+  .gallery figcaption { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+  @media (max-width: 900px) { .gallery { grid-template-columns: repeat(2, 1fr); } }
+
+  /* CTA */
+  .cta { background: linear-gradient(135deg, var(--brand), #7a0a1b); color: #fff; border-radius: 24px; padding: 56px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: center; }
+  .cta h2 { color: #fff; }
+  .cta p { color: #ffd9de; margin: 12px 0 0; }
+  .cta .btn-primary { background: #fff; color: #a00d24; box-shadow: none; }
+  .cta .btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.4); }
+  .cta .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+  @media (max-width: 860px) { .cta { grid-template-columns: 1fr; padding: 32px 24px; } .cta .actions { justify-content: flex-start; } }
+
+  footer { padding: 40px 0 56px; color: var(--muted); font-size: .88rem; border-top: 1px solid var(--line); }
+  .foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  /* Lightbox */
+  .lightbox { position: fixed; inset: 0; background: rgba(6, 10, 14, .9); display: none; align-items: center; justify-content: center; z-index: 50; padding: 24px; }
+  .lightbox[open] { display: flex; }
+  .lightbox figure { margin: 0; max-width: min(1400px, 100%); }
+  .lightbox img { border-radius: 12px; max-height: 82vh; width: auto; margin-inline: auto; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  .lightbox figcaption { color: #dfe6ec; text-align: center; margin-top: 14px; font-size: .95rem; }
+  .lightbox .lb-btn { position: absolute; background: rgba(255,255,255,.12); color: #fff; border: 0; width: 48px; height: 48px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; }
+  .lightbox .lb-close { top: 18px; right: 18px; }
+  .lightbox .lb-prev { left: 18px; top: 50%; }
+  .lightbox .lb-next { right: 18px; top: 50%; }
+
+  .fade-in { animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .hero-visual .frame, .hero-visual .float { transform: none; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-people" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.2 4.2 1.9 5 4.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M15 4v9"/></symbol>
+  <symbol id="i-invoice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h9l4 4v14l-3-2-2.5 2-2.5-2-2.5 2L6 19z"/><path d="M9 9h6M9 13h6"/></symbol>
+  <symbol id="i-handshake" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12l4-4 4 2 3-2 7 5"/><path d="M7 14l3 3c.6.6 1.4.6 2 0l1-1 1 1c.6.6 1.4.6 2 0l2-2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V4M4 20h16"/><path d="M8 15l3-4 3 2 5-6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 3v6c0 4.5-3.3 8-8 9-4.7-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></symbol>
+  <symbol id="i-india" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4h10M7 8h10M13 4c3 0 4 2 4 4s-1 4-4 4H7l7 8"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+</svg>
+
+<header class="site">
+  <div class="wrap nav">
+    <a class="logo" href="#top" aria-label="Nuts and Bolts home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 7v14l-12 7-12-7V9z" fill="#c8102e"/><circle cx="16" cy="16" r="5.2" fill="none" stroke="#fff" stroke-width="2.6"/></svg>
+      Nuts and Bolts
+    </a>
+    <nav aria-label="Page">
+      <a href="#tour">Product</a>
+      <a href="#flow">Deal to cash</a>
+      <a href="#security">Security</a>
+      <a href="#screens">Screens</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Switch light or dark" title="Switch light or dark">◐</button>
+    <a class="btn btn-primary" href="#demo">Book a demo</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">For IT services &amp; consulting companies</span>
+        <h1>People, payroll, projects and billing — <em>one platform</em>.</h1>
+        <p class="lead">Nuts and Bolts runs the whole company: hire and manage your people, pay them under Indian statutory rules, staff and deliver projects, and bill your customers from the work — with approvals, analytics and an audit trail throughout.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#demo">Book a live demo</a>
+          <a class="btn btn-ghost" href="#tour">Take the product tour →</a>
+        </div>
+        <p class="hero-note">Screens on this page are the real application, filled with a fictional demo company.</p>
+      </div>
+      <div class="hero-visual">
+        <div class="frame zoom" data-index="0">
+          <div class="frame-bar"><i></i><i></i><i></i><span>app · Dashboard</span></div>
+          <img src="img/home.jpg" alt="Home dashboard with announcements, quick links, clock-in and approvals" width="1440" height="900">
+        </div>
+        <div class="frame float zoom" data-index="1">
+          <div class="frame-bar"><i></i><i></i><i></i><span>Executive analytics</span></div>
+          <img src="img/executive.jpg" alt="Executive analytics: headcount, joiners, attrition and attendance" width="1440" height="900" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Facts (all true of the product; no customer counts) -->
+  <div class="facts">
+    <div class="wrap facts-grid">
+      <div class="fact"><b>40 modules, one app</b><span>HR, time, payroll, projects, billing, hiring, talent</span></div>
+      <div class="fact"><b>Built for India</b><span>EPF, ESI, PT, TDS, gratuity, Form 16 Part B</span></div>
+      <div class="fact"><b>Multi-company</b><span>Companies, locations, cost centres, departments</span></div>
+      <div class="fact"><b>Secure by design</b><span>Roles &amp; data scopes, audit log, single sign-on</span></div>
+    </div>
+  </div>
+
+  <!-- Product tour -->
+  <section id="tour">
+    <div class="wrap">
+      <div class="center">
+        <span class="eyebrow">Product tour</span>
+        <h2>Everything your company runs on</h2>
+        <p class="lead">Pick an area to see the real screens. Click any screen to enlarge it.</p>
+      </div>
+      <div class="tour">
+        <div class="tour-list" role="tablist" aria-label="Product areas"></div>
+        <div class="tour-panel" role="tabpanel" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Deal to cash -->
+  <section id="flow" class="flow-section">
+    <div class="wrap">
+      <div class="center">
+        <span class="eyebrow">From deal to cash</span>
+        <h2>A won deal becomes a project, then an invoice, then cash</h2>
+        <p class="lead">Each step is an approval in the same system, so nothing is retyped and every number traces back to the work.</p>
+      </div>
+      <div class="flow">
+        <div class="step"><h3>Book the deal</h3><p>Customer, engagement model, value, milestones or rate card.</p><span class="who">Sales</span></div>
+        <div class="step"><h3>Deliver the project</h3><p>Team, milestones, sprints, risks and health.</p><span class="who">Project manager</span></div>
+        <div class="step"><h3>Raise billing</h3><p>When a milestone is accepted or the month closes.</p><span class="who">Project manager</span></div>
+        <div class="step"><h3>Approve &amp; invoice</h3><p>Approved billing becomes a GST invoice, sent to the customer.</p><span class="who">Finance</span></div>
+        <div class="step"><h3>Collect</h3><p>Payments, TDS and overdue follow-up; Tally or CSV export.</p><span class="who">Finance</span></div>
+      </div>
+      <div class="flow-shot">
+        <div class="frame zoom" data-src="img/sales.jpg"><div class="frame-bar"><i></i><i></i><i></i><span>Sales · Booked sales</span></div><img src="img/sales.jpg" alt="Sales bookings list with drafts and bookings pending approval" loading="lazy" width="1440" height="900"></div>
+        <div class="frame zoom" data-src="img/invoices.jpg"><div class="frame-bar"><i></i><i></i><i></i><span>Invoicing · Invoices</span></div><img src="img/invoices.jpg" alt="Invoices list with paid, sent and overdue invoices in INR and USD" loading="lazy" width="1440" height="900"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Self service -->
+  <section>
+    <div class="wrap split">
+      <div class="split-text">
+        <span class="eyebrow">Employee self-service</span>
+        <h2>Every employee gets their own workspace</h2>
+        <p class="lead">Attendance, leave, payslips, tax declarations, expenses, goals, learning and helpdesk — on the web, with approvals routed to the right manager automatically.</p>
+        <ul class="checks">
+          <li>Clock in from the dashboard; corrections go to the manager</li>
+          <li>Leave balances, holidays and one-click applications</li>
+          <li>Payslips, Form 12BB declarations and Form 16</li>
+          <li>Expense claims reimbursed through payroll</li>
+        </ul>
+      </div>
+      <div class="frame zoom" data-src="img/my-leave.jpg"><div class="frame-bar"><i></i><i></i><i></i><span>My Time &amp; Leave · My leave</span></div><img src="img/my-leave.jpg" alt="My leave: balances and requests for an employee" loading="lazy" width="1440" height="900"></div>
+    </div>
+  </section>
+
+  <!-- Security -->
+  <section id="security" style="background: var(--bg-soft);">
+    <div class="wrap">
+      <div class="center">
+        <span class="eyebrow">Security &amp; control</span>
+        <h2>Your data stays yours</h2>
+        <p class="lead">Each organisation's data is isolated at every layer, down to the database, and every change is recorded.</p>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="ico"><svg><use href="#i-shield"/></svg></div><h3>Isolated per organisation</h3><p>Row-level security in the database, plus checks in the application on every read and write.</p></div>
+        <div class="card"><div class="ico"><svg><use href="#i-people"/></svg></div><h3>Roles with data scopes</h3><p>24 ready-made roles; each permission reaches only your own records, your team, a department or the company.</p></div>
+        <div class="card"><div class="ico"><svg><use href="#i-search"/></svg></div><h3>Complete audit log</h3><p>Who changed what and when, with the old and new values side by side.</p></div>
+        <div class="card"><div class="ico"><svg><use href="#i-layers"/></svg></div><h3>Single sign-on</h3><p>Microsoft Entra ID, Okta, Google Workspace or any OpenID Connect provider.</p></div>
+        <div class="card"><div class="ico"><svg><use href="#i-clock"/></svg></div><h3>Session &amp; sign-in controls</h3><p>Idle timeouts, account lockout, rate-limited sign-in and password confirmation for sensitive actions.</p></div>
+        <div class="card"><div class="ico"><svg><use href="#i-box"/></svg></div><h3>Cloud or your servers</h3><p>Runs on Azure or on your own servers (IIS or Docker), from the same product.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gallery -->
+  <section id="screens">
+    <div class="wrap">
+      <div class="center">
+        <span class="eyebrow">Screens</span>
+        <h2>See more of the product</h2>
+        <p class="lead">Real screens from the demo company. Click to enlarge; use the arrow keys to move through them.</p>
+      </div>
+      <div class="gallery"></div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="demo">
+    <div class="wrap">
+      <div class="cta">
+        <div>
+          <h2>See it live, with your questions</h2>
+          <p>We'll walk you through the modules that matter to you in a live demo environment — sales to cash, HR and payroll, or projects and resources.</p>
+        </div>
+        <div class="actions">
+          <a class="btn btn-primary" href="mailto:[sales@yourcompany.com]?subject=Nuts%20and%20Bolts%20demo">Book a live demo</a>
+          <a class="btn btn-ghost" href="#tour">Back to the tour</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>© 2026 GGGS Technologies Pvt Ltd · Nuts and Bolts</span>
+    <span>Contact: <span class="placeholder">[sales@yourcompany.com]</span> · <span class="placeholder">[phone]</span></span>
+    <span>Screens show a fictional demo company, Demo Technologies Pvt. Ltd.</span>
+  </div>
+</footer>
+
+<div class="lightbox" role="dialog" aria-modal="true" aria-label="Screen preview">
+  <button class="lb-btn lb-close" type="button" aria-label="Close">✕</button>
+  <button class="lb-btn lb-prev" type="button" aria-label="Previous screen">‹</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button class="lb-btn lb-next" type="button" aria-label="Next screen">›</button>
+</div>
+
+<script>
+  // Every screen, in gallery order. Captions describe exactly what the screenshot shows.
+  const SCREENS = [
+    { src: 'img/home.jpg', title: 'Home dashboard', caption: 'Announcements, quick links, clock-in, approvals and requests.' },
+    { src: 'img/executive.jpg', title: 'Executive analytics', caption: 'Headcount, joiners, attrition and attendance across the company.' },
+    { src: 'img/directory.jpg', title: 'Employee directory', caption: 'Everyone, with designation, department, manager and status.' },
+    { src: 'img/employee-360.jpg', title: 'Employee 360', caption: 'One page per person: employment, statutory and bank, history, leave and more.' },
+    { src: 'img/org-chart.jpg', title: 'Org chart', caption: 'Reporting lines across the company.' },
+    { src: 'img/attendance.jpg', title: 'Attendance', caption: 'Daily attendance judged against shifts, with late arrivals and absences.' },
+    { src: 'img/payroll.jpg', title: 'Payroll overview', caption: 'Payroll cost and status for the month.' },
+    { src: 'img/payroll-runs.jpg', title: 'Payroll runs', caption: 'Runs calculated, approved, finalized into payslips and paid.' },
+    { src: 'img/customers.jpg', title: 'Customers', caption: 'Customer master with contacts, contracts and projects.' },
+    { src: 'img/sales.jpg', title: 'Sales bookings', caption: 'Won deals by customer and engagement model, through approval.' },
+    { src: 'img/project.jpg', title: 'Project workspace', caption: 'Health, sprint burndown, milestones, tasks, team and financials.' },
+    { src: 'img/portfolio.jpg', title: 'Portfolio', caption: 'Delivery health and revenue across every project.' },
+    { src: 'img/utilization.jpg', title: 'Resource utilization', caption: 'Who is billable, allocated or on the bench.' },
+    { src: 'img/invoice-inbox.jpg', title: 'Invoice inbox', caption: 'What finance needs to act on today.' },
+    { src: 'img/invoices.jpg', title: 'Invoices', caption: 'Paid, sent and overdue invoices in INR and USD.' },
+    { src: 'img/candidates.jpg', title: 'Candidates', caption: 'Recruitment pipeline from application to offer.' },
+    { src: 'img/people-analytics.jpg', title: 'People analytics', caption: 'Headcount, tenure, gender, work mode and exits.' },
+    { src: 'img/assets.jpg', title: 'IT equipment', caption: 'Company assets: in stock, assigned and in repair.' },
+    { src: 'img/roles.jpg', title: 'Roles & permissions', caption: 'Ready-made and custom roles with data scopes.' },
+    { src: 'img/audit.jpg', title: 'Audit log', caption: 'Every change, who made it and the old and new values.' },
+    { src: 'img/my-leave.jpg', title: 'My leave', caption: 'Self-service balances and requests.' },
+    { src: 'img/sign-in.jpg', title: 'Sign in', caption: 'Organisation code, email and password, or single sign-on.' },
+  ];
+
+  // Product areas for the tour; every point is a feature the application has today.
+  const AREAS = [
+    { icon: 'i-people', name: 'People & HR', lead: 'Hire, manage and grow your people from one record per employee.',
+      points: ['Hiring into departments, roles and locations', 'Employee 360 with history and documents', 'Transfers, promotions, confirmation and exits', 'Org chart and effective-dated structure', 'Onboarding checklists for HR, IT and managers', 'CSV import with a validation preview'],
+      shots: ['img/directory.jpg', 'img/employee-360.jpg', 'img/org-chart.jpg'] },
+    { icon: 'i-clock', name: 'Time & leave', lead: 'Shifts, attendance and leave that feed straight into payroll.',
+      points: ['Shifts and rosters with swaps', 'Web and biometric punches', 'Regularization through the manager', 'Leave policies on a ledger with accrual', 'Holiday calendars by location', 'Team views for managers'],
+      shots: ['img/attendance.jpg', 'img/my-leave.jpg'] },
+    { icon: 'i-wallet', name: 'Payroll & compliance', lead: 'Indian payroll with statutory rules kept up to date as versions.',
+      points: ['EPF, ESI, professional tax, TDS (both regimes)', 'Monthly runs approved and finalized', 'Payslips, bank file, ECR, ESI and PT returns', 'Form 12BB declarations and Form 16 Part B', 'Loans and advances recovered in payroll', 'Filing calendar with reminders'],
+      shots: ['img/payroll.jpg', 'img/payroll-runs.jpg'] },
+    { icon: 'i-board', name: 'Projects & resources', lead: 'Deliver every engagement model and keep people utilized.',
+      points: ['Fixed price, T&M, retainer and managed services', 'Milestones, sprints, board and Gantt', 'Risks, issues and change requests', 'Project health on your thresholds', 'Allocation calendar and the bench', 'Utilization by person and project'],
+      shots: ['img/project.jpg', 'img/portfolio.jpg', 'img/utilization.jpg'] },
+    { icon: 'i-invoice', name: 'Billing & invoicing', lead: 'Bill from the work, approve it and get paid.',
+      points: ['Billing raised from milestones and months', 'Approval before invoicing', 'GST invoices in INR and foreign currency', 'Payments, TDS, write-offs and disputes', 'Overdue tracking and an invoice inbox', 'Tally and CSV export'],
+      shots: ['img/invoices.jpg', 'img/invoice-inbox.jpg'] },
+    { icon: 'i-handshake', name: 'Sales & customers', lead: 'Record won deals and carry them into delivery.',
+      points: ['Customer master with contacts', 'MSAs, SOWs and POs with renewals', 'Sales bookings with rate cards or milestones', 'Booking approval before delivery starts', 'Partners and customer lists', 'Billing milestones from the booking'],
+      shots: ['img/sales.jpg', 'img/customers.jpg'] },
+    { icon: 'i-search', name: 'Recruitment', lead: 'From manpower request to the new joiner’s first day.',
+      points: ['Workforce plans and manpower requests', 'Requirements and a candidate pipeline', 'Interviews with scorecard feedback', 'Background checks and offers through approval', 'Employee referrals with bonuses', 'Recruitment analytics'],
+      shots: ['img/candidates.jpg'] },
+    { icon: 'i-chart', name: 'Analytics', lead: 'Dashboards for every area, limited to what each person may see.',
+      points: ['Executive dashboard across the company', 'People, workforce and attrition', 'Time, projects and resources', 'Payroll, hiring, talent and experience', 'Weekly or monthly email digests', 'CSV export of every metric'],
+      shots: ['img/executive.jpg', 'img/people-analytics.jpg'] },
+    { icon: 'i-box', name: 'Assets & helpdesk', lead: 'Look after company equipment and employee questions.',
+      points: ['Asset register: stock, assignment, repair', 'Asset requests and book value', 'Helpdesk with SLA targets by priority', 'Knowledge base articles', 'Clearance raised automatically on exit', 'Expense claims and travel'],
+      shots: ['img/assets.jpg'] },
+    { icon: 'i-shield', name: 'Admin & security', lead: 'Control who sees what, and see everything that changed.',
+      points: ['Roles with data scopes', 'Single sign-on (OpenID Connect)', 'Audit log with old and new values', 'Approval workflows you configure', 'Email and SMS templates', 'Integrations and API keys'],
+      shots: ['img/roles.jpg', 'img/audit.jpg'] },
+  ];
+
+  const titleOf = (src) => SCREENS.find((s) => s.src === src)?.title ?? '';
+  const list = document.querySelector('.tour-list');
+  const panel = document.querySelector('.tour-panel');
+
+  function frame(src) {
+    return `<div class="frame zoom fade-in" data-src="${src}"><div class="frame-bar"><i></i><i></i><i></i><span>${titleOf(src)}</span></div><img src="${src}" alt="${titleOf(src)}" width="1440" height="900"></div>`;
+  }
+
+  function showArea(index) {
+    const area = AREAS[index];
+    list.querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-selected', String(i === index)); b.tabIndex = i === index ? 0 : -1; });
+    panel.innerHTML = `
+      <h3>${area.name}</h3>
+      <p class="lead">${area.lead}</p>
+      <ul class="tour-points">${area.points.map((p) => `<li>${p}</li>`).join('')}</ul>
+      <div class="tour-shot">${frame(area.shots[0])}</div>
+      ${area.shots.length > 1 ? `<div class="thumbs">${area.shots.map((s, i) => `<button type="button" data-shot="${s}" aria-pressed="${i === 0}"><img src="${s}" alt="" loading="lazy"><span>${titleOf(s)}</span></button>`).join('')}</div>` : ''}`;
+    panel.querySelectorAll('.thumbs button').forEach((b) => b.addEventListener('click', () => {
+      panel.querySelector('.tour-shot').innerHTML = frame(b.dataset.shot);
+      panel.querySelectorAll('.thumbs button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }));
+  }
+
+  AREAS.forEach((area, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'tab');
+    b.innerHTML = `<span class="ico"><svg><use href="#${area.icon}"/></svg></span>${area.name}`;
+    b.addEventListener('click', () => showArea(i));
+    b.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const next = (i + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + AREAS.length) % AREAS.length;
+      showArea(next); list.children[next].focus();
+    });
+    list.appendChild(b);
+  });
+  showArea(0);
+
+  // Gallery
+  document.querySelector('.gallery').innerHTML = SCREENS.map((s, i) =>
+    `<figure><button type="button" data-index="${i}" aria-label="Enlarge: ${s.title}"><img src="${s.src}" alt="${s.title}" loading="lazy" width="1440" height="900"></button><figcaption>${s.title}</figcaption></figure>`).join('');
+
+  // Lightbox: any element with data-index or data-src opens it.
+  const box = document.querySelector('.lightbox');
+  const boxImg = box.querySelector('img');
+  const boxCap = box.querySelector('figcaption');
+  let current = 0;
+  let opener = null;
+  function open(index) {
+    current = (index + SCREENS.length) % SCREENS.length;
+    const s = SCREENS[current];
+    boxImg.src = s.src; boxImg.alt = s.title;
+    boxCap.innerHTML = `<b>${s.title}</b> — ${s.caption} <span style="opacity:.6">(${current + 1} of ${SCREENS.length})</span>`;
+    if (!box.hasAttribute('open')) { opener = document.activeElement; box.setAttribute('open', ''); box.querySelector('.lb-close').focus(); }
+  }
+  function close() { box.removeAttribute('open'); opener?.focus?.(); }
+  document.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-index], [data-src]');
+    if (target && !box.contains(target)) {
+      const index = target.dataset.index !== undefined ? Number(target.dataset.index) : SCREENS.findIndex((s) => s.src === target.dataset.src);
+      if (index >= 0) open(index);
+    }
+  });
+  box.querySelector('.lb-close').addEventListener('click', close);
+  box.querySelector('.lb-prev').addEventListener('click', () => open(current - 1));
+  box.querySelector('.lb-next').addEventListener('click', () => open(current + 1));
+  box.addEventListener('click', (e) => { if (e.target === box) close(); });
+  document.addEventListener('keydown', (e) => {
+    if (!box.hasAttribute('open')) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowRight') open(current + 1);
+    if (e.key === 'ArrowLeft') open(current - 1);
+  });
+
+  // Light / dark switch (remembered in this browser only).
+  const root = document.documentElement;
+  try { const saved = localStorage.getItem('nb-theme'); if (saved) root.dataset.theme = saved; } catch {}
+  document.querySelector('.theme-toggle').addEventListener('click', () => {
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('nb-theme', root.dataset.theme); } catch {}
+  });
+</script>
+</body>
+</html>

@@ -191,7 +191,12 @@
       </button>
 
       <div class="topbar__context">
-        <span class="topbar__tenant">{{ tenant.name() }}</span>
+        <span class="topbar__tenant">
+          @if (tenant.logoUrl(); as logo) {
+          <img class="topbar__tenant-logo" [src]="logo" alt="" />
+          }
+          {{ tenant.name() }}
+        </span>
         @if (breadcrumbs().length) {
         <nav class="crumbs" aria-label="Breadcrumb">
           <ol>
@@ -213,6 +218,14 @@
 
       @if (canSearch()) {
       <gggs-global-search class="topbar__search" />
+      }
+
+      @if (tenant.demo(); as demo) {
+      <!-- A demonstration organisation says so on every screen, so no one mistakes it for live data. -->
+      <span class="topbar__demo" role="status" [attr.title]="demo.message ?? null">
+        <i class="pi pi-flag" aria-hidden="true"></i>
+        {{ demo.label }}
+      </span>
       }
 
       @if (session.user(); as user) {
@@ -345,6 +358,15 @@
     }
 
     <main id="main-content" class="shell__content" tabindex="-1">
+      @if (tenant.demo(); as demo) {
+      <div class="demo-strip" role="note">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <strong>{{ demo.label }}</strong>
+        @if (demo.message) {
+        <span>{{ demo.message }}</span>
+        }
+      </div>
+      }
       <router-outlet />
     </main>
   </div>

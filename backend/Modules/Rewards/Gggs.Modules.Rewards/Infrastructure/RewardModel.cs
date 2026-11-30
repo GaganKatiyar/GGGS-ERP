@@ -30,7 +30,13 @@ internal sealed class RewardModel : IModuleModel
             entity.Property(row => row.Description).HasMaxLength(500);
             entity.Property(row => row.Kind).HasConversion<byte>();
             entity.Property(row => row.CashAmount).HasPrecision(18, 2);
+            entity.Property(row => row.Tier).HasConversion<byte>();
+            entity.Property(row => row.Emblem).HasConversion<byte>();
+            entity.Property(row => row.Trophy).HasConversion<byte>();
+            entity.Property(row => row.Metal).HasConversion<byte>();
+            entity.Property(row => row.Period).HasConversion<byte>();
             entity.HasIndex(row => new { row.TenantId, row.Code }).HasDatabaseName("UX_RecognitionType_TenantId_Code").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.Ignore(row => row.Look);
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -56,6 +62,7 @@ internal sealed class RewardModel : IModuleModel
             entity.HasOne<RewardBudget>().WithMany().HasForeignKey(row => row.BudgetId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(row => new { row.TenantId, row.Status, row.GivenOn }).HasDatabaseName("IX_Recognition_TenantId_Status_GivenOn");
             entity.HasIndex(row => new { row.TenantId, row.RecipientEmployeeId }).HasDatabaseName("IX_Recognition_TenantId_Recipient");
+            entity.HasIndex(row => new { row.TenantId, row.RecipientEmployeeId }, "IX_Recognition_TenantId_Recipient_Sealed").HasFilter("[UnboxedAt] IS NULL AND [IsDeleted] = 0");
             entity.HasIndex(row => new { row.TenantId, row.GiverEmployeeId, row.GivenOn }).HasDatabaseName("IX_Recognition_TenantId_Giver_GivenOn");
             entity.HasIndex(row => new { row.TenantId, row.RuleId, row.RecipientEmployeeId, row.SourceKey })
                 .HasDatabaseName("UX_Recognition_TenantId_Rule_Recipient_Source").IsUnique().HasFilter("[RuleId] IS NOT NULL AND [IsDeleted] = 0");

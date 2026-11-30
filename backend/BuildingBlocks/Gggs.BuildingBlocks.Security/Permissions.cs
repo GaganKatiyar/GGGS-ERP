@@ -676,6 +676,58 @@ public static class Permissions
         public const string BookingDelete = "sales.booking.delete";
     }
 
+    /// <summary>
+    /// CRM: prospects, leads, deals, presales, proposals, marketing and customer success. The data
+    /// scope of a grant decides whose records it reaches: Own is the records one owns, a reports
+    /// scope adds the team's, Tenant is everyone's.
+    /// </summary>
+    public static class Crm
+    {
+        /// <summary>Seeing companies and their contacts.</summary>
+        public const string ProspectView = "crm.prospect.view";
+
+        /// <summary>Adding, editing, importing and merging companies and contacts.</summary>
+        public const string ProspectManage = "crm.prospect.manage";
+
+        public const string LeadView = "crm.lead.view";
+
+        /// <summary>Creating and working leads: status, signals, qualifying into a deal.</summary>
+        public const string LeadManage = "crm.lead.manage";
+
+        /// <summary>Handing out the inbound queue: leads nobody owns yet.</summary>
+        public const string LeadAssign = "crm.lead.assign";
+
+        /// <summary>Seeing deals, the pipeline, the forecast and the scoreboard.</summary>
+        public const string DealView = "crm.deal.view";
+
+        /// <summary>Creating and moving deals, logging activity, marking them won or lost.</summary>
+        public const string DealManage = "crm.deal.manage";
+
+        public const string PresalesView = "crm.presales.view";
+
+        /// <summary>Working presales requests and writing estimates.</summary>
+        public const string PresalesManage = "crm.presales.manage";
+
+        public const string ProposalView = "crm.proposal.view";
+
+        /// <summary>Writing proposals and handovers, and sending proposals for discount approval.</summary>
+        public const string ProposalManage = "crm.proposal.manage";
+
+        public const string CampaignView = "crm.campaign.view";
+
+        /// <summary>Campaigns, audiences, sequences and the suppression list.</summary>
+        public const string CampaignManage = "crm.campaign.manage";
+
+        /// <summary>Account health, customer tickets and competitors.</summary>
+        public const string SuccessView = "crm.success.view";
+
+        /// <summary>Raising and working customer tickets, and editing competitor cards.</summary>
+        public const string TicketManage = "crm.ticket.manage";
+
+        /// <summary>Pipeline stages, lead scoring, territories, SLA policies, targets and CRM settings.</summary>
+        public const string SettingsManage = "crm.settings.manage";
+    }
+
     /// <summary>Separation: resignations and exits, clearance, full and final settlement, exit interviews and alumni.</summary>
     public static class Separation
     {

@@ -2,6 +2,7 @@ using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.Data;
 using Gggs.Modules.Client.Contracts;
+using Gggs.Modules.Crm.Contracts;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.MasterData.Contracts;
 using Gggs.Modules.Notification.Contracts;
@@ -30,7 +31,8 @@ internal sealed class ApprovalService(
     INotifier notifier,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ICrmDealLinks crmDeals)
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
 
@@ -108,6 +110,7 @@ internal sealed class ApprovalService(
             decimal? usd = (await rates.ConvertAsync(booking.BookedValue, booking.Currency, "USD", booking.BookingDate, ct))?.Amount;
             decimal? inr = (await rates.ConvertAsync(booking.BookedValue, booking.Currency, "INR", booking.BookingDate, ct))?.Amount;
             booking.Approve(clientId, projectId, milestoneIds, currentUser.EmployeeId, body.Comment, Now, usd, inr);
+            await crmDeals.BookingApprovedAsync(booking.Id, clientId, projectId, ct);
             await dbContext.SaveChangesAsync(ct);
             return true;
         }, cancellationToken);

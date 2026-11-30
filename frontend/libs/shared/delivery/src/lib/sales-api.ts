@@ -16,6 +16,7 @@ import type {
   BookingQuery,
   BookingSetup,
   BookingView,
+  DealBookingPrefill,
   FormFieldInput,
   FormFieldItem,
 } from '@gggs/shared/models';
@@ -97,6 +98,11 @@ export class SalesApi {
 
   customer(id: string): Promise<BookingCustomerContext> {
     return firstValueFrom(this.http.get<BookingCustomerContext>(`${this.base}/customers/${id}`));
+  }
+
+  /** What a booking raised from a won CRM deal starts with. */
+  dealPrefill(dealId: string): Promise<DealBookingPrefill> {
+    return firstValueFrom(this.http.get<DealBookingPrefill>(`/api/v1/crm/deals/${dealId}/booking-prefill`));
   }
 
   partners(): Promise<readonly BookingPartnerOption[]> {
