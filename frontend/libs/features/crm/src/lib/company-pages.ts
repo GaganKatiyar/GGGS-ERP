@@ -6,13 +6,14 @@ import { FormDialog, Skeleton } from '@gggs/shared/ui';
 import { CrmActivity } from './crm-activity';
 import { CrmApi } from './crm-api';
 import { CrmCompanyDialog, CrmDealDialog, type DealDialogSeed } from './crm-dialogs';
+import { CrmViewToggle, PROSPECT_VIEWS } from './crm-view-toggle';
 import type { CompanyDetail, CompanyList, ContactInput, ContactItem, DealDetail, DuplicatePair, LifecycleStage } from './crm-models';
-import { CrmAvatar, CrmChip, LEAD_LABEL, LEAD_TONE, LIFECYCLE, LIFECYCLE_TONE, TICKET_LABEL, errorText, money, shortDate } from './crm-shared';
+import { CrmAvatar, CrmChip, LEAD_LABEL, LEAD_TONE, LIFECYCLE, LIFECYCLE_TONE, errorText, money, shortDate } from './crm-shared';
 
-/** CRM › Prospect database: every company, from a bought list to a paying customer. */
+/** Marketing › Prospect database: every company, from a bought list to a paying customer. */
 @Component({
   selector: 'gggs-crm-companies-page',
-  imports: [RouterLink, Skeleton, CrmAvatar, CrmChip, CrmCompanyDialog],
+  imports: [Skeleton, CrmAvatar, CrmChip, CrmCompanyDialog, CrmViewToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrls: ['./styles/crm-base.css', './styles/crm-parts.css'],
@@ -25,7 +26,7 @@ import { CrmAvatar, CrmChip, LEAD_LABEL, LEAD_TONE, LIFECYCLE, LIFECYCLE_TONE, T
         </div>
         @if (canManage) {
           <div class="crm-acts">
-            <a class="btn" routerLink="/crm/import"><i class="pi pi-upload" aria-hidden="true"></i> Import prospects</a>
+            <gggs-crm-view-toggle [views]="views" active="list" label="Prospect database view" />
             <button type="button" class="btn btn--primary" (click)="addOpen.set(true)"><i class="pi pi-plus" aria-hidden="true"></i> Add company</button>
           </div>
         }
@@ -46,7 +47,7 @@ import { CrmAvatar, CrmChip, LEAD_LABEL, LEAD_TONE, LIFECYCLE, LIFECYCLE_TONE, T
       @if (list(); as l) {
         <div class="table-wrap">
           <table class="table crm-table">
-            <thead><tr><th>Company</th><th>Industry</th><th>City</th><th>Lifecycle</th><th class="crm-r">Contacts</th><th class="crm-r">Open pipeline</th><th>Territory</th><th>Owner</th></tr></thead>
+            <thead><tr><th>Company</th><th>Industry</th><th>City</th><th>Lifecycle</th><th class="crm-r">Contacts</th><th class="crm-r">Open pipeline</th><th>Owner</th></tr></thead>
             <tbody>
               @for (row of l.items; track row.id) {
                 <tr class="crm-link" (click)="open(row.id)">
@@ -56,7 +57,6 @@ import { CrmAvatar, CrmChip, LEAD_LABEL, LEAD_TONE, LIFECYCLE, LIFECYCLE_TONE, T
                   <td><gggs-crm-chip [label]="row.lifecycle" [tone]="tones[row.lifecycle]" /></td>
                   <td class="crm-r">{{ row.contacts }}</td>
                   <td class="crm-r">{{ row.openDeals ? money(row.openAmount, l.currency) + ' · ' + row.openDeals : '—' }}</td>
-                  <td>{{ row.territoryName ?? '—' }}</td>
                   <td><gggs-crm-avatar [name]="row.ownerName" /></td>
                 </tr>
               } @empty {
@@ -73,6 +73,7 @@ import { CrmAvatar, CrmChip, LEAD_LABEL, LEAD_TONE, LIFECYCLE, LIFECYCLE_TONE, T
   `,
 })
 export class CrmCompaniesPage {
+  protected readonly views = PROSPECT_VIEWS;
   private readonly api = inject(CrmApi);
   private readonly router = inject(Router);
   protected readonly canManage = inject(PermissionStore).has('crm.prospect.manage');
@@ -122,7 +123,7 @@ export class CrmCompaniesPage {
   }
 }
 
-/** A company: its deals, contacts, leads, tickets, activity and, for a customer, its health. */
+/** A company: its deals, contacts, leads, activity and, for a customer, its health. */
 @Component({
   selector: 'gggs-crm-company-page',
   imports: [FormsModule, RouterLink, Skeleton, FormDialog, CrmChip, CrmAvatar, CrmActivity, CrmCompanyDialog, CrmDealDialog],
@@ -221,20 +222,11 @@ export class CrmCompaniesPage {
               }
             </section>
             <section class="crm-card">
-              <h3>Customer tickets</h3>
-              @for (ticket of c.tickets; track ticket.id) {
-                <div class="crm-mini"><b>{{ ticket.code }} · {{ ticket.subject }} <gggs-crm-chip [label]="ticketLabel[ticket.status]" /></b></div>
-              } @empty {
-                <p class="crm-hint">No tickets.</p>
-              }
-            </section>
-            <section class="crm-card">
               <h3>Company</h3>
               <dl class="crm-dl">
                 <dt>Country</dt><dd>{{ c.country ?? '—' }}</dd>
                 <dt>Employees</dt><dd>{{ c.employeeCount ?? '—' }}</dd>
                 <dt>Phone</dt><dd>{{ c.phone ?? '—' }}</dd>
-                <dt>Territory</dt><dd>{{ c.row.territoryName ?? '—' }}</dd>
                 <dt>Owner</dt><dd>{{ c.row.ownerName ?? 'Nobody yet' }}</dd>
                 <dt>Source</dt><dd>{{ c.source ?? '—' }}</dd>
                 @if (c.notes) {
@@ -272,7 +264,6 @@ export class CrmCompanyPage {
   protected readonly tones = LIFECYCLE_TONE;
   protected readonly leadLabel = LEAD_LABEL;
   protected readonly leadTone = LEAD_TONE;
-  protected readonly ticketLabel = TICKET_LABEL;
   protected readonly company = signal<CompanyDetail | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly editOpen = signal(false);
@@ -357,7 +348,7 @@ export class CrmCompanyPage {
   }
 }
 
-/** CRM › Duplicates: companies that look like the same one, to merge. */
+/** Marketing › Duplicates: companies that look like the same one, to merge. */
 @Component({
   selector: 'gggs-crm-duplicates-page',
   imports: [RouterLink, Skeleton],
@@ -366,7 +357,7 @@ export class CrmCompanyPage {
   styleUrls: ['./styles/crm-base.css', './styles/crm-parts.css', './styles/crm-doc.css', './styles/crm-edit.css'],
   template: `
     <div class="crm">
-      <div class="crm-head"><div><h1>Duplicates</h1><p>Companies with the same website, or the same name when neither has one. Keep one: the other's contacts, leads, deals, activity and tickets move to it.</p></div></div>
+      <div class="crm-head"><div><h1>Duplicates</h1><p>Companies with the same website, or the same name when neither has one. Keep one: the other's contacts, leads, deals and activity move to it.</p></div></div>
       @if (error()) {
         <p class="alert alert--danger" role="alert">{{ error() }}</p>
       }

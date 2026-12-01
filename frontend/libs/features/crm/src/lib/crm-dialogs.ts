@@ -76,16 +76,6 @@ export interface DealDialogSeed {
           </select>
         </label>
         <label class="field form-grid__full"><span class="field__label">Next step</span><input type="text" maxlength="500" [ngModel]="nextStep()" (ngModelChange)="nextStep.set($event)" /></label>
-        @if (options()?.competitors?.length) {
-          <fieldset class="field form-grid__full" style="border: 0; padding: 0; margin: 0">
-            <legend class="field__label">Competing against</legend>
-            <div class="crm-filters">
-              @for (item of options()!.competitors; track item.id) {
-                <button type="button" class="crm-pill" [attr.aria-pressed]="competitors().includes(item.id)" (click)="toggleCompetitor(item.id)">{{ item.name }}</button>
-              }
-            </div>
-          </fieldset>
-        }
         <label class="field form-grid__full"><span class="field__label">What they need</span><textarea rows="3" maxlength="2000" [ngModel]="description()" (ngModelChange)="description.set($event)"></textarea></label>
       </div>
     </gggs-form-dialog>
@@ -116,7 +106,6 @@ export class CrmDealDialog {
   protected readonly campaignId = signal('');
   protected readonly nextStep = signal('');
   protected readonly description = signal('');
-  protected readonly competitors = signal<readonly string[]>([]);
   protected readonly openStages = computed(() => (this.options()?.stages ?? []).filter((stage) => stage.kind === 'Open'));
 
   constructor() {
@@ -141,7 +130,6 @@ export class CrmDealDialog {
     this.campaignId.set(values.campaignId ?? '');
     this.nextStep.set(values.nextStep ?? '');
     this.description.set(values.description ?? '');
-    this.competitors.set(values.competitorIds ?? []);
     try {
       const [options, companies] = await Promise.all([this.api.options(), this.api.companies()]);
       this.options.set(options);
@@ -166,10 +154,6 @@ export class CrmDealDialog {
     this.contacts.set(id ? (await this.api.company(id).catch(() => null))?.contacts ?? [] : []);
   }
 
-  protected toggleCompetitor(id: string): void {
-    this.competitors.update((list) => (list.includes(id) ? list.filter((item) => item !== id) : [...list, id]));
-  }
-
   protected async save(): Promise<void> {
     const seed = this.seed();
     if (!this.name().trim() || (!this.companyId() && !seed?.leadId) || !this.closeOn()) {
@@ -189,7 +173,6 @@ export class CrmDealDialog {
       source: this.source() || null,
       description: this.description() || null,
       campaignId: this.campaignId() || null,
-      competitorIds: this.competitors(),
       ownerEmployeeId: this.ownerId(),
       stageId: this.stageId() || null,
     };
@@ -207,28 +190,19 @@ export class CrmDealDialog {
   }
 }
 
-/** Marking a deal lost: why, and to whom. */
+/** Marking a deal lost, and why. */
 @Component({
   selector: 'gggs-crm-lost-dialog',
   imports: [FormsModule, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-form-dialog [(visible)]="visible" title="Mark the deal lost" description="The reason feeds the win and loss figures and the competitor cards." saveLabel="Mark lost" [danger]="true" [busy]="busy()" [error]="error()" (save)="save()">
+    <gggs-form-dialog [(visible)]="visible" title="Mark the deal lost" description="The reason feeds the win and loss figures." saveLabel="Mark lost" [danger]="true" [busy]="busy()" [error]="error()" (save)="save()">
       <div class="form-grid">
         <label class="field">
           <span class="field__label field__label--required">Reason</span>
           <select [ngModel]="reason()" (ngModelChange)="reason.set($event)">
             @for (item of options()?.lostReasons ?? []; track item) {
               <option [value]="item">{{ item }}</option>
-            }
-          </select>
-        </label>
-        <label class="field">
-          <span class="field__label">Lost to</span>
-          <select [ngModel]="competitorId()" (ngModelChange)="competitorId.set($event)">
-            <option value="">No competitor</option>
-            @for (item of options()?.competitors ?? []; track item.id) {
-              <option [value]="item.id">{{ item.name }}</option>
             }
           </select>
         </label>
@@ -245,7 +219,6 @@ export class CrmLostDialog {
 
   protected readonly options = signal<CrmOptions | null>(null);
   protected readonly reason = signal('Price');
-  protected readonly competitorId = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -271,7 +244,7 @@ export class CrmLostDialog {
 
     this.busy.set(true);
     try {
-      const deal = await this.api.lose(id, this.reason(), this.competitorId() || null);
+      const deal = await this.api.lose(id, this.reason());
       this.visible.set(false);
       this.saved.emit(deal);
     } catch (error) {
@@ -422,15 +395,6 @@ function blankLead(): LeadInput {
             }
           </select>
         </label>
-        <label class="field">
-          <span class="field__label">Territory</span>
-          <select [ngModel]="form().territoryId ?? ''" (ngModelChange)="set('territoryId', $event || null)">
-            <option value="">By city or country</option>
-            @for (item of options()?.territories ?? []; track item.id) {
-              <option [value]="item.id">{{ item.name }}</option>
-            }
-          </select>
-        </label>
         <label class="field"><span class="field__label">Owner</span><gggs-employee-select [ngModel]="form().ownerEmployeeId" (ngModelChange)="set('ownerEmployeeId', $event)" /></label>
         <label class="field"><span class="field__label">Renewal date</span><input type="date" [ngModel]="form().renewalOn" (ngModelChange)="set('renewalOn', $event || null)" /></label>
         <label class="field form-grid__full"><span class="field__label">Notes</span><textarea rows="3" maxlength="2000" [ngModel]="form().notes" (ngModelChange)="set('notes', $event)"></textarea></label>
@@ -462,7 +426,7 @@ export class CrmCompanyDialog {
             ? {
                 name: company.row.name, website: company.row.domain, industry: company.row.industry, city: company.row.city, country: company.country,
                 employeeCount: company.employeeCount, phone: company.phone, linkedIn: company.linkedIn, source: company.source, notes: company.notes,
-                renewalOn: company.renewalOn, lifecycle: company.row.lifecycle, ownerEmployeeId: company.row.ownerEmployeeId, territoryId: company.row.territoryId,
+                renewalOn: company.renewalOn, lifecycle: company.row.lifecycle, ownerEmployeeId: company.row.ownerEmployeeId,
               }
             : this.blank());
           void this.api.options().then((options) => this.options.set(options));
@@ -472,7 +436,7 @@ export class CrmCompanyDialog {
   }
 
   private blank(): CompanyInput {
-    return { name: '', website: null, industry: null, city: null, country: null, employeeCount: null, phone: null, linkedIn: null, source: 'Manual', notes: null, renewalOn: null, lifecycle: 'Raw' as LifecycleStage, ownerEmployeeId: this.me, territoryId: null };
+    return { name: '', website: null, industry: null, city: null, country: null, employeeCount: null, phone: null, linkedIn: null, source: 'Manual', notes: null, renewalOn: null, lifecycle: 'Raw' as LifecycleStage, ownerEmployeeId: this.me };
   }
 
   protected set<K extends keyof CompanyInput>(key: K, value: CompanyInput[K]): void {

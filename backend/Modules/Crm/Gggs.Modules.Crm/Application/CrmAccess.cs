@@ -106,11 +106,6 @@ internal sealed class CrmAccess(
                 dbContext.CrmScoringRules.AddRange(CrmDefaults.Rules());
             }
 
-            if (!await dbContext.CrmSlaPolicies.AnyAsync(cancellationToken))
-            {
-                dbContext.CrmSlaPolicies.AddRange(CrmDefaults.SlaPolicies());
-            }
-
             await dbContext.SaveChangesAsync(cancellationToken);
             await SyncCustomersAsync(cancellationToken);
         }
@@ -220,7 +215,6 @@ internal sealed class CrmAccess(
                 ScoringRuleKind.CompanySizeAtLeast => company?.EmployeeCount is { } size && int.TryParse(rule.Value, out int minimum) && size >= minimum,
                 ScoringRuleKind.SourceIs => lead.Source is { } source && rule.Words().Contains(source.Trim().ToLowerInvariant()),
                 ScoringRuleKind.FreeEmailDomain => CrmText.IsFreeMail(lead.Email),
-                ScoringRuleKind.InTerritory => company?.TerritoryId is not null,
                 ScoringRuleKind.Signal => signals.Contains(rule.Value.Trim().ToLowerInvariant()),
                 _ => false,
             };
@@ -232,10 +226,6 @@ internal sealed class CrmAccess(
 
         return (Math.Clamp(lines.Sum(line => line.Points), 0, 100), lines);
     }
-
-    /// <summary>The first territory that lists the company's city or country.</summary>
-    public static Guid? TerritoryFor(IReadOnlyList<CrmTerritory> territories, string? city, string? country)
-        => territories.FirstOrDefault(territory => territory.CoversPlace(city, country))?.Id;
 }
 
 /// <summary>What a new organisation's CRM starts with.</summary>
@@ -264,15 +254,7 @@ internal static class CrmDefaults
         CrmScoringRule.Create(ScoringRuleKind.Signal, "Opened 3 or more campaign emails", "emails", 10, true, 4),
         CrmScoringRule.Create(ScoringRuleKind.SourceIs, "Came from a webinar or event", "webinar,event", 15, true, 5),
         CrmScoringRule.Create(ScoringRuleKind.SourceIs, "Came through a referral or partner", "referral,partner", 20, true, 6),
-        CrmScoringRule.Create(ScoringRuleKind.InTerritory, "Company is in one of our territories", null, 10, true, 7),
-        CrmScoringRule.Create(ScoringRuleKind.FreeEmailDomain, "Uses a free email address", null, -25, true, 8),
+        CrmScoringRule.Create(ScoringRuleKind.FreeEmailDomain, "Uses a free email address", null, -25, true, 7),
     ];
 
-    public static IEnumerable<CrmSlaPolicy> SlaPolicies() =>
-    [
-        CrmSlaPolicy.Create(TicketPriority.Urgent, 30, 4 * 60, businessHoursOnly: false),
-        CrmSlaPolicy.Create(TicketPriority.High, 60, 9 * 60, businessHoursOnly: true),
-        CrmSlaPolicy.Create(TicketPriority.Normal, 4 * 60, 3 * 9 * 60, businessHoursOnly: true),
-        CrmSlaPolicy.Create(TicketPriority.Low, 9 * 60, 10 * 9 * 60, businessHoursOnly: true),
-    ];
 }

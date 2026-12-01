@@ -52,11 +52,10 @@ public sealed class CrmRuleTests
         lead.SetSignals(["Pricing", "pricing", "emails"]);
         lead.Signals.ShouldBe(["pricing", "emails"]);
         CrmCompany company = CrmCompany.Create(new CompanyDetails("Orbital Retail", "orbital.example", "Retail", "Delhi", "India", 5400, null, null, null, null, null), LifecycleStage.Lead, null);
-        company.PlaceIn(Guid.NewGuid());
 
         (int score, List<ScoreLine> lines) = CrmAccess.Score(lead, company, rules);
-        lines.Select(line => line.Points).ShouldBe([20, 15, 10, 10, 15, 10]);
-        score.ShouldBe(80);
+        lines.Select(line => line.Points).ShouldBe([20, 15, 10, 10, 15]);
+        score.ShouldBe(70);
 
         // A free mail address costs points, and the score never goes below zero.
         (int cold, _) = CrmAccess.Score(Lead(title: "Intern", email: "someone@gmail.com", source: "Website"), null, rules);
@@ -83,13 +82,12 @@ public sealed class CrmRuleTests
         won.Probability.ShouldBe(100);
         open.Colour.ShouldBe("#64748B");
 
-        CrmDeal deal = CrmDeal.Create(new DealDetails("Portal", Guid.NewGuid(), null, 4_200_000m, "inr", Today.AddDays(30), null, null, null, null, null), open.Id, Guid.NewGuid(), null, Now);
+        CrmDeal deal = CrmDeal.Create(new DealDetails("Portal", Guid.NewGuid(), null, 4_200_000m, "inr", Today.AddDays(30), null, null, null, null), open.Id, Guid.NewGuid(), null, Now);
         Should.Throw<DomainRuleException>(() => deal.MoveTo(won, Now)).ErrorCode.ShouldBe("CRM_DEAL_CLOSE");
 
-        Guid competitor = Guid.NewGuid();
-        deal.Lose(lost, "Price", competitor, Today, Now);
+        deal.Lose(lost, "Price", Today, Now);
         deal.ClosedOn.ShouldBe(Today);
-        deal.CompetitorIds.ShouldBe([competitor]);
+        deal.LostReason.ShouldBe("Price");
 
         deal.MoveTo(open, Now);
         deal.ClosedOn.ShouldBeNull();
@@ -98,7 +96,7 @@ public sealed class CrmRuleTests
         deal.Win(won, Today, Now);
         deal.RecordBooking(Guid.NewGuid(), "2026-27/Q3/POR_01");
         Should.Throw<DomainRuleException>(() => deal.MoveTo(open, Now)).ErrorCode.ShouldBe("CRM_DEAL_BOOKED");
-        Should.Throw<DomainRuleException>(() => deal.Lose(lost, "Price", null, Today, Now)).ErrorCode.ShouldBe("CRM_DEAL_BOOKED");
+        Should.Throw<DomainRuleException>(() => deal.Lose(lost, "Price", Today, Now)).ErrorCode.ShouldBe("CRM_DEAL_BOOKED");
     }
 
     [Fact]
@@ -169,27 +167,6 @@ public sealed class CrmRuleTests
         domain.Value.ShouldBe("competitor.example");
         domain.Blocks("anyone@competitor.example").ShouldBeTrue();
         domain.Blocks("anyone@other.example").ShouldBeFalse();
-    }
-
-    [Fact]
-    public void A_business_hours_clock_skips_nights_and_weekends()
-    {
-        // Friday 17:00 plus 2 working hours: one hour on Friday, one on Monday.
-        CrmSlaPolicy.AddWorkingMinutes(new DateTime(2026, 11, 27, 17, 0, 0), 120, businessHoursOnly: true).ShouldBe(new DateTime(2026, 11, 30, 10, 0, 0));
-        CrmSlaPolicy.AddWorkingMinutes(new DateTime(2026, 11, 28, 8, 0, 0), 30, businessHoursOnly: true).ShouldBe(new DateTime(2026, 11, 30, 9, 30, 0));
-        CrmSlaPolicy.AddWorkingMinutes(new DateTime(2026, 11, 27, 17, 0, 0), 120, businessHoursOnly: false).ShouldBe(new DateTime(2026, 11, 27, 19, 0, 0));
-    }
-
-    [Fact]
-    public void A_ticket_counts_its_first_response_and_a_missed_deadline()
-    {
-        var ticket = CrmTicket.Raise(1001, Guid.NewGuid(), "SSO fails", null, null, TicketPriority.Urgent, null, Now, Now.AddMinutes(30), Now.AddHours(4));
-        ticket.Breached(Now.AddMinutes(10)).ShouldBeFalse();
-        ticket.Breached(Now.AddMinutes(45)).ShouldBeTrue();
-        ticket.Move(TicketStatus.Open, Now.AddMinutes(10));
-        ticket.FirstResponseAt.ShouldBe(Now.AddMinutes(10));
-        ticket.Move(TicketStatus.Resolved, Now.AddHours(2));
-        ticket.Breached(Now.AddDays(1)).ShouldBeFalse();
     }
 
     [Fact]

@@ -253,30 +253,25 @@ describe('filterNavigation', () => {
       '/separation/analytics',
       '/crm',
       '/crm/forecast',
-      '/crm/scoreboard',
-      '/crm/companies',
-      '/crm/import',
-      '/crm/duplicates',
       '/crm/inbound',
       '/crm/leads',
       '/crm/pipeline',
       '/crm/feed',
       '/crm/presales',
-      '/crm/estimates',
       '/crm/proposals',
       '/crm/handovers',
-      '/crm/campaigns',
-      '/crm/audiences',
-      '/crm/sequences',
-      '/crm/suppression',
       '/crm/health',
-      '/crm/tickets',
-      '/crm/competitors',
       '/crm/settings/stages',
       '/crm/settings/scoring',
-      '/crm/settings/territories',
-      '/crm/settings/sla',
       '/crm/settings/connections',
+      '/crm/campaigns',
+      '/crm/audiences',
+      '/crm/templates',
+      '/crm/sequences',
+      '/crm/companies',
+      '/crm/duplicates',
+      '/crm/marketing-settings',
+      '/crm/suppression',
       '/sales/bookings',
       '/sales/bookings/new',
       '/sales/approvals',
@@ -422,7 +417,7 @@ describe('department menus', () => {
   it('are in the agreed order among the top-level entries', () => {
     expect(nav.map((group) => group.label)).toEqual([
       'Dashboard', 'Approvals', 'My Profile & Documents', 'My Time & Leave', 'My Pay & Benefits', 'My Appraisal', 'My Growth', 'Star Reward', 'My Workplace', 'Helpdesk', 'My Team', 'HR Portal', 'Appraisal Admin', 'Learning & Development', 'Recruitment', 'Finance & Accounts', 'Invoicing', 'Inventory',
-      'Exits', 'CRM', 'Sales', 'Customers', 'Projects', 'Resources', 'Analytics', 'Calendar', 'AI Assistant', 'Settings', 'Studio', 'Help & Wiki',
+      'Exits', 'CRM', 'Marketing', 'Sales', 'Customers', 'Projects', 'Resources', 'Analytics', 'Calendar', 'AI Assistant', 'Settings', 'Studio', 'Help & Wiki',
     ]);
   });
 
@@ -531,16 +526,28 @@ describe('department menus', () => {
     expect(locate(nav, '/invoicing/queue')?.entry.route).toBe('/invoicing/queue');
   });
 
-  it('give the CRM its own menu: eight headings in order, every page a tab, detail pages kept inside', () => {
+  it('give marketing its own app, one flat run of tabs, its pages keeping their /crm routes', () => {
+    const marketing = nav.find((group) => group.label === 'Marketing')!;
+    expect(marketing.children!.some((page) => page.heading)).toBe(false);
+    expect(moduleTabs(marketing, marketing.children![0]).map((page) => page.route)).toEqual([
+      '/crm/campaigns', '/crm/audiences', '/crm/templates', '/crm/sequences', '/crm/companies', '/crm/duplicates', '/crm/marketing-settings', '/crm/suppression',
+    ]);
+    expect(locate(nav, '/crm/campaigns/42')?.group.label).toBe('Marketing');
+    expect(locate(nav, '/crm/suppression')?.group.label).toBe('Marketing');
+    expect(locate(nav, '/crm/companies/7')?.entry.route).toBe('/crm/companies');
+    expect(locate(nav, '/crm/companies/import')?.group.label).toBe('Marketing');
+    expect(locate(nav, '/crm/leads')?.group.label).toBe('CRM');
+  });
+
+  it('give the CRM its own menu: six headings in order, every page a tab, detail pages kept inside', () => {
     const crm = nav.find((group) => group.label === 'CRM')!;
-    expect(sectionsOf(crm).map((section) => section.label)).toEqual(['Overview', 'Prospecting', 'Leads', 'Deals', 'Presales', 'Marketing', 'Customer success', 'CRM settings']);
+    expect(sectionsOf(crm).map((section) => section.label)).toEqual(['Overview', 'Leads', 'Deals', 'Presales', 'Customer success', 'CRM settings']);
     expect(crm.children!.every((page) => page.heading)).toBe(true);
     const pipeline = crm.children!.find((page) => page.route === '/crm/pipeline')!;
     expect(moduleTabs(crm, pipeline).map((page) => page.route)).toEqual(crm.children!.map((page) => page.route));
     expect(entryRoute(crm)).toBe('/crm');
     expect(locate(nav, '/crm/pipeline/42')?.entry.route).toBe('/crm/pipeline');
-    expect(locate(nav, '/crm/companies/7')?.entry.route).toBe('/crm/companies');
-    expect(locate(nav, '/crm/settings/sla')?.entry.route).toBe('/crm/settings/sla');
+    expect(locate(nav, '/crm/settings/scoring')?.entry.route).toBe('/crm/settings/scoring');
   });
 
   it('keep what a page needs from its plan after leaving its old module', () => {

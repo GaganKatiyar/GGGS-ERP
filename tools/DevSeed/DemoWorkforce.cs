@@ -372,12 +372,17 @@ internal static class DemoPersonas
     [
         new(DemoAdministrator, "Demonstration administrator: sees every screen, but cannot change access, settings, security or integrations.",
             () => RoleTemplates.For(RoleTemplates.TenantAdministratorTemplateCode).Where(permission => !WithheldFromDemoAdministrator.Contains(permission.PermissionCode))),
-        new(SalesManager, "Books deals and follows them into delivery: sales bookings, customers, contracts and the delivery portfolio.",
-            () => RoleTemplates.For("DELIVERY_MANAGER").Concat(
-            [
-                new PermissionAssignment(Permissions.Sales.BookingCreate, DataScope.Tenant),
-                new PermissionAssignment(Permissions.Sales.BookingViewAll, DataScope.Tenant),
-            ])),
+        new(SalesManager, "Wins and books deals and follows them into delivery: CRM leads, pipeline, proposals and marketing campaigns, sales bookings, customers, contracts and the delivery portfolio.",
+            () => RoleTemplates.For("DELIVERY_MANAGER")
+                .Concat(
+                [
+                    new PermissionAssignment(Permissions.Sales.BookingCreate, DataScope.Tenant),
+                    new PermissionAssignment(Permissions.Sales.BookingViewAll, DataScope.Tenant),
+                ])
+
+                // Every CRM and Marketing permission the administrator template has, except changing the CRM's set-up.
+                .Concat(RoleTemplates.For(RoleTemplates.TenantAdministratorTemplateCode)
+                    .Where(permission => permission.PermissionCode.StartsWith("crm.", StringComparison.Ordinal) && permission.PermissionCode != Permissions.Crm.SettingsManage))),
         new(BillingApprover, "Approves billing raised by project managers before accounts invoice it, and approves sales bookings.",
             () =>
             [

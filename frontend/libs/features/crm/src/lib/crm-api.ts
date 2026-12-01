@@ -2,11 +2,11 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type {
-  ActivityInput, ActivityItem, AudienceInput, AudienceItem, AudienceMember, CampaignDetail, CampaignInput, CampaignList, CompanyDetail, CompanyInput, CompanyList,
-  CompetitorInput, CompetitorItem, ContactInput, ContactItem, CrmHome, CrmOptions, CrmSettings, DealDetail, DealInput, DealList, DuplicatePair, EstimateDetail,
+  ActivityInput, ActivityItem, AudienceInput, AudienceItem, CampaignDetail, CampaignInput, CampaignList, CompanyDetail, CompanyInput, CompanyList,
+  ContactInput, ContactItem, CrmHome, CrmOptions, CrmSettings, DealDetail, DealInput, DealList, DuplicatePair, EstimateDetail,
   EstimateInput, EstimateRow, ForecastView, HandoverDetail, HandoverInput, HandoverRow, HealthItem, ImportPreview, ImportResult, LeadDetail, LeadInput, LeadList,
   LeadStatus, LifecycleStage, PresalesDetail, PresalesInput, PresalesRow, PresalesStatus, ProposalDetail, ProposalInput, ProposalRow, Scoreboard, ScoringView,
-  SequenceInput, SequenceItem, SlaItem, StageInput, StageItem, SuppressionItem, TerritoryInput, TerritoryItem, TicketInput, TicketRow, TicketStatus,
+  SequenceInput, SequenceItem, StageInput, StageItem, SuppressionItem,
 } from './crm-models';
 
 function params(values: Record<string, string | number | boolean | null | undefined>): HttpParams {
@@ -43,7 +43,7 @@ export class CrmApi {
     return firstValueFrom(this.http.delete<T>(`${this.base}${path}`));
   }
 
-  /** Stages, competitors, campaigns and the other lists forms pick from; kept until set-up changes. */
+  /** Stages, campaigns and the other lists forms pick from; kept until set-up changes. */
   options(fresh = false): Promise<CrmOptions> {
     if (fresh || !this.optionsCache) {
       this.optionsCache = this.get<CrmOptions>('/options');
@@ -62,7 +62,7 @@ export class CrmApi {
   scoreboard(): Promise<Scoreboard> { return this.get('/scoreboard'); }
   saveTarget(ownerEmployeeId: string, year: number, quarter: number, amount: number): Promise<void> { return this.put('/targets', { ownerEmployeeId, year, quarter, amount }); }
 
-  companies(query: { q?: string; lifecycle?: LifecycleStage | ''; ownerId?: string; territoryId?: string } = {}): Promise<CompanyList> { return this.get('/companies', query); }
+  companies(query: { q?: string; lifecycle?: LifecycleStage | ''; ownerId?: string } = {}): Promise<CompanyList> { return this.get('/companies', query); }
   company(id: string): Promise<CompanyDetail> { return this.get(`/companies/${id}`); }
   saveCompany(id: string | null, body: CompanyInput): Promise<CompanyDetail> { return id ? this.put(`/companies/${id}`, body) : this.post('/companies', body); }
   saveContact(companyId: string, contactId: string | null, body: ContactInput): Promise<ContactItem> {
@@ -102,7 +102,7 @@ export class CrmApi {
   saveDeal(id: string | null, body: DealInput): Promise<DealDetail> { return id ? this.put(`/deals/${id}`, body) : this.post('/deals', body); }
   moveDeal(id: string, stageId: string): Promise<DealDetail> { return this.post(`/deals/${id}/stage`, { stageId }); }
   win(id: string): Promise<DealDetail> { return this.post(`/deals/${id}/win`); }
-  lose(id: string, reason: string, competitorId: string | null): Promise<DealDetail> { return this.post(`/deals/${id}/lose`, { reason, competitorId }); }
+  lose(id: string, reason: string): Promise<DealDetail> { return this.post(`/deals/${id}/lose`, { reason }); }
   feed(): Promise<ActivityItem[]> { return this.get('/deals/feed'); }
   log(body: ActivityInput): Promise<ActivityItem> { return this.post('/activities', body); }
   complete(id: string, done: boolean): Promise<ActivityItem> { return this.post(`/activities/${id}/done`, { done }); }
@@ -130,7 +130,6 @@ export class CrmApi {
   campaign(id: string): Promise<CampaignDetail> { return this.get(`/campaigns/${id}`); }
   saveCampaign(id: string | null, body: CampaignInput): Promise<CampaignDetail> { return id ? this.put(`/campaigns/${id}`, body) : this.post('/campaigns', body); }
   audiences(): Promise<AudienceItem[]> { return this.get('/audiences'); }
-  audienceMembers(id: string): Promise<AudienceMember[]> { return this.get(`/audiences/${id}/members`); }
   saveAudience(id: string | null, body: AudienceInput): Promise<AudienceItem> { return id ? this.put(`/audiences/${id}`, body) : this.post('/audiences', body); }
   deleteAudience(id: string): Promise<void> { return this.delete(`/audiences/${id}`); }
   sequences(): Promise<SequenceItem[]> { return this.get('/sequences'); }
@@ -139,21 +138,9 @@ export class CrmApi {
   suppress(value: string, reason: string): Promise<SuppressionItem[]> { return this.post('/suppressions', { value, reason }); }
   unsuppress(id: string): Promise<SuppressionItem[]> { return this.delete(`/suppressions/${id}`); }
 
-  tickets(open = false, companyId?: string): Promise<TicketRow[]> { return this.get('/tickets', { open, companyId }); }
-  raiseTicket(body: TicketInput): Promise<TicketRow> { return this.post('/tickets', body); }
-  saveTicket(id: string, body: TicketInput): Promise<TicketRow> { return this.put(`/tickets/${id}`, body); }
-  ticketStatus(id: string, status: TicketStatus): Promise<TicketRow> { return this.post(`/tickets/${id}/status`, { status }); }
-  competitors(): Promise<CompetitorItem[]> { return this.get('/competitors'); }
-  saveCompetitor(id: string | null, body: CompetitorInput): Promise<CompetitorItem[]> { return id ? this.put(`/competitors/${id}`, body) : this.post('/competitors', body); }
-
   saveSettings(body: CrmSettings): Promise<CrmSettings> { return this.put('/settings', body); }
   stages(): Promise<StageItem[]> { return this.get('/stages'); }
   saveStages(body: readonly StageInput[]): Promise<StageItem[]> { return this.put('/stages', body); }
   scoring(): Promise<ScoringView> { return this.get('/scoring'); }
   saveScoring(body: ScoringView): Promise<ScoringView> { return this.put('/scoring', body); }
-  territories(): Promise<TerritoryItem[]> { return this.get('/territories'); }
-  saveTerritory(id: string | null, body: TerritoryInput): Promise<TerritoryItem[]> { return id ? this.put(`/territories/${id}`, body) : this.post('/territories', body); }
-  deleteTerritory(id: string): Promise<TerritoryItem[]> { return this.delete(`/territories/${id}`); }
-  sla(): Promise<SlaItem[]> { return this.get('/sla'); }
-  saveSla(body: readonly SlaItem[]): Promise<SlaItem[]> { return this.put('/sla', body); }
 }

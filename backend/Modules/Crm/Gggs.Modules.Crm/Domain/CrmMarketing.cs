@@ -109,9 +109,9 @@ public sealed record CampaignDetails(
 public sealed record AudienceFilter(
     IReadOnlyList<string> Industries,
     IReadOnlyList<LifecycleStage> Lifecycles,
-    IReadOnlyList<Guid> TerritoryIds,
     string? TitleContains,
-    string? City);
+    string? City,
+    bool PeopleOnly = false);
 
 /// <summary>A saved segment of contacts, counted live and never including anyone suppressed.</summary>
 public sealed class CrmAudience : TenantAggregateRoot
@@ -128,7 +128,7 @@ public sealed class CrmAudience : TenantAggregateRoot
 
     public string FilterJson { get; private set; }
 
-    public AudienceFilter Filter => JsonSerializer.Deserialize<AudienceFilter>(FilterJson) ?? new AudienceFilter([], [], [], null, null);
+    public AudienceFilter Filter => JsonSerializer.Deserialize<AudienceFilter>(FilterJson) ?? new AudienceFilter([], [], null, null);
 
     public static CrmAudience Create(string name, string? description, AudienceFilter filter)
     {
@@ -145,9 +145,9 @@ public sealed class CrmAudience : TenantAggregateRoot
         var clean = new AudienceFilter(
             [.. (filter.Industries ?? []).Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(30)],
             [.. (filter.Lifecycles ?? []).Where(Enum.IsDefined).Distinct()],
-            [.. (filter.TerritoryIds ?? []).Distinct().Take(30)],
             CrmText.Optional(filter.TitleContains, 200),
-            CrmText.Optional(filter.City, 100));
+            CrmText.Optional(filter.City, 100),
+            filter.PeopleOnly);
         FilterJson = JsonSerializer.Serialize(clean);
     }
 }
@@ -280,108 +280,28 @@ public sealed class CrmSuppression : TenantAggregateRoot
 
     public string Reason { get; private set; }
 
-    public static CrmSuppression Create(string value, string reason)
+    /// <summary>Where it came from: the campaign someone unsubscribed from or whose email bounced.</summary>
+    public string? Source { get; private set; }
+
+    /// <summary>What the system writes when someone clicks unsubscribe. Only that person can undo it.</summary>
+    public const string Unsubscribed = "Unsubscribed";
+
+    /// <summary>What the system writes when a mail server says the mailbox does not exist.</summary>
+    public const string Bounced = "Bounced";
+
+    /// <summary>An unsubscribe is the person's own request: nobody here may take it back.</summary>
+    public bool IsPermanent => Reason == Unsubscribed;
+
+    public static CrmSuppression Create(string value, string reason, string? source = null)
     {
         string text = Guard.NotNullOrWhiteSpace(value).Trim().ToLowerInvariant();
         string normalised = text.Contains('@', StringComparison.Ordinal)
             ? CrmText.Email(text)!
             : CrmText.Domain(text) ?? throw new DomainRuleException("CRM_SUPPRESSION", "Give an email address or a domain such as example.com.");
-        return new CrmSuppression { Value = normalised, Reason = Guard.MaxLength(Guard.NotNullOrWhiteSpace(reason).Trim(), 100) };
+        return new CrmSuppression { Value = normalised, Reason = Guard.MaxLength(Guard.NotNullOrWhiteSpace(reason).Trim(), 100), Source = CrmText.Optional(source, 200) };
     }
 
     public bool Blocks(string? email)
         => !string.IsNullOrWhiteSpace(email) && (string.Equals(Value, email.Trim(), StringComparison.OrdinalIgnoreCase) || (!Value.Contains('@', StringComparison.Ordinal) && string.Equals(Value, CrmText.Domain(email), StringComparison.OrdinalIgnoreCase)));
 }
 
-public enum TicketStatus
-{
-    New = 1,
-    Open = 2,
-    WaitingOnCustomer = 3,
-    Resolved = 4,
-    Closed = 5,
-}
-
-/// <summary>A customer's support ticket, with the response and resolution deadlines its SLA set when it was raised.</summary>
-public sealed class CrmTicket : TenantAggregateRoot
-{
-    private CrmTicket()
-    {
-        Subject = string.Empty;
-    }
-
-    public int Number { get; private set; }
-
-    public Guid CompanyId { get; private set; }
-
-    public string? ContactName { get; private set; }
-
-    public string Subject { get; private set; }
-
-    public string? Description { get; private set; }
-
-    public TicketPriority Priority { get; private set; }
-
-    public TicketStatus Status { get; private set; }
-
-    public Guid? AssigneeEmployeeId { get; private set; }
-
-    public DateTime OpenedAt { get; private set; }
-
-    public DateTime ResponseDueAt { get; private set; }
-
-    public DateTime ResolveDueAt { get; private set; }
-
-    public DateTime? FirstResponseAt { get; private set; }
-
-    public DateTime? ResolvedAt { get; private set; }
-
-    public bool IsOpen => Status is TicketStatus.New or TicketStatus.Open or TicketStatus.WaitingOnCustomer;
-
-    public static CrmTicket Raise(int number, Guid companyId, string subject, string? description, string? contactName, TicketPriority priority, Guid? assigneeEmployeeId, DateTime openedAt, DateTime responseDueAt, DateTime resolveDueAt)
-    {
-        var ticket = new CrmTicket
-        {
-            Number = number,
-            CompanyId = Guard.NotEmpty(companyId),
-            Status = TicketStatus.New,
-            OpenedAt = openedAt,
-            ResponseDueAt = responseDueAt,
-            ResolveDueAt = resolveDueAt,
-        };
-        ticket.Update(subject, description, contactName, priority, assigneeEmployeeId);
-        return ticket;
-    }
-
-    public void Update(string subject, string? description, string? contactName, TicketPriority priority, Guid? assigneeEmployeeId)
-    {
-        Subject = Guard.MaxLength(Guard.NotNullOrWhiteSpace(subject).Trim(), 200);
-        Description = CrmText.Optional(description, 4000);
-        ContactName = CrmText.Optional(contactName, 200);
-        Priority = Enum.IsDefined(priority) ? priority : TicketPriority.Normal;
-        AssigneeEmployeeId = assigneeEmployeeId;
-    }
-
-    public void MoveTo(Guid companyId) => CompanyId = Guard.NotEmpty(companyId);
-
-    public void Move(TicketStatus status, DateTime now)
-    {
-        if (!Enum.IsDefined(status))
-        {
-            throw new DomainRuleException("CRM_TICKET_STATUS", "Unknown status.");
-        }
-
-        // Anything other than leaving it new is the first response.
-        if (status != TicketStatus.New)
-        {
-            FirstResponseAt ??= now;
-        }
-
-        ResolvedAt = status is TicketStatus.Resolved or TicketStatus.Closed ? ResolvedAt ?? now : null;
-        Status = status;
-    }
-
-    /// <summary>Whether a deadline was missed, as of now for an open ticket.</summary>
-    public bool Breached(DateTime now)
-        => (FirstResponseAt ?? (IsOpen ? now : ResolvedAt ?? now)) > ResponseDueAt || (ResolvedAt ?? (IsOpen ? now : DateTime.MinValue)) > ResolveDueAt;
-}

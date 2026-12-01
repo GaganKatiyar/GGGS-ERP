@@ -1,0 +1,31 @@
+/* Marketing: the email editor and the inbox preview. Tokens come from the theme; the preview stays white like an email. */
+.mk-compose { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); gap: 1rem; align-items: start; }
+@media (max-width: 1000px) { .mk-compose { grid-template-columns: minmax(0, 1fr); } }
+.mk-editor { border: 1px solid var(--gggs-color-border-strong); border-radius: var(--gggs-radius-md); overflow: hidden; background: var(--gggs-color-surface); }
+.mk-tools { display: flex; flex-wrap: wrap; gap: 0.15rem; padding: 0.35rem; background: var(--gggs-color-surface-sunken, var(--gggs-color-surface-hover)); border-bottom: 1px solid var(--gggs-color-border); }
+.mk-tools button { border: 0; background: none; padding: 0.3rem 0.55rem; border-radius: var(--gggs-radius-sm); color: var(--gggs-color-text); font: inherit; font-size: 0.875rem; cursor: pointer; }
+.mk-tools button:hover { background: var(--gggs-color-surface-hover); }
+.mk-sep { width: 1px; background: var(--gggs-color-border-strong); margin: 0.2rem 0.25rem; }
+.mk-insert { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.5rem; border-bottom: 1px solid var(--gggs-color-border); }
+.mk-insert input { flex: 1 1 12rem; min-width: 0; }
+.mk-insert-error { color: var(--gggs-color-danger); font-size: 0.8125rem; }
+.mk-area { min-height: 15rem; padding: 0.85rem 1rem; outline: none; line-height: 1.6; overflow-wrap: anywhere; }
+.mk-area:focus { box-shadow: inset 0 0 0 2px var(--gggs-color-focus, var(--gggs-color-primary)); }
+.mk-area p { margin: 0 0 0.6rem; }
+.mk-area img, .mk-mail-body img { max-width: 100%; height: auto; }
+.mk-field { display: inline-block; padding: 0 0.35rem; border-radius: 4px; background: var(--gggs-color-info-subtle); color: var(--gggs-color-info); font-size: 0.85em; line-height: 1.5; user-select: all; }
+.mk-area a.btn, .mk-mail-body a.btn { display: inline-block; padding: 0.45rem 0.9rem; border-radius: 6px; background: #d81324; color: #fff; text-decoration: none; font-weight: 600; }
+.mk-fields { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0.5rem; border-top: 1px solid var(--gggs-color-border); font-size: 0.8125rem; color: var(--gggs-color-text-muted); }
+.mk-fields button { border: 1px solid var(--gggs-color-border); background: var(--gggs-color-surface); color: var(--gggs-color-text); border-radius: 999px; padding: 0.15rem 0.65rem; font: inherit; cursor: pointer; }
+.mk-fields button:hover { border-color: var(--gggs-color-border-strong); }
+.mk-side { position: sticky; top: 0.75rem; display: grid; gap: 0.4rem; }
+.mk-side > span { font-size: 0.8125rem; color: var(--gggs-color-text-muted); }
+.mk-mail { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fff; color: #0f172a; }
+.mk-mail-head { padding: 0.6rem 0.9rem; background: #f1f4f8; border-bottom: 1px solid #e2e8f0; font-size: 0.8125rem; line-height: 1.5; }
+.mk-mail-subject { display: block; font-weight: 700; font-size: 0.9rem; }
+.mk-mail-pre { display: block; color: #64748b; }
+.mk-mail-body { padding: 1rem; line-height: 1.6; font-size: 0.9rem; overflow-wrap: anywhere; }
+.mk-mail-body p { margin: 0 0 0.75rem; }
+.mk-mail-body a { color: #b0102a; }
+.mk-mail-empty { color: #94a3b8; }
+.mk-mail-foot { padding: 0.6rem 1rem; border-top: 1px solid #e2e8f0; font-size: 0.72rem; color: #64748b; text-align: center; line-height: 1.5; }

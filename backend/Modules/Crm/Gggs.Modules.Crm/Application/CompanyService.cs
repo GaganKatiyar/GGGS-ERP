@@ -30,11 +30,6 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
             rows = rows.Where(row => row.OwnerEmployeeId == owner);
         }
 
-        if (query.TerritoryId is { } territory)
-        {
-            rows = rows.Where(row => row.TerritoryId == territory);
-        }
-
         if (!string.IsNullOrWhiteSpace(query.Q))
         {
             string term = query.Q.Trim();
@@ -51,7 +46,6 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
         List<ContactItem> contacts = [.. (await dbContext.CrmContacts.AsNoTracking().Where(row => row.CompanyId == id).OrderBy(row => row.Name).ToListAsync(cancellationToken)).Select(CrmReader.Contact)];
         List<CrmDeal> deals = await dbContext.CrmDeals.AsNoTracking().Where(row => row.CompanyId == id).OrderByDescending(row => row.CloseOn).ToListAsync(cancellationToken);
         List<CrmLead> leads = await dbContext.CrmLeads.AsNoTracking().Where(row => row.CompanyId == id).OrderByDescending(row => row.CreatedDate).Take(50).ToListAsync(cancellationToken);
-        List<CrmTicket> tickets = await dbContext.CrmTickets.AsNoTracking().Where(row => row.CompanyId == id).OrderByDescending(row => row.OpenedAt).Take(50).ToListAsync(cancellationToken);
         List<Guid> dealIds = [.. deals.Select(deal => deal.Id)];
         List<CrmActivity> activities = await dbContext.CrmActivities.AsNoTracking()
             .Where(row => row.CompanyId == id || (row.DealId != null && dealIds.Contains(row.DealId.Value)))
@@ -61,7 +55,7 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
         return new CompanyDetail(
             row, company.Country, company.EmployeeCount, company.Phone, company.LinkedIn, company.Source, company.Notes, company.RenewalOn, contacts,
             await reader.DealRowsAsync(deals, cancellationToken), await reader.LeadRowsAsync(leads, cancellationToken),
-            await reader.TicketRowsAsync(tickets, cancellationToken), await reader.ActivitiesAsync(activities, cancellationToken), health);
+            await reader.ActivitiesAsync(activities, cancellationToken), health);
     }
 
     public async Task<CompanyDetail> SaveAsync(Guid? id, CompanyBody body, CancellationToken cancellationToken)
@@ -89,8 +83,6 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
         }
 
         company.Assign(body.OwnerEmployeeId ?? company.OwnerEmployeeId);
-        List<CrmTerritory> territories = await dbContext.CrmTerritories.AsNoTracking().ToListAsync(cancellationToken);
-        company.PlaceIn(body.TerritoryId is { } territory && territories.Any(row => row.Id == territory) ? territory : CrmAccess.TerritoryFor(territories, company.City, company.Country));
         await dbContext.SaveChangesAsync(cancellationToken);
         return await GetAsync(company.Id, cancellationToken);
     }
@@ -147,7 +139,7 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
         return [.. pairs.Take(100).Select(pair => new DuplicatePair(pair.Reason, rows[pair.First.Id], rows[pair.Second.Id]))];
     }
 
-    /// <summary>Keeps one company and moves everything of the other onto it: contacts, leads, deals, activity and tickets.</summary>
+    /// <summary>Keeps one company and moves everything of the other onto it: contacts, leads, deals and activity.</summary>
     public async Task<CompanyDetail> MergeAsync(Guid keepId, Guid otherId, CancellationToken cancellationToken)
     {
         if (keepId == otherId)
@@ -182,17 +174,12 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
 
         foreach (CrmDeal deal in await dbContext.CrmDeals.Where(row => row.CompanyId == otherId).ToListAsync(cancellationToken))
         {
-            deal.Update(new DealDetails(deal.Name, keepId, deal.ContactId, deal.Amount, deal.Currency, deal.CloseOn, deal.NextStep, deal.Source, deal.Description, deal.CampaignId, deal.CompetitorIds));
+            deal.Update(new DealDetails(deal.Name, keepId, deal.ContactId, deal.Amount, deal.Currency, deal.CloseOn, deal.NextStep, deal.Source, deal.Description, deal.CampaignId));
         }
 
         foreach (CrmActivity activity in await dbContext.CrmActivities.Where(row => row.CompanyId == otherId).ToListAsync(cancellationToken))
         {
             activity.MoveTo(null, null, keepId);
-        }
-
-        foreach (CrmTicket ticket in await dbContext.CrmTickets.Where(row => row.CompanyId == otherId).ToListAsync(cancellationToken))
-        {
-            ticket.MoveTo(keepId);
         }
 
         dbContext.CrmCompanies.Remove(other);
@@ -283,7 +270,6 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
         Dictionary<string, CrmCompany> byDomain = existing.Where(row => row.Domain is not null).GroupBy(row => row.Domain!).ToDictionary(group => group.Key, group => group.First());
         Dictionary<string, CrmCompany> byName = existing.Where(row => row.Domain is null).GroupBy(row => row.NameKey).ToDictionary(group => group.Key, group => group.First());
         HashSet<string> emails = [.. await dbContext.CrmContacts.AsNoTracking().Where(row => row.Email != null).Select(row => row.Email!).ToListAsync(cancellationToken)];
-        List<CrmTerritory> territories = await dbContext.CrmTerritories.AsNoTracking().ToListAsync(cancellationToken);
         Dictionary<string, int> seenInFile = new(StringComparer.OrdinalIgnoreCase);
         List<ImportRowReport> report = [];
         int created = 0, matched = 0, repeated = 0, errors = 0, contacts = 0;
@@ -339,7 +325,6 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
                 created++;
                 outcome = "New";
                 company = CrmCompany.Create(details, LifecycleStage.Raw, null);
-                company.PlaceIn(CrmAccess.TerritoryFor(territories, company.City, company.Country));
                 dbContext.CrmCompanies.Add(company);
                 createdIds.Add(company.Id);
                 if (company.Domain is { } newDomain)
@@ -411,16 +396,14 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
     }
 
     /// <summary>
-    /// A customer's health out of 100: open tickets, missed SLAs in the last 90 days, how long since
-    /// anyone spoke to them, and a renewal coming up all take points off.
+    /// A customer's health out of 100: going quiet (no call, meeting, email or note logged for 30 or 60 days)
+    /// and a renewal coming up or missed take points off. Support issues live with the project, in Projects.
     /// </summary>
     private async Task<List<HealthItem>> HealthOfAsync(IReadOnlyList<CrmCompany> customers, CancellationToken cancellationToken)
     {
         CrmSettings settings = await access.SettingsAsync(cancellationToken);
         DateOnly today = await access.TodayAsync(cancellationToken);
-        DateTime now = access.Now;
         List<Guid> ids = [.. customers.Select(row => row.Id)];
-        List<CrmTicket> tickets = await dbContext.CrmTickets.AsNoTracking().Where(row => ids.Contains(row.CompanyId) && row.OpenedAt >= now.AddDays(-90)).ToListAsync(cancellationToken);
         CrmStage won = await access.StageOfKindAsync(StageKind.Won, cancellationToken);
         DateOnly yearAgo = today.AddYears(-1);
         List<CrmDeal> wonDeals = await dbContext.CrmDeals.AsNoTracking().Where(row => ids.Contains(row.CompanyId) && row.StageId == won.Id && row.ClosedOn >= yearAgo).ToListAsync(cancellationToken);
@@ -444,33 +427,23 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
         List<HealthItem> items = [];
         foreach (CrmCompany company in customers)
         {
-            List<CrmTicket> mine = [.. tickets.Where(row => row.CompanyId == company.Id)];
-            int open = mine.Count(row => row.IsOpen);
-            int breaches = mine.Count(row => row.Breached(now));
             DateOnly? lastOn = last.TryGetValue(company.Id, out DateTime at) ? DateOnly.FromDateTime(at) : null;
             List<string> signals = [];
             int score = 100;
-            if (open > 0)
-            {
-                score -= Math.Min(30, open * 10);
-                signals.Add(open == 1 ? "1 open ticket" : $"{open} open tickets");
-            }
-
-            if (breaches > 0)
-            {
-                score -= Math.Min(30, breaches * 15);
-                signals.Add(breaches == 1 ? "1 missed SLA in 90 days" : $"{breaches} missed SLAs in 90 days");
-            }
-
             if (lastOn is null || lastOn < today.AddDays(-60))
             {
-                score -= 20;
+                score -= 40;
                 signals.Add(lastOn is null ? "No activity logged" : $"No contact since {lastOn:d MMM yyyy}");
+            }
+            else if (lastOn < today.AddDays(-30))
+            {
+                score -= 15;
+                signals.Add($"No contact since {lastOn:d MMM yyyy}");
             }
 
             if (company.RenewalOn is { } renewal && renewal <= today.AddDays(90))
             {
-                score -= 10;
+                score -= renewal < today ? 30 : 20;
                 signals.Add(renewal < today ? "Renewal date has passed" : $"Renews {renewal:d MMM yyyy}");
             }
 
@@ -480,7 +453,7 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
             }
 
             decimal arr = await access.SumAsync(wonDeals.Where(row => row.CompanyId == company.Id), cancellationToken);
-            items.Add(new HealthItem(company.Id, company.Name, Math.Clamp(score, 0, 100), arr, settings.Currency, company.RenewalOn, open, breaches, lastOn, signals,
+            items.Add(new HealthItem(company.Id, company.Name, Math.Clamp(score, 0, 100), arr, settings.Currency, company.RenewalOn, lastOn, signals,
                 company.OwnerEmployeeId, company.OwnerEmployeeId is { } owner ? names.GetValueOrDefault(owner) : null));
         }
 

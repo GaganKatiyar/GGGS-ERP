@@ -5,10 +5,10 @@ import { PermissionStore } from '@gggs/core/permissions';
 import { EmployeeSelect } from '@gggs/shared/employee-reference';
 import { FormDialog, Skeleton } from '@gggs/shared/ui';
 import { CrmApi } from './crm-api';
-import type { CrmSettings, ScoringRule, ScoringRuleKind, SlaItem, StageInput, StageItem, TerritoryItem } from './crm-models';
+import type { CrmSettings, ScoringRule, ScoringRuleKind, StageInput, StageItem } from './crm-models';
 import { CrmChip, RULE_KIND_LABEL, errorText } from './crm-shared';
 
-const RULE_KINDS: readonly ScoringRuleKind[] = ['TitleContains', 'CompanySizeAtLeast', 'SourceIs', 'FreeEmailDomain', 'InTerritory', 'Signal'];
+const RULE_KINDS: readonly ScoringRuleKind[] = ['TitleContains', 'CompanySizeAtLeast', 'SourceIs', 'FreeEmailDomain', 'Signal'];
 
 /** CRM settings › Pipeline stages: the open stages in order with their probabilities, and the CRM's general settings. */
 @Component({
@@ -247,11 +247,11 @@ export class CrmScoringPage {
   }
 
   protected needsValue(kind: ScoringRuleKind): boolean {
-    return kind !== 'FreeEmailDomain' && kind !== 'InTerritory';
+    return kind !== 'FreeEmailDomain';
   }
 
   protected hint(kind: ScoringRuleKind): string {
-    return { TitleContains: 'director, head, cto', CompanySizeAtLeast: '200', SourceIs: 'referral, partner', Signal: 'pricing', FreeEmailDomain: '', InTerritory: '' }[kind];
+    return { TitleContains: 'director, head, cto', CompanySizeAtLeast: '200', SourceIs: 'referral, partner', Signal: 'pricing', FreeEmailDomain: '' }[kind];
   }
 
   protected set(index: number, change: Partial<ScoringRule>): void {
@@ -278,190 +278,6 @@ export class CrmScoringPage {
       this.saved.set(true);
     } catch (error) {
       this.error.set(errorText(error, 'The scoring could not be saved.'));
-    } finally {
-      this.busy.set(false);
-    }
-  }
-}
-
-/** CRM settings › Territories: the places each covers and who owns it; who sees what is set on roles. */
-@Component({
-  selector: 'gggs-crm-territories-page',
-  imports: [FormsModule, RouterLink, Skeleton, FormDialog, EmployeeSelect],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
-  styleUrls: ['./styles/crm-base.css', './styles/crm-parts.css'],
-  template: `
-    <div class="crm">
-      <div class="crm-head">
-        <div><h1>Territories</h1><p>New and imported companies whose city or country a territory lists are put in it. Lead scoring can reward companies in a territory.</p></div>
-        @if (canManage) {
-          <div class="crm-acts"><button type="button" class="btn btn--primary" (click)="edit(null)"><i class="pi pi-plus" aria-hidden="true"></i> Add territory</button></div>
-        }
-      </div>
-      @if (error()) {
-        <p class="alert alert--danger" role="alert">{{ error() }}</p>
-      }
-      @if (rows(); as list) {
-        <div class="table-wrap">
-          <table class="table crm-table">
-            <thead><tr><th>Territory</th><th>Covers</th><th>Owner</th><th class="crm-r">Companies</th><th><span class="sr-only">Actions</span></th></tr></thead>
-            <tbody>
-              @for (row of list; track row.id) {
-                <tr>
-                  <td><b>{{ row.name }}</b></td><td>{{ row.covers || '—' }}</td><td>{{ row.ownerName ?? '—' }}</td><td class="crm-r">{{ row.companyCount }}</td>
-                  <td class="crm-r">@if (canManage) {<button type="button" class="btn btn--sm" (click)="edit(row)">Edit</button><button type="button" class="btn btn--sm btn--ghost" (click)="remove(row)" aria-label="Delete territory"><i class="pi pi-trash" aria-hidden="true"></i></button>}</td>
-                </tr>
-              } @empty {
-                <tr><td colspan="5" class="crm-empty">No territories yet.</td></tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      } @else if (!error()) {
-        <gggs-skeleton [lines]="5" />
-      }
-      <section class="crm-card">
-        <h3>Who sees which records</h3>
-        <p style="margin: 0 0 0.6rem">Each CRM permission on a role has a data scope: <b>Own</b> (records one owns), a <b>reports</b> scope (the team's too) or <b>Tenant</b> (everyone's). Set it next to the CRM permissions on the role.</p>
-        <a class="btn btn--sm" routerLink="/admin/roles">Open Settings › Roles</a>
-      </section>
-    </div>
-    <gggs-form-dialog [(visible)]="open" [title]="editing() ? 'Edit territory' : 'Add a territory'" [busy]="busy()" [error]="formError()" (save)="save()">
-      <div class="form-grid">
-        <label class="field form-grid__full"><span class="field__label field__label--required">Name</span><input type="text" maxlength="100" [(ngModel)]="name" name="name" /></label>
-        <label class="field form-grid__full"><span class="field__label">Covers (cities, states or countries, comma-separated)</span><input type="text" maxlength="1000" [(ngModel)]="covers" name="covers" placeholder="Mumbai, Pune, Ahmedabad" /></label>
-        <label class="field form-grid__full"><span class="field__label">Owner</span><gggs-employee-select [(ngModel)]="owner" name="owner" /></label>
-      </div>
-    </gggs-form-dialog>
-  `,
-})
-export class CrmTerritoriesPage {
-  private readonly api = inject(CrmApi);
-  protected readonly canManage = inject(PermissionStore).has('crm.settings.manage');
-  protected readonly rows = signal<readonly TerritoryItem[] | null>(null);
-  protected readonly error = signal<string | null>(null);
-  protected readonly formError = signal<string | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly open = signal(false);
-  protected readonly editing = signal<TerritoryItem | null>(null);
-  protected name = '';
-  protected covers = '';
-  protected owner: string | null = null;
-
-  constructor() {
-    this.api.territories().then((rows) => this.rows.set(rows), (error: unknown) => this.error.set(errorText(error, 'The territories could not be loaded.')));
-  }
-
-  protected edit(row: TerritoryItem | null): void {
-    this.editing.set(row);
-    this.name = row?.name ?? '';
-    this.covers = row?.covers ?? '';
-    this.owner = row?.ownerEmployeeId ?? null;
-    this.formError.set(null);
-    this.open.set(true);
-  }
-
-  protected async save(): Promise<void> {
-    if (!this.name.trim()) {
-      this.formError.set('Give the territory a name.');
-      return;
-    }
-
-    this.busy.set(true);
-    try {
-      this.rows.set(await this.api.saveTerritory(this.editing()?.id ?? null, { name: this.name.trim(), covers: this.covers || null, ownerEmployeeId: this.owner }));
-      this.api.forgetOptions();
-      this.open.set(false);
-    } catch (error) {
-      this.formError.set(errorText(error, 'The territory could not be saved.'));
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  protected async remove(row: TerritoryItem): Promise<void> {
-    try {
-      this.rows.set(await this.api.deleteTerritory(row.id));
-      this.api.forgetOptions();
-    } catch (error) {
-      this.error.set(errorText(error, 'The territory could not be deleted.'));
-    }
-  }
-}
-
-/** CRM settings › SLA policies: how fast customer tickets of each priority are answered and resolved. */
-@Component({
-  selector: 'gggs-crm-sla-page',
-  imports: [FormsModule, Skeleton],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
-  styleUrls: ['./styles/crm-base.css', './styles/crm-parts.css'],
-  template: `
-    <div class="crm">
-      <div class="crm-head">
-        <div><h1>SLA policies</h1><p>A new ticket takes its deadlines from its priority. Business hours run Monday to Friday, 9:00 to 18:00 in the organisation's time zone; holidays are not taken out yet.</p></div>
-        @if (canManage) {
-          <div class="crm-acts"><button type="button" class="btn btn--primary" [disabled]="busy()" (click)="save()">Save policies</button></div>
-        }
-      </div>
-      @if (error()) {
-        <p class="alert alert--danger" role="alert">{{ error() }}</p>
-      }
-      @if (saved()) {
-        <p class="alert alert--success" role="status">Saved. New tickets use these deadlines.</p>
-      }
-      @if (rows().length) {
-        <div class="table-wrap">
-          <table class="table crm-table">
-            <thead><tr><th>Priority</th><th>First response (minutes)</th><th>Resolution (minutes)</th><th>Clock runs</th></tr></thead>
-            <tbody>
-              @for (row of rows(); track row.priority; let i = $index) {
-                <tr>
-                  <td><b>{{ row.priority }}</b></td>
-                  <td><input type="number" min="1" style="width: 8rem" [disabled]="!canManage" [ngModel]="row.firstResponseMinutes" (ngModelChange)="set(i, { firstResponseMinutes: +$event || 1 })" [attr.aria-label]="row.priority + ' first response'" /> <span class="crm-muted">{{ span(row.firstResponseMinutes) }}</span></td>
-                  <td><input type="number" min="1" style="width: 8rem" [disabled]="!canManage" [ngModel]="row.resolutionMinutes" (ngModelChange)="set(i, { resolutionMinutes: +$event || 1 })" [attr.aria-label]="row.priority + ' resolution'" /> <span class="crm-muted">{{ span(row.resolutionMinutes) }}</span></td>
-                  <td><select [disabled]="!canManage" [ngModel]="row.businessHoursOnly" (ngModelChange)="set(i, { businessHoursOnly: $event })" [attr.aria-label]="row.priority + ' clock'"><option [ngValue]="true">Business hours</option><option [ngValue]="false">Around the clock</option></select></td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      } @else if (!error()) {
-        <gggs-skeleton [lines]="4" />
-      }
-    </div>
-  `,
-})
-export class CrmSlaPage {
-  private readonly api = inject(CrmApi);
-  protected readonly canManage = inject(PermissionStore).has('crm.settings.manage');
-  protected readonly rows = signal<readonly SlaItem[]>([]);
-  protected readonly error = signal<string | null>(null);
-  protected readonly saved = signal(false);
-  protected readonly busy = signal(false);
-
-  constructor() {
-    this.api.sla().then((rows) => this.rows.set(rows), (error: unknown) => this.error.set(errorText(error, 'The SLA policies could not be loaded.')));
-  }
-
-  protected span(minutes: number): string {
-    return minutes < 60 ? `${minutes} min` : minutes % 60 === 0 ? `${minutes / 60} h` : `${(minutes / 60).toFixed(1)} h`;
-  }
-
-  protected set(index: number, change: Partial<SlaItem>): void {
-    this.rows.update((rows) => rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
-    this.saved.set(false);
-  }
-
-  protected async save(): Promise<void> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      this.rows.set(await this.api.saveSla(this.rows()));
-      this.saved.set(true);
-    } catch (error) {
-      this.error.set(errorText(error, 'The policies could not be saved.'));
     } finally {
       this.busy.set(false);
     }

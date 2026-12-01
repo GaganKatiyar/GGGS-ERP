@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { ApiError } from '@gggs/core/http';
 import type {
   ActivityKind, CampaignStatus, CampaignType, EstimateStatus, HandoverStatus, LeadStatus, LifecycleStage, PresalesStatus, ProposalStatus, ScoringRuleKind,
-  SequenceStepKind, TicketPriority, TicketStatus,
+  SequenceStepKind, TicketPriority,
 } from './crm-models';
 
 /** The API's message when there is one, otherwise the fallback. */
@@ -131,15 +131,11 @@ export const CAMPAIGN_TONE: Readonly<Record<CampaignStatus, string>> = { Planned
 
 export const STEP_KINDS: readonly SequenceStepKind[] = ['Email', 'Call', 'LinkedIn', 'Task'];
 
-export const TICKET_STATUSES: readonly TicketStatus[] = ['New', 'Open', 'WaitingOnCustomer', 'Resolved', 'Closed'];
-export const TICKET_LABEL: Readonly<Record<TicketStatus, string>> = { New: 'New', Open: 'Open', WaitingOnCustomer: 'Waiting on customer', Resolved: 'Resolved', Closed: 'Closed' };
-
 export const RULE_KIND_LABEL: Readonly<Record<ScoringRuleKind, string>> = {
   TitleContains: 'Job title contains',
   CompanySizeAtLeast: 'Company size at least',
   SourceIs: 'Lead source is',
   FreeEmailDomain: 'Free email address',
-  InTerritory: 'In one of our territories',
   Signal: 'Rep marks the signal',
 };
 

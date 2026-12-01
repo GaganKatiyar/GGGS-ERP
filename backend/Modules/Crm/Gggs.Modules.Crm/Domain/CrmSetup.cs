@@ -119,9 +119,6 @@ public enum ScoringRuleKind
     /// <summary>The email is on a free mail domain (gmail.com and the like).</summary>
     FreeEmailDomain = 4,
 
-    /// <summary>The company sits in one of the organisation's territories.</summary>
-    InTerritory = 5,
-
     /// <summary>The lead has been marked with this signal by a rep (visited pricing, opened emails).</summary>
     Signal = 6,
 }
@@ -185,119 +182,13 @@ public sealed class CrmScoringRule : TenantAggregateRoot
     public IReadOnlyList<string> Words() => [.. Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(word => word.ToLowerInvariant())];
 }
 
-/// <summary>A sales territory: the places it covers and who owns it. New companies there are put in it.</summary>
-public sealed class CrmTerritory : TenantAggregateRoot
-{
-    private CrmTerritory()
-    {
-        Name = string.Empty;
-        Covers = string.Empty;
-    }
-
-    public string Name { get; private set; }
-
-    /// <summary>Comma-separated cities, states or countries.</summary>
-    public string Covers { get; private set; }
-
-    public Guid? OwnerEmployeeId { get; private set; }
-
-    public static CrmTerritory Create(string name, string covers, Guid? ownerEmployeeId)
-    {
-        var territory = new CrmTerritory();
-        territory.Update(name, covers, ownerEmployeeId);
-        return territory;
-    }
-
-    public void Update(string name, string covers, Guid? ownerEmployeeId)
-    {
-        Name = Guard.MaxLength(Guard.NotNullOrWhiteSpace(name).Trim(), 100);
-        Covers = Guard.MaxLength((covers ?? string.Empty).Trim(), 1000);
-        OwnerEmployeeId = ownerEmployeeId;
-    }
-
-    /// <summary>Whether a city, state or country is one this territory lists.</summary>
-    public bool CoversPlace(params string?[] places)
-    {
-        HashSet<string> listed = [.. Covers.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(place => place.ToLowerInvariant())];
-        return places.Any(place => !string.IsNullOrWhiteSpace(place) && listed.Contains(place.Trim().ToLowerInvariant()));
-    }
-}
-
+/// <summary>How urgent a presales request is.</summary>
 public enum TicketPriority
 {
     Low = 1,
     Normal = 2,
     High = 3,
     Urgent = 4,
-}
-
-/// <summary>How fast a customer ticket of one priority must be answered and resolved.</summary>
-public sealed class CrmSlaPolicy : TenantAggregateRoot
-{
-    private CrmSlaPolicy()
-    {
-    }
-
-    public TicketPriority Priority { get; private set; }
-
-    public int FirstResponseMinutes { get; private set; }
-
-    public int ResolutionMinutes { get; private set; }
-
-    /// <summary>The clock runs Monday to Friday, 9:00 to 18:00 local time; otherwise around the clock.</summary>
-    public bool BusinessHoursOnly { get; private set; }
-
-    public static CrmSlaPolicy Create(TicketPriority priority, int firstResponseMinutes, int resolutionMinutes, bool businessHoursOnly)
-    {
-        var policy = new CrmSlaPolicy { Priority = priority };
-        policy.Update(firstResponseMinutes, resolutionMinutes, businessHoursOnly);
-        return policy;
-    }
-
-    public void Update(int firstResponseMinutes, int resolutionMinutes, bool businessHoursOnly)
-    {
-        if (firstResponseMinutes < 1 || resolutionMinutes < firstResponseMinutes || resolutionMinutes > 60 * 24 * 90)
-        {
-            throw new DomainRuleException("CRM_SLA", "First response needs at least a minute and resolution no less than first response, within 90 days.");
-        }
-
-        FirstResponseMinutes = firstResponseMinutes;
-        ResolutionMinutes = resolutionMinutes;
-        BusinessHoursOnly = businessHoursOnly;
-    }
-
-    /// <summary>When a clock started at <paramref name="startLocal"/> (tenant local time) runs out after <paramref name="minutes"/>.</summary>
-    public static DateTime AddWorkingMinutes(DateTime startLocal, int minutes, bool businessHoursOnly)
-    {
-        if (!businessHoursOnly)
-        {
-            return startLocal.AddMinutes(minutes);
-        }
-
-        const int open = 9, close = 18;
-        DateTime at = startLocal;
-        int left = minutes;
-        while (left > 0)
-        {
-            if (at.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || at.Hour >= close)
-            {
-                at = at.Date.AddDays(1).AddHours(open);
-                continue;
-            }
-
-            if (at.Hour < open)
-            {
-                at = at.Date.AddHours(open);
-            }
-
-            int today = (int)(at.Date.AddHours(close) - at).TotalMinutes;
-            int step = Math.Min(today, left);
-            at = at.AddMinutes(step);
-            left -= step;
-        }
-
-        return at;
-    }
 }
 
 /// <summary>A sales target: what an owner should close in one financial quarter.</summary>
@@ -328,41 +219,6 @@ public sealed class CrmTarget : TenantAggregateRoot
     }
 
     public void Set(decimal amount) => Amount = amount >= 0 ? decimal.Round(amount, 2) : throw new DomainRuleException("CRM_TARGET", "A target cannot be negative.");
-}
-
-/// <summary>A competitor and how we beat them: the battle card reps see on deals against them.</summary>
-public sealed class CrmCompetitor : TenantAggregateRoot
-{
-    private CrmCompetitor()
-    {
-        Name = string.Empty;
-    }
-
-    public string Name { get; private set; }
-
-    public string? Website { get; private set; }
-
-    public string? Strengths { get; private set; }
-
-    public string? Weaknesses { get; private set; }
-
-    public string? HowToWin { get; private set; }
-
-    public static CrmCompetitor Create(string name, string? website, string? strengths, string? weaknesses, string? howToWin)
-    {
-        var competitor = new CrmCompetitor();
-        competitor.Update(name, website, strengths, weaknesses, howToWin);
-        return competitor;
-    }
-
-    public void Update(string name, string? website, string? strengths, string? weaknesses, string? howToWin)
-    {
-        Name = Guard.MaxLength(Guard.NotNullOrWhiteSpace(name).Trim(), 100);
-        Website = CrmText.Optional(website, 200);
-        Strengths = CrmText.Optional(strengths, 1000);
-        Weaknesses = CrmText.Optional(weaknesses, 1000);
-        HowToWin = CrmText.Optional(howToWin, 1000);
-    }
 }
 
 /// <summary>Small text rules the CRM's records share.</summary>

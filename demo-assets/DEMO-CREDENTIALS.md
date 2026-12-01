@@ -26,14 +26,15 @@ All addresses use the reserved `demotech.example` domain, so no email can ever r
 Each account is linked to the employee it acts as, so self-service, team views and the approvals
 inbox show that person's own work. Roles are the organisation's standard roles, plus three custom roles
 built from permissions as the role editor would: Demo Administrator, Sales Manager (Delivery Manager
-plus sales bookings) and Billing Approver (approve billing and sales bookings).
+plus sales bookings and every CRM and Marketing permission except CRM settings) and Billing Approver (approve billing
+and sales bookings).
 
 | Persona | Sign in as | Acts as | Roles | Good for showing |
 |---|---|---|---|---|
 | Demo Administrator | `priya.menon@demotech.example` | Priya Menon, HR | Demo Administrator (custom), Payroll Administrator, Employee | Every module, settings and audit log as read-only administration |
 | HR Manager | `kavya.reddy@demotech.example` | Kavya Reddy, People Partner | HR Administrator, Employee | Employees, org chart, attendance, leave, onboarding, exits |
 | Finance Manager | `kavita.sharma@demotech.example` | Kavita Sharma, Head of Finance | Finance, Payroll Administrator, Billing Approver (custom), Employee | Payroll, invoicing, project financials, expenses, compliance |
-| Sales Manager | `rahul.verma@demotech.example` | Rahul Verma, Revenue Operations | Sales Manager (custom), Employee | Sales bookings, customers, contracts, portfolio |
+| Sales Manager | `rahul.verma@demotech.example` | Rahul Verma, Revenue Operations | Sales Manager (custom), Employee | CRM leads, pipeline, deals, proposals; Marketing campaigns, audiences, sequences; sales bookings, customers, contracts |
 | Delivery & Project Manager | `vikram.shah@demotech.example` | Vikram Shah, Head of Cloud & Infrastructure | Delivery Manager, Project Manager, Resource Manager, Employee | Projects, milestones, resources, utilization, billing raised from work |
 | Recruiter | `sneha.kapoor@demotech.example` | Sneha Kapoor, Talent Partner | Recruiter, Employee | Requirements, candidates, interviews, offers, analytics |
 | IT & Asset Administrator | `deepak.joshi@demotech.example` | Deepak Joshi, Technology Operations | IT Administrator, Asset Administrator, Employee | IT equipment and admin inventory, helpdesk |

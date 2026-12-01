@@ -3,7 +3,22 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CrmApi } from './crm-api';
 import type { ImportPreview, ImportResult } from './crm-models';
+import { CrmViewToggle, PROSPECT_VIEWS } from './crm-view-toggle';
 import { CrmChip, errorText } from './crm-shared';
+
+/** Headers the import matches on its own (CompanyService.HeaderMap on the API). */
+const SAMPLE_COLUMNS = ['Company name', 'Website', 'Industry', 'City', 'Country', 'Company size', 'Company phone', 'Company LinkedIn', 'First name', 'Last name', 'Job title', 'Email', 'Mobile'];
+
+const SAMPLE_ROWS = [
+  ['Acme Analytics Pvt Ltd', 'acmeanalytics.example', 'Software', 'Bengaluru', 'India', '250', '+91 80 4000 1000', 'https://www.linkedin.com/company/acme-analytics', 'Ravi', 'Kumar', 'Head of Engineering', 'ravi.kumar@acmeanalytics.example', '+91 98450 11111'],
+  ['Acme Analytics Pvt Ltd', 'acmeanalytics.example', 'Software', 'Bengaluru', 'India', '250', '+91 80 4000 1000', 'https://www.linkedin.com/company/acme-analytics', 'Neha', 'Gupta', 'Procurement Manager', 'neha.gupta@acmeanalytics.example', '+91 98450 22222'],
+  ['Northwind Retail', 'northwindretail.example', 'Retail', 'Mumbai', 'India', '1200', '+91 22 6100 2000', '', 'Arjun', 'Mehta', 'CTO', 'arjun.mehta@northwindretail.example', ''],
+  ['Bluefin Logistics, Inc.', 'bluefinlogistics.example', 'Logistics', 'Singapore', 'Singapore', '80', '', '', 'Li', 'Wei', 'Operations Director', 'li.wei@bluefinlogistics.example', '+65 9123 4567'],
+];
+
+function csvCell(value: string): string {
+  return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
 
 /**
  * CRM › Import prospects: a CSV from LinkedIn, Apollo or ZoomInfo in three steps. Columns are
@@ -11,13 +26,19 @@ import { CrmChip, errorText } from './crm-shared';
  */
 @Component({
   selector: 'gggs-crm-import-page',
-  imports: [FormsModule, RouterLink, CrmChip],
+  imports: [FormsModule, RouterLink, CrmChip, CrmViewToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrls: ['./styles/crm-base.css', './styles/crm-parts.css', './styles/crm-doc.css', './styles/crm-edit.css'],
   template: `
     <div class="crm">
-      <div class="crm-head"><div><h1>Import prospects</h1><p>Companies and their contacts from a CSV. Companies already here are matched by website, then by name when there is no website; their new contacts are added to them.</p></div></div>
+      <div class="crm-head">
+        <div><h1>Import prospects</h1><p>Companies and their contacts from a CSV. Companies already here are matched by website, then by name when there is no website; their new contacts are added to them.</p></div>
+        <div class="crm-acts">
+          <gggs-crm-view-toggle [views]="views" active="import" label="Prospect database view" />
+          <button type="button" class="btn" (click)="downloadSample()"><i class="pi pi-download" aria-hidden="true"></i> Download sample file</button>
+        </div>
+      </div>
       <section class="crm-card">
         <div class="crm-steps" style="margin-bottom: 1rem">
           @for (label of ['Upload file', 'Match columns', 'Check and import']; track label; let i = $index) {
@@ -34,6 +55,9 @@ import { CrmChip, errorText } from './crm-shared';
               <span class="crm-sub">In Excel: File › Save as › CSV UTF-8. Up to 5,000 rows and 5 MB.</span>
               <input id="crm-import-file" type="file" accept=".csv,.txt" [disabled]="busy()" (change)="choose($any($event.target).files?.[0])" />
             </label>
+            <p class="crm-sub" style="margin-top: 0.75rem">
+              Not sure of the layout? Use <b>Download sample file</b> above, fill it in and upload it here. One row per contact; repeat the company on each of its contacts' rows.
+            </p>
           }
           @case (2) {
             @if (preview(); as p) {
@@ -106,6 +130,7 @@ import { CrmChip, errorText } from './crm-shared';
   `,
 })
 export class CrmImportPage {
+  protected readonly views = PROSPECT_VIEWS;
   private readonly api = inject(CrmApi);
   protected readonly step = signal(1);
   protected readonly file = signal<File | null>(null);
@@ -114,6 +139,19 @@ export class CrmImportPage {
   protected readonly result = signal<ImportResult | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  /** A ready-to-fill CSV whose headers all match on their own; Acme has two contacts to show how rows group. */
+  protected downloadSample(): void {
+    const csv = [SAMPLE_COLUMNS, ...SAMPLE_ROWS].map((row) => row.map(csvCell).join(',')).join('\r\n');
+    // The byte-order mark makes Excel open the file as UTF-8.
+    const blob = new Blob(['﻿' + csv + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'crm-prospects-sample.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   protected matched(): number {
     return Object.values(this.mapping()).filter(Boolean).length;

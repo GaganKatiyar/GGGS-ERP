@@ -4,9 +4,8 @@ export type StageKind = 'Open' | 'Won' | 'Lost';
 export type LifecycleStage = 'Raw' | 'Verified' | 'Targeted' | 'Lead' | 'Opportunity' | 'Customer' | 'Churned' | 'Disqualified';
 export type LeadStatus = 'New' | 'AttemptedContact' | 'Contacted' | 'Interested' | 'Qualified' | 'Nurturing' | 'Converted' | 'Disqualified';
 export type ActivityKind = 'Call' | 'Email' | 'Meeting' | 'Note' | 'Task' | 'Update';
-export type ScoringRuleKind = 'TitleContains' | 'CompanySizeAtLeast' | 'SourceIs' | 'FreeEmailDomain' | 'InTerritory' | 'Signal';
+export type ScoringRuleKind = 'TitleContains' | 'CompanySizeAtLeast' | 'SourceIs' | 'FreeEmailDomain' | 'Signal';
 export type TicketPriority = 'Low' | 'Normal' | 'High' | 'Urgent';
-export type TicketStatus = 'New' | 'Open' | 'WaitingOnCustomer' | 'Resolved' | 'Closed';
 export type PresalesStatus = 'New' | 'Assigned' | 'InAnalysis' | 'WaitingOnCustomer' | 'SolutionDesign' | 'Estimation' | 'DemoOrPoc' | 'Completed' | 'Cancelled';
 export type EstimateStatus = 'Draft' | 'Submitted' | 'Approved' | 'Rejected' | 'Superseded';
 export type ProposalStatus = 'Draft' | 'InReview' | 'Approved' | 'Sent' | 'Accepted' | 'Declined' | 'Expired';
@@ -24,19 +23,14 @@ export interface SignalOption { readonly code: string; readonly label: string }
 export interface CrmSettings { readonly hotThreshold: number; readonly discountLimitPercent: number; readonly currency: string; readonly fiscalYearStartMonth: number }
 export interface StageItem { readonly id: string; readonly name: string; readonly probability: number; readonly colour: string; readonly sortOrder: number; readonly kind: StageKind; readonly dealCount: number }
 export interface StageInput { readonly id: string | null; readonly name: string; readonly probability: number; readonly colour: string; readonly kind: StageKind }
-export interface TerritoryItem { readonly id: string; readonly name: string; readonly covers: string; readonly ownerEmployeeId: string | null; readonly ownerName: string | null; readonly companyCount: number }
-export interface TerritoryInput { readonly name: string; readonly covers: string | null; readonly ownerEmployeeId: string | null }
 export interface ScoringRule { readonly id: string | null; readonly kind: ScoringRuleKind; readonly label: string; readonly value: string | null; readonly points: number; readonly enabled: boolean }
 export interface ScoringView { readonly hotThreshold: number; readonly rules: readonly ScoringRule[] }
-export interface SlaItem { readonly priority: TicketPriority; readonly firstResponseMinutes: number; readonly resolutionMinutes: number; readonly businessHoursOnly: boolean }
 
 export interface CrmOptions {
   readonly settings: CrmSettings;
   readonly stages: readonly StageItem[];
-  readonly competitors: readonly NamedItem[];
   readonly campaigns: readonly NamedItem[];
   readonly sequences: readonly NamedItem[];
-  readonly territories: readonly TerritoryItem[];
   readonly signals: readonly SignalOption[];
   readonly industries: readonly string[];
   readonly sources: readonly string[];
@@ -52,8 +46,6 @@ export interface CompanyRow {
   readonly lifecycle: LifecycleStage;
   readonly ownerEmployeeId: string | null;
   readonly ownerName: string | null;
-  readonly territoryId: string | null;
-  readonly territoryName: string | null;
   readonly contacts: number;
   readonly openDeals: number;
   readonly openAmount: number;
@@ -69,8 +61,6 @@ export interface HealthItem {
   readonly arr: number;
   readonly currency: string;
   readonly renewalOn: string | null;
-  readonly openTickets: number;
-  readonly breaches: number;
   readonly lastActivityOn: string | null;
   readonly signals: readonly string[];
   readonly ownerEmployeeId: string | null;
@@ -88,7 +78,6 @@ export interface CompanyDetail {
   readonly contacts: readonly ContactItem[];
   readonly deals: readonly DealRow[];
   readonly leads: readonly LeadRow[];
-  readonly tickets: readonly TicketRow[];
   readonly activities: readonly ActivityItem[];
   readonly health: HealthItem | null;
 }
@@ -106,7 +95,6 @@ export interface CompanyInput {
   readonly renewalOn: string | null;
   readonly lifecycle: LifecycleStage;
   readonly ownerEmployeeId: string | null;
-  readonly territoryId: string | null;
 }
 export interface DuplicatePair { readonly reason: string; readonly first: CompanyRow; readonly second: CompanyRow }
 export interface ImportColumn { readonly header: string; readonly field: string | null; readonly sample: string | null }
@@ -189,7 +177,6 @@ export interface DealRow {
   readonly bookingReference: string | null;
 }
 export interface DealList { readonly items: readonly DealRow[]; readonly stages: readonly StageItem[]; readonly currency: string }
-export interface CompetitorCard { readonly id: string; readonly name: string; readonly howToWin: string | null }
 export interface DealDetail {
   readonly row: DealRow;
   readonly contactId: string | null;
@@ -199,13 +186,10 @@ export interface DealDetail {
   readonly campaignId: string | null;
   readonly campaignName: string | null;
   readonly leadId: string | null;
-  readonly competitors: readonly CompetitorCard[];
-  readonly lostToCompetitorId: string | null;
   readonly closedOn: string | null;
   readonly clientId: string | null;
   readonly projectId: string | null;
   readonly companyLifecycle: LifecycleStage;
-  readonly territoryName: string | null;
   readonly contacts: readonly ContactItem[];
   readonly activities: readonly ActivityItem[];
   readonly presales: readonly PresalesRow[];
@@ -224,7 +208,6 @@ export interface DealInput {
   readonly source: string | null;
   readonly description: string | null;
   readonly campaignId: string | null;
-  readonly competitorIds: readonly string[];
   readonly ownerEmployeeId: string | null;
   readonly stageId: string | null;
 }
@@ -409,13 +392,13 @@ export interface CampaignInput {
 export interface AudienceFilter {
   readonly industries: readonly string[];
   readonly lifecycles: readonly LifecycleStage[];
-  readonly territoryIds: readonly string[];
   readonly titleContains: string | null;
   readonly city: string | null;
+  /** Only the people added by hand or from a file: nobody from the CRM. */
+  readonly peopleOnly?: boolean;
 }
 export interface AudienceItem { readonly id: string; readonly name: string; readonly description: string | null; readonly filter: AudienceFilter; readonly count: number }
 export interface AudienceInput { readonly name: string; readonly description: string | null; readonly filter: AudienceFilter }
-export interface AudienceMember { readonly contactId: string; readonly name: string; readonly title: string | null; readonly email: string | null; readonly companyId: string; readonly companyName: string }
 export interface SequenceStep { readonly day: number; readonly kind: SequenceStepKind; readonly text: string }
 export interface SequenceItem {
   readonly id: string;
@@ -429,41 +412,7 @@ export interface SequenceItem {
   readonly replyRate: number;
 }
 export interface SequenceInput { readonly name: string; readonly description: string | null; readonly steps: readonly SequenceStep[]; readonly active: boolean }
-export interface SuppressionItem { readonly id: string; readonly value: string; readonly reason: string; readonly addedAt: string }
-
-export interface TicketRow {
-  readonly id: string;
-  readonly number: number;
-  readonly code: string;
-  readonly companyId: string;
-  readonly companyName: string;
-  readonly contactName: string | null;
-  readonly subject: string;
-  readonly description: string | null;
-  readonly priority: TicketPriority;
-  readonly status: TicketStatus;
-  readonly assigneeEmployeeId: string | null;
-  readonly assigneeName: string | null;
-  readonly openedAt: string;
-  readonly responseDueAt: string;
-  readonly resolveDueAt: string;
-  readonly firstResponseAt: string | null;
-  readonly resolvedAt: string | null;
-  readonly breached: boolean;
-}
-export interface TicketInput { readonly companyId: string; readonly subject: string; readonly description: string | null; readonly contactName: string | null; readonly priority: TicketPriority; readonly assigneeEmployeeId: string | null }
-export interface CompetitorItem {
-  readonly id: string;
-  readonly name: string;
-  readonly website: string | null;
-  readonly strengths: string | null;
-  readonly weaknesses: string | null;
-  readonly howToWin: string | null;
-  readonly won: number;
-  readonly lost: number;
-  readonly openDeals: readonly NamedItem[];
-}
-export interface CompetitorInput { readonly name: string; readonly website: string | null; readonly strengths: string | null; readonly weaknesses: string | null; readonly howToWin: string | null }
+export interface SuppressionItem { readonly id: string; readonly value: string; readonly reason: string; readonly addedAt: string; readonly source?: string | null; readonly permanent?: boolean }
 
 /** What Add booking fills in from a won deal. */
 export interface BookingPrefill {

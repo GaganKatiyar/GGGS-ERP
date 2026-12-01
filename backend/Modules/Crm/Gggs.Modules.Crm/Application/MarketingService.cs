@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Gggs.Modules.Crm.Application;
 
 /// <summary>Campaigns and what they brought in, saved audiences, sequences of touches, and the suppression list.</summary>
-internal sealed class MarketingService(AppDbContext dbContext, CrmAccess access, CrmReader reader)
+internal sealed class MarketingService(AppDbContext dbContext, CrmAccess access, CrmReader reader, AudienceResolver audiences)
 {
     // ----- Campaigns ----------------------------------------------------------------------------
 
@@ -94,20 +94,14 @@ internal sealed class MarketingService(AppDbContext dbContext, CrmAccess access,
 
     public async Task<IReadOnlyList<AudienceItem>> AudiencesAsync(CancellationToken cancellationToken)
     {
-        List<CrmAudience> audiences = await dbContext.CrmAudiences.AsNoTracking().OrderBy(row => row.Name).ToListAsync(cancellationToken);
+        List<CrmAudience> rows = await dbContext.CrmAudiences.AsNoTracking().OrderBy(row => row.Name).ToListAsync(cancellationToken);
         List<AudienceItem> items = [];
-        foreach (CrmAudience audience in audiences)
+        foreach (CrmAudience audience in rows)
         {
-            items.Add(new AudienceItem(audience.Id, audience.Name, audience.Description, audience.Filter, (await MembersOfAsync(audience.Filter, int.MaxValue, cancellationToken)).Count));
+            items.Add(await ItemAsync(audience, cancellationToken));
         }
 
         return items;
-    }
-
-    public async Task<IReadOnlyList<AudienceMember>> MembersAsync(Guid id, CancellationToken cancellationToken)
-    {
-        CrmAudience audience = await dbContext.CrmAudiences.AsNoTracking().FirstOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw new NotFoundException(nameof(CrmAudience), id);
-        return await MembersOfAsync(audience.Filter, 1000, cancellationToken);
     }
 
     public async Task<AudienceItem> SaveAudienceAsync(Guid? id, AudienceBody body, CancellationToken cancellationToken)
@@ -126,7 +120,7 @@ internal sealed class MarketingService(AppDbContext dbContext, CrmAccess access,
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        return new AudienceItem(audience.Id, audience.Name, audience.Description, audience.Filter, (await MembersOfAsync(audience.Filter, int.MaxValue, cancellationToken)).Count);
+        return await ItemAsync(audience, cancellationToken);
     }
 
     public async Task DeleteAudienceAsync(Guid id, CancellationToken cancellationToken)
@@ -136,46 +130,10 @@ internal sealed class MarketingService(AppDbContext dbContext, CrmAccess access,
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Contacts with an email at companies the filter takes in, minus anyone suppressed.</summary>
-    private async Task<List<AudienceMember>> MembersOfAsync(AudienceFilter filter, int take, CancellationToken cancellationToken)
-    {
-        IQueryable<CrmCompany> companies = dbContext.CrmCompanies.AsNoTracking();
-        if (filter.Industries.Count > 0)
-        {
-            List<string> industries = [.. filter.Industries];
-            companies = companies.Where(row => row.Industry != null && industries.Contains(row.Industry));
-        }
+    /// <summary>An audience with how many people on it can be emailed: CRM contacts and added people, minus anyone suppressed.</summary>
+    private async Task<AudienceItem> ItemAsync(CrmAudience audience, CancellationToken cancellationToken)
+        => new(audience.Id, audience.Name, audience.Description, audience.Filter, (await audiences.PeopleAsync(audience, cancellationToken)).Count(person => person.Blocked is null));
 
-        if (filter.Lifecycles.Count > 0)
-        {
-            List<LifecycleStage> lifecycles = [.. filter.Lifecycles];
-            companies = companies.Where(row => lifecycles.Contains(row.Lifecycle));
-        }
-
-        if (filter.TerritoryIds.Count > 0)
-        {
-            List<Guid> territories = [.. filter.TerritoryIds];
-            companies = companies.Where(row => row.TerritoryId != null && territories.Contains(row.TerritoryId.Value));
-        }
-
-        if (filter.City is { } city)
-        {
-            companies = companies.Where(row => row.City == city);
-        }
-
-        var rows = await dbContext.CrmContacts.AsNoTracking().Where(row => row.Email != null)
-            .Join(companies, contact => contact.CompanyId, company => company.Id, (contact, company) => new { contact, company.Name })
-            .OrderBy(row => row.Name).ThenBy(row => row.contact.Name).ToListAsync(cancellationToken);
-        List<CrmSuppression> suppressed = await dbContext.CrmSuppressions.AsNoTracking().ToListAsync(cancellationToken);
-        string[] words = filter.TitleContains is { } title ? title.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [];
-        return
-        [
-            .. rows.Where(row => words.Length == 0 || (row.contact.Title is { } contactTitle && words.Any(word => contactTitle.Contains(word, StringComparison.OrdinalIgnoreCase))))
-                .Where(row => !suppressed.Any(item => item.Blocks(row.contact.Email)))
-                .Take(take)
-                .Select(row => new AudienceMember(row.contact.Id, row.contact.Name, row.contact.Title, row.contact.Email, row.contact.CompanyId, row.Name)),
-        ];
-    }
 
     // ----- Sequences ----------------------------------------------------------------------------
 
@@ -276,19 +234,29 @@ internal sealed class MarketingService(AppDbContext dbContext, CrmAccess access,
 
     public async Task<IReadOnlyList<SuppressionItem>> SuppressionsAsync(CancellationToken cancellationToken)
         => [.. (await dbContext.CrmSuppressions.AsNoTracking().OrderByDescending(row => row.CreatedDate).ToListAsync(cancellationToken))
-            .Select(row => new SuppressionItem(row.Id, row.Value, row.Reason, row.CreatedDate))];
+            .Select(row => new SuppressionItem(row.Id, row.Value, row.Reason, row.CreatedDate, row.Source, row.IsPermanent))];
 
     /// <summary>Adds an address or domain and stops the sequences of every lead it blocks.</summary>
     public async Task<IReadOnlyList<SuppressionItem>> SuppressAsync(SuppressionBody body, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
-        CrmSuppression suppression = CrmSuppression.Create(body.Value, body.Reason);
+        CrmSuppression suppression = CrmSuppression.Create(body.Value, body.Reason, access.Me is { } me ? (await access.NamesAsync([me], cancellationToken)).GetValueOrDefault(me) : null);
         if (await dbContext.CrmSuppressions.AnyAsync(row => row.Value == suppression.Value, cancellationToken))
         {
             throw new DomainRuleException("CRM_SUPPRESSION_EXISTS", $"{suppression.Value} is already on the list.");
         }
 
         dbContext.CrmSuppressions.Add(suppression);
+        await StopSequencesAsync(dbContext, suppression, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return await SuppressionsAsync(cancellationToken);
+    }
+
+    /// <summary>Stops the sequences of every lead the entry blocks; saves nothing.</summary>
+    public static async Task StopSequencesAsync(AppDbContext dbContext, CrmSuppression suppression, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(suppression);
         List<CrmSequenceEnrollment> active = await dbContext.CrmSequenceEnrollments.Where(row => row.Status == EnrollmentStatus.Active).ToListAsync(cancellationToken);
         List<Guid> leadIds = [.. active.Select(row => row.LeadId)];
         Dictionary<Guid, string?> emails = await dbContext.CrmLeads.AsNoTracking().Where(row => leadIds.Contains(row.Id)).ToDictionaryAsync(row => row.Id, row => row.Email, cancellationToken);
@@ -296,14 +264,17 @@ internal sealed class MarketingService(AppDbContext dbContext, CrmAccess access,
         {
             enrollment.End(EnrollmentStatus.Stopped);
         }
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return await SuppressionsAsync(cancellationToken);
     }
 
+    /// <summary>Takes an entry off the list. An unsubscribe is the person's own request, so it stays.</summary>
     public async Task<IReadOnlyList<SuppressionItem>> UnsuppressAsync(Guid id, CancellationToken cancellationToken)
     {
         CrmSuppression suppression = await dbContext.CrmSuppressions.FirstOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw new NotFoundException(nameof(CrmSuppression), id);
+        if (suppression.IsPermanent)
+        {
+            throw new DomainRuleException("CRM_SUPPRESSION_PERMANENT", $"{suppression.Value} unsubscribed. Only they can undo that, by signing up again.");
+        }
+
         dbContext.CrmSuppressions.Remove(suppression);
         await dbContext.SaveChangesAsync(cancellationToken);
         return await SuppressionsAsync(cancellationToken);

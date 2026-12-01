@@ -6,20 +6,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gggs.Modules.Crm.Application;
 
-/// <summary>CRM settings: pipeline stages, lead scoring, territories, SLA policies, targets, and the options forms pick from.</summary>
+/// <summary>CRM settings: pipeline stages, lead scoring, targets, and the options forms pick from.</summary>
 internal sealed class SetupService(AppDbContext dbContext, CrmAccess access, CrmReader reader)
 {
     public async Task<CrmOptions> OptionsAsync(CancellationToken cancellationToken)
     {
         CrmSettings settings = await access.SettingsAsync(cancellationToken);
-        List<NamedItem> competitors = await dbContext.CrmCompetitors.AsNoTracking().OrderBy(row => row.Name).Select(row => new NamedItem(row.Id, row.Name)).ToListAsync(cancellationToken);
         List<NamedItem> campaigns = await dbContext.CrmCampaigns.AsNoTracking().OrderByDescending(row => row.StartOn).Select(row => new NamedItem(row.Id, row.Name)).ToListAsync(cancellationToken);
         List<NamedItem> sequences = await dbContext.CrmSequences.AsNoTracking().Where(row => row.IsActive).OrderBy(row => row.Name).Select(row => new NamedItem(row.Id, row.Name)).ToListAsync(cancellationToken);
         List<SignalOption> signals = await dbContext.CrmScoringRules.AsNoTracking().Where(row => row.Kind == ScoringRuleKind.Signal && row.Enabled).OrderBy(row => row.SortOrder)
             .Select(row => new SignalOption(row.Value, row.Label)).ToListAsync(cancellationToken);
         List<string> industries = await dbContext.CrmCompanies.AsNoTracking().Where(row => row.Industry != null).Select(row => row.Industry!).Distinct().OrderBy(row => row).Take(200).ToListAsync(cancellationToken);
         return new CrmOptions(
-            View(settings), await StagesAsync(cancellationToken), competitors, campaigns, sequences, await TerritoriesAsync(cancellationToken), signals,
+            View(settings), await StagesAsync(cancellationToken), campaigns, sequences, signals,
             industries, CrmDefaults.Sources, CrmDefaults.LostReasons);
     }
 
@@ -157,99 +156,6 @@ internal sealed class SetupService(AppDbContext dbContext, CrmAccess access, Crm
         dbContext.CrmScoringRules.RemoveRange(existing.Where(rule => !kept.Contains(rule.Id)));
         await dbContext.SaveChangesAsync(cancellationToken);
         return await ScoringAsync(cancellationToken);
-    }
-
-    // ----- Territories --------------------------------------------------------------------------
-
-    public async Task<IReadOnlyList<TerritoryItem>> TerritoriesAsync(CancellationToken cancellationToken)
-    {
-        List<CrmTerritory> territories = await dbContext.CrmTerritories.AsNoTracking().OrderBy(row => row.Name).ToListAsync(cancellationToken);
-        Dictionary<Guid, int> counts = await dbContext.CrmCompanies.AsNoTracking().Where(row => row.TerritoryId != null).GroupBy(row => row.TerritoryId!.Value)
-            .Select(group => new { group.Key, Count = group.Count() }).ToDictionaryAsync(row => row.Key, row => row.Count, cancellationToken);
-        Dictionary<Guid, string> names = await access.NamesAsync(territories.Select(row => row.OwnerEmployeeId), cancellationToken);
-        return
-        [
-            .. territories.Select(row => new TerritoryItem(row.Id, row.Name, row.Covers, row.OwnerEmployeeId,
-                row.OwnerEmployeeId is { } owner ? names.GetValueOrDefault(owner) : null, counts.GetValueOrDefault(row.Id))),
-        ];
-    }
-
-    /// <summary>Saves a territory and puts the companies it covers, and no territory yet, into it.</summary>
-    public async Task<IReadOnlyList<TerritoryItem>> SaveTerritoryAsync(Guid? id, TerritoryBody body, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(body);
-        await access.RequireEmployeeAsync(body.OwnerEmployeeId, cancellationToken);
-        CrmTerritory territory;
-        if (id is { } existingId)
-        {
-            territory = await dbContext.CrmTerritories.FirstOrDefaultAsync(row => row.Id == existingId, cancellationToken) ?? throw new NotFoundException(nameof(CrmTerritory), existingId);
-            territory.Update(body.Name, body.Covers ?? string.Empty, body.OwnerEmployeeId);
-        }
-        else
-        {
-            territory = CrmTerritory.Create(body.Name, body.Covers ?? string.Empty, body.OwnerEmployeeId);
-            dbContext.CrmTerritories.Add(territory);
-        }
-
-        if (await dbContext.CrmTerritories.AnyAsync(row => row.Id != territory.Id && row.Name == territory.Name, cancellationToken))
-        {
-            throw new DomainRuleException("CRM_TERRITORY_NAME", "Another territory has that name.");
-        }
-
-        foreach (CrmCompany company in await dbContext.CrmCompanies.Where(row => row.TerritoryId == null).ToListAsync(cancellationToken))
-        {
-            if (territory.CoversPlace(company.City, company.Country))
-            {
-                company.PlaceIn(territory.Id);
-            }
-        }
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return await TerritoriesAsync(cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<TerritoryItem>> DeleteTerritoryAsync(Guid id, CancellationToken cancellationToken)
-    {
-        CrmTerritory territory = await dbContext.CrmTerritories.FirstOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw new NotFoundException(nameof(CrmTerritory), id);
-        foreach (CrmCompany company in await dbContext.CrmCompanies.Where(row => row.TerritoryId == id).ToListAsync(cancellationToken))
-        {
-            company.PlaceIn(null);
-        }
-
-        dbContext.CrmTerritories.Remove(territory);
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return await TerritoriesAsync(cancellationToken);
-    }
-
-    // ----- SLA ----------------------------------------------------------------------------------
-
-    public async Task<IReadOnlyList<SlaItem>> SlaAsync(CancellationToken cancellationToken)
-    {
-        await access.SettingsAsync(cancellationToken);
-        return [.. (await dbContext.CrmSlaPolicies.AsNoTracking().ToListAsync(cancellationToken)).OrderByDescending(row => row.Priority)
-            .Select(row => new SlaItem(row.Priority, row.FirstResponseMinutes, row.ResolutionMinutes, row.BusinessHoursOnly))];
-    }
-
-    public async Task<IReadOnlyList<SlaItem>> SaveSlaAsync(IReadOnlyList<SlaItem> body, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(body);
-        await access.SettingsAsync(cancellationToken);
-        List<CrmSlaPolicy> policies = await dbContext.CrmSlaPolicies.ToListAsync(cancellationToken);
-        foreach (SlaItem row in body)
-        {
-            CrmSlaPolicy? policy = policies.FirstOrDefault(item => item.Priority == row.Priority);
-            if (policy is null)
-            {
-                dbContext.CrmSlaPolicies.Add(CrmSlaPolicy.Create(row.Priority, row.FirstResponseMinutes, row.ResolutionMinutes, row.BusinessHoursOnly));
-            }
-            else
-            {
-                policy.Update(row.FirstResponseMinutes, row.ResolutionMinutes, row.BusinessHoursOnly);
-            }
-        }
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return await SlaAsync(cancellationToken);
     }
 
     // ----- Targets ------------------------------------------------------------------------------

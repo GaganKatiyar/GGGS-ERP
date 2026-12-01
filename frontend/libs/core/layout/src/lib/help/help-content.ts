@@ -131,31 +131,26 @@ const SUMMARIES: Record<string, string> = {
   '/separation/retrenchment': 'Planned job cuts and the steps for each person.',
   '/separation/analytics': 'Who is leaving, why, and how many, over time.',
 
-  '/crm': 'Sales home: your open and weighted pipeline, what closes this month, your tasks for today and the latest deal activity.',
+  '/crm': 'Sales home: your open and weighted pipeline, what closes this month, your tasks for today, the latest deal activity and the scoreboard of who has won what this financial year.',
   '/crm/forecast': 'The quarter by owner: won so far, commit (deals at 70% or more) and best case, against each target.',
-  '/crm/scoreboard': 'Who has won what this financial year: deals and value won, win rate, open pipeline and activity.',
-  '/crm/companies': 'Every company the CRM knows, from a bought list to a paying customer, with its contacts, deals and owner.',
-  '/crm/import': 'Import companies and contacts from a CSV: columns are matched for you, every row is checked and nothing half-imports.',
+  '/crm/companies': 'Every company the CRM knows, from a bought list to a paying customer, with its contacts, deals and owner. Switch to Import to bring in companies and contacts from a CSV (a sample file is there): columns are matched for you, every row is checked and nothing half-imports.',
   '/crm/duplicates': 'Companies with the same website or name. Keep one and the other’s contacts, leads and deals move to it.',
   '/crm/inbound': 'New enquiries nobody owns yet. Claim one, hand it to a rep, or rule it out.',
   '/crm/leads': 'Leads by status with their score. Work them, start a sequence, and qualify the good ones into deals.',
   '/crm/pipeline': 'Deals by stage on a board. Drag a card to move it; won deals go on to a Sales booking.',
   '/crm/feed': 'Everything that happened to your deals: stage changes, wins, calls, emails and notes.',
-  '/crm/presales': 'What reps have asked presales for, with status, owner and due date.',
-  '/crm/estimates': 'Effort estimates: roles, hours and rates with contingency and margin. Submitting one sends it to Approvals.',
+  '/crm/presales': 'Presales requests and the estimate that answers each one: status, owner, due date and the estimate version, status and price. Open or start an estimate from the Action column; submitting one sends it to Approvals. New request asks presales about a deal.',
   '/crm/proposals': 'Proposals sent or being written. A discount above the limit goes to Approvals before it can be sent.',
   '/crm/handovers': 'Won deals being handed to delivery: the checklist, the booking and the project it creates.',
-  '/crm/campaigns': 'Marketing campaigns and the leads, deals and pipeline each one brought in.',
-  '/crm/audiences': 'Saved groups of contacts by industry, lifecycle, title or territory, counted live.',
+  '/crm/campaigns': 'Email campaigns and events. An email campaign goes in four steps (who, message, when, review), then shows who it reached, who opened and clicked, and the leads it brought. Events count the leads that name them.',
+  '/crm/audiences': 'Lists of people to email: CRM contacts picked by industry, stage, title or city (kept up to date), plus people added from a CSV file or by hand. Unsubscribed people are skipped on their own.',
+  '/crm/templates': 'Emails to start a campaign from, written like a normal email with the person’s details as chips. A campaign takes its own copy, so changing a template never changes one already sent.',
   '/crm/sequences': 'Cadences of emails, calls and LinkedIn touches; each due step becomes a task for the lead’s owner.',
-  '/crm/suppression': 'Email addresses and domains no campaign or sequence may reach.',
-  '/crm/health': 'Every customer scored out of 100, with what is pulling the score down and when they renew.',
-  '/crm/tickets': 'Support tickets from customers, each with its SLA clock. Employees’ own tickets stay in Helpdesk.',
-  '/crm/competitors': 'Battle cards for each competitor, and how often we win and lose against them.',
+  '/crm/marketing-settings': 'Who campaign email comes from (set in Studio › Email senders, under Marketing), the company address in every email’s footer, and the most emails a day.',
+  '/crm/suppression': 'Email addresses and domains no campaign or sequence may reach. Unsubscribes and bounced addresses are added on their own; an unsubscribe can only be undone by the person.',
+  '/crm/health': 'Every customer scored out of 100, with what is pulling the score down (going quiet, a renewal due) and when they renew. Customer support issues are handled by the project team in Projects.',
   '/crm/settings/stages': 'The pipeline’s stages, their order and probability, and the CRM’s currency, discount limit and financial year.',
   '/crm/settings/scoring': 'The rules that make up a lead’s score, and the score from which a lead is hot.',
-  '/crm/settings/territories': 'Sales territories: the places each covers and who owns it.',
-  '/crm/settings/sla': 'How fast customer tickets of each priority must be answered and resolved.',
   '/crm/settings/connections': 'What the CRM uses from the rest of the system, and the channels coming later.',
   '/sales/bookings': 'Booked sales: every booking with what it is worth, what is invoiced and the business still in hand.',
   '/sales/bookings/new': 'Record a sale. Approval creates the customer and project and adds the billing milestones.',
@@ -723,6 +718,869 @@ const GUIDES: Record<string, HelpGuide> = {
     related: ['/invoicing', '/invoicing/queue'],
     keywords: ['invoice', 'send invoice', 'record payment', 'write off', 'dispute', 'credit note'],
   },
+  // ----- Home and you -----
+  '/dashboard': {
+    lead: 'Your home page: what is coming up for you, requests waiting on you, and the company at a glance.',
+    steps: [
+      'Open [[Dashboard]]. [[Coming up for you]] shows your next leave, holidays, birthdays and deadlines.',
+      'Use the shortcuts, such as [[Apply for leave]], [[Claim an expense]] or [[Ask the helpdesk]], to start the most common tasks.',
+      '[[Requests]] lists what you asked for and what is waiting for you.',
+      '[[Company at a glance]] shows news, the banner and the Wall of Fame.',
+    ],
+    related: ['/approvals', '/me/leave', '/me/rewards'],
+    keywords: ['home', 'start page', 'dashboard', 'shortcuts', 'coming up'],
+  },
+  '/me/documents': {
+    lead: 'Your letters and certificates, and anything HR has sent you to sign.',
+    steps: [
+      'Open [[My Profile & Documents]] › [[My documents]].',
+      'Under [[Waiting for your signature]], open a document, read it and press [[Sign]]. To refuse, press [[Decline]] and say why.',
+      '[[Documents]] lists everything you can download; [[Signature history]] shows what you signed and when.',
+    ],
+    related: ['/me/profile', '/me/policies'],
+    keywords: ['letter', 'certificate', 'sign', 'e-sign', 'offer letter', 'experience letter', 'download document'],
+  },
+  '/me/assets': {
+    lead: 'The laptop, phone and other items issued to you, and requests for new ones.',
+    steps: [
+      'Open [[My Profile & Documents]] › [[My assets]] to see what is assigned to you.',
+      'Press [[Request equipment]], choose what you need and say why.',
+      'When the item reaches you, press [[Confirm receipt]]. You can [[Cancel]] a request that has not been fulfilled.',
+    ],
+    related: ['/assets/it'],
+    keywords: ['laptop', 'equipment', 'asset', 'device', 'phone', 'request laptop'],
+  },
+  '/me/preferences': {
+    lead: 'How the app works for you: which notifications you get, your time zone and date format, and your password.',
+    steps: [
+      'Open [[My Profile & Documents]] › [[My preferences]].',
+      'Under [[Notifications]], choose which messages you want in the app and by email.',
+      'Under [[Date and time]], set your [[Time zone]] and date format.',
+      'Press [[Save]], or [[Discard]] to undo. Change your password under [[Password]].',
+    ],
+    related: ['/me/profile'],
+    keywords: ['notifications', 'email settings', 'time zone', 'change password', 'preferences'],
+  },
+  '/me/compensation': {
+    lead: 'Your salary, its breakdown and the revisions you have had.',
+    steps: [
+      'Open [[My Pay & Benefits]] › [[My compensation]] to see your current pay and its parts.',
+      'Past and planned revisions show under [[Review cycles]].',
+    ],
+    tip: 'Questions about a number? Raise a ticket to HR or payroll from Helpdesk.',
+    related: ['/me/payslips', '/me/benefits'],
+    keywords: ['salary', 'ctc', 'increment', 'raise', 'pay revision', 'compensation'],
+  },
+  '/me/benefits': {
+    lead: 'The benefit plans you are in (such as insurance), your dependents, and plans you can join.',
+    steps: [
+      'Open [[My Pay & Benefits]] › [[My benefits]].',
+      'See the plans you are enrolled in, and press [[Join]] on a plan open to you.',
+      'Use [[Dependents]] to add or change family members covered by a plan.',
+    ],
+    related: ['/me/compensation'],
+    keywords: ['insurance', 'medical', 'benefits', 'dependents', 'health cover', 'enrol'],
+  },
+  '/me/loans': {
+    lead: 'Ask for a salary advance or loan, and see what you still owe.',
+    steps: [
+      'Open [[My Pay & Benefits]] › [[My loans]]. [[Your loans]] shows what you owe and the [[Repayment schedule]].',
+      'Under [[What you can apply for]], press [[Apply for a loan]], choose the type, amount and number of instalments, and press [[Apply]].',
+      'It goes for approval. Once paid out, instalments are taken from your salary each month.',
+    ],
+    related: ['/me/payslips', '/approvals'],
+    keywords: ['loan', 'advance', 'salary advance', 'emi', 'repayment'],
+  },
+  '/me/goals': {
+    lead: 'Your goals for the period, the key results that measure them, and your progress updates.',
+    steps: [
+      'Open [[My Appraisal]] › [[My goals]].',
+      'Press [[New goal]], describe it and use [[Add key result]] for each measurable result.',
+      'During the period, press [[Check in]] to record progress and a comment.',
+      'Press [[Mark complete]] when it is done.',
+    ],
+    tip: 'Link your goal to your manager\'s goal so everyone sees how the work adds up ([[Aligned goals]]).',
+    related: ['/me/reviews', '/goals'],
+    keywords: ['goal', 'okr', 'kra', 'kpi', 'objective', 'key result', 'target'],
+  },
+  '/me/reviews': {
+    lead: 'Your performance reviews: your self-review, your manager\'s review, and feedback colleagues asked you for.',
+    steps: [
+      'Open [[My Appraisal]] › [[My reviews]]. [[My reviews]] shows your own; managers also see [[My team]].',
+      'Open a review to write your self-review, then submit it.',
+      'When someone asks you for feedback, press [[Give feedback]], or [[Decline]] if you cannot help.',
+      'When the review is released, read it and acknowledge it.',
+    ],
+    related: ['/me/goals', '/me/feedback', '/performance'],
+    keywords: ['appraisal', 'review', 'self review', 'performance review', '360', 'feedback'],
+  },
+  '/me/skills': {
+    lead: 'Your skills, how good you are at each, and your certifications.',
+    steps: [
+      'Open [[My Growth]] › [[My skills]].',
+      'Press [[Add skill]], choose the skill and your level. Use [[Edit]] or [[Remove]] to change one.',
+      'Press [[Add certification]] to record a certificate with its date and expiry.',
+    ],
+    tip: 'Resource managers search these skills when staffing projects, so keep them current.',
+    related: ['/me/career', '/skills'],
+    keywords: ['skill', 'certification', 'expertise', 'competency', 'technology'],
+  },
+  '/me/learning': {
+    lead: 'Courses assigned to you, the catalogue you can enrol from, and your certificates.',
+    steps: [
+      'Open [[Learning & Development]] › [[My learning]]. [[To do]] lists what is assigned.',
+      'Press [[Start]], then [[Mark complete]] when you finish.',
+      'Browse [[Catalogue]] and press [[Enrol]] on anything you want to take.',
+      '[[Certificates and history]] keeps what you completed.',
+    ],
+    related: ['/me/skills', '/learning'],
+    keywords: ['course', 'training', 'learning', 'enrol', 'certificate', 'lms'],
+  },
+  '/me/onboarding': {
+    lead: 'Your joining checklist: what you need to do, and what others are doing for you.',
+    steps: [
+      'Open [[My Workplace]] › [[My onboarding]].',
+      'Under [[For you to do]], complete each task and press [[Done]].',
+      '[[Being done for you]] shows tasks for IT, HR and your manager, and who owns them.',
+    ],
+    related: ['/me/profile', '/me/documents'],
+    keywords: ['joining', 'onboarding', 'new joiner', 'first day', 'checklist'],
+  },
+  '/me/jobs': {
+    lead: 'Open jobs in your organisation, and referring people you know.',
+    steps: [
+      'Open [[My Workplace]] › [[Jobs & referrals]].',
+      'On an opening, press [[Refer someone]] and upload their CV, or use [[General referral]] for no specific job.',
+      '[[My referrals]] shows where each person is in the hiring process.',
+    ],
+    related: ['/me/interviews', '/recruitment/referrals'],
+    keywords: ['refer', 'referral', 'job opening', 'vacancy', 'internal job'],
+  },
+  '/me/surveys': {
+    lead: 'Surveys your organisation asks you to answer, such as engagement pulse surveys.',
+    steps: [
+      'Open [[My Workplace]] › [[My surveys]] and open a survey.',
+      'Answer the questions and press [[Submit]].',
+    ],
+    related: ['/engagement'],
+    keywords: ['survey', 'pulse', 'enps', 'feedback form'],
+  },
+  '/me/separation': {
+    lead: 'Resign, follow your notice period and clearance, and complete your exit survey.',
+    steps: [
+      'Open [[My Workplace]] › [[My resignation]] and start your resignation with your reason and last working day.',
+      'It goes to your manager and HR. You can [[Withdraw]] it while it is open.',
+      'Follow [[Clearance]] for what each team needs back from you, and fill the [[Exit survey]].',
+    ],
+    tip: 'Your notice period and leave rules come from your organisation\'s separation policy.',
+    related: ['/separation'],
+    keywords: ['resign', 'resignation', 'notice period', 'last working day', 'exit', 'relieving'],
+  },
+
+  // ----- Helpdesk and team -----
+  '/helpdesk': {
+    lead: 'The ticket desk: every ticket for the types your teams handle, to pick up, answer and close.',
+    steps: [
+      'Open [[Helpdesk]] › [[Ticket desk]]. Choose a queue: [[Assigned to me]], [[My teams]], [[Unassigned]], [[Overdue]] or [[All]].',
+      'Search or filter by [[Type]] and [[Sub type]], then open a ticket.',
+      'Assign it to yourself, reply to the person, and resolve it when done.',
+      'Press [[Raise ticket]] to log a ticket on someone\'s behalf.',
+    ],
+    tip: '[[Overdue]] tickets have missed their response or resolution time; look at those first.',
+    related: ['/me/tickets', '/helpdesk/setup'],
+    keywords: ['ticket desk', 'helpdesk', 'support queue', 'resolve ticket', 'assign ticket', 'sla'],
+  },
+  '/team': {
+    lead: 'The people who report to you: who is in, who is on leave, and who is on notice.',
+    steps: [
+      'Open [[My Team]] › [[Team overview]] to see your [[Direct reports]].',
+      'Open a person to see their details, leave and goals.',
+    ],
+    related: ['/team/leave', '/team/attendance', '/approvals'],
+    keywords: ['my team', 'reportees', 'direct reports', 'team members'],
+  },
+  '/team/attendance': {
+    lead: 'Your team\'s attendance: who is in, late or absent, and their corrections to approve.',
+    steps: [
+      'Open [[My Team]] › [[Team attendance]] and pick the day or month.',
+      'Corrections your team asks for come to [[Approvals]].',
+    ],
+    related: ['/team/leave', '/approvals'],
+    keywords: ['team attendance', 'late', 'absent', 'who is in'],
+  },
+
+  // ----- HR Portal and talent -----
+  '/org/structure': {
+    lead: 'How the organisation is laid out: departments, functions, and who heads each.',
+    steps: [
+      'Open [[HR Portal]] › [[Org structure]].',
+      'Press [[Add department]] or [[Add function]], and set its head and parent.',
+    ],
+    related: ['/employees/org-chart', '/org/departments'],
+    keywords: ['department', 'function', 'org structure', 'hierarchy', 'business unit'],
+  },
+  '/onboarding': {
+    lead: 'Everyone joining or recently joined, and the progress of their onboarding checklists.',
+    steps: [
+      'Open [[HR Portal]] › [[Onboarding]].',
+      'Press [[Start onboarding]] for a new joiner and choose the checklist.',
+      'Follow each task; use [[Reassign]] to change who does it. Press [[Cancel onboarding]] if the joining is called off.',
+    ],
+    related: ['/onboarding/templates', '/employees'],
+    keywords: ['onboarding', 'new joiner', 'joining checklist', 'induction'],
+  },
+  '/attendance': {
+    lead: 'Everyone\'s attendance by day, the corrections people asked for, and the attendance devices.',
+    steps: [
+      'Open [[HR Portal]] › [[Attendance]]. [[Days]] shows each person\'s day.',
+      '[[Corrections]] lists requests to fix a punch.',
+      'Under [[Devices]], press [[Add device]] to connect a biometric or card reader.',
+      'Press [[Recalculate]] after changing a shift or holiday so the days are worked out again.',
+    ],
+    related: ['/attendance/shifts', '/me/attendance'],
+    keywords: ['attendance', 'punch', 'biometric', 'device', 'regularization', 'correction'],
+  },
+  '/skills': {
+    lead: 'The skills catalogue, and a matrix of who has which skill at what level.',
+    steps: [
+      'Open [[HR Portal]] › [[Skills]]. [[Catalogue]] lists the skills; press [[New skill]] to add one.',
+      '[[Skill matrix]] shows people against skills, for staffing and training gaps.',
+    ],
+    related: ['/me/skills', '/resources/requests'],
+    keywords: ['skills catalogue', 'skill matrix', 'competency'],
+  },
+  '/engagement': {
+    lead: 'Engagement surveys and their results, including eNPS by department.',
+    steps: [
+      'Open [[HR Portal]] › [[Engagement]].',
+      'Press [[New survey]], or [[Use the pulse template]], then [[Add question]] and [[Publish]].',
+      'Watch the [[eNPS trend]] and results [[By department]]. Press [[Close now]] to end a survey early.',
+    ],
+    related: ['/me/surveys', '/engagement/birthdays'],
+    keywords: ['engagement', 'survey', 'pulse', 'enps', 'morale'],
+  },
+  '/engagement/birthdays': {
+    lead: 'Birthdays coming up, and sending wishes.',
+    steps: [
+      'Open [[HR Portal]] › [[Birthday wishes]] and choose [[Today]], [[Next 7 days]] or [[This month]].',
+      'Press [[Send wish]] for one person, or [[Wish everyone due]] at once.',
+    ],
+    related: ['/engagement/anniversaries'],
+    keywords: ['birthday', 'wishes', 'celebration'],
+  },
+  '/performance': {
+    lead: 'Run review cycles: launch them, follow self and manager reviews, calibrate, and release results.',
+    steps: [
+      'Open [[Appraisal Admin]] › [[Review cycles]] and press [[New cycle]]: choose who is in it and the dates.',
+      'Press [[Launch]]. People write self-reviews, managers write theirs, and [[360 feedback]] is collected.',
+      'Press [[Start calibration]] to compare ratings across teams, and [[Calibrate]] or [[Return to manager]] where needed.',
+      'Press [[Release ready reviews]] so people can read and acknowledge them, then [[Close cycle]].',
+    ],
+    related: ['/goals', '/me/reviews', '/performance/pips'],
+    keywords: ['appraisal cycle', 'performance review', 'calibration', 'rating', 'launch review'],
+  },
+  '/goals': {
+    lead: 'Everyone\'s goals and key results, and how they line up with company goals.',
+    steps: [
+      'Open [[Appraisal Admin]] › [[Goals]] to see goals by person or department.',
+      'Press [[New goal]] to set a company or department goal that others can align to.',
+    ],
+    related: ['/me/goals', '/performance'],
+    keywords: ['goals', 'okr', 'company goals', 'alignment'],
+  },
+  '/career/promotions': {
+    lead: 'Promotions nominated by managers, through approval to the new role.',
+    steps: [
+      'Open [[Appraisal Admin]] › [[Promotions]].',
+      'Press [[Nominate]], choose the person and the next role, and [[Submit for approval]].',
+      'Once approved, the new designation and pay take effect from the chosen date.',
+    ],
+    related: ['/career', '/career/succession', '/compensation/revisions'],
+    keywords: ['promotion', 'nominate', 'designation change', 'career'],
+  },
+  '/learning': {
+    lead: 'Run learning: courses and learning paths, who is assigned what, and completion.',
+    steps: [
+      'Open [[Learning & Development]] › [[Learning overview]].',
+      'Press [[New course]] or [[New path]] to build the catalogue.',
+      'Press [[Assign]] to give a course to people or a department, with a due date.',
+      'See [[Most taken]] and completion, and certificates under [[Certificates]].',
+    ],
+    related: ['/me/learning', '/learning/courses'],
+    keywords: ['training', 'course', 'learning path', 'assign training', 'lms'],
+  },
+
+  // ----- Recruitment -----
+  '/workforce/requests': {
+    lead: 'Plan headcount and raise manpower requests that open positions to hire for.',
+    steps: [
+      'Open [[Recruitment]] › [[Manpower requests]].',
+      'Press [[New plan]], [[Add line]] for each role and count, and [[Submit for approval]].',
+      'Once approved, press [[Raise a request]] to open the positions for recruiters.',
+    ],
+    related: ['/recruitment/requirements'],
+    keywords: ['manpower', 'headcount', 'hiring plan', 'requisition', 'open position'],
+  },
+  '/recruitment/interviews': {
+    lead: 'Interviews scheduled, their panels, and the feedback interviewers give.',
+    steps: [
+      'Open [[Recruitment]] › [[Interviews]] and pick a candidate in the pipeline.',
+      'Schedule the interview with the panel; each interviewer gets it in [[My interviews]].',
+      'Read their feedback and move the candidate on or reject them.',
+    ],
+    related: ['/recruitment/candidates', '/me/interviews'],
+    keywords: ['interview', 'schedule interview', 'panel', 'interview feedback'],
+  },
+  '/recruitment/offers': {
+    lead: 'Offers made to candidates: draft, approve, send, and record the answer.',
+    steps: [
+      'Open [[Recruitment]] › [[Offers]] and open the candidate.',
+      'Prepare the offer with the salary and joining date, and send it for approval.',
+      'Once approved, send it. Record whether it was accepted; an accepted offer moves on to onboarding.',
+    ],
+    related: ['/recruitment/candidates', '/onboarding'],
+    keywords: ['offer', 'offer letter', 'ctc offer', 'accept offer', 'joining date'],
+  },
+
+  // ----- Finance -----
+  '/payroll': {
+    lead: 'Payroll at a glance: the latest run, payroll cost, cost by department and statutory dues.',
+    steps: [
+      'Open [[Finance & Accounts]] › [[Payroll overview]].',
+      'Press [[New run]] to start the month\'s payroll.',
+      'Check [[Statutory dues]] for PF, ESI, PT and TDS to pay.',
+    ],
+    related: ['/payroll/runs', '/payroll/inputs'],
+    keywords: ['payroll', 'salary run', 'payroll cost', 'statutory dues'],
+  },
+  '/payroll/structures': {
+    lead: 'Salary structures and their components (basic, HRA, allowances, deductions).',
+    steps: [
+      'Open [[Settings]] › [[Salary structures]]. [[Components]] lists every pay item; press [[New component]] to add one.',
+      'Under [[Structures]], press [[New structure]] and set how each component is worked out.',
+      'Use [[Preview a CTC]] to check the monthly breakdown for a salary.',
+    ],
+    related: ['/payroll/settings', '/payroll/salaries'],
+    keywords: ['salary structure', 'component', 'basic', 'hra', 'ctc breakup'],
+  },
+  '/loans': {
+    lead: 'Employee loans and advances: applications, payouts, and what is still owed.',
+    steps: [
+      'Open [[Finance & Accounts]] › [[Loans]].',
+      'Approved applications are ready to [[Pay out]]. Press [[New loan for an employee]] to record one directly.',
+      'Use [[Record prepayment]] or [[Write off]] on a running loan. Repayments are deducted in payroll.',
+    ],
+    related: ['/me/loans', '/loans/types'],
+    keywords: ['loan', 'advance', 'emi', 'payout', 'write off'],
+  },
+  '/expenses': {
+    lead: 'Expense claims and travel requests from everyone, to check and pay.',
+    steps: [
+      'Open [[Finance & Accounts]] › [[Expenses]]. [[Claims]] lists claims; [[Travel]] lists trips and advances.',
+      'Open an approved claim and press [[Pay]]. For travel, [[Pay advance]] and later [[Settle]] it against the claim.',
+      'Manage claim types under [[Categories]] ([[New category]]).',
+    ],
+    related: ['/me/expenses', '/approvals'],
+    keywords: ['expense', 'reimbursement', 'claim', 'travel advance', 'pay claim'],
+  },
+  '/compliance': {
+    lead: 'Statutory compliance: filings due, obligations, and licences and certificates with their expiry.',
+    steps: [
+      'Open [[Finance & Accounts]] › [[Compliance overview]]. [[Coming up]] lists filings due soon.',
+      'Under [[Filings]], press [[Record filing]] when one is done.',
+      'Under [[Obligations]], press [[New obligation]], then [[Generate upcoming]] to create the filing calendar.',
+    ],
+    related: ['/compliance/filings', '/compliance/rules'],
+    keywords: ['compliance', 'statutory', 'filing', 'pf', 'esi', 'licence', 'due date'],
+  },
+  '/compensation/revisions': {
+    lead: 'Salary review cycles and the revisions proposed and approved in them.',
+    steps: [
+      'Open [[Finance & Accounts]] › [[Salary revisions]] and press [[New cycle]].',
+      'Press [[Open]] to let managers [[Propose a revision]] for their people.',
+      'Approve the proposals, then [[Close]] the cycle; new salaries apply from the effective date.',
+    ],
+    related: ['/compensation/bands', '/me/compensation'],
+    keywords: ['increment', 'salary revision', 'appraisal hike', 'raise', 'pay review'],
+  },
+  '/invoicing/monthly': {
+    lead: 'The month\'s billing: what is ready to invoice, what is overdue, and the export for accounts.',
+    steps: [
+      'Open [[Invoicing]] › [[Monthly billing]] and choose the month.',
+      'Press [[Prepare]] to gather what is [[Ready to invoice]].',
+      'Under [[Export for accounts]], download [[Tally XML]] or [[CSV]] for your accounting system.',
+    ],
+    related: ['/invoicing', '/invoicing/queue'],
+    keywords: ['monthly billing', 'tally', 'accounts export', 'month end'],
+  },
+
+  // ----- Inventory -----
+  '/assets/it': {
+    lead: 'IT stock: laptops and devices, who has them, requests to fulfil, and repairs.',
+    steps: [
+      'Open [[Inventory]] › [[IT equipment]]. [[Stock items]] lists what you hold; press [[Add stock item]] to add.',
+      'Under [[Requests]], press [[Fulfil]] (or [[Decline]]) and [[Assign]] the item to the person.',
+      'Press [[Return]] when it comes back. [[Repairs]] tracks items sent out; press [[Back from repair]] when they return.',
+      '[[Issue log]] shows every hand-over.',
+    ],
+    related: ['/assets/admin', '/assets/locations', '/me/assets'],
+    keywords: ['laptop', 'it asset', 'inventory', 'assign laptop', 'repair', 'stock'],
+  },
+  '/documents': {
+    lead: 'Everyone\'s documents: identity proofs, certificates, letters and contracts, and what expires soon.',
+    steps: [
+      'Open [[Inventory]] › [[Documents]] and choose an [[Employee]].',
+      'Check [[Expiring within 30 days]] for passports, visas and certificates to renew.',
+    ],
+    related: ['/me/documents', '/employees'],
+    keywords: ['documents', 'id proof', 'passport', 'visa', 'expiry', 'contract'],
+  },
+
+  // ----- Exits -----
+  '/separation': {
+    lead: 'Every resignation and exit: notice, clearance, exit interview and settlement.',
+    steps: [
+      'Open [[Exits]] › [[Separations]]. [[Cases]] lists exits in progress.',
+      'Press [[Start a separation]] to record an exit HR is starting. [[Check upcoming exits]] finds last days coming up.',
+      'Open a case to set the [[Exit reason]] and [[Terms]], follow [[Clearance]], and record the [[Exit interview]].',
+      'People who left are kept under [[Alumni]].',
+    ],
+    related: ['/separation/offboarding', '/separation/analytics', '/me/separation'],
+    keywords: ['resignation', 'exit', 'separation', 'notice period', 'full and final', 'relieving'],
+  },
+  '/separation/offboarding': {
+    lead: 'The tasks to finish when someone leaves: handover, access removal and asset return.',
+    steps: [
+      'Open [[Exits]] › [[Offboarding]] and open the person.',
+      'Mark each step [[Done]] or [[Skip]] it. Press [[Switch off access now]] to end their sign-in at once.',
+    ],
+    related: ['/separation', '/separation/offboarding-checklists'],
+    keywords: ['offboarding', 'handover', 'access removal', 'exit checklist'],
+  },
+  '/separation/disciplinary': {
+    lead: 'Disciplinary cases: show-cause notices, replies and decisions.',
+    steps: [
+      'Open [[Exits]] › [[Disciplinary]] and press [[Issue show-cause]].',
+      'Record the reply and the outcome; cases move from [[Open]] to [[Decided]] to [[Closed]].',
+      'A case can end in [[Dismiss]], or continue as absconding or retrenchment.',
+    ],
+    related: ['/separation/absconding', '/separation'],
+    keywords: ['disciplinary', 'show cause', 'warning', 'misconduct', 'termination'],
+  },
+
+  // ----- CRM -----
+  '/crm': {
+    lead: 'Sales home: your pipeline by stage, deals closing soon, your day and recent activity.',
+    steps: [
+      'Open [[CRM]] › [[Sales home]]. [[Pipeline by stage]] shows what is in each stage; press [[Open board]] for the full pipeline.',
+      '[[Closing in the next 30 days]] lists deals to push. [[My day]] shows your tasks.',
+      'Press [[New deal]] to start one.',
+    ],
+    related: ['/crm/pipeline', '/crm/forecast', '/crm/leads'],
+    keywords: ['crm', 'sales home', 'pipeline', 'deals', 'sales dashboard'],
+  },
+  '/crm/inbound': {
+    lead: 'New enquiries waiting for someone to pick them up.',
+    steps: [
+      'Open [[CRM]] › [[Inbound queue]]. Press [[Add an enquiry]] to log one that came by phone or email.',
+      'Press [[Claim]] to take a lead yourself, or [[Not a lead]] if it is spam or support.',
+    ],
+    related: ['/crm/leads'],
+    keywords: ['inbound', 'enquiry', 'web form', 'new lead', 'claim lead'],
+  },
+  '/crm/leads': {
+    lead: 'Leads being worked: score them, follow up with sequences, and qualify the good ones into deals.',
+    steps: [
+      'Open [[CRM]] › [[Leads]]. Press [[New lead]] to add one by hand.',
+      'Open a lead to see its [[Lead score]], [[Activity]] and [[Details]].',
+      'Put it on a [[Sequence]] of follow-up emails with [[Start]]; press [[They replied]] or [[Stop]] when they answer.',
+      'Press [[Qualify and create deal]] when it is real, [[Nurturing]] to keep warm, or [[Disqualify]] with the reason.',
+    ],
+    related: ['/crm/inbound', '/crm/pipeline', '/crm/sequences', '/crm/settings/scoring'],
+    keywords: ['lead', 'qualify', 'lead score', 'mql', 'sql', 'follow up', 'disqualify'],
+  },
+  '/crm/pipeline': {
+    lead: 'Every open deal by stage, as a board or a list.',
+    steps: [
+      'Open [[CRM]] › [[Pipeline]]. Switch between [[Board]] and [[List]]; filter by [[Owner]] or search.',
+      'Drag a deal to its next stage on the board, or open it.',
+      'On a deal, set the [[Next step]], log [[Activity]], and press [[Mark won]] or [[Mark lost]] at the end.',
+      'Press [[Ask presales for help]] for an estimate, or [[New proposal]] to price it.',
+    ],
+    related: ['/crm', '/crm/presales', '/crm/proposals', '/crm/settings/stages'],
+    keywords: ['pipeline', 'deal', 'opportunity', 'stage', 'won', 'lost', 'kanban'],
+  },
+  '/crm/forecast': {
+    lead: 'What the team expects to close this quarter, and how each person is doing against it.',
+    steps: [
+      'Open [[CRM]] › [[Forecast]]. Use [[Previous quarter]] and [[Next quarter]] to move between quarters.',
+      'The [[Scoreboard]] shows each owner\'s won and weighted pipeline.',
+    ],
+    related: ['/crm/pipeline', '/crm/feed'],
+    keywords: ['forecast', 'quota', 'quarter', 'weighted pipeline', 'scoreboard'],
+  },
+  '/crm/presales': {
+    lead: 'Requests from sales for an estimate, and the estimates presales build and get approved.',
+    steps: [
+      'Open [[CRM]] › [[Presales]]. Press [[New request]], or [[Ask presales for help]] on a deal, and fill [[What is needed]].',
+      'The presales owner presses [[Start an estimate]], uses [[Add a role]] for each role with hours and rate, and sets [[Contingency %]] and [[Margin %]].',
+      'Press [[Submit for approval]]. Use [[New version]] to revise an approved estimate.',
+    ],
+    related: ['/crm/pipeline', '/crm/proposals'],
+    keywords: ['presales', 'estimate', 'effort', 'rate card', 'solutioning'],
+  },
+  '/crm/proposals': {
+    lead: 'Proposals sent to customers: scope, price and terms, through to accepted or declined.',
+    steps: [
+      'Open [[CRM]] › [[Proposals]], or press [[New proposal]] on a deal.',
+      'Fill [[Scope]], [[Commercials]] and [[Terms]]. A [[Discount]] above the limit needs approval.',
+      'Press [[Print or save as PDF]] and [[Mark as sent]].',
+      'Record [[Customer accepted]] (the deal is won and a handover starts) or [[Customer declined]]. Use [[New version]] for a revised offer.',
+    ],
+    related: ['/crm/handovers', '/crm/presales'],
+    keywords: ['proposal', 'quote', 'quotation', 'sow', 'pricing', 'discount'],
+  },
+  '/crm/handovers': {
+    lead: 'Won deals passed to delivery, with the checklist that makes sure nothing is lost.',
+    steps: [
+      'Open [[CRM]] › [[Handovers]] and open one.',
+      'Work through the [[Checklist]], set the [[Kick-off date]] and add [[Notes to delivery]].',
+      'Delivery presses [[Delivery accepts]] to take it on.',
+    ],
+    related: ['/crm/proposals', '/sales/bookings', '/projects'],
+    keywords: ['handover', 'kick off', 'delivery handover', 'won deal'],
+  },
+  '/crm/companies': {
+    lead: 'The prospect database: companies and their contacts, deals, leads and activity.',
+    steps: [
+      'Open [[Marketing]] › [[Prospect database]]. Search, or press [[Add company]].',
+      'Open a company to see [[Contacts]], [[Deals]], [[Leads]] and [[Activity]]; press [[Add contact]] or [[New deal]].',
+      'Import many at once from [[Import prospects]], and clean up under [[Duplicates]].',
+    ],
+    related: ['/crm/duplicates', '/crm/audiences'],
+    keywords: ['prospect', 'company', 'account', 'contact', 'import prospects'],
+  },
+  '/crm/campaigns': {
+    lead: 'Marketing campaigns: emails and events, and the leads and deals they bring in.',
+    steps: [
+      'Open [[Marketing]] › [[Campaigns]] and press [[New campaign]].',
+      'Choose [[Send an email]] to a list of people, or [[Event or webinar]] to record one.',
+      'Choose the audience and template, and send. Use [[Pause]], [[Resume]] or [[Stop]] while it runs.',
+      'See who opened or attended, and the [[Leads]] and [[Deals]] it produced.',
+    ],
+    related: ['/crm/audiences', '/crm/templates', '/crm/suppression'],
+    keywords: ['campaign', 'email campaign', 'newsletter', 'webinar', 'event', 'marketing'],
+  },
+  '/crm/audiences': {
+    lead: 'Lists of people to send campaigns to: from the CRM, added by hand or uploaded.',
+    steps: [
+      'Open [[Marketing]] › [[Audiences]] and press [[New audience]].',
+      'Choose [[CRM contacts, plus anyone added]] or [[Only people added by hand or from a file]], and set the filters.',
+      'Use [[Add one person]] or [[Upload a CSV file]]. [[Can be emailed]] shows who will receive it; [[Skipped]] shows who will not, and why.',
+    ],
+    related: ['/crm/campaigns', '/crm/suppression'],
+    keywords: ['audience', 'mailing list', 'segment', 'upload contacts'],
+  },
+  '/crm/sequences': {
+    lead: 'Follow-up sequences: a series of emails sent to a lead over days until they reply.',
+    steps: [
+      'Open [[Marketing]] › [[Sequences]] and press [[New sequence]].',
+      'Use [[Add a step]] for each email and the wait before it.',
+      'Put leads on it from the lead page; it stops when they reply.',
+    ],
+    related: ['/crm/leads', '/crm/templates'],
+    keywords: ['sequence', 'drip', 'cadence', 'follow up emails', 'nurture'],
+  },
+  '/crm/health': {
+    lead: 'How healthy each customer account is, and renewals coming up.',
+    steps: [
+      'Open [[CRM]] › [[Account health]].',
+      'Look at accounts with a low score and renewals [[Within 90 days]], and open them to act.',
+    ],
+    related: ['/crm/companies', '/contracts'],
+    keywords: ['account health', 'renewal', 'churn', 'customer success'],
+  },
+  '/crm/settings/stages': {
+    lead: 'The stages of your sales pipeline and the chance of winning at each, plus general CRM settings.',
+    steps: [
+      'Open [[CRM]] › [[Pipeline stages]].',
+      'Press [[Add a stage]], set the [[Stage name]], [[Probability %]] and [[Colour]]; reorder with [[Move up]] and [[Move down]].',
+      'Press [[Save stages]]. Under [[General]], set the [[Currency for totals]] and the discount that needs approval.',
+    ],
+    related: ['/crm/pipeline', '/crm/settings/scoring'],
+    keywords: ['pipeline stages', 'probability', 'crm settings'],
+  },
+  '/crm/settings/scoring': {
+    lead: 'How leads are scored, and when a lead counts as hot.',
+    steps: [
+      'Open [[CRM]] › [[Lead scoring]].',
+      'Press [[Add a rule]] for each signal (for example [[Asked for a demo]]) and the points it adds.',
+      'Set [[A lead is hot from]] and press [[Save scoring]].',
+    ],
+    related: ['/crm/leads'],
+    keywords: ['lead scoring', 'hot lead', 'score rules'],
+  },
+
+  // ----- Sales and customers -----
+  '/sales/bookings': {
+    lead: 'Every sale booked: contract value, status and what is still to be billed.',
+    steps: [
+      'Open [[Sales]] › [[Booked sales]]. Choose [[All bookings]], [[My bookings]], [[Pending approval]] or [[Business in hand]].',
+      'Filter by [[Booking status]], [[Engagement model]] or [[Financial year]]; switch values between USD and INR.',
+      'Press [[Export to Excel (CSV)]] to download.',
+    ],
+    related: ['/sales/bookings/new', '/sales/approvals', '/sales/milestones'],
+    keywords: ['booking', 'booked sales', 'order', 'business in hand', 'sales order'],
+  },
+  '/sales/bookings/new': {
+    lead: 'Record a new sale: customer, contacts, project, billing milestones, rate card and the signed contract.',
+    steps: [
+      'Open [[Sales]] › [[Add booking]].',
+      'Fill each section on the left: [[Booking]], [[Sales team]], [[Customer]], [[Project]], [[Billing]] and [[Documents]].',
+      'Under [[Billing]], use [[Add milestone]] or [[Generate milestones]], and [[Add role]] for the rate card.',
+      'Attach the [[Signed contract]] and submit. It goes to sales approvals; press [[Withdraw to edit]] to change it while pending.',
+    ],
+    tip: 'Fields marked * are needed. Your organisation can add its own fields under [[Form fields]].',
+    related: ['/sales/approvals', '/sales/form-fields'],
+    keywords: ['new booking', 'add booking', 'book a sale', 'signed contract', 'billing milestones'],
+  },
+  '/sales/approvals': {
+    lead: 'Bookings waiting for approval: check them and set up the project.',
+    steps: [
+      'Open [[Sales]] › [[Approvals]]. [[Pending]] lists what is waiting.',
+      'Open a booking and read its [[Billing milestones]], [[Checks]] and [[Project set-up]].',
+      'Approve it (the team named is notified and the project is created), [[Return for changes]], or [[Reject]].',
+    ],
+    related: ['/sales/bookings', '/projects'],
+    keywords: ['booking approval', 'approve booking', 'sales approval'],
+  },
+  '/sales/milestones': {
+    lead: 'Billing milestones across all bookings: what is due, ready to bill, invoiced and paid.',
+    steps: [
+      'Open [[Sales]] › [[Billing milestones]]. Use the tabs: [[Open]], [[Ready to bill]], [[Overdue]], [[Upcoming]], [[Invoiced]], [[Paid]].',
+      'Filter by [[Customer]], [[Engagement model]] or [[Due]], and press [[Export to Excel (CSV)]].',
+    ],
+    related: ['/projects/milestones', '/invoicing/approvals'],
+    keywords: ['billing milestone', 'ready to bill', 'overdue billing', 'revenue'],
+  },
+  '/clients': {
+    lead: 'Your customers: where they are, how they are billed, and their projects and contacts.',
+    steps: [
+      'Open [[Customers]] › [[Customers]]. Filter by [[Geography]], [[Domain]] or [[Type]], or search.',
+      'Press [[Add customer]] to add one; open a customer to see its projects, contacts and contracts.',
+    ],
+    related: ['/clients/projects', '/clients/contacts', '/contracts'],
+    keywords: ['customer', 'client', 'account', 'add customer'],
+  },
+  '/contracts': {
+    lead: 'Agreements with customers: their terms, value and renewal dates.',
+    steps: [
+      'Open [[Customers]] › [[Contracts]] and press [[New contract]].',
+      'Press [[Activate]] when it is signed. [[Terminate]] ends it, with the reason.',
+    ],
+    related: ['/clients', '/crm/health'],
+    keywords: ['contract', 'msa', 'agreement', 'renewal'],
+  },
+
+  // ----- Projects and resources -----
+  '/projects': {
+    lead: 'Every project with its health (red, amber, green), progress, duration and margin.',
+    steps: [
+      'Open [[Projects]] › [[Project Dashboard]]. Filter by [[Red]], [[Amber]] or [[Green]], or switch to [[By customer]] or [[List]].',
+      'Press [[New project]] to start one; projects from approved bookings appear on their own.',
+      'Open a project for its team, milestones, issues, documents and check-ins.',
+    ],
+    related: ['/projects/milestones', '/projects/check-in-review', '/projects/portfolio'],
+    keywords: ['project', 'project health', 'rag', 'project dashboard', 'delivery'],
+  },
+  '/projects/milestones': {
+    lead: 'Project milestones: what is overdue, due soon, and ready to raise for billing.',
+    steps: [
+      'Open [[Projects]] › [[Project Milestones]]. Use the chips: overdue, due in 7 days, to raise, in billing, billable.',
+      'Open a milestone to complete it and raise it for billing; it then goes to billing approvals.',
+    ],
+    related: ['/invoicing/approvals', '/sales/milestones'],
+    keywords: ['milestone', 'raise for billing', 'deliverable', 'due date'],
+  },
+  '/projects/portfolio': {
+    lead: 'The project portfolio: revenue still to come, by engagement model, customer and department.',
+    steps: [
+      'Open [[Projects]] › [[Portfolio]].',
+      'See [[Revenue still to come]], split [[By engagement model]], [[By customer]] or [[By department]], and projects [[Worth a look]].',
+    ],
+    related: ['/projects', '/projects/financials'],
+    keywords: ['portfolio', 'revenue forecast', 'backlog'],
+  },
+  '/resources': {
+    lead: 'Everyone available to staff on projects: skills, allocation and who is coming off a project soon.',
+    steps: [
+      'Open [[Resources]] › [[Resource directory]] and search by name or skill.',
+      '[[Coming off projects]] lists people becoming free soon.',
+    ],
+    related: ['/resources/requests', '/resources/bench'],
+    keywords: ['resource', 'staffing', 'availability', 'allocation'],
+  },
+  '/resources/requests': {
+    lead: 'Requests from projects for people, and filling them from the best matches.',
+    steps: [
+      'Open [[Resources]] › [[Requests]] and press [[New request]]: role, dates, and [[Add skill]] for what is needed.',
+      'Open a request to see the [[Best matches]]; [[Shortlist]] people and [[Allocate]] one.',
+      'Press [[Reject]] or [[Cancel request]] if it will not be filled.',
+    ],
+    related: ['/resources', '/resources/calendar'],
+    keywords: ['resource request', 'staffing request', 'allocate', 'shortlist'],
+  },
+  '/resources/bench': {
+    lead: 'People not allocated to a project, and how long they have been free.',
+    steps: [
+      'Open [[Resources]] › [[Bench]].',
+      'Press [[Allocate]] to place someone on a project.',
+    ],
+    related: ['/resources/requests', '/resources/utilization'],
+    keywords: ['bench', 'unallocated', 'free resources'],
+  },
+
+  // ----- Tools -----
+  '/analytics': {
+    lead: 'Reports and dashboards across HR, pay, projects and sales, and report digests sent to you by email.',
+    steps: [
+      'Open [[Analytics]] and pick a report.',
+      'Press [[Export CSV]] to download it, or [[Refresh]] for the latest numbers.',
+      'Under [[My report digests]], see reports emailed to you regularly; press [[Stop]] to unsubscribe.',
+    ],
+    related: ['/dashboard'],
+    keywords: ['report', 'analytics', 'dashboard', 'export', 'digest'],
+  },
+  '/calendar': {
+    lead: 'One calendar for holidays, leave, birthdays, anniversaries, joinings, last days, milestones and interviews.',
+    steps: [
+      'Open [[Calendar]]. Turn types on or off: [[Holidays]], [[Leave]], [[Birthdays]], [[Interviews]] and more.',
+      'Press [[Today]] to come back to now. [[Coming up]] lists the next events.',
+    ],
+    related: ['/me/leave', '/team/leave'],
+    keywords: ['calendar', 'holiday calendar', 'who is on leave', 'events'],
+  },
+  '/ai': {
+    lead: 'AI assistants that answer questions and do simple tasks for you, such as checking leave or applying for it.',
+    steps: [
+      'Open [[AI Assistant]], choose an assistant and press [[New chat]].',
+      'Type what you want and press [[Send]].',
+      'When it wants to do something for you, it asks first: press [[Approve]] or [[Reject]].',
+    ],
+    tip: 'It can only see and do what you are allowed to.',
+    related: ['/help'],
+    keywords: ['ai', 'assistant', 'chat', 'ask ai'],
+  },
+
+  // ----- Settings and Studio -----
+  '/settings': {
+    lead: 'Every setting for your organisation, grouped: organisation, time and leave, pay, people processes, access and data.',
+    steps: [
+      'Open [[Settings]] and pick a section.',
+      'Most screens have an [[Add]] or [[New]] button and [[Edit]] on each row. Changes apply from now on.',
+    ],
+    related: ['/admin/users', '/admin/roles', '/admin/settings'],
+    keywords: ['settings', 'configuration', 'setup', 'admin'],
+  },
+  '/admin/roles': {
+    lead: 'Roles and what each may see and do.',
+    steps: [
+      'Open [[Settings]] › [[Roles]] and open a role, or create one.',
+      'Tick the permissions it needs, then give the role to people under [[Users]].',
+      'Check [[Access overview]] to see who can reach which menu.',
+    ],
+    tip: 'Give the smallest role that does the job; people can hold more than one role.',
+    related: ['/admin/users', '/admin/access'],
+    keywords: ['role', 'permission', 'access', 'rights', 'rbac'],
+  },
+  '/admin/audit': {
+    lead: 'Who changed what and when, with the values before and after.',
+    steps: [
+      'Open [[Settings]] › [[Audit log]]. Filter by person, area or date and press [[Apply]].',
+      'Open an entry to compare [[Before]] and [[After]].',
+    ],
+    related: ['/admin/users'],
+    keywords: ['audit', 'history', 'who changed', 'log'],
+  },
+  '/admin/workflows': {
+    lead: 'Who approves each kind of request, in which order, and under which conditions.',
+    steps: [
+      'Open [[Studio]] › [[Workflows]] and press [[New workflow]], or [[Edit]] one.',
+      'Press [[+ Add stage]] and [[+ Add approver]] for each step; set conditions such as an amount above a limit.',
+      'Reorder with [[Move up]] and [[Move down]], then save.',
+    ],
+    related: ['/approvals'],
+    keywords: ['workflow', 'approval chain', 'approver', 'approval matrix'],
+  },
+  '/attendance/shifts': {
+    lead: 'Work shifts, who works which shift, the roster, and shift swaps.',
+    steps: [
+      'Open [[Settings]] › [[Shifts & rosters]]. Under [[Shifts]], press [[Add shift]] with its timings; [[Make default]] sets the usual one.',
+      'Under [[Assignments]], press [[Assign shift]] for [[One person]], [[A department]] or [[Everyone]].',
+      'Plan days on the [[Roster]]; approve swaps under [[Swaps]].',
+    ],
+    related: ['/attendance'],
+    keywords: ['shift', 'roster', 'night shift', 'shift swap', 'work timings'],
+  },
+  '/leave/types': {
+    lead: 'The kinds of leave people can take, such as casual, sick or earned leave.',
+    steps: [
+      'Open [[Settings]] › [[Leave types]] and press [[Add type]], or [[Edit]] one.',
+      'Press [[Run accrual]] to add the month\'s leave to balances now rather than waiting for the nightly job.',
+    ],
+    related: ['/leave/policies', '/leave/policy-assignment'],
+    keywords: ['leave type', 'casual leave', 'sick leave', 'earned leave', 'accrual'],
+  },
+  '/admin/master-data': {
+    lead: 'The lists used across the app: countries, banks, qualifications, reasons and more.',
+    steps: [
+      'Open [[Settings]] › [[Master data]] and choose a list.',
+      'Press [[Add value]], or [[Edit]] one. Values in use can be switched off rather than deleted.',
+    ],
+    keywords: ['master data', 'dropdown', 'lookup', 'list values'],
+  },
+  '/studio': {
+    lead: 'Studio: email and messages, sign-in, integrations and automations, all in one place.',
+    steps: [
+      'Open [[Studio]] › [[Overview]].',
+      'Under [[Email & messages]], set email senders and templates and read the email log.',
+      'Under [[Sign-in & integrations]], set up single sign-on, connectors, automations and API keys.',
+    ],
+    related: ['/studio/email-senders', '/studio/automations', '/studio/api-keys'],
+    keywords: ['studio', 'integrations', 'email setup', 'automation'],
+  },
+  '/studio/automations': {
+    lead: 'Make something happen automatically when something changes, such as telling another system about a new joiner.',
+    steps: [
+      'Open [[Studio]] › [[Automations]] and press [[New automation]].',
+      'Choose what starts it, add conditions with [[Add a condition]], and what it should do.',
+      'Check [[Automation log]] to see each run and whether it worked.',
+    ],
+    related: ['/studio/deliveries', '/studio/connectors'],
+    keywords: ['automation', 'webhook', 'trigger', 'integration'],
+  },
+  '/studio/api-keys': {
+    lead: 'Keys that let your own systems read and write data in Nuts and Bolts.',
+    steps: [
+      'Open [[Studio]] › [[API keys]] and press [[New key]]. Choose what it may do.',
+      'Copy the key straight away (it is shown only once) and press [[I have stored it]].',
+      'Press [[Revoke]] when it is no longer needed or may have leaked.',
+    ],
+    tip: 'Treat a key like a password. Never put it in an email or a shared document.',
+    related: ['/studio/connectors'],
+    keywords: ['api key', 'api', 'integration key', 'token'],
+  },
+  '/admin/identity-providers': {
+    lead: 'Let people sign in with your organisation\'s own account, such as Microsoft or Google (single sign-on).',
+    steps: [
+      'Open [[Studio]] › [[Single sign-on]] and press [[Add provider]].',
+      'Enter the details from your Microsoft or Google admin and press [[Save]].',
+      'Test signing in with one account before telling everyone.',
+    ],
+    related: ['/admin/password-policy', '/admin/users'],
+    keywords: ['sso', 'single sign-on', 'microsoft login', 'google login', 'azure ad', 'entra'],
+  },
+
   '/help': {
     lead: 'Simple guides to every screen you can use, and an assistant that answers common questions.',
     steps: [
@@ -896,6 +1754,68 @@ const QUESTIONS: HelpContent['questions'] = [
     answer: ['Open [[Star Reward]] › [[Medals & awards]], press [[Choose winners]], pick a winner and write why for each award, then press [[Announce winners]].'],
     topic: '/rewards/medals',
   },
+  {
+    question: 'How do I resign?',
+    keys: ['resign', 'resignation', 'quit', 'leave the company', 'notice period', 'last working day'],
+    answer: ['Open [[My Workplace]] › [[My resignation]], give your reason and last working day, and submit. Your manager and HR are told; you can [[Withdraw]] while it is open. Your notice period comes from your organisation\'s policy.'],
+    topic: '/me/separation',
+    dependsOnPolicy: true,
+  },
+  {
+    question: 'How do I ask for a salary advance or loan?',
+    keys: ['loan', 'advance', 'salary advance', 'emi'],
+    answer: ['Open [[My Pay & Benefits]] › [[My loans]], press [[Apply for a loan]], choose the type, amount and instalments, and press [[Apply]]. Once approved and paid out, instalments come off your salary.'],
+    topic: '/me/loans',
+    dependsOnPolicy: true,
+  },
+  {
+    question: 'How do I set my goals?',
+    keys: ['goal', 'goals', 'okr', 'kra', 'objective', 'key result'],
+    answer: ['Open [[My Appraisal]] › [[My goals]], press [[New goal]] and use [[Add key result]] for each measurable result. Press [[Check in]] during the period to record progress.'],
+    topic: '/me/goals',
+  },
+  {
+    question: 'How do I get a laptop or other equipment?',
+    keys: ['laptop', 'equipment', 'mouse', 'monitor', 'device', 'request equipment'],
+    answer: ['Open [[My Profile & Documents]] › [[My assets]] and press [[Request equipment]]. When it reaches you, press [[Confirm receipt]].'],
+    topic: '/me/assets',
+  },
+  {
+    question: 'How do I sign a document HR sent me?',
+    keys: ['sign', 'signature', 'e-sign', 'sign document', 'offer letter'],
+    answer: ['Open [[My Profile & Documents]] › [[My documents]]. Under [[Waiting for your signature]], open it, read it and press [[Sign]] (or [[Decline]] with a reason).'],
+    topic: '/me/documents',
+  },
+  {
+    question: 'How do I turn a lead into a deal?',
+    keys: ['lead', 'qualify', 'qualify lead', 'convert lead', 'new deal', 'opportunity'],
+    answer: ['Open [[CRM]] › [[Leads]], open the lead and press [[Qualify and create deal]]. The deal appears in [[Pipeline]], where you move it through the stages until [[Mark won]] or [[Mark lost]].'],
+    topic: '/crm/leads',
+  },
+  {
+    question: 'How do I send a proposal to a customer?',
+    keys: ['proposal', 'quote', 'quotation', 'send proposal', 'pricing'],
+    answer: ['On the deal press [[New proposal]] (or open [[CRM]] › [[Proposals]]). Fill [[Scope]], [[Commercials]] and [[Terms]], press [[Print or save as PDF]], send it and press [[Mark as sent]]. Record [[Customer accepted]] when they agree.'],
+    topic: '/crm/proposals',
+  },
+  {
+    question: 'How do I record a new sale?',
+    keys: ['booking', 'add booking', 'book a sale', 'record a sale', 'new order', 'signed contract'],
+    answer: ['Open [[Sales]] › [[Add booking]]. Fill the [[Customer]], [[Project]] and [[Billing]] sections, add billing milestones and the rate card, attach the [[Signed contract]] and submit. It goes to [[Approvals]]; once approved the project is set up.'],
+    topic: '/sales/bookings/new',
+  },
+  {
+    question: 'How do I work on tickets assigned to me?',
+    keys: ['ticket desk', 'my queue', 'assigned tickets', 'resolve ticket', 'support agent'],
+    answer: ['Open [[Helpdesk]] › [[Ticket desk]] and choose [[Assigned to me]] (or [[Unassigned]] to pick one up). Open a ticket, reply and resolve it. Look at [[Overdue]] first.'],
+    topic: '/helpdesk',
+  },
+  {
+    question: 'How do I start the appraisal cycle?',
+    keys: ['appraisal cycle', 'review cycle', 'start appraisal', 'launch review', 'performance cycle'],
+    answer: ['Open [[Appraisal Admin]] › [[Review cycles]], press [[New cycle]], choose who is in it and the dates, and press [[Launch]]. Later, [[Start calibration]], then [[Release ready reviews]] and [[Close cycle]].'],
+    topic: '/performance',
+  },
 ];
 
 export const HELP_CONTENT: HelpContent = {
@@ -913,6 +1833,8 @@ export const HELP_CONTENT: HelpContent = {
     ['/me/check-ins', 'Send a check-in'],
     ['/invoicing/queue', 'Create an invoice'],
     ['/me/rewards/give', 'Recognise a colleague'],
+    ['/crm/leads', 'Qualify a lead'],
+    ['/sales/bookings/new', 'Record a sale'],
     ['getting-started', 'Getting started'],
   ],
 };

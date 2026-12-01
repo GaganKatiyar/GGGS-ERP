@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nuts and Bolts — HR, payroll, projects and billing in one platform</title>
-<meta name="description" content="Nuts and Bolts by GGGS Technologies: HR, Indian payroll, projects, resources, invoicing and analytics for IT services and consulting companies.">
+<title>Nuts and Bolts — CRM, HR, payroll, projects and billing in one platform</title>
+<meta name="description" content="Nuts and Bolts by GGGS Technologies: CRM and marketing, HR, Indian payroll, projects, resources, invoicing and analytics for IT services and consulting companies.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
@@ -136,7 +136,7 @@
   .flow-section { background: var(--bg-deep); color: #e9eef3; }
   .flow-section .lead { color: #a9b5c1; }
   .flow-section .eyebrow { color: #ff6b7e; }
-  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-top: 44px; counter-reset: step; }
+  .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-top: 44px; counter-reset: step; }
   .step { position: relative; background: #151e28; border: 1px solid #243140; border-radius: var(--radius); padding: 18px; }
   .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #ff4d63; color: #fff; font-weight: 700; font-size: .9rem; margin-bottom: 12px; }
   .step:not(:last-child)::after { content: ""; position: absolute; top: 32px; right: -14px; width: 12px; height: 2px; background: #3b4b5d; }
@@ -218,6 +218,8 @@
   <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 3v6c0 4.5-3.3 8-8 9-4.7-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></symbol>
   <symbol id="i-india" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4h10M7 8h10M13 4c3 0 4 2 4 4s-1 4-4 4H7l7 8"/></symbol>
+  <symbol id="i-funnel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></symbol>
+  <symbol id="i-megaphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4a1 1 0 0 0 1 1h3l6 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M17 8.5a5 5 0 0 1 0 7M7 15l1.5 5h2.5L10 15"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
 </svg>
 
@@ -229,6 +231,8 @@
     </a>
     <nav aria-label="Page">
       <a href="#tour">Product</a>
+      <a href="#tour" data-area="CRM & pipeline">CRM</a>
+      <a href="#tour" data-area="Marketing">Marketing</a>
       <a href="#flow">Deal to cash</a>
       <a href="#security">Security</a>
       <a href="#screens">Screens</a>
@@ -244,8 +248,8 @@
     <div class="wrap hero-grid">
       <div>
         <span class="eyebrow">For IT services &amp; consulting companies</span>
-        <h1>People, payroll, projects and billing — <em>one platform</em>.</h1>
-        <p class="lead">Nuts and Bolts runs the whole company: hire and manage your people, pay them under Indian statutory rules, staff and deliver projects, and bill your customers from the work — with approvals, analytics and an audit trail throughout.</p>
+        <h1>From first lead to final invoice — <em>one platform</em>.</h1>
+        <p class="lead">Nuts and Bolts runs the whole company: market to prospects and win deals in the CRM, hire and manage your people, pay them under Indian statutory rules, staff and deliver projects, and bill your customers from the work — with approvals, analytics and an audit trail throughout.</p>
         <div class="actions">
           <a class="btn btn-primary" href="#demo">Book a live demo</a>
           <a class="btn btn-ghost" href="#tour">Take the product tour →</a>
@@ -268,7 +272,7 @@
   <!-- Facts (all true of the product; no customer counts) -->
   <div class="facts">
     <div class="wrap facts-grid">
-      <div class="fact"><b>40 modules, one app</b><span>HR, time, payroll, projects, billing, hiring, talent</span></div>
+      <div class="fact"><b>40 modules, one app</b><span>CRM, marketing, HR, payroll, projects, billing</span></div>
       <div class="fact"><b>Built for India</b><span>EPF, ESI, PT, TDS, gratuity, Form 16 Part B</span></div>
       <div class="fact"><b>Multi-company</b><span>Companies, locations, cost centres, departments</span></div>
       <div class="fact"><b>Secure by design</b><span>Roles &amp; data scopes, audit log, single sign-on</span></div>
@@ -295,18 +299,19 @@
     <div class="wrap">
       <div class="center">
         <span class="eyebrow">From deal to cash</span>
-        <h2>A won deal becomes a project, then an invoice, then cash</h2>
+        <h2>A lead becomes a deal, a project, an invoice, then cash</h2>
         <p class="lead">Each step is an approval in the same system, so nothing is retyped and every number traces back to the work.</p>
       </div>
       <div class="flow">
-        <div class="step"><h3>Book the deal</h3><p>Customer, engagement model, value, milestones or rate card.</p><span class="who">Sales</span></div>
+        <div class="step"><h3>Capture the lead</h3><p>From a campaign, a webinar, the website or the prospect database.</p><span class="who">Marketing</span></div>
+        <div class="step"><h3>Win the deal</h3><p>Pipeline stages, presales help, estimate and proposal.</p><span class="who">Sales</span></div>
+        <div class="step"><h3>Book &amp; hand over</h3><p>Value, engagement model, milestones or rate card, then delivery.</p><span class="who">Sales</span></div>
         <div class="step"><h3>Deliver the project</h3><p>Team, milestones, sprints, risks and health.</p><span class="who">Project manager</span></div>
-        <div class="step"><h3>Raise billing</h3><p>When a milestone is accepted or the month closes.</p><span class="who">Project manager</span></div>
-        <div class="step"><h3>Approve &amp; invoice</h3><p>Approved billing becomes a GST invoice, sent to the customer.</p><span class="who">Finance</span></div>
+        <div class="step"><h3>Bill &amp; invoice</h3><p>Billing raised at a milestone, approved, then a GST invoice.</p><span class="who">Finance</span></div>
         <div class="step"><h3>Collect</h3><p>Payments, TDS and overdue follow-up; Tally or CSV export.</p><span class="who">Finance</span></div>
       </div>
       <div class="flow-shot">
-        <div class="frame zoom" data-src="img/sales.jpg"><div class="frame-bar"><i></i><i></i><i></i><span>Sales · Booked sales</span></div><img src="img/sales.jpg" alt="Sales bookings list with drafts and bookings pending approval" loading="lazy" width="1440" height="900"></div>
+        <div class="frame zoom" data-src="img/crm-pipeline.jpg"><div class="frame-bar"><i></i><i></i><i></i><span>CRM · Pipeline</span></div><img src="img/crm-pipeline.jpg" alt="CRM pipeline board with deals in each stage" loading="lazy" width="1440" height="900"></div>
         <div class="frame zoom" data-src="img/invoices.jpg"><div class="frame-bar"><i></i><i></i><i></i><span>Invoicing · Invoices</span></div><img src="img/invoices.jpg" alt="Invoices list with paid, sent and overdue invoices in INR and USD" loading="lazy" width="1440" height="900"></div>
       </div>
     </div>
@@ -404,6 +409,18 @@
     { src: 'img/attendance.jpg', title: 'Attendance', caption: 'Daily attendance judged against shifts, with late arrivals and absences.' },
     { src: 'img/payroll.jpg', title: 'Payroll overview', caption: 'Payroll cost and status for the month.' },
     { src: 'img/payroll-runs.jpg', title: 'Payroll runs', caption: 'Runs calculated, approved, finalized into payslips and paid.' },
+    { src: 'img/crm-home.jpg', title: 'CRM sales home', caption: 'Open and weighted pipeline, win rate, deals closing soon and recent activity.' },
+    { src: 'img/crm-pipeline.jpg', title: 'Deal pipeline', caption: 'Every open deal on a board by stage, with value and expected close.' },
+    { src: 'img/crm-deal.jpg', title: 'Deal', caption: 'Stage, amount and probability, next step, activity, presales, estimate and proposal.' },
+    { src: 'img/crm-leads.jpg', title: 'Leads', caption: 'Leads scored by your rules, by status, source and owner.' },
+    { src: 'img/crm-forecast.jpg', title: 'Forecast', caption: 'What the pipeline should bring in, by period.' },
+    { src: 'img/crm-proposals.jpg', title: 'Proposals', caption: 'Proposals and where each one stands.' },
+    { src: 'img/crm-health.jpg', title: 'Account health', caption: 'How each customer account is doing.' },
+    { src: 'img/mkt-campaigns.jpg', title: 'Campaigns', caption: 'Email, webinar and event campaigns, and the leads they brought in.' },
+    { src: 'img/mkt-campaign.jpg', title: 'Email campaign', caption: 'Pick the list, write the email, choose when, review and send.' },
+    { src: 'img/mkt-audiences.jpg', title: 'Audiences', caption: 'Lists built from CRM filters, a file or by hand.' },
+    { src: 'img/mkt-sequences.jpg', title: 'Sequences', caption: 'Follow-up steps by email, call and LinkedIn, timed in days.' },
+    { src: 'img/mkt-prospects.jpg', title: 'Prospect database', caption: 'Companies and contacts you market and sell to.' },
     { src: 'img/customers.jpg', title: 'Customers', caption: 'Customer master with contacts, contracts and projects.' },
     { src: 'img/sales.jpg', title: 'Sales bookings', caption: 'Won deals by customer and engagement model, through approval.' },
     { src: 'img/project.jpg', title: 'Project workspace', caption: 'Health, sprint burndown, milestones, tasks, team and financials.' },
@@ -437,7 +454,13 @@
     { icon: 'i-invoice', name: 'Billing & invoicing', lead: 'Bill from the work, approve it and get paid.',
       points: ['Billing raised from milestones and months', 'Approval before invoicing', 'GST invoices in INR and foreign currency', 'Payments, TDS, write-offs and disputes', 'Overdue tracking and an invoice inbox', 'Tally and CSV export'],
       shots: ['img/invoices.jpg', 'img/invoice-inbox.jpg'] },
-    { icon: 'i-handshake', name: 'Sales & customers', lead: 'Record won deals and carry them into delivery.',
+    { icon: 'i-funnel', name: 'CRM & pipeline', lead: 'Work every lead into a won deal, with presales and proposals in the same place.',
+      points: ['Leads scored by rules you set', 'Inbound queue for new enquiries', 'Pipeline board with stage probabilities', 'Forecast and deal feed', 'Presales requests, estimates and proposals', 'Handover to delivery and account health'],
+      shots: ['img/crm-home.jpg', 'img/crm-pipeline.jpg', 'img/crm-deal.jpg', 'img/crm-leads.jpg'] },
+    { icon: 'i-megaphone', name: 'Marketing', lead: 'Reach the right prospects and see which campaigns bring in pipeline.',
+      points: ['Email campaigns: list, message, schedule, review', 'Webinar and event campaigns with their leads', 'Audiences from CRM filters or a file', 'Reusable email templates', 'Follow-up sequences: email, call, LinkedIn', 'Prospect database, duplicates and suppression list'],
+      shots: ['img/mkt-campaigns.jpg', 'img/mkt-campaign.jpg', 'img/mkt-audiences.jpg', 'img/mkt-sequences.jpg'] },
+    { icon: 'i-handshake', name: 'Bookings & customers', lead: 'Record won deals and carry them into delivery.',
       points: ['Customer master with contacts', 'MSAs, SOWs and POs with renewals', 'Sales bookings with rate cards or milestones', 'Booking approval before delivery starts', 'Partners and customer lists', 'Billing milestones from the booking'],
       shots: ['img/sales.jpg', 'img/customers.jpg'] },
     { icon: 'i-search', name: 'Recruitment', lead: 'From manpower request to the new joiner’s first day.',
@@ -491,6 +514,8 @@
     list.appendChild(b);
   });
   showArea(0);
+  // Header links straight to a tour area (CRM, Marketing).
+  document.querySelectorAll('[data-area]').forEach((link) => link.addEventListener('click', () => showArea(AREAS.findIndex((area) => area.name === link.dataset.area))));
 
   // Gallery
   document.querySelector('.gallery').innerHTML = SCREENS.map((s, i) =>

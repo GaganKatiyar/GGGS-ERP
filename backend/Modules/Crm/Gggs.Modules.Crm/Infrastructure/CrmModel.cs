@@ -42,40 +42,11 @@ internal sealed class CrmModel : IModuleModel
             entity.Ignore(row => row.DomainEvents);
         });
 
-        modelBuilder.Entity<CrmTerritory>(entity =>
-        {
-            entity.ToTable("Territory", Schema);
-            entity.Property(row => row.Name).HasMaxLength(100);
-            entity.Property(row => row.Covers).HasMaxLength(1000);
-            entity.HasIndex(row => new { row.TenantId, row.Name }).HasDatabaseName("UX_Territory_TenantId_Name").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.Ignore(row => row.DomainEvents);
-        });
-
-        modelBuilder.Entity<CrmSlaPolicy>(entity =>
-        {
-            entity.ToTable("SlaPolicy", Schema);
-            entity.Property(row => row.Priority).HasConversion<byte>();
-            entity.HasIndex(row => new { row.TenantId, row.Priority }).HasDatabaseName("UX_SlaPolicy_TenantId_Priority").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.Ignore(row => row.DomainEvents);
-        });
-
         modelBuilder.Entity<CrmTarget>(entity =>
         {
             entity.ToTable("Target", Schema);
             entity.Property(row => row.Amount).HasPrecision(18, 2);
             entity.HasIndex(row => new { row.TenantId, row.Year, row.Quarter, row.OwnerEmployeeId }).HasDatabaseName("UX_Target_TenantId_Quarter_Owner").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.Ignore(row => row.DomainEvents);
-        });
-
-        modelBuilder.Entity<CrmCompetitor>(entity =>
-        {
-            entity.ToTable("Competitor", Schema);
-            entity.Property(row => row.Name).HasMaxLength(100);
-            entity.Property(row => row.Website).HasMaxLength(200);
-            entity.Property(row => row.Strengths).HasMaxLength(1000);
-            entity.Property(row => row.Weaknesses).HasMaxLength(1000);
-            entity.Property(row => row.HowToWin).HasMaxLength(1000);
-            entity.HasIndex(row => new { row.TenantId, row.Name }).HasDatabaseName("UX_Competitor_TenantId_Name").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -144,13 +115,11 @@ internal sealed class CrmModel : IModuleModel
             entity.Property(row => row.Source).HasMaxLength(100);
             entity.Property(row => row.Description).HasMaxLength(2000);
             entity.Property(row => row.LostReason).HasMaxLength(100);
-            entity.Property(row => row.CompetitorIdsJson).HasMaxLength(1000);
             entity.Property(row => row.BookingReference).HasMaxLength(40);
             entity.HasIndex(row => new { row.TenantId, row.StageId }).HasDatabaseName("IX_Deal_TenantId_Stage");
             entity.HasIndex(row => new { row.TenantId, row.OwnerEmployeeId }).HasDatabaseName("IX_Deal_TenantId_Owner");
             entity.HasIndex(row => new { row.TenantId, row.CompanyId }).HasDatabaseName("IX_Deal_TenantId_Company");
             entity.HasIndex(row => new { row.TenantId, row.BookingId }).HasDatabaseName("IX_Deal_TenantId_Booking");
-            entity.Ignore(row => row.CompetitorIds);
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -265,21 +234,79 @@ internal sealed class CrmModel : IModuleModel
             entity.ToTable("Suppression", Schema);
             entity.Property(row => row.Value).HasMaxLength(256);
             entity.Property(row => row.Reason).HasMaxLength(100);
+            entity.Property(row => row.Source).HasMaxLength(200);
+            entity.Ignore(row => row.IsPermanent);
             entity.HasIndex(row => new { row.TenantId, row.Value }).HasDatabaseName("UX_Suppression_TenantId_Value").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
-        modelBuilder.Entity<CrmTicket>(entity =>
+        ConfigureEmailCampaigns(modelBuilder);
+    }
+
+    private static void ConfigureEmailCampaigns(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<CrmCampaignMessage>(entity =>
         {
-            entity.ToTable("Ticket", Schema);
-            entity.Property(row => row.Subject).HasMaxLength(200);
-            entity.Property(row => row.Description).HasMaxLength(4000);
-            entity.Property(row => row.ContactName).HasMaxLength(200);
-            entity.Property(row => row.Priority).HasConversion<byte>();
+            entity.ToTable("CampaignMessage", Schema);
+            entity.Property(row => row.Subject).HasMaxLength(300);
+            entity.Property(row => row.PreviewText).HasMaxLength(300);
+            entity.Property(row => row.BodyHtml).HasMaxLength(100_000);
+            entity.Property(row => row.Timing).HasConversion<byte>();
+            entity.Property(row => row.State).HasConversion<byte>();
+            entity.HasIndex(row => new { row.TenantId, row.CampaignId }).HasDatabaseName("UX_CampaignMessage_TenantId_Campaign").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.TenantId, row.State }).HasDatabaseName("IX_CampaignMessage_TenantId_State");
+            entity.Ignore(row => row.Missing);
+            entity.Ignore(row => row.DomainEvents);
+        });
+
+        modelBuilder.Entity<CrmCampaignRecipient>(entity =>
+        {
+            entity.ToTable("CampaignRecipient", Schema);
+            entity.Property(row => row.Email).HasMaxLength(256);
+            entity.Property(row => row.FirstName).HasMaxLength(100);
+            entity.Property(row => row.LastName).HasMaxLength(100);
+            entity.Property(row => row.Company).HasMaxLength(200);
+            entity.Property(row => row.City).HasMaxLength(100);
+            entity.Property(row => row.Note).HasMaxLength(300);
+            entity.Property(row => row.Token).HasMaxLength(32);
             entity.Property(row => row.Status).HasConversion<byte>();
-            entity.HasIndex(row => new { row.TenantId, row.Number }).HasDatabaseName("UX_Ticket_TenantId_Number").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.CompanyId }).HasDatabaseName("IX_Ticket_TenantId_Company");
-            entity.Ignore(row => row.IsOpen);
+            entity.HasIndex(row => new { row.TenantId, row.CampaignId, row.Email }).HasDatabaseName("UX_CampaignRecipient_TenantId_Campaign_Email").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.TenantId, row.CampaignId, row.Status }).HasDatabaseName("IX_CampaignRecipient_TenantId_Campaign_Status");
+            entity.HasIndex(row => new { row.TenantId, row.Token }).HasDatabaseName("IX_CampaignRecipient_TenantId_Token");
+            entity.HasIndex(row => new { row.TenantId, row.SentAt }).HasDatabaseName("IX_CampaignRecipient_TenantId_SentAt");
+            entity.Ignore(row => row.FullName);
+            entity.Ignore(row => row.DomainEvents);
+        });
+
+        modelBuilder.Entity<CrmEmailTemplate>(entity =>
+        {
+            entity.ToTable("EmailTemplate", Schema);
+            entity.Property(row => row.Name).HasMaxLength(200);
+            entity.Property(row => row.Description).HasMaxLength(500);
+            entity.Property(row => row.Subject).HasMaxLength(300);
+            entity.Property(row => row.PreviewText).HasMaxLength(300);
+            entity.Property(row => row.BodyHtml).HasMaxLength(100_000);
+            entity.Ignore(row => row.DomainEvents);
+        });
+
+        modelBuilder.Entity<CrmAudiencePerson>(entity =>
+        {
+            entity.ToTable("AudiencePerson", Schema);
+            entity.Property(row => row.Email).HasMaxLength(256);
+            entity.Property(row => row.FirstName).HasMaxLength(100);
+            entity.Property(row => row.LastName).HasMaxLength(100);
+            entity.Property(row => row.Company).HasMaxLength(200);
+            entity.Property(row => row.City).HasMaxLength(100);
+            entity.Property(row => row.Source).HasConversion<byte>();
+            entity.HasIndex(row => new { row.TenantId, row.AudienceId, row.Email }).HasDatabaseName("UX_AudiencePerson_TenantId_Audience_Email").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.Ignore(row => row.DomainEvents);
+        });
+
+        modelBuilder.Entity<CrmMarketingSettings>(entity =>
+        {
+            entity.ToTable("MarketingSettings", Schema);
+            entity.Property(row => row.FooterAddress).HasMaxLength(500);
+            entity.HasIndex(row => row.TenantId).HasDatabaseName("UX_MarketingSettings_TenantId").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
     }
@@ -295,13 +322,10 @@ internal static class CrmData
 
         public DbSet<CrmScoringRule> CrmScoringRules => db.Set<CrmScoringRule>();
 
-        public DbSet<CrmTerritory> CrmTerritories => db.Set<CrmTerritory>();
 
-        public DbSet<CrmSlaPolicy> CrmSlaPolicies => db.Set<CrmSlaPolicy>();
 
         public DbSet<CrmTarget> CrmTargets => db.Set<CrmTarget>();
 
-        public DbSet<CrmCompetitor> CrmCompetitors => db.Set<CrmCompetitor>();
 
         public DbSet<CrmCompany> CrmCompanies => db.Set<CrmCompany>();
 
@@ -331,6 +355,15 @@ internal static class CrmData
 
         public DbSet<CrmSuppression> CrmSuppressions => db.Set<CrmSuppression>();
 
-        public DbSet<CrmTicket> CrmTickets => db.Set<CrmTicket>();
+        public DbSet<CrmCampaignMessage> CrmCampaignMessages => db.Set<CrmCampaignMessage>();
+
+        public DbSet<CrmCampaignRecipient> CrmCampaignRecipients => db.Set<CrmCampaignRecipient>();
+
+        public DbSet<CrmEmailTemplate> CrmEmailTemplates => db.Set<CrmEmailTemplate>();
+
+        public DbSet<CrmAudiencePerson> CrmAudiencePeople => db.Set<CrmAudiencePerson>();
+
+        public DbSet<CrmMarketingSettings> CrmMarketingSettings => db.Set<CrmMarketingSettings>();
+
     }
 }

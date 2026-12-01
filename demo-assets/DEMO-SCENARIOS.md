@@ -19,6 +19,8 @@ Story: a deal is won, delivered as a project, billed at a milestone and paid.
 
 | # | Step | Persona | Where | Checked |
 |---|---|---|---|---|
+| 0a | Show where deals come from: campaigns and the leads they brought in | Sales Manager | Marketing > Campaigns | Seeded (CRM service), Screen |
+| 0b | Work the pipeline: drag a deal between stages, open it, see presales, estimate and proposal | Sales Manager | CRM > Pipeline, open "Loan origination portal" | Seeded (CRM service), Screen |
 | 1 | Review the customer and its contacts | Sales Manager | Customers > Customers, open Northwind Retail | Screen |
 | 2 | Record a won deal as a sales booking (customer, engagement model, value, milestones or rate card) | Sales Manager | Sales > Add booking | Seeded (five bookings saved through the booking service) |
 | 3 | See bookings waiting for approval | Billing approver (Finance Manager) or Demo Administrator | Sales > Approvals | Seeded (two submitted) |
@@ -29,8 +31,8 @@ Story: a deal is won, delivered as a project, billed at a milestone and paid.
 | 8 | Record the customer's payment | Finance Manager | Invoicing > Invoices, open the invoice, Payments | Live: NEFT payment recorded; status Paid, outstanding ₹0 |
 | 9 | See revenue, margin and overdue invoices | Finance Manager or Executive | Finance & Accounts > Financials; Projects > Portfolio; Invoicing > Invoice Inbox | Screen |
 
-Not available, do not show: quotations, sales orders, a product price list. The booking is the won
-deal; quotes are prepared outside the product.
+Not available, do not show: sales orders or a product price list. Service quotes are CRM estimates and
+proposals; the booking is the won deal.
 
 ## Scenario 2: Spend and approvals (replaces "Purchase management")
 

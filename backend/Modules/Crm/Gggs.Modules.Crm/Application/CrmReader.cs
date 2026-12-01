@@ -10,8 +10,6 @@ internal sealed class CrmReader(AppDbContext dbContext, CrmAccess access)
 {
     public static ContactItem Contact(CrmContact contact) => new(contact.Id, contact.CompanyId, contact.Name, contact.Title, contact.Email, contact.Phone, contact.LinkedIn);
 
-    public static string TicketCode(int number) => $"T-{number}";
-
     public async Task<Dictionary<Guid, CrmCompany>> CompaniesAsync(IEnumerable<Guid?> ids, CancellationToken cancellationToken)
     {
         List<Guid> wanted = [.. ids.Where(id => id is not null).Select(id => id!.Value).Distinct()];
@@ -164,21 +162,6 @@ internal sealed class CrmReader(AppDbContext dbContext, CrmAccess access)
         ];
     }
 
-    public async Task<List<TicketRow>> TicketRowsAsync(IReadOnlyList<CrmTicket> tickets, CancellationToken cancellationToken)
-    {
-        Dictionary<Guid, CrmCompany> companies = await CompaniesAsync(tickets.Select(row => (Guid?)row.CompanyId), cancellationToken);
-        Dictionary<Guid, string> names = await access.NamesAsync(tickets.Select(row => row.AssigneeEmployeeId), cancellationToken);
-        DateTime now = access.Now;
-        return
-        [
-            .. tickets.Select(row => new TicketRow(
-                row.Id, row.Number, TicketCode(row.Number), row.CompanyId, companies.GetValueOrDefault(row.CompanyId)?.Name ?? "Unknown company", row.ContactName,
-                row.Subject, row.Description, row.Priority, row.Status, row.AssigneeEmployeeId,
-                row.AssigneeEmployeeId is { } assignee ? names.GetValueOrDefault(assignee) : null,
-                row.OpenedAt, row.ResponseDueAt, row.ResolveDueAt, row.FirstResponseAt, row.ResolvedAt, row.Breached(now))),
-        ];
-    }
-
     public async Task<List<CompanyRow>> CompanyRowsAsync(IReadOnlyList<CrmCompany> companies, CancellationToken cancellationToken)
     {
         List<Guid> ids = [.. companies.Select(company => company.Id)];
@@ -192,14 +175,12 @@ internal sealed class CrmReader(AppDbContext dbContext, CrmAccess access)
             openAmount[deal.CompanyId] = openAmount.GetValueOrDefault(deal.CompanyId) + await access.InHomeCurrencyAsync(deal.Amount, deal.Currency, cancellationToken);
         }
 
-        Dictionary<Guid, string> territories = await dbContext.CrmTerritories.AsNoTracking().ToDictionaryAsync(row => row.Id, row => row.Name, cancellationToken);
         Dictionary<Guid, string> names = await access.NamesAsync(companies.Select(company => company.OwnerEmployeeId), cancellationToken);
         return
         [
             .. companies.Select(company => new CompanyRow(
                 company.Id, company.Name, company.Domain, company.Industry, company.City, company.Lifecycle,
                 company.OwnerEmployeeId, company.OwnerEmployeeId is { } owner ? names.GetValueOrDefault(owner) : null,
-                company.TerritoryId, company.TerritoryId is { } territory ? territories.GetValueOrDefault(territory) : null,
                 contacts.GetValueOrDefault(company.Id), open.Count(deal => deal.CompanyId == company.Id), openAmount.GetValueOrDefault(company.Id), company.ClientId)),
         ];
     }

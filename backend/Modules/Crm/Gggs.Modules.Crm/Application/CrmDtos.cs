@@ -16,10 +16,8 @@ public sealed record SignalOption(string Code, string Label);
 public sealed record CrmOptions(
     CrmSettingsView Settings,
     IReadOnlyList<StageItem> Stages,
-    IReadOnlyList<NamedItem> Competitors,
     IReadOnlyList<NamedItem> Campaigns,
     IReadOnlyList<NamedItem> Sequences,
-    IReadOnlyList<TerritoryItem> Territories,
     IReadOnlyList<SignalOption> Signals,
     IReadOnlyList<string> Industries,
     IReadOnlyList<string> Sources,
@@ -37,17 +35,11 @@ public sealed record ScoringRuleItem(Guid? Id, ScoringRuleKind Kind, string Labe
 
 public sealed record ScoringView(int HotThreshold, IReadOnlyList<ScoringRuleItem> Rules);
 
-public sealed record TerritoryItem(Guid Id, string Name, string Covers, Guid? OwnerEmployeeId, string? OwnerName, int CompanyCount);
-
-public sealed record TerritoryBody(string Name, string? Covers, Guid? OwnerEmployeeId);
-
-public sealed record SlaItem(TicketPriority Priority, int FirstResponseMinutes, int ResolutionMinutes, bool BusinessHoursOnly);
-
 public sealed record TargetBody(Guid OwnerEmployeeId, int Year, int Quarter, decimal Amount);
 
 // ----- Companies ----------------------------------------------------------------------------------
 
-public sealed record CompanyQuery(string? Q, LifecycleStage? Lifecycle, Guid? OwnerId, Guid? TerritoryId);
+public sealed record CompanyQuery(string? Q, LifecycleStage? Lifecycle, Guid? OwnerId);
 
 public sealed record CompanyRow(
     Guid Id,
@@ -58,8 +50,6 @@ public sealed record CompanyRow(
     LifecycleStage Lifecycle,
     Guid? OwnerEmployeeId,
     string? OwnerName,
-    Guid? TerritoryId,
-    string? TerritoryName,
     int Contacts,
     int OpenDeals,
     decimal OpenAmount,
@@ -76,8 +66,6 @@ public sealed record HealthItem(
     decimal Arr,
     string Currency,
     DateOnly? RenewalOn,
-    int OpenTickets,
-    int Breaches,
     DateOnly? LastActivityOn,
     IReadOnlyList<string> Signals,
     Guid? OwnerEmployeeId,
@@ -95,7 +83,6 @@ public sealed record CompanyDetail(
     IReadOnlyList<ContactItem> Contacts,
     IReadOnlyList<DealRow> Deals,
     IReadOnlyList<LeadRow> Leads,
-    IReadOnlyList<TicketRow> Tickets,
     IReadOnlyList<ActivityItem> Activities,
     HealthItem? Health);
 
@@ -112,8 +99,7 @@ public sealed record CompanyBody(
     string? Notes,
     DateOnly? RenewalOn,
     LifecycleStage Lifecycle,
-    Guid? OwnerEmployeeId,
-    Guid? TerritoryId);
+    Guid? OwnerEmployeeId);
 
 public sealed record ContactBody(string Name, string? Title, string? Email, string? Phone, string? LinkedIn);
 
@@ -214,8 +200,6 @@ public sealed record DealRow(
 
 public sealed record DealList(IReadOnlyList<DealRow> Items, IReadOnlyList<StageItem> Stages, string Currency);
 
-public sealed record CompetitorCard(Guid Id, string Name, string? HowToWin);
-
 public sealed record DealDetail(
     DealRow Row,
     Guid? ContactId,
@@ -225,13 +209,10 @@ public sealed record DealDetail(
     Guid? CampaignId,
     string? CampaignName,
     Guid? LeadId,
-    IReadOnlyList<CompetitorCard> Competitors,
-    Guid? LostToCompetitorId,
     DateOnly? ClosedOn,
     Guid? ClientId,
     Guid? ProjectId,
     LifecycleStage CompanyLifecycle,
-    string? TerritoryName,
     IReadOnlyList<ContactItem> Contacts,
     IReadOnlyList<ActivityItem> Activities,
     IReadOnlyList<PresalesRow> Presales,
@@ -250,13 +231,12 @@ public sealed record DealBody(
     string? Source,
     string? Description,
     Guid? CampaignId,
-    IReadOnlyList<Guid>? CompetitorIds,
     Guid? OwnerEmployeeId,
     Guid? StageId);
 
 public sealed record StageMoveBody(Guid StageId);
 
-public sealed record LoseBody(string Reason, Guid? CompetitorId);
+public sealed record LoseBody(string Reason);
 
 public sealed record PrefillContact(string Name, string? Title, string? Email);
 
@@ -472,42 +452,11 @@ public sealed record AudienceItem(Guid Id, string Name, string? Description, Aud
 
 public sealed record AudienceBody(string Name, string? Description, AudienceFilter Filter);
 
-public sealed record AudienceMember(Guid ContactId, string Name, string? Title, string? Email, Guid CompanyId, string CompanyName);
-
 public sealed record SequenceItem(Guid Id, string Name, string? Description, IReadOnlyList<SequenceStep> Steps, bool Active, int Enrolled, int Replied, int Finished, int ReplyRate);
 
 public sealed record SequenceBody(string Name, string? Description, IReadOnlyList<SequenceStep> Steps, bool Active);
 
-public sealed record SuppressionItem(Guid Id, string Value, string Reason, DateTime AddedAt);
+public sealed record SuppressionItem(Guid Id, string Value, string Reason, DateTime AddedAt, string? Source, bool Permanent);
 
 public sealed record SuppressionBody(string Value, string Reason);
 
-// ----- Customer success ---------------------------------------------------------------------------
-
-public sealed record TicketRow(
-    Guid Id,
-    int Number,
-    string Code,
-    Guid CompanyId,
-    string CompanyName,
-    string? ContactName,
-    string Subject,
-    string? Description,
-    TicketPriority Priority,
-    TicketStatus Status,
-    Guid? AssigneeEmployeeId,
-    string? AssigneeName,
-    DateTime OpenedAt,
-    DateTime ResponseDueAt,
-    DateTime ResolveDueAt,
-    DateTime? FirstResponseAt,
-    DateTime? ResolvedAt,
-    bool Breached);
-
-public sealed record TicketBody(Guid CompanyId, string Subject, string? Description, string? ContactName, TicketPriority Priority, Guid? AssigneeEmployeeId);
-
-public sealed record TicketStatusBody(TicketStatus Status);
-
-public sealed record CompetitorItem(Guid Id, string Name, string? Website, string? Strengths, string? Weaknesses, string? HowToWin, int Won, int Lost, IReadOnlyList<NamedItem> OpenDeals);
-
-public sealed record CompetitorBody(string Name, string? Website, string? Strengths, string? Weaknesses, string? HowToWin);

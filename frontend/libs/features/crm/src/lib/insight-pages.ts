@@ -150,16 +150,17 @@ export class CrmForecastPage {
   }
 }
 
-/** CRM › Scoreboard: who has won what this financial year. */
+/** The scoreboard on Sales home: who has won what this financial year. */
 @Component({
-  selector: 'gggs-crm-scoreboard-page',
+  selector: 'gggs-crm-scoreboard',
   imports: [Skeleton, CrmAvatar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrls: ['./styles/crm-base.css', './styles/crm-parts.css'],
   template: `
-    <div class="crm">
-      <div class="crm-head"><div><h1>Scoreboard</h1><p>Deals won and lost in {{ board()?.label ?? 'this financial year' }}, open pipeline and activity logged in the last 30 days.</p></div></div>
+    <section class="crm-card">
+      <h3>Scoreboard</h3>
+      <p class="crm-hint">Deals won and lost in {{ board()?.label ?? 'this financial year' }}, open pipeline and activity logged in the last 30 days.</p>
       @if (error()) {
         <p class="alert alert--danger" role="alert">{{ error() }}</p>
       }
@@ -185,12 +186,12 @@ export class CrmForecastPage {
           </table>
         </div>
       } @else if (!error()) {
-        <gggs-skeleton [lines]="5" />
+        <gggs-skeleton [lines]="4" />
       }
-    </div>
+    </section>
   `,
 })
-export class CrmScoreboardPage {
+export class CrmScoreboard {
   private readonly api = inject(CrmApi);
   protected readonly board = signal<Scoreboard | null>(null);
   protected readonly error = signal<string | null>(null);

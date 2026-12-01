@@ -5,7 +5,7 @@ What the application contains today, taken from the code (the navigation manifes
 `backend/Host/Gggs.Composition/ModuleCatalog.cs`, and the demo seed). Every menu entry listed here
 has a built screen; the manifest holds no "planned" entries.
 
-**What the product is:** a multi-tenant HRMS, payroll, project delivery and billing platform for IT
+**What the product is:** a multi-tenant CRM, HRMS, payroll, project delivery and billing platform for IT
 services and consulting companies, built for India first (statutory payroll, GST-ready invoicing
 exports). It is **not** a manufacturing or distribution ERP; see "Not in the product" below.
 
@@ -33,6 +33,8 @@ exports). It is **not** a manufacturing or distribution ERP; see "Not in the pro
 | Loans | Finance & Accounts > Loans; My loans | Employee loans and salary advances recovered through payroll | Built |
 | Expenses and travel | Finance & Accounts > Expenses; My expenses | Claims checked against category policy, approved and reimbursed through payroll; travel with advances | Built |
 | Compliance | Finance & Accounts > Compliance overview, Filing calendar, Licences | Versioned statutory rules, filing calendar with reminders, registrations watched for expiry | Built |
+| CRM | CRM > Sales home, Forecast, Inbound queue, Leads, Pipeline, Deal feed, Presales, Proposals, Handovers, Account health; settings for pipeline stages, lead scoring and connections | Leads scored by rules, an inbound queue, a deal pipeline board with stage probabilities, forecast, presales requests, estimates and proposals with approval, handover to delivery, account health | Built (10 deals across every stage, 8 leads, presales, an estimate and a proposal) |
+| Marketing | Marketing > Campaigns, Audiences, Templates, Sequences, Prospect database, Duplicates, Settings, Suppression list | Email campaigns (list, message, schedule, review) with opens and clicks, webinar and event campaigns with their leads, audiences from CRM filters or a file, templates, follow-up sequences (email, call, LinkedIn), prospect companies and contacts, duplicate detection, permanent unsubscribes | Built (3 campaigns, 2 audiences, 2 sequences, 11 companies); campaign email sending was still being finished when the demo was captured |
 | Sales | Sales > Booked sales, Add booking, Approvals, Billing milestones, Form fields | Deal bookings (customer, engagement model, value, milestones, rates) approved into delivery | Built, no demo data |
 | Customers | Customers > Customers, Projects, Partners, Contacts, Contracts, Lists | Customer master with contacts; MSAs, SOWs and POs with approval-gated activation and renewal reminders | Built |
 | Projects | Projects > Project Dashboard, Milestones, Portfolio, Service levels, Documents, Check-in Review, Resource Performance | Projects by engagement model, team, phases, tasks and board, sprints, milestones, RAID, change requests, SLAs, health | Built |
@@ -64,7 +66,7 @@ screen). Do not show or describe them as available.
 | Products and product catalogue | None (the Sales booking "offerings" are service lines) |
 | Warehouses, stock levels, stock movements, low-stock alerts, inventory valuation | The "Inventory" menu is the company asset register, not trading stock |
 | Purchase orders, goods receipts, purchase invoices, vendor payments | Customer POs can be recorded as a contract type |
-| Quotations and sales orders | Sales bookings (a won deal) and customer contracts (MSA, SOW, PO) |
+| Sales orders, product quotations | CRM estimates and proposals (for services), sales bookings (a won deal) and customer contracts (MSA, SOW, PO) |
 | Chart of accounts, journal entries, general ledger | Payroll and invoice journals exported to Tally or CSV |
 | Accounts payable | None |
 | Accounts receivable | Invoice status (sent, overdue, paid) and collections in Invoicing |

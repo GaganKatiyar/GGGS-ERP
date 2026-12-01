@@ -5,12 +5,13 @@ import { Skeleton } from '@gggs/shared/ui';
 import { CrmApi } from './crm-api';
 import { CrmDealDialog, type DealDialogSeed } from './crm-dialogs';
 import type { ActivityItem, CrmHome, DealDetail } from './crm-models';
+import { CrmScoreboard } from './insight-pages';
 import { ACTIVITY_ICON, CrmAvatar, CrmChip, errorText, money, relative, shortDate } from './crm-shared';
 
-/** CRM › Sales home: the pipeline at a glance and what needs the rep today. */
+/** CRM › Sales home: the pipeline at a glance, what needs the rep today and the scoreboard. */
 @Component({
   selector: 'gggs-crm-home-page',
-  imports: [RouterLink, Skeleton, CrmAvatar, CrmChip, CrmDealDialog],
+  imports: [RouterLink, Skeleton, CrmAvatar, CrmChip, CrmDealDialog, CrmScoreboard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrls: ['./styles/crm-base.css', './styles/crm-parts.css', './styles/crm-flow.css'],
@@ -110,6 +111,7 @@ import { ACTIVITY_ICON, CrmAvatar, CrmChip, errorText, money, relative, shortDat
             </section>
           </div>
         </div>
+        <gggs-crm-scoreboard />
       } @else if (!error()) {
         <gggs-skeleton [lines]="8" />
       }

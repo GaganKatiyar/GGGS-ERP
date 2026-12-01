@@ -26,6 +26,7 @@ public static class EmailModules
     public const string DefaultKey = "default";
     public const string OtherKey = "other";
     public const string DefaultColor = "#b0102a";
+    public const string MarketingKey = "marketing";
 
     public static IReadOnlyList<EmailModule> All { get; } =
     [
@@ -39,6 +40,7 @@ public static class EmailModules
         new("time", "Leave & attendance", "Leave and attendance messages. Leave approvals go through Approvals.", ["leave", "attendance"], "#0369a1"),
         new("approvals", "Approvals", "Approval tasks, escalations and decisions for every workflow.", ["workflow"], "#4338ca"),
         new("exits", "Exits", "Resignations, clearances, offboarding tasks, notices and settlements.", ["separation"], "#9f1239"),
+        new(MarketingKey, "Marketing", "Email campaigns sent from Marketing. Each email carries its own unsubscribe link.", [MarketingKey], "#c2410c"),
         new(OtherKey, "Everything else", "Projects, helpdesk, learning, documents, assets, compliance and reports.", [], DefaultColor),
     ];
 

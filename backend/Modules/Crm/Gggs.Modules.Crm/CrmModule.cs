@@ -33,7 +33,11 @@ public sealed class CrmModule : IModule
         services.AddScoped<LeadService>();
         services.AddScoped<PresalesService>();
         services.AddScoped<MarketingService>();
-        services.AddScoped<SuccessService>();
+        services.AddScoped<AudienceResolver>();
+        services.AddScoped<MarketingContext>();
+        services.AddScoped<CampaignSendingService>();
+        services.AddScoped<CampaignTracking>();
+        services.AddScoped<CampaignRunner>();
         services.AddScoped<ICrmDealLinks>(provider => provider.GetRequiredService<DealService>());
         services.AddWorkflowSubject(PresalesService.EstimateSubject);
         services.AddWorkflowSubject(PresalesService.ProposalSubject);
@@ -45,6 +49,8 @@ public sealed class CrmModule : IModule
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, DecideCrmOnRejection>();
         services.AddScoped<CrmSequenceSweep>();
         services.AddScoped<CrmSequenceJob>();
+        services.AddScoped<CrmCampaignSweep>();
+        services.AddScoped<CrmCampaignJob>();
         services.AddHostedService<CrmJobRegistration>();
     }
 
@@ -141,7 +147,7 @@ public sealed class CrmModule : IModule
         crm.MapGet("/deals/{id:guid}/booking-prefill", async (Guid id, DealService service, CancellationToken ct) => TypedResults.Ok(await service.BookingPrefillAsync(id, ct)))
             .WithName("CrmBookingPrefill").RequirePermission(Permissions.Crm.DealView);
         crm.MapPost("/activities", async (ActivityBody body, DealService service, CancellationToken ct) => TypedResults.Ok(await service.LogAsync(body, ct)))
-            .WithName("LogCrmActivity").RequirePermission(Permissions.Crm.DealManage, Permissions.Crm.LeadManage, Permissions.Crm.TicketManage);
+            .WithName("LogCrmActivity").RequirePermission(Permissions.Crm.DealManage, Permissions.Crm.LeadManage, Permissions.Crm.ProspectManage);
         crm.MapPost("/activities/{id:guid}/done", async (Guid id, DoneBody body, DealService service, CancellationToken ct) => TypedResults.Ok(await service.CompleteAsync(id, body.Done, ct)))
             .WithName("CompleteCrmTask").RequirePermission(anyCrm);
         crm.MapGet("/tasks", async (DealService service, CancellationToken ct) => TypedResults.Ok(await service.MyTasksAsync(ct))).WithName("MyCrmTasks").RequirePermission(anyCrm);
@@ -201,8 +207,6 @@ public sealed class CrmModule : IModule
         crm.MapPut("/campaigns/{id:guid}", async (Guid id, CampaignBody body, MarketingService service, CancellationToken ct) => TypedResults.Ok(await service.SaveCampaignAsync(id, body, ct)))
             .WithName("UpdateCrmCampaign").RequirePermission(Permissions.Crm.CampaignManage);
         crm.MapGet("/audiences", async (MarketingService service, CancellationToken ct) => TypedResults.Ok(await service.AudiencesAsync(ct))).WithName("ListCrmAudiences").RequirePermission(Permissions.Crm.CampaignView);
-        crm.MapGet("/audiences/{id:guid}/members", async (Guid id, MarketingService service, CancellationToken ct) => TypedResults.Ok(await service.MembersAsync(id, ct)))
-            .WithName("CrmAudienceMembers").RequirePermission(Permissions.Crm.CampaignView);
         crm.MapPost("/audiences", async (AudienceBody body, MarketingService service, CancellationToken ct) => TypedResults.Ok(await service.SaveAudienceAsync(null, body, ct)))
             .WithName("CreateCrmAudience").RequirePermission(Permissions.Crm.CampaignManage);
         crm.MapPut("/audiences/{id:guid}", async (Guid id, AudienceBody body, MarketingService service, CancellationToken ct) => TypedResults.Ok(await service.SaveAudienceAsync(id, body, ct)))
@@ -222,21 +226,7 @@ public sealed class CrmModule : IModule
             .WithName("AddCrmSuppression").RequirePermission(Permissions.Crm.CampaignManage, Permissions.Crm.LeadManage);
         crm.MapDelete("/suppressions/{id:guid}", async (Guid id, MarketingService service, CancellationToken ct) => TypedResults.Ok(await service.UnsuppressAsync(id, ct)))
             .WithName("RemoveCrmSuppression").RequirePermission(Permissions.Crm.CampaignManage);
-
-        // Customer success
-        crm.MapGet("/tickets", async (bool? open, Guid? companyId, SuccessService service, CancellationToken ct) => TypedResults.Ok(await service.TicketsAsync(open == true, companyId, ct)))
-            .WithName("ListCrmTickets").RequirePermission(Permissions.Crm.SuccessView);
-        crm.MapPost("/tickets", async (TicketBody body, SuccessService service, CancellationToken ct) => TypedResults.Ok(await service.RaiseAsync(body, ct)))
-            .WithName("RaiseCrmTicket").RequirePermission(Permissions.Crm.TicketManage);
-        crm.MapPut("/tickets/{id:guid}", async (Guid id, TicketBody body, SuccessService service, CancellationToken ct) => TypedResults.Ok(await service.UpdateAsync(id, body, ct)))
-            .WithName("UpdateCrmTicket").RequirePermission(Permissions.Crm.TicketManage);
-        crm.MapPost("/tickets/{id:guid}/status", async (Guid id, TicketStatusBody body, SuccessService service, CancellationToken ct) => TypedResults.Ok(await service.MoveAsync(id, body.Status, ct)))
-            .WithName("MoveCrmTicket").RequirePermission(Permissions.Crm.TicketManage);
-        crm.MapGet("/competitors", async (SuccessService service, CancellationToken ct) => TypedResults.Ok(await service.CompetitorsAsync(ct))).WithName("ListCrmCompetitors").RequirePermission(anyCrm);
-        crm.MapPost("/competitors", async (CompetitorBody body, SuccessService service, CancellationToken ct) => TypedResults.Ok(await service.SaveCompetitorAsync(null, body, ct)))
-            .WithName("CreateCrmCompetitor").RequirePermission(Permissions.Crm.TicketManage, Permissions.Crm.SettingsManage);
-        crm.MapPut("/competitors/{id:guid}", async (Guid id, CompetitorBody body, SuccessService service, CancellationToken ct) => TypedResults.Ok(await service.SaveCompetitorAsync(id, body, ct)))
-            .WithName("UpdateCrmCompetitor").RequirePermission(Permissions.Crm.TicketManage, Permissions.Crm.SettingsManage);
+        CampaignEndpoints.Map(crm, endpoints);
 
         // Settings
         crm.MapPut("/settings", async (CrmSettingsView body, SetupService service, CancellationToken ct) => TypedResults.Ok(await service.SaveSettingsAsync(body, ct)))
@@ -247,19 +237,9 @@ public sealed class CrmModule : IModule
         crm.MapGet("/scoring", async (SetupService service, CancellationToken ct) => TypedResults.Ok(await service.ScoringAsync(ct))).WithName("GetCrmScoring").RequirePermission(Permissions.Crm.SettingsManage, Permissions.Crm.LeadView);
         crm.MapPut("/scoring", async (ScoringView body, SetupService service, CancellationToken ct) => TypedResults.Ok(await service.SaveScoringAsync(body, ct)))
             .WithName("SaveCrmScoring").RequirePermission(Permissions.Crm.SettingsManage);
-        crm.MapGet("/territories", async (SetupService service, CancellationToken ct) => TypedResults.Ok(await service.TerritoriesAsync(ct))).WithName("ListCrmTerritories").RequirePermission(anyCrm);
-        crm.MapPost("/territories", async (TerritoryBody body, SetupService service, CancellationToken ct) => TypedResults.Ok(await service.SaveTerritoryAsync(null, body, ct)))
-            .WithName("CreateCrmTerritory").RequirePermission(Permissions.Crm.SettingsManage);
-        crm.MapPut("/territories/{id:guid}", async (Guid id, TerritoryBody body, SetupService service, CancellationToken ct) => TypedResults.Ok(await service.SaveTerritoryAsync(id, body, ct)))
-            .WithName("UpdateCrmTerritory").RequirePermission(Permissions.Crm.SettingsManage);
-        crm.MapDelete("/territories/{id:guid}", async (Guid id, SetupService service, CancellationToken ct) => TypedResults.Ok(await service.DeleteTerritoryAsync(id, ct)))
-            .WithName("DeleteCrmTerritory").RequirePermission(Permissions.Crm.SettingsManage);
-        crm.MapGet("/sla", async (SetupService service, CancellationToken ct) => TypedResults.Ok(await service.SlaAsync(ct))).WithName("GetCrmSla").RequirePermission(Permissions.Crm.SettingsManage, Permissions.Crm.SuccessView);
-        crm.MapPut("/sla", async (IReadOnlyList<SlaItem> body, SetupService service, CancellationToken ct) => TypedResults.Ok(await service.SaveSlaAsync(body, ct)))
-            .WithName("SaveCrmSla").RequirePermission(Permissions.Crm.SettingsManage);
     }
 
-    private static async Task<string> ReadCsvAsync(IFormFile file, CancellationToken cancellationToken)
+    internal static async Task<string> ReadCsvAsync(IFormFile file, CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
         {
@@ -280,7 +260,7 @@ public sealed class CrmModule : IModule
         return await reader.ReadToEndAsync(cancellationToken);
     }
 
-    private static Dictionary<string, string?> ParseMapping(string? mapping)
+    internal static Dictionary<string, string?> ParseMapping(string? mapping)
     {
         if (string.IsNullOrWhiteSpace(mapping))
         {
@@ -335,11 +315,26 @@ internal sealed class CrmSequenceJob(MarketingService marketing, ILogger<CrmSequ
     }
 }
 
+/// <summary>Fans the campaign email pass out to every tenant, once a minute.</summary>
+[PlatformJob("CRM campaign email: fans out one pass per active tenant, releasing due batches and sending queued campaign emails.")]
+internal sealed class CrmCampaignSweep(ITenantFanOutScheduler fanOut)
+{
+    public const string RecurringJobName = "crm-campaign-email";
+
+    public Task RunAsync() => fanOut.FanOutAsync<CrmCampaignJob>((job, tenantId) => job.RunAsync(tenantId));
+}
+
+internal sealed class CrmCampaignJob(CampaignRunner runner)
+{
+    public Task RunAsync(Guid tenantId) => runner.RunAsync(CancellationToken.None);
+}
+
 internal sealed class CrmJobRegistration(IRecurringJobManager recurringJobs) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
         recurringJobs.AddOrUpdate<CrmSequenceSweep>(CrmSequenceSweep.RecurringJobName, sweep => sweep.RunAsync(), "15 1 * * *");
+        recurringJobs.AddOrUpdate<CrmCampaignSweep>(CrmCampaignSweep.RecurringJobName, sweep => sweep.RunAsync(), "* * * * *");
         return Task.CompletedTask;
     }
 

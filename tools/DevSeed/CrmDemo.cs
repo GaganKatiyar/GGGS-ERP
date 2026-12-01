@@ -8,9 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Gggs.DevSeed;
 
 /// <summary>
-/// CRM demo data through the CRM's own services: territories, competitors, prospects, leads in every
+/// CRM demo data through the CRM's own services: prospects, leads in every
 /// state, deals across the pipeline (some won, one lost), presales, estimates, proposals, campaigns,
-/// sequences, tickets and targets. Skipped when the organisation already has deals.
+/// sequences and targets. Skipped when the organisation already has deals.
 /// </summary>
 internal static class CrmDemo
 {
@@ -38,27 +38,10 @@ internal static class CrmDemo
         DealService deals = scope.GetRequiredService<DealService>();
         PresalesService presales = scope.GetRequiredService<PresalesService>();
         MarketingService marketing = scope.GetRequiredService<MarketingService>();
-        SuccessService success = scope.GetRequiredService<SuccessService>();
         DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         CrmOptions options = await setup.OptionsAsync(ct);
         Guid Stage(int index) => options.Stages.Where(stage => stage.Kind == StageKind.Open).ElementAt(index).Id;
-
-        HashSet<string> territories = [.. options.Territories.Select(row => row.Name)];
-        foreach (TerritoryBody territory in new[]
-        {
-            new TerritoryBody("West India", "Mumbai, Pune, Ahmedabad, Vadodara, Goa, Maharashtra, Gujarat", vikram),
-            new TerritoryBody("South India", "Bengaluru, Chennai, Hyderabad, Kochi, Karnataka, Tamil Nadu, Telangana", sara),
-            new TerritoryBody("North India", "Delhi, Gurugram, Noida, Chandigarh, Haryana", anita),
-        }.Where(row => !territories.Contains(row.Name)))
-        {
-            await setup.SaveTerritoryAsync(null, territory, ct);
-        }
-
-        IReadOnlyList<CompetitorItem> rivals = await success.SaveCompetitorAsync(null, new CompetitorBody("Vertex Digital", "vertexdigital.example", "Large bench; fast to staff", "Junior-heavy teams; change requests priced high", "Lead with a named senior team and a fixed-price first phase"), ct);
-        rivals = await success.SaveCompetitorAsync(null, new CompetitorBody("CodeHarbor Labs", "codeharbor.example", "Strong mobile design", "No round-the-clock support", "Bundle the support contract and its SLA"), ct);
-        rivals = await success.SaveCompetitorAsync(null, new CompetitorBody("BluePrint Systems", "blueprint.example", "Cheapest day rates", "Offshore only; weak in banking", "Show banking references and the on-site option"), ct);
-        Guid vertex = rivals.Single(row => row.Name == "Vertex Digital").Id, codeharbor = rivals.Single(row => row.Name == "CodeHarbor Labs").Id;
 
         CampaignDetail webinar = await marketing.SaveCampaignAsync(null, new CampaignBody("Banking modernisation webinar", CampaignType.Webinar, CampaignStatus.Active, anita, today.AddDays(-40), today.AddDays(20), 350_000m, 4200, 1890, 412, "Live session on loan origination and KYC, with the recording sent to everyone registered."), ct);
         CampaignDetail retail = await marketing.SaveCampaignAsync(null, new CampaignBody("Retail replatform email series", CampaignType.Email, CampaignStatus.Active, sara, today.AddDays(-25), null, 60_000m, 2600, 1040, 180, "Four emails to retail heads of digital."), ct);
@@ -66,7 +49,7 @@ internal static class CrmDemo
 
         async Task<Guid> Company(string name, string website, string industry, string city, int size, Guid owner, LifecycleStage stage, params (string Name, string Title, string Email)[] contacts)
         {
-            CompanyDetail company = await companies.SaveAsync(null, new CompanyBody(name, website, industry, city, "India", size, "+91 22 5555 0100", null, "Demo", null, null, stage, owner, null), ct);
+            CompanyDetail company = await companies.SaveAsync(null, new CompanyBody(name, website, industry, city, "India", size, "+91 22 5555 0100", null, "Demo", null, null, stage, owner), ct);
             foreach ((string person, string title, string email) in contacts)
             {
                 await companies.SaveContactAsync(company.Row.Id, null, new ContactBody(person, title, email, null, null), ct);
@@ -118,25 +101,25 @@ internal static class CrmDemo
         await leads.EnrollAsync(ananya.Row.Id, sequences.Single(row => row.Name.StartsWith("New inbound", StringComparison.Ordinal)).Id, ct);
         await marketing.SuppressAsync(new SuppressionBody("pixelstudio@gmail.com", "Unsubscribed"), ct);
         await marketing.SuppressAsync(new SuppressionBody("competitor.example", "Competitor domain"), ct);
-        await marketing.SaveAudienceAsync(null, new AudienceBody("Banking decision makers", "Directors and above at banks and insurers.", new AudienceFilter(["Banking & finance", "Insurance"], [], [], "director, head, chief, cto, cfo", null)), ct);
-        await marketing.SaveAudienceAsync(null, new AudienceBody("Customers in South India", null, new AudienceFilter([], [LifecycleStage.Customer], [], null, null)), ct);
+        await marketing.SaveAudienceAsync(null, new AudienceBody("Banking decision makers", "Directors and above at banks and insurers.", new AudienceFilter(["Banking & finance", "Insurance"], [], "director, head, chief, cto, cfo", null)), ct);
+        await marketing.SaveAudienceAsync(null, new AudienceBody("All customers", null, new AudienceFilter([], [LifecycleStage.Customer], null, null)), ct);
 
-        DealBody Deal(string name, Guid company, decimal amount, int closeInDays, Guid owner, int stage, string source, Guid? campaign = null, Guid[]? rivalsOnDeal = null, string? next = null, string? need = null)
-            => new(name, company, null, amount, "INR", today.AddDays(closeInDays), next, source, need, campaign, rivalsOnDeal ?? [], owner, Stage(stage));
+        DealBody Deal(string name, Guid company, decimal amount, int closeInDays, Guid owner, int stage, string source, Guid? campaign = null, string? next = null, string? need = null)
+            => new(name, company, null, amount, "INR", today.AddDays(closeInDays), next, source, need, campaign, owner, Stage(stage));
 
-        DealDetail portal = await deals.SaveAsync(null, Deal("Loan origination portal", kestrel, 4_246_000m, 18, vikram, 4, "Webinar", webinar.Row.Id, [vertex], "CFO sign-off on phased payments",
+        DealDetail portal = await deals.SaveAsync(null, Deal("Loan origination portal", kestrel, 4_246_000m, 18, vikram, 4, "Webinar", webinar.Row.Id, "CFO sign-off on phased payments",
             "Core banking APIs, maker-checker approvals and a credit bureau pull for 40,000 applications a month; phased go-live."), ct);
-        DealDetail patient = await deals.SaveAsync(null, Deal("Patient app rebuild", bluepeak, 2_800_000m, 45, sara, 3, "Existing customer", null, [codeharbor], "Walk the CDO through the proposal"), ct);
-        await deals.SaveAsync(null, Deal("Network operations dashboard", tandem, 1_650_000m, 60, sara, 2, "Outbound", null, null, "Presales to finish the estimate"), ct);
-        await deals.SaveAsync(null, Deal("QA automation", cedar, 900_000m, 72, vikram, 1, "Referral", null, null, "Requirements workshop"), ct);
-        await deals.SaveAsync(null, Deal("Site ERP integration", atlas, 2_200_000m, 95, anita, 0, "Event", null, null, "Discovery call booked"), ct);
-        await deals.SaveAsync(null, Deal("E-commerce replatform", orbital, 5_600_000m, 110, anita, 0, "Email campaign", retail.Row.Id, [vertex, codeharbor], "Map the current stack"), ct);
-        await deals.SaveAsync(null, Deal("Claims AI pilot", silverline, 1_200_000m, 23, sara, 3, "Existing customer", null, null, "Proof of concept results meeting"), ct);
-        await deals.SaveAsync(null, Deal("Data lake", meridian, 1_900_000m, 88, vikram, 1, "Outbound", null, null, "Chase the IT manager for data sources"), ct);
-        DealDetail policy = await deals.SaveAsync(null, Deal("Policy portal", silverline, 3_100_000m, -30, sara, 4, "Outbound", null, [vertex]), ct);
+        DealDetail patient = await deals.SaveAsync(null, Deal("Patient app rebuild", bluepeak, 2_800_000m, 45, sara, 3, "Existing customer", null, "Walk the CDO through the proposal"), ct);
+        await deals.SaveAsync(null, Deal("Network operations dashboard", tandem, 1_650_000m, 60, sara, 2, "Outbound", null, "Presales to finish the estimate"), ct);
+        await deals.SaveAsync(null, Deal("QA automation", cedar, 900_000m, 72, vikram, 1, "Referral", null, "Requirements workshop"), ct);
+        await deals.SaveAsync(null, Deal("Site ERP integration", atlas, 2_200_000m, 95, anita, 0, "Event", null, "Discovery call booked"), ct);
+        await deals.SaveAsync(null, Deal("E-commerce replatform", orbital, 5_600_000m, 110, anita, 0, "Email campaign", retail.Row.Id, "Map the current stack"), ct);
+        await deals.SaveAsync(null, Deal("Claims AI pilot", silverline, 1_200_000m, 23, sara, 3, "Existing customer", null, "Proof of concept results meeting"), ct);
+        await deals.SaveAsync(null, Deal("Data lake", meridian, 1_900_000m, 88, vikram, 1, "Outbound", null, "Chase the IT manager for data sources"), ct);
+        DealDetail policy = await deals.SaveAsync(null, Deal("Policy portal", silverline, 3_100_000m, -30, sara, 4, "Outbound"), ct);
         await deals.WinAsync(policy.Row.Id, ct);
         DealDetail dealer = await deals.SaveAsync(null, Deal("Dealer app", quanta, 1_800_000m, -20, sara, 3, "Outbound"), ct);
-        await deals.LoseAsync(dealer.Row.Id, new LoseBody("Price", rivals.Single(row => row.Name == "BluePrint Systems").Id), ct);
+        await deals.LoseAsync(dealer.Row.Id, new LoseBody("Price"), ct);
 
         await deals.LogAsync(new ActivityBody(ActivityKind.Meeting, "Commercial review with the CFO; asked for phased payments over three milestones.", portal.Row.Id, null, null, null, null), ct);
         await deals.LogAsync(new ActivityBody(ActivityKind.Task, "Call Rahul Desai about phased payments", portal.Row.Id, null, null, vikram, today), ct);
@@ -156,9 +139,6 @@ internal static class CrmDemo
         await presales.SubmitProposalAsync(proposal.Row.Id, ct);
         await presales.SendProposalAsync(proposal.Row.Id, ct);
 
-        await success.RaiseAsync(new TicketBody(silverline, "Single sign-on fails for agents", "Since this morning's release agents see an error page.", "Gita Raman", TicketPriority.Urgent, arjun), ct);
-        await success.RaiseAsync(new TicketBody(silverline, "Report export is slow", null, null, TicketPriority.Normal, meera), ct);
-
         CrmSettings settings = await db.Set<CrmSettings>().AsNoTracking().FirstAsync(ct);
         (int year, int quarter) = settings.QuarterOf(today);
         foreach ((Guid owner, decimal amount) in new[] { (anita, 12_000_000m), (vikram, 9_000_000m), (sara, 8_000_000m) })
@@ -166,6 +146,6 @@ internal static class CrmDemo
             await setup.SaveTargetAsync(new TargetBody(owner, year, quarter, amount), ct);
         }
 
-        Console.WriteLine("CRM: 11 companies, 8 leads, 10 deals, 2 presales requests, an estimate, a proposal, 3 campaigns, 2 sequences and 2 tickets.");
+        Console.WriteLine("CRM: 11 companies, 8 leads, 10 deals, 2 presales requests, an estimate, a proposal, 3 campaigns and 2 sequences.");
     }
 }

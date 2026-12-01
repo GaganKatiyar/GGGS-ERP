@@ -31,12 +31,8 @@ public sealed class NotificationModule : IModule
         services.AddScoped<EmailSenderResolver>();
         services.AddScoped<EmailSenderService>();
         services.AddScoped<EmailUpkeep>();
-    }
 
-    public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
+        // In both hosts: the API sends a campaign's test email straight away, the worker everything else.
         bool smtp = string.Equals(
             context.Configuration[$"{NotificationOptions.SectionName}:{nameof(NotificationOptions.EmailProvider)}"],
             "Smtp",
@@ -50,6 +46,13 @@ public sealed class NotificationModule : IModule
         {
             services.AddScoped<INotificationChannel, LoggingEmailChannel>();
         }
+
+        services.AddScoped<IMarketingEmailSender, MarketingEmailSender>();
+    }
+
+    public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
 
         services.AddScoped<IOneTimeNotices, OneTimeNotices>();
         services.AddScoped<NotificationTemplateSweep>();

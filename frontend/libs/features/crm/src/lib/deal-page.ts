@@ -93,7 +93,7 @@ import {
               }
               @for (item of d.estimates; track item.id) {
                 @if (item.status !== 'Superseded') {
-                  <a class="crm-mini" [routerLink]="['/crm/estimates', item.id]"><b>Estimate v{{ item.version }} <gggs-crm-chip [label]="item.status" [tone]="estimateTone[item.status]" /></b><span class="crm-sub">{{ item.hours }} hours · {{ money(item.price, item.currency) }}</span></a>
+                  <a class="crm-mini" [routerLink]="['/crm/presales/estimates', item.id]"><b>Estimate v{{ item.version }} <gggs-crm-chip [label]="item.status" [tone]="estimateTone[item.status]" /></b><span class="crm-sub">{{ item.hours }} hours · {{ money(item.price, item.currency) }}</span></a>
                 }
               }
               @for (item of d.proposals; track item.id) {
@@ -118,17 +118,9 @@ import {
             </section>
             <section class="crm-card">
               <h3>Company and contacts</h3>
-              <a class="crm-mini" [routerLink]="['/crm/companies', d.row.companyId]"><b>{{ d.row.companyName }} <gggs-crm-chip [label]="d.companyLifecycle" [tone]="lifecycleTone[d.companyLifecycle]" /></b><span class="crm-sub">{{ d.territoryName ?? 'No territory' }}</span></a>
+              <a class="crm-mini" [routerLink]="['/crm/companies', d.row.companyId]"><b>{{ d.row.companyName }} <gggs-crm-chip [label]="d.companyLifecycle" [tone]="lifecycleTone[d.companyLifecycle]" /></b></a>
               @for (contact of d.contacts; track contact.id) {
                 <div class="crm-mini"><b>{{ contact.name }}{{ contact.id === d.contactId ? ' · main contact' : '' }}</b><span class="crm-sub">{{ contact.title ?? '' }}{{ contact.email ? ' · ' + contact.email : '' }}</span></div>
-              }
-            </section>
-            <section class="crm-card">
-              <h3>Competing against</h3>
-              @for (item of d.competitors; track item.id) {
-                <a class="crm-mini" routerLink="/crm/competitors"><b>{{ item.name }}</b><span class="crm-sub">{{ item.howToWin ?? 'No battle card yet.' }}</span></a>
-              } @empty {
-                <p class="crm-hint">None recorded.</p>
               }
             </section>
             <section class="crm-card">
@@ -256,7 +248,7 @@ export class CrmDealPage {
       dealId: d.row.id,
       values: {
         name: d.row.name, companyId: d.row.companyId, contactId: d.contactId, amount: d.row.amount, currency: d.row.currency, closeOn: d.row.closeOn, nextStep: d.nextStep,
-        source: d.source, description: d.description, campaignId: d.campaignId, competitorIds: d.competitors.map((item) => item.id), ownerEmployeeId: d.row.ownerEmployeeId,
+        source: d.source, description: d.description, campaignId: d.campaignId, ownerEmployeeId: d.row.ownerEmployeeId,
       },
     });
     this.editOpen.set(true);
@@ -293,7 +285,7 @@ export class CrmDealPage {
     this.busy.set(true);
     try {
       const created = await this.api.saveEstimate(null, { dealId: d.row.id, lines: [{ role: 'Solution architect', hours: 40, rate: 3000 }, { role: 'Developer', hours: 320, rate: 1600 }], contingencyPercent: 10, marginPercent: 25, assumptions: null });
-      void this.router.navigate(['/crm/estimates', created.row.id]);
+      void this.router.navigate(['/crm/presales/estimates', created.row.id]);
     } catch (error) {
       this.error.set(errorText(error, 'The estimate could not be started.'));
     } finally {

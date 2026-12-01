@@ -3,40 +3,94 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PermissionStore } from '@gggs/core/permissions';
 import { EmployeeSelect } from '@gggs/shared/employee-reference';
-import { Skeleton } from '@gggs/shared/ui';
+import { FormDialog, Skeleton } from '@gggs/shared/ui';
 import { CrmApi } from './crm-api';
-import type { EstimateDetail, EstimateLine, EstimateRow, PresalesDetail, PresalesRow, PresalesStatus } from './crm-models';
-import { CrmAvatar, CrmChip, ESTIMATE_TONE, PRESALES_LABEL, PRESALES_STATUSES, PRIORITY_TONE, errorText, fullMoney, money, shortDate } from './crm-shared';
+import type { DealRow, EstimateDetail, EstimateLine, EstimateRow, PresalesDetail, PresalesRow, PresalesStatus, TicketPriority } from './crm-models';
+import { CrmAvatar, CrmChip, ESTIMATE_TONE, PRESALES_LABEL, PRESALES_STATUSES, PRIORITIES, PRIORITY_TONE, addDays, errorText, fullMoney, money, shortDate, today } from './crm-shared';
 
-/** CRM › Requests: what reps have asked presales for, by status and due date. */
+/** One row of the Presales screen: a request with its deal's current estimate, or an estimate nobody asked for. */
+interface PresalesLine {
+  readonly key: string;
+  readonly request: PresalesRow | null;
+  readonly estimate: EstimateRow | null;
+  readonly dealName: string;
+  readonly companyName: string;
+}
+
+type PresalesFilter = 'all' | 'need' | 'approval' | 'approved';
+
+/**
+ * CRM › Presales: what reps asked presales for and the estimate that answers each one, on one screen.
+ * An estimate belongs to the deal, so each request shows its deal's latest estimate; an estimate made
+ * straight from a deal, with no request, gets a row of its own so nothing is hidden.
+ */
 @Component({
   selector: 'gggs-crm-presales-page',
-  imports: [Skeleton, CrmAvatar, CrmChip],
+  imports: [FormsModule, Skeleton, FormDialog, EmployeeSelect, CrmAvatar, CrmChip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   styleUrls: ['./styles/crm-base.css', './styles/crm-parts.css'],
   template: `
     <div class="crm">
-      <div class="crm-head"><div><h1>Presales requests</h1><p>Reps ask from a deal. Presales engineers are employees; book their time through Resources when a request becomes real work.</p></div></div>
+      <div class="crm-head">
+        <div><h1>Presales</h1><p>What reps asked presales for, and the estimate that answers each one. Submitting an estimate sends it to Approvals.</p></div>
+        @if (canRequest) {
+          <div class="crm-acts"><button type="button" class="btn btn--primary" (click)="newRequest()"><i class="pi pi-plus" aria-hidden="true"></i> New request</button></div>
+        }
+      </div>
       @if (error()) {
         <p class="alert alert--danger" role="alert">{{ error() }}</p>
       }
-      @if (rows(); as list) {
+      @if (lines(); as list) {
+        <div class="crm-filters">
+          @for (f of filters; track f.key) {
+            <button type="button" class="crm-pill" [attr.aria-pressed]="filter() === f.key" (click)="filter.set(f.key)">{{ f.label }} <i>{{ counts()[f.key] }}</i></button>
+          }
+        </div>
         <div class="table-wrap">
           <table class="table crm-table">
-            <thead><tr><th>Request</th><th>Deal</th><th>Status</th><th>Priority</th><th>Presales owner</th><th>Due</th></tr></thead>
+            <thead><tr><th>Request</th><th>Deal</th><th>Status</th><th>Priority</th><th>Presales owner</th><th>Due</th><th>Estimate</th><th class="crm-r">Action</th></tr></thead>
             <tbody>
-              @for (row of list; track row.id) {
-                <tr class="crm-link" (click)="open(row.id)">
-                  <td><b>{{ row.title }}</b></td>
-                  <td>{{ row.dealName }}<span class="crm-sub">{{ row.companyName }}</span></td>
-                  <td><gggs-crm-chip [label]="labels[row.status]" [tone]="row.status === 'Completed' ? 'ok' : 'info'" /></td>
-                  <td><gggs-crm-chip [label]="row.priority" [tone]="priorityTone[row.priority]" /></td>
-                  <td><span class="crm-person"><gggs-crm-avatar [name]="row.ownerName" />{{ row.ownerName ?? 'Not assigned' }}</span></td>
-                  <td>{{ date(row.dueOn) }}</td>
+              @for (line of shown(); track line.key) {
+                <tr class="crm-link" (click)="openLine(line)">
+                  @if (line.request; as r) {
+                    <td><b>{{ r.title }}</b></td>
+                    <td>{{ line.dealName }}<span class="crm-sub">{{ line.companyName }}</span></td>
+                    <td><gggs-crm-chip [label]="labels[r.status]" [tone]="r.status === 'Completed' ? 'ok' : 'info'" /></td>
+                    <td><gggs-crm-chip [label]="r.priority" [tone]="priorityTone[r.priority]" /></td>
+                    <td><span class="crm-person"><gggs-crm-avatar [name]="r.ownerName" />{{ r.ownerName ?? 'Not assigned' }}</span></td>
+                    <td style="white-space: nowrap">{{ date(r.dueOn) }}</td>
+                  } @else {
+                    <td><span class="crm-muted">No request</span><span class="crm-sub">Estimate made from the deal</span></td>
+                    <td>{{ line.dealName }}<span class="crm-sub">{{ line.companyName }}</span></td>
+                    <td class="crm-muted">—</td>
+                    <td class="crm-muted">—</td>
+                    <td class="crm-muted">—</td>
+                    <td class="crm-muted">—</td>
+                  }
+                  <td>
+                    @if (line.estimate; as e) {
+                      <b>v{{ e.version }}</b> <gggs-crm-chip [label]="e.status" [tone]="estimateTone[e.status]" />
+                      <span class="crm-sub">{{ e.hours }} h · {{ money(e.price, e.currency) }}</span>
+                    } @else {
+                      <span class="crm-muted">Not started</span>
+                    }
+                  </td>
+                  <td class="crm-r">
+                    <span class="crm-acts" style="justify-content: flex-end; flex-wrap: nowrap">
+                      @if (line.estimate; as e) {
+                        <button type="button" class="btn btn--sm btn--icon btn--primary" [attr.aria-label]="'Open estimate v' + e.version" [title]="'Open estimate v' + e.version" (click)="$event.stopPropagation(); openEstimate(e.id)"><i class="pi pi-calculator" aria-hidden="true"></i></button>
+                      } @else if (canEstimate && line.request) {
+                        <button type="button" class="btn btn--sm btn--icon btn--primary" aria-label="Start an estimate" title="Start an estimate" [disabled]="busy()" (click)="$event.stopPropagation(); startEstimate(line.request)"><i class="pi pi-plus" aria-hidden="true"></i></button>
+                      }
+                      @if (line.request; as r) {
+                        <button type="button" class="btn btn--sm btn--icon" aria-label="Open request" title="Open request" (click)="$event.stopPropagation(); openRequest(r.id)"><i class="pi pi-eye" aria-hidden="true"></i></button>
+                      }
+                    </span>
+                  </td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="crm-empty">No requests. Ask presales from a deal.</td></tr>
+                <tr><td colspan="8" class="crm-empty">{{ filter() === 'all' ? 'No presales requests or estimates yet. Ask from a deal, or use New request.' : 'Nothing here.' }}</td></tr>
               }
             </tbody>
           </table>
@@ -45,27 +99,189 @@ import { CrmAvatar, CrmChip, ESTIMATE_TONE, PRESALES_LABEL, PRESALES_STATUSES, P
         <gggs-skeleton [lines]="6" />
       }
     </div>
+    <gggs-form-dialog [(visible)]="requestOpen" title="New presales request" saveLabel="Send request" [busy]="busy()" [error]="formError()" (save)="sendRequest()">
+      <div class="form-grid">
+        <label class="field form-grid__full"><span class="field__label field__label--required">Deal</span>
+          <select [(ngModel)]="draft.dealId" name="deal">
+            <option value="">{{ deals() ? 'Choose an open deal' : 'Loading deals…' }}</option>
+            @for (deal of deals() ?? []; track deal.id) {
+              <option [value]="deal.id">{{ deal.name }} · {{ deal.companyName }}</option>
+            }
+          </select>
+        </label>
+        <label class="field form-grid__full"><span class="field__label field__label--required">What is needed</span><input type="text" maxlength="200" [(ngModel)]="draft.title" name="title" /></label>
+        <label class="field form-grid__full"><span class="field__label">Requirements</span><textarea rows="4" maxlength="4000" [(ngModel)]="draft.requirements" name="requirements"></textarea></label>
+        <label class="field"><span class="field__label">Presales owner</span><gggs-employee-select [(ngModel)]="draft.ownerEmployeeId" name="owner" /></label>
+        <label class="field"><span class="field__label">Needed by</span><input type="date" [(ngModel)]="draft.dueOn" name="due" /></label>
+        <label class="field"><span class="field__label">Priority</span>
+          <select [(ngModel)]="draft.priority" name="priority">
+            @for (item of priorities; track item) {
+              <option [value]="item">{{ item }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </gggs-form-dialog>
   `,
 })
 export class CrmPresalesPage {
   private readonly api = inject(CrmApi);
   private readonly router = inject(Router);
+  private readonly permissions = inject(PermissionStore);
+
+  protected readonly canRequest = this.permissions.has('crm.deal.manage') || this.permissions.has('crm.presales.manage');
+  protected readonly canEstimate = this.permissions.has('crm.presales.manage');
   protected readonly labels = PRESALES_LABEL;
   protected readonly priorityTone = PRIORITY_TONE;
-  protected readonly rows = signal<readonly PresalesRow[] | null>(null);
+  protected readonly estimateTone = ESTIMATE_TONE;
+  protected readonly priorities = PRIORITIES;
+  protected readonly filters: readonly { key: PresalesFilter; label: string }[] = [
+    { key: 'all', label: 'All' },
+    { key: 'need', label: 'Needs an estimate' },
+    { key: 'approval', label: 'In approval' },
+    { key: 'approved', label: 'Approved' },
+  ];
+
+  protected readonly lines = signal<readonly PresalesLine[] | null>(null);
+  protected readonly filter = signal<PresalesFilter>('all');
   protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly requestOpen = signal(false);
+  protected readonly formError = signal<string | null>(null);
+  protected readonly deals = signal<readonly DealRow[] | null>(null);
+  protected draft = emptyRequest();
+
+  protected readonly counts = computed(() => {
+    const list = this.lines() ?? [];
+    return Object.fromEntries(this.filters.map((f) => [f.key, list.filter((line) => matches(line, f.key)).length])) as Record<PresalesFilter, number>;
+  });
+  protected readonly shown = computed(() => (this.lines() ?? []).filter((line) => matches(line, this.filter())));
 
   constructor() {
-    this.api.presales().then((rows) => this.rows.set(rows), (error: unknown) => this.error.set(errorText(error, 'The requests could not be loaded.')));
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const [requests, estimates] = await Promise.all([this.api.presales(), this.api.estimates()]);
+      this.lines.set(combine(requests, estimates));
+    } catch (error) {
+      this.error.set(errorText(error, 'Presales could not be loaded.'));
+    }
   }
 
   protected date(iso: string | null): string {
     return shortDate(iso);
   }
 
-  protected open(id: string): void {
+  protected money(value: number, currency: string): string {
+    return money(value, currency);
+  }
+
+  protected openLine(line: PresalesLine): void {
+    if (line.request) {
+      this.openRequest(line.request.id);
+    } else if (line.estimate) {
+      this.openEstimate(line.estimate.id);
+    }
+  }
+
+  protected openRequest(id: string): void {
     void this.router.navigate(['/crm/presales', id]);
   }
+
+  protected openEstimate(id: string): void {
+    void this.router.navigate(['/crm/presales/estimates', id]);
+  }
+
+  /** Same starting lines as Start an estimate on the request page; the request moves to Estimation. */
+  protected async startEstimate(request: PresalesRow): Promise<void> {
+    this.busy.set(true);
+    try {
+      const created = await this.api.saveEstimate(null, { dealId: request.dealId, lines: [{ role: 'Solution architect', hours: 40, rate: 3000 }, { role: 'Developer', hours: 320, rate: 1600 }], contingencyPercent: 10, marginPercent: 25, assumptions: null });
+      await this.api.presalesStatus(request.id, 'Estimation');
+      this.openEstimate(created.row.id);
+    } catch (error) {
+      this.error.set(errorText(error, 'The estimate could not be started.'));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected newRequest(): void {
+    this.draft = emptyRequest();
+    this.formError.set(null);
+    this.requestOpen.set(true);
+    if (!this.deals()) {
+      this.api.deals({ open: true }).then(
+        (list) => this.deals.set(list.items.filter((deal) => deal.stageKind === 'Open')),
+        (error: unknown) => this.formError.set(errorText(error, 'The deals could not be loaded.')),
+      );
+    }
+  }
+
+  protected async sendRequest(): Promise<void> {
+    if (!this.draft.dealId) {
+      this.formError.set('Choose the deal.');
+      return;
+    }
+    if (!this.draft.title.trim()) {
+      this.formError.set('Say what is needed.');
+      return;
+    }
+
+    this.busy.set(true);
+    try {
+      await this.api.savePresales(null, {
+        dealId: this.draft.dealId, title: this.draft.title.trim(), requirements: this.draft.requirements || null, priority: this.draft.priority,
+        ownerEmployeeId: this.draft.ownerEmployeeId, dueOn: this.draft.dueOn || null,
+      });
+      this.requestOpen.set(false);
+      this.filter.set('all');
+      await this.load();
+    } catch (error) {
+      this.formError.set(errorText(error, 'The request could not be sent.'));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}
+
+/** A blank New request form: due in a week, normal priority. */
+function emptyRequest(): { dealId: string; title: string; requirements: string; ownerEmployeeId: string | null; dueOn: string; priority: TicketPriority } {
+  return { dealId: '', title: '', requirements: '', ownerEmployeeId: null, dueOn: addDays(today(), 7), priority: 'Normal' };
+}
+
+function matches(line: PresalesLine, filter: PresalesFilter): boolean {
+  switch (filter) {
+    case 'need':
+      return !!line.request && !line.estimate;
+    case 'approval':
+      return line.estimate?.status === 'Submitted';
+    case 'approved':
+      return line.estimate?.status === 'Approved';
+    default:
+      return true;
+  }
+}
+
+/** Requests with their deal's latest estimate, then deals that have an estimate but no request. */
+function combine(requests: readonly PresalesRow[], estimates: readonly EstimateRow[]): PresalesLine[] {
+  const latest = new Map<string, EstimateRow>();
+  for (const estimate of estimates) {
+    const current = latest.get(estimate.dealId);
+    if (!current || estimate.version > current.version) {
+      latest.set(estimate.dealId, estimate);
+    }
+  }
+
+  const asked = new Set(requests.map((request) => request.dealId));
+  return [
+    ...requests.map((request) => ({ key: request.id, request, estimate: latest.get(request.dealId) ?? null, dealName: request.dealName, companyName: request.companyName })),
+    ...[...latest.values()]
+      .filter((estimate) => !asked.has(estimate.dealId))
+      .map((estimate) => ({ key: `estimate-${estimate.id}`, request: null, estimate, dealName: estimate.dealName, companyName: estimate.companyName })),
+  ];
 }
 
 /** A presales request: its status, who has it, what the customer needs, and its estimates. */
@@ -83,13 +299,13 @@ export class CrmPresalesPage {
       @if (request(); as r) {
         <div class="crm-head">
           <div>
-            <a class="crm-sub" routerLink="/crm/presales">← Presales requests</a>
+            <a class="crm-sub" routerLink="/crm/presales">← Presales</a>
             <h1>{{ r.row.title }}</h1>
             <p><a [routerLink]="['/crm/pipeline', r.row.dealId]">{{ r.row.dealName }}</a> · {{ r.row.companyName }} · asked by {{ r.requestedByName ?? 'a colleague' }}</p>
           </div>
           <div class="crm-acts">
             @if (r.estimates.length) {
-              <a class="btn btn--primary" [routerLink]="['/crm/estimates', r.estimates[0].id]">Open estimate v{{ r.estimates[0].version }}</a>
+              <a class="btn btn--primary" [routerLink]="['/crm/presales/estimates', r.estimates[0].id]">Open estimate v{{ r.estimates[0].version }}</a>
             } @else if (canManage) {
               <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="startEstimate(r)">Start an estimate</button>
             }
@@ -174,75 +390,12 @@ export class CrmPresalesRequestPage {
     try {
       const created = await this.api.saveEstimate(null, { dealId: r.row.dealId, lines: [{ role: 'Solution architect', hours: 40, rate: 3000 }, { role: 'Developer', hours: 320, rate: 1600 }], contingencyPercent: 10, marginPercent: 25, assumptions: r.requirements });
       await this.api.presalesStatus(this.id(), 'Estimation');
-      void this.router.navigate(['/crm/estimates', created.row.id]);
+      void this.router.navigate(['/crm/presales/estimates', created.row.id]);
     } catch (error) {
       this.error.set(errorText(error, 'The estimate could not be started.'));
     } finally {
       this.busy.set(false);
     }
-  }
-}
-
-/** CRM › Estimates: the current version of every deal's estimate. */
-@Component({
-  selector: 'gggs-crm-estimates-page',
-  imports: [Skeleton, CrmChip],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
-  styleUrls: ['./styles/crm-base.css', './styles/crm-parts.css'],
-  template: `
-    <div class="crm">
-      <div class="crm-head"><div><h1>Estimates</h1><p>Roles, hours and rates, with contingency and margin, giving the price. Submitting one sends it to Approvals.</p></div></div>
-      @if (error()) {
-        <p class="alert alert--danger" role="alert">{{ error() }}</p>
-      }
-      @if (rows(); as list) {
-        <div class="table-wrap">
-          <table class="table crm-table">
-            <thead><tr><th>Deal</th><th>Version</th><th>Status</th><th class="crm-r">Hours</th><th class="crm-r">Price</th><th>Updated</th></tr></thead>
-            <tbody>
-              @for (row of list; track row.id) {
-                <tr class="crm-link" (click)="open(row.id)">
-                  <td><b>{{ row.dealName }}</b><span class="crm-sub">{{ row.companyName }}</span></td>
-                  <td>v{{ row.version }}</td>
-                  <td><gggs-crm-chip [label]="row.status" [tone]="tones[row.status]" /></td>
-                  <td class="crm-r">{{ row.hours }}</td>
-                  <td class="crm-r">{{ money(row.price, row.currency) }}</td>
-                  <td>{{ date(row.updatedAt) }}</td>
-                </tr>
-              } @empty {
-                <tr><td colspan="6" class="crm-empty">No estimates yet. Start one from a deal or a presales request.</td></tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      } @else if (!error()) {
-        <gggs-skeleton [lines]="6" />
-      }
-    </div>
-  `,
-})
-export class CrmEstimatesPage {
-  private readonly api = inject(CrmApi);
-  private readonly router = inject(Router);
-  protected readonly tones = ESTIMATE_TONE;
-  protected readonly rows = signal<readonly EstimateRow[] | null>(null);
-  protected readonly error = signal<string | null>(null);
-
-  constructor() {
-    this.api.estimates().then((rows) => this.rows.set(rows), (error: unknown) => this.error.set(errorText(error, 'The estimates could not be loaded.')));
-  }
-
-  protected money(value: number, currency: string): string {
-    return money(value, currency);
-  }
-
-  protected date(iso: string): string {
-    return shortDate(iso);
-  }
-
-  protected open(id: string): void {
-    void this.router.navigate(['/crm/estimates', id]);
   }
 }
 
@@ -261,7 +414,7 @@ export class CrmEstimatesPage {
       @if (estimate(); as e) {
         <div class="crm-head">
           <div>
-            <a class="crm-sub" routerLink="/crm/estimates">← Estimates</a>
+            <a class="crm-sub" routerLink="/crm/presales">← Presales</a>
             <h1>Estimate v{{ e.row.version }}: {{ e.row.dealName }}</h1>
             <p>{{ e.row.companyName }} · <gggs-crm-chip [label]="e.row.status" [tone]="tones[e.row.status]" /></p>
           </div>
@@ -416,7 +569,7 @@ export class CrmEstimatePage {
     const e = this.estimate();
     const created = e ? await this.act(() => this.api.reviseEstimate(e.row.id)) : null;
     if (created) {
-      void this.router.navigate(['/crm/estimates', created.row.id]);
+      void this.router.navigate(['/crm/presales/estimates', created.row.id]);
     }
   }
 }

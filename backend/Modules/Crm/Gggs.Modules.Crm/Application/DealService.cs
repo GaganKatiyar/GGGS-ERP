@@ -65,11 +65,7 @@ internal sealed class DealService(AppDbContext dbContext, CrmAccess access, CrmR
         CrmDeal deal = await VisibleAsync(id, tracked: false, cancellationToken);
         CrmCompany company = await dbContext.CrmCompanies.AsNoTracking().FirstAsync(row => row.Id == deal.CompanyId, cancellationToken);
         DealRow row = (await reader.DealRowsAsync([deal], cancellationToken))[0];
-        List<Guid> competitorIds = [.. deal.CompetitorIds];
-        List<CompetitorCard> competitors = await dbContext.CrmCompetitors.AsNoTracking().Where(item => competitorIds.Contains(item.Id))
-            .Select(item => new CompetitorCard(item.Id, item.Name, item.HowToWin)).ToListAsync(cancellationToken);
         string? campaign = deal.CampaignId is { } campaignId ? await dbContext.CrmCampaigns.AsNoTracking().Where(item => item.Id == campaignId).Select(item => item.Name).FirstOrDefaultAsync(cancellationToken) : null;
-        string? territory = company.TerritoryId is { } territoryId ? await dbContext.CrmTerritories.AsNoTracking().Where(item => item.Id == territoryId).Select(item => item.Name).FirstOrDefaultAsync(cancellationToken) : null;
         List<ContactItem> contacts = [.. (await dbContext.CrmContacts.AsNoTracking().Where(item => item.CompanyId == deal.CompanyId).OrderBy(item => item.Name).ToListAsync(cancellationToken)).Select(CrmReader.Contact)];
         List<CrmActivity> activities = await dbContext.CrmActivities.AsNoTracking().Where(item => item.DealId == id).OrderByDescending(item => item.At).Take(100).ToListAsync(cancellationToken);
         List<CrmPresalesRequest> presales = await dbContext.CrmPresalesRequests.AsNoTracking().Where(item => item.DealId == id).OrderByDescending(item => item.CreatedDate).ToListAsync(cancellationToken);
@@ -77,8 +73,8 @@ internal sealed class DealService(AppDbContext dbContext, CrmAccess access, CrmR
         List<CrmProposal> proposals = await dbContext.CrmProposals.AsNoTracking().Where(item => item.DealId == id).OrderByDescending(item => item.Version).ToListAsync(cancellationToken);
         CrmHandover? handover = await dbContext.CrmHandovers.AsNoTracking().FirstOrDefaultAsync(item => item.DealId == id, cancellationToken);
         return new DealDetail(
-            row, deal.ContactId, deal.NextStep, deal.Source, deal.Description, deal.CampaignId, campaign, deal.LeadId, competitors, deal.LostToCompetitorId,
-            deal.ClosedOn, deal.ClientId, deal.ProjectId, company.Lifecycle, territory, contacts, await reader.ActivitiesAsync(activities, cancellationToken),
+            row, deal.ContactId, deal.NextStep, deal.Source, deal.Description, deal.CampaignId, campaign, deal.LeadId,
+            deal.ClosedOn, deal.ClientId, deal.ProjectId, company.Lifecycle, contacts, await reader.ActivitiesAsync(activities, cancellationToken),
             await reader.PresalesRowsAsync(presales, cancellationToken), await reader.EstimateRowsAsync(estimates, cancellationToken),
             await reader.ProposalRowsAsync(proposals, cancellationToken), handover is null ? null : (await reader.HandoverRowsAsync([handover], cancellationToken))[0]);
     }
@@ -173,12 +169,7 @@ internal sealed class DealService(AppDbContext dbContext, CrmAccess access, CrmR
         ArgumentNullException.ThrowIfNull(body);
         CrmDeal deal = await VisibleAsync(id, tracked: true, cancellationToken);
         CrmStage lost = await access.StageOfKindAsync(StageKind.Lost, cancellationToken);
-        if (body.CompetitorId is { } competitor && !await dbContext.CrmCompetitors.AnyAsync(row => row.Id == competitor, cancellationToken))
-        {
-            throw new NotFoundException(nameof(CrmCompetitor), competitor);
-        }
-
-        deal.Lose(lost, body.Reason, body.CompetitorId, await access.TodayAsync(cancellationToken), access.Now);
+        deal.Lose(lost, body.Reason, await access.TodayAsync(cancellationToken), access.Now);
         dbContext.CrmActivities.Add(CrmActivity.Log(ActivityKind.Update, $"Marked the deal lost: {deal.LostReason}", deal.Id, null, null, access.Me, access.Now));
         await dbContext.SaveChangesAsync(cancellationToken);
         return await GetAsync(id, cancellationToken);
@@ -469,7 +460,7 @@ internal sealed class DealService(AppDbContext dbContext, CrmAccess access, CrmR
 
     private static DealDetails Details(DealBody body, string currency)
         => new(body.Name, body.CompanyId, body.ContactId, body.Amount, string.IsNullOrWhiteSpace(body.Currency) ? currency : body.Currency, body.CloseOn,
-            body.NextStep, body.Source, body.Description, body.CampaignId, body.CompetitorIds);
+            body.NextStep, body.Source, body.Description, body.CampaignId);
 
     private static string QuarterLabel(CrmSettings settings, int year, int quarter)
     {

@@ -59,8 +59,6 @@ public sealed class CrmCompany : TenantAggregateRoot
 
     public Guid? OwnerEmployeeId { get; private set; }
 
-    public Guid? TerritoryId { get; private set; }
-
     /// <summary>The ERP customer this company is, once there is one.</summary>
     public Guid? ClientId { get; private set; }
 
@@ -130,8 +128,6 @@ public sealed class CrmCompany : TenantAggregateRoot
     }
 
     public void Assign(Guid? ownerEmployeeId) => OwnerEmployeeId = ownerEmployeeId;
-
-    public void PlaceIn(Guid? territoryId) => TerritoryId = territoryId;
 
     public void LinkCustomer(Guid clientId)
     {
@@ -335,7 +331,6 @@ public sealed class CrmDeal : TenantAggregateRoot
     {
         Name = string.Empty;
         Currency = "INR";
-        CompetitorIdsJson = "[]";
     }
 
     public string Name { get; private set; }
@@ -371,10 +366,6 @@ public sealed class CrmDeal : TenantAggregateRoot
 
     public string? LostReason { get; private set; }
 
-    public Guid? LostToCompetitorId { get; private set; }
-
-    public string CompetitorIdsJson { get; private set; }
-
     public Guid? BookingId { get; private set; }
 
     public string? BookingReference { get; private set; }
@@ -383,8 +374,6 @@ public sealed class CrmDeal : TenantAggregateRoot
     public Guid? ClientId { get; private set; }
 
     public Guid? ProjectId { get; private set; }
-
-    public IReadOnlyList<Guid> CompetitorIds => JsonSerializer.Deserialize<List<Guid>>(CompetitorIdsJson) ?? [];
 
     public static CrmDeal Create(DealDetails details, Guid stageId, Guid ownerEmployeeId, Guid? leadId, DateTime now)
     {
@@ -406,7 +395,6 @@ public sealed class CrmDeal : TenantAggregateRoot
         Source = CrmText.Optional(details.Source, 100);
         Description = CrmText.Optional(details.Description, 2000);
         CampaignId = details.CampaignId;
-        CompetitorIdsJson = JsonSerializer.Serialize((details.CompetitorIds ?? []).Distinct().Take(10).ToList());
     }
 
     public void Reassign(Guid ownerEmployeeId) => OwnerEmployeeId = Guard.NotEmpty(ownerEmployeeId);
@@ -433,7 +421,6 @@ public sealed class CrmDeal : TenantAggregateRoot
 
         ClosedOn = null;
         LostReason = null;
-        LostToCompetitorId = null;
     }
 
     public void Win(CrmStage won, DateOnly today, DateTime now)
@@ -448,10 +435,9 @@ public sealed class CrmDeal : TenantAggregateRoot
         StageChangedAt = now;
         ClosedOn = today;
         LostReason = null;
-        LostToCompetitorId = null;
     }
 
-    public void Lose(CrmStage lost, string reason, Guid? competitorId, DateOnly today, DateTime now)
+    public void Lose(CrmStage lost, string reason, DateOnly today, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(lost);
         if (lost.Kind != StageKind.Lost)
@@ -468,11 +454,6 @@ public sealed class CrmDeal : TenantAggregateRoot
         StageChangedAt = now;
         ClosedOn = today;
         LostReason = Guard.MaxLength(Guard.NotNullOrWhiteSpace(reason).Trim(), 100);
-        LostToCompetitorId = competitorId;
-        if (competitorId is { } id && !CompetitorIds.Contains(id))
-        {
-            CompetitorIdsJson = JsonSerializer.Serialize(CompetitorIds.Append(id).ToList());
-        }
     }
 
     public void RecordBooking(Guid bookingId, string reference)
@@ -498,8 +479,7 @@ public sealed record DealDetails(
     string? NextStep,
     string? Source,
     string? Description,
-    Guid? CampaignId,
-    IReadOnlyList<Guid>? CompetitorIds);
+    Guid? CampaignId);
 
 public enum ActivityKind
 {

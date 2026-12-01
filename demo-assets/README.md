@@ -12,6 +12,7 @@ nothing here is a mock-up.
 | Financial year | April to March (Indian payroll and statutory rules) |
 | Plan | Enterprise (every module switched on) |
 | People | 47 current employees in 5 offices (Bengaluru HQ, Pune, Hyderabad, Gurugram, remote) plus 5 leavers |
+| Sales and marketing | 10 CRM deals across every stage, 8 leads, presales, an estimate and a proposal, 3 campaigns, 5 sales bookings |
 
 Every screen of the demo organisation shows a **DEMO ENVIRONMENT** pill in the top bar and a note
 above the page, and its own logo beside the organisation name.
@@ -28,7 +29,7 @@ above the page, and its own logo beside the organisation name.
 
 ## Why IT services
 
-The product is an HRMS, payroll, project delivery and billing platform. It has no inventory, purchasing,
+The product is a CRM, HRMS, payroll, project delivery and billing platform. It has no inventory, purchasing,
 manufacturing or general ledger (see MODULE-INVENTORY.md). The brief's "Demo Manufacturing" company
 would have left those screens empty or required faking them, so the demo company is an IT services firm,
 where every module the product has tells a natural story.
@@ -126,10 +127,16 @@ errors, failed API calls and empty states.
 - **Local only for now.** The demo runs on this workstation. A hosted demo needs a deployment of the
   API, worker and web app; the seed and reset work the same way there (set `GGGS_APP_DB` and
   `GGGS_PLATFORM_DB`).
-- **Not in the product:** vendors, products, warehouses and stock, purchase orders, quotations and sales
-  orders, chart of accounts, journals, payables, receivables ledgers, P&L and balance sheet. See
+- **Not in the product:** vendors, products, warehouses and stock, purchase orders, product quotations and
+  sales orders, chart of accounts, journals, payables, receivables ledgers, P&L and balance sheet. See
   MODULE-INVENTORY.md for the closest real features.
 - **AI assistants** are listed but switched off unless an Anthropic API key is configured.
+- **CRM demo data** comes from `tools/DevSeed/CrmDemo.cs`, which seeds one lead with a `gmail.com` address.
+  In `demo001` that lead was changed to `sam@pixelstudio.example`; the original address stays on the
+  suppression list (unsubscribes are permanent), so nothing is ever sent to it. Change it in the seed
+  before the next reset.
+- **Campaign email sending** was still being finished when these screens were captured; the demo email
+  campaign is a draft.
 - **Tenant management** lives in the separate platform console (repository GGGS-ERP-PLATFORM), not in
   this application; it is not part of the customer demo.
 - **Emails** are written to the worker's console in local development, not sent.

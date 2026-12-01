@@ -73,6 +73,40 @@ public interface ITenantMessageSender
     Task<ChannelSendResult?> SendSmsAsync(string recipient, string text, CancellationToken cancellationToken = default);
 }
 
+/// <summary>One marketing email, already personalised: the HTML carries its own footer and links.</summary>
+public sealed record MarketingEmail(string To, string Subject, string TextBody, string HtmlBody);
+
+public enum MarketingSendOutcome
+{
+    /// <summary>Handed to a real mail connection or server.</summary>
+    Sent = 1,
+
+    /// <summary>No working mail connection: written to the server log, nothing left the building.</summary>
+    NotSent = 2,
+
+    /// <summary>A failure worth trying again (the server was down, a timeout).</summary>
+    Failed = 3,
+
+    /// <summary>The address was refused for good (no such mailbox): never try it again.</summary>
+    Rejected = 4,
+}
+
+public sealed record MarketingSendResult(MarketingSendOutcome Outcome, string Message);
+
+/// <summary>Who marketing email comes from, as the Marketing sender on the Email senders page says.</summary>
+public sealed record MarketingSender(string? FromName, string? FromAddress, string? ReplyTo, bool Delivers, bool IsPaused);
+
+/// <summary>
+/// Sends marketing email one message at a time, straight away, through the Marketing sender. Not the
+/// notification queue: a campaign keeps its own list of recipients and what happened to each.
+/// </summary>
+public interface IMarketingEmailSender
+{
+    Task<MarketingSender> SenderAsync(CancellationToken cancellationToken = default);
+
+    Task<MarketingSendResult> SendAsync(MarketingEmail email, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// An email sent once and straight away, for what must not wait in a queue or stay in a record: the
 /// stored copy has the secret values masked, and nothing logs them. Worker host only.

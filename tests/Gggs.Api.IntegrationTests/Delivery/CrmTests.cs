@@ -22,7 +22,7 @@ public sealed class CrmTests(PeopleOsApiFactory factory)
         }, Ct));
 
     private static object Deal(string name, Guid companyId, Guid? owner = null, decimal amount = 4_200_000m)
-        => new { Name = name, CompanyId = companyId, Amount = amount, Currency = "INR", CloseOn = Iso(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(20)), OwnerEmployeeId = owner, CompetitorIds = Array.Empty<Guid>() };
+        => new { Name = name, CompanyId = companyId, Amount = amount, Currency = "INR", CloseOn = Iso(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(20)), OwnerEmployeeId = owner };
 
     private static Task<HttpClient> RepAsync(PeopleOsApiFactory factory, Guid employeeId)
         => factory.CreateScopedUserClientAsync(
@@ -203,25 +203,16 @@ public sealed class CrmTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
-    public async Task A_customer_ticket_takes_its_deadlines_from_the_sla_and_counts_against_health()
+    public async Task A_customer_nobody_has_contacted_loses_health()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         JsonElement company = await CompanyAsync(admin, "Silverline " + CoreHrApi.Unique("S"), null);
         Guid companyId = company.GetProperty("row").GetProperty("id").GetGuid();
         await OkAsync(await admin.PutAsJsonAsync($"/api/v1/crm/companies/{companyId}", new { Name = company.GetProperty("row").GetProperty("name").GetString(), Lifecycle = "Customer" }, Ct));
 
-        JsonElement ticket = await OkAsync(await admin.PostAsJsonAsync("/api/v1/crm/tickets", new { CompanyId = companyId, Subject = "SSO fails for agents", Priority = "Urgent" }, Ct));
-        DateTime opened = ticket.GetProperty("openedAt").GetDateTime();
-        (ticket.GetProperty("responseDueAt").GetDateTime() - opened).ShouldBe(TimeSpan.FromMinutes(30));
-        (ticket.GetProperty("resolveDueAt").GetDateTime() - opened).ShouldBe(TimeSpan.FromHours(4));
-        ticket.GetProperty("code").GetString()!.ShouldStartWith("T-");
-
         JsonElement health = (await admin.GetFromJsonAsync<JsonElement>("/api/v1/crm/health", Ct)).EnumerateArray().Single(row => row.GetProperty("companyId").GetGuid() == companyId);
-        health.GetProperty("openTickets").GetInt32().ShouldBe(1);
-        health.GetProperty("score").GetInt32().ShouldBe(70, "an open ticket and no activity");
-
-        JsonElement answered = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/crm/tickets/{ticket.GetProperty("id").GetGuid()}/status", new { Status = "Resolved" }, Ct));
-        answered.GetProperty("firstResponseAt").ValueKind.ShouldBe(JsonValueKind.String);
-        answered.GetProperty("breached").GetBoolean().ShouldBeFalse();
+        health.GetProperty("score").GetInt32().ShouldBe(60, "no activity logged");
+        health.GetProperty("signals").EnumerateArray().Select(item => item.GetString()).ShouldContain("No activity logged");
+        health.TryGetProperty("openTickets", out _).ShouldBeFalse();
     }
 }

@@ -380,29 +380,25 @@ Menu: **CRM** (its own menu, before Sales), eight headings. Added on 2026-11-29.
 
 | # | Screen | URL | Status | Tested on | Notes |
 |---|---|---|---|---|---|
-| 26.1 | Sales home | `/crm` | Not tested | | Open and weighted pipeline, won this quarter, win rate, my tasks, closing in 30 days, recent activity |
+| 26.1 | Sales home | `/crm` | Not tested | | Open and weighted pipeline, won this quarter, win rate, my tasks, closing in 30 days, recent activity, scoreboard (this financial year) |
 | 26.2 | Forecast | `/crm/forecast` | Not tested | | Won, commit (70%+), best case (50%+) by owner; targets editable with CRM settings |
-| 26.3 | Scoreboard | `/crm/scoreboard` | Not tested | | This financial year |
-| 26.4 | Prospect database / company | `/crm/companies`, `/crm/companies/{id}` | Not tested | | ERP customers listed and linked; duplicate website refused; contacts, deals, leads, tickets, health |
-| 26.5 | Import prospects | `/crm/import` | Not tested | | CSV only; columns matched; check writes nothing; matched by website then name |
-| 26.6 | Duplicates | `/crm/duplicates` | Not tested | | Merge moves contacts, leads, deals, activity and tickets |
+| 26.3 | Scoreboard | `/crm/scoreboard` | Not tested | | Moved to Sales home; the old link opens Sales home |
+| 26.4 | Prospect database / company | `/crm/companies`, `/crm/companies/{id}` | Not tested | | ERP customers listed and linked; duplicate website refused; contacts, deals, leads, health |
+| 26.5 | Import prospects | `/crm/companies/import` | Not tested | | Import view of Prospect database (toggle); sample file download; CSV only; columns matched; check writes nothing; matched by website then name |
+| 26.6 | Duplicates | `/crm/duplicates` | Not tested | | Merge moves contacts, leads, deals and activity |
 | 26.7 | Inbound queue | `/crm/inbound` | Not tested | | Claim; assign needs `crm.lead.assign` |
 | 26.8 | Leads / lead | `/crm/leads`, `/crm/leads/{id}` | Not tested | | Status path, score lines, signals, sequence, qualify into a deal, disqualify |
 | 26.9 | Pipeline / deal | `/crm/pipeline`, `/crm/pipeline/{id}` | Not tested | | Drag between stages; drop on Won and Lost; Own scope sees only own deals; Record the booking |
 | 26.10 | Deal feed | `/crm/feed` | Not tested | | |
-| 26.11 | Presales requests | `/crm/presales`, `/crm/presales/{id}` | Not tested | | Status path; owner gets a task |
-| 26.12 | Estimates | `/crm/estimates`, `/crm/estimates/{id}` | Not tested | | Live totals; submit goes to Approvals; locked once submitted |
+| 26.11 | Presales | `/crm/presales`, `/crm/presales/{id}` | Not tested | | One screen: each request shows its estimate; Action opens or starts it; New request picks a deal; filters; estimates without a request listed; status path; owner gets a task |
+| 26.12 | Estimate | `/crm/presales/estimates/{id}` | Not tested | | Live totals; submit goes to Approvals; locked once submitted |
 | 26.13 | Proposals | `/crm/proposals`, `/crm/proposals/{id}` | Not tested | | Discount over the limit to Approvals; sent, accepted, declined; print or save as PDF |
 | 26.14 | Handovers | `/crm/handovers`, `/crm/handovers/{id}` | Not tested | | Booking line ticks on booking approval; accept needs every item and the project |
 | 26.15 | Campaigns | `/crm/campaigns`, `/crm/campaigns/{id}` | Not tested | | Funnel, cost per lead, return on spend |
 | 26.16 | Audiences | `/crm/audiences` | Not tested | | Live count; suppressed left out |
 | 26.17 | Sequences | `/crm/sequences` | Not tested | | Daily job turns due steps into tasks (01:15) |
 | 26.18 | Suppression list | `/crm/suppression` | Not tested | | Stops sequences of leads it covers |
-| 26.19 | Account health | `/crm/health` | Not tested | | |
-| 26.20 | Customer tickets | `/crm/tickets` | Not tested | | SLA clocks; employee tickets stay in Helpdesk |
-| 26.21 | Competitors | `/crm/competitors` | Not tested | | |
-| 26.22 | Pipeline stages | `/crm/settings/stages` | Not tested | | Reorder, add, remove empty; currency, discount limit, financial year |
-| 26.23 | Lead scoring | `/crm/settings/scoring` | Not tested | | |
-| 26.24 | Territories | `/crm/settings/territories` | Not tested | | |
-| 26.25 | SLA policies | `/crm/settings/sla` | Not tested | | Business hours Mon–Fri 9–18; holidays not taken out yet |
-| 26.26 | Connections | `/crm/settings/connections` | Not tested | | Mailbox, telephony, WhatsApp, e-signature, website forms: later phase |
+| 26.19 | Account health | `/crm/health` | Not tested | | Going quiet and renewals only; support lives in Projects |
+| 26.20 | Pipeline stages | `/crm/settings/stages` | Not tested | | Reorder, add, remove empty; currency, discount limit, financial year |
+| 26.21 | Lead scoring | `/crm/settings/scoring` | Not tested | | |
+| 26.22 | Connections | `/crm/settings/connections` | Not tested | | Mailbox, telephony, WhatsApp, e-signature, website forms: later phase |

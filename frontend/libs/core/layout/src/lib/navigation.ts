@@ -532,20 +532,13 @@ export const NAVIGATION: readonly NavItem[] = [
     ],
   },
   {
-    // Prospect to won deal: leads, the pipeline, presales and proposals, marketing and customer success. A won deal ends in a Sales booking.
+    // Lead to won deal: leads, the pipeline, presales and proposals, and customer success (prospects and campaigns are under Marketing). A won deal ends in a Sales booking.
     label: 'CRM',
     icon: 'pi pi-compass',
     children: [
       ...under({ heading: 'Overview' }, [
         { label: 'Sales home', icon: 'pi pi-home', route: '/crm', permissions: ['crm.deal.view'] },
-        { label: 'Forecast', icon: 'pi pi-chart-line', route: '/crm/forecast', permissions: ['crm.deal.view'] },
-        { label: 'Scoreboard', icon: 'pi pi-sort-amount-up', route: '/crm/scoreboard', permissions: ['crm.deal.view'] },
-      ]),
-      ...under({ heading: 'Prospecting' }, [
-        { label: 'Prospect database', icon: 'pi pi-building', route: '/crm/companies', permissions: ['crm.prospect.view'] },
-        { label: 'Import prospects', icon: 'pi pi-upload', route: '/crm/import', permissions: ['crm.prospect.manage'] },
-        { label: 'Duplicates', icon: 'pi pi-clone', route: '/crm/duplicates', permissions: ['crm.prospect.manage'] },
-      ]),
+        { label: 'Forecast', icon: 'pi pi-chart-line', route: '/crm/forecast', permissions: ['crm.deal.view'] },      ]),
       ...under({ heading: 'Leads' }, [
         { label: 'Inbound queue', icon: 'pi pi-inbox', route: '/crm/inbound', permissions: ['crm.lead.view'] },
         { label: 'Leads', icon: 'pi pi-user-plus', route: '/crm/leads', permissions: ['crm.lead.view'] },
@@ -555,29 +548,35 @@ export const NAVIGATION: readonly NavItem[] = [
         { label: 'Deal feed', icon: 'pi pi-history', route: '/crm/feed', permissions: ['crm.deal.view'] },
       ]),
       ...under({ heading: 'Presales' }, [
-        { label: 'Requests', icon: 'pi pi-comments', route: '/crm/presales', permissions: ['crm.presales.view'] },
-        { label: 'Estimates', icon: 'pi pi-clipboard', route: '/crm/estimates', permissions: ['crm.presales.view'] },
+        { label: 'Presales', icon: 'pi pi-comments', route: '/crm/presales', permissions: ['crm.presales.view'] },
         { label: 'Proposals', icon: 'pi pi-file-edit', route: '/crm/proposals', permissions: ['crm.proposal.view'] },
         { label: 'Handovers', icon: 'pi pi-send', route: '/crm/handovers', permissions: ['crm.proposal.view', 'crm.deal.view'] },
       ]),
-      ...under({ heading: 'Marketing' }, [
-        { label: 'Campaigns', icon: 'pi pi-megaphone', route: '/crm/campaigns', permissions: ['crm.campaign.view'] },
-        { label: 'Audiences', icon: 'pi pi-users', route: '/crm/audiences', permissions: ['crm.campaign.view'] },
-        { label: 'Sequences', icon: 'pi pi-list-check', route: '/crm/sequences', permissions: ['crm.campaign.view', 'crm.lead.manage'] },
-        { label: 'Suppression list', icon: 'pi pi-user-minus', route: '/crm/suppression', permissions: ['crm.campaign.view'] },
-      ]),
       ...under({ heading: 'Customer success' }, [
         { label: 'Account health', icon: 'pi pi-heart', route: '/crm/health', permissions: ['crm.success.view'] },
-        { label: 'Customer tickets', icon: 'pi pi-comment', route: '/crm/tickets', permissions: ['crm.success.view'] },
-        { label: 'Competitors', icon: 'pi pi-flag', route: '/crm/competitors', permissions: ['crm.deal.view', 'crm.success.view'] },
       ]),
       ...under({ heading: 'CRM settings' }, [
         { label: 'Pipeline stages', icon: 'pi pi-sliders-h', route: '/crm/settings/stages', permissions: ['crm.settings.manage'] },
         { label: 'Lead scoring', icon: 'pi pi-percentage', route: '/crm/settings/scoring', permissions: ['crm.settings.manage'] },
-        { label: 'Territories', icon: 'pi pi-map-marker', route: '/crm/settings/territories', permissions: ['crm.settings.manage'] },
-        { label: 'SLA policies', icon: 'pi pi-stopwatch', route: '/crm/settings/sla', permissions: ['crm.settings.manage'] },
         { label: 'Connections', icon: 'pi pi-link', route: '/crm/settings/connections', permissions: ['crm.settings.manage'] },
       ]),
+    ],
+  },
+  {
+    // Reaching people at scale: email campaigns (written, sent and tracked here) and events, the lists
+    // they go to, templates to start from, follow-up sequences, the prospect companies they draw on, the
+    // few settings, and who must never be contacted. The pages keep their /crm routes, so links still work.
+    label: 'Marketing',
+    icon: 'pi pi-megaphone',
+    children: [
+      { label: 'Campaigns', icon: 'pi pi-megaphone', route: '/crm/campaigns', permissions: ['crm.campaign.view'] },
+      { label: 'Audiences', icon: 'pi pi-users', route: '/crm/audiences', permissions: ['crm.campaign.view'] },
+      { label: 'Templates', icon: 'pi pi-file-edit', route: '/crm/templates', permissions: ['crm.campaign.view'] },
+      { label: 'Sequences', icon: 'pi pi-list-check', route: '/crm/sequences', permissions: ['crm.campaign.view', 'crm.lead.manage'] },
+      { label: 'Prospect database', icon: 'pi pi-building', route: '/crm/companies', permissions: ['crm.prospect.view'] },
+      { label: 'Duplicates', icon: 'pi pi-clone', route: '/crm/duplicates', permissions: ['crm.prospect.manage'] },
+      { label: 'Settings', icon: 'pi pi-cog', route: '/crm/marketing-settings', permissions: ['crm.campaign.view'] },
+      { label: 'Suppression list', icon: 'pi pi-user-minus', route: '/crm/suppression', permissions: ['crm.campaign.view'] },
     ],
   },
   {

@@ -155,7 +155,7 @@ internal sealed class PresalesService(AppDbContext dbContext, CrmAccess access, 
                 Title = $"Estimate v{estimate.Version} for {company}: {deal.Name} ({deal.Currency} {estimate.Price:N0})",
                 RequesterEmployeeId = access.Me,
                 OwnerEmployeeId = deal.OwnerEmployeeId,
-                Link = $"/crm/estimates/{estimate.Id}",
+                Link = $"/crm/presales/estimates/{estimate.Id}",
                 Fields = new Dictionary<string, string>
                 {
                     ["price"] = estimate.Price.ToString(CultureInfo.InvariantCulture),
