@@ -59,18 +59,6 @@ public sealed record CompanyList(IReadOnlyList<CompanyRow> Items, IReadOnlyList<
 
 public sealed record ContactItem(Guid Id, Guid CompanyId, string Name, string? Title, string? Email, string? Phone, string? LinkedIn);
 
-public sealed record HealthItem(
-    Guid CompanyId,
-    string Name,
-    int Score,
-    decimal Arr,
-    string Currency,
-    DateOnly? RenewalOn,
-    DateOnly? LastActivityOn,
-    IReadOnlyList<string> Signals,
-    Guid? OwnerEmployeeId,
-    string? OwnerName);
-
 public sealed record CompanyDetail(
     CompanyRow Row,
     string? Country,
@@ -83,8 +71,7 @@ public sealed record CompanyDetail(
     IReadOnlyList<ContactItem> Contacts,
     IReadOnlyList<DealRow> Deals,
     IReadOnlyList<LeadRow> Leads,
-    IReadOnlyList<ActivityItem> Activities,
-    HealthItem? Health);
+    IReadOnlyList<ActivityItem> Activities);
 
 public sealed record CompanyBody(
     string Name,

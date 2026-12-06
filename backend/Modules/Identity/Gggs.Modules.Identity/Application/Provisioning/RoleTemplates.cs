@@ -162,7 +162,6 @@ public static class RoleTemplates
                 new(Permissions.Crm.ProposalManage, DataScope.Tenant),
                 new(Permissions.Crm.CampaignView, DataScope.Tenant),
                 new(Permissions.Crm.CampaignManage, DataScope.Tenant),
-                new(Permissions.Crm.SuccessView, DataScope.Tenant),
                 new(Permissions.Crm.SettingsManage, DataScope.Tenant),
                 new(Permissions.Project.BillingApprove, DataScope.Tenant),
                 new(Permissions.Admin.IdentityProviderManage, DataScope.Tenant),

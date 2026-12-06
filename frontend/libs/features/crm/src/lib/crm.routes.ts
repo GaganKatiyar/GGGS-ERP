@@ -14,11 +14,10 @@ import { CrmPipelinePage } from './pipeline-page';
 import { CrmEstimatePage, CrmPresalesPage, CrmPresalesRequestPage } from './presales-pages';
 import { CrmHandoverPage, CrmHandoversPage, CrmProposalPage, CrmProposalsPage } from './proposal-pages';
 import { CrmConnectionsPage, CrmScoringPage, CrmStagesPage } from './settings-pages';
-import { CrmHealthPage } from './success-pages';
 
 /** Every CRM permission: any one of them opens the CRM. */
 export const ANY_CRM = [
-  'crm.prospect.view', 'crm.lead.view', 'crm.deal.view', 'crm.presales.view', 'crm.proposal.view', 'crm.campaign.view', 'crm.success.view', 'crm.settings.manage',
+  'crm.prospect.view', 'crm.lead.view', 'crm.deal.view', 'crm.presales.view', 'crm.proposal.view', 'crm.campaign.view', 'crm.settings.manage',
 ];
 
 /** Lazily loaded by the shell at `/crm/*`. Detail pages sit under their list, so the list's tab stays lit. */
@@ -65,7 +64,6 @@ export const CRM_ROUTES: Routes = [
   { path: 'marketing-settings', component: CrmMarketingSettingsPage, title: 'Marketing settings', ...withPermissions(['crm.campaign.view']) },
   { path: 'suppression', component: CrmSuppressionPage, title: 'Suppression list', ...withPermissions(['crm.campaign.view']) },
 
-  { path: 'health', component: CrmHealthPage, title: 'Account health', ...withPermissions(['crm.success.view']) },
 
   { path: 'settings', pathMatch: 'full', redirectTo: 'settings/stages' },
   { path: 'settings/stages', component: CrmStagesPage, title: 'Pipeline stages', ...withPermissions(ANY_CRM) },

@@ -260,7 +260,6 @@ describe('filterNavigation', () => {
       '/crm/presales',
       '/crm/proposals',
       '/crm/handovers',
-      '/crm/health',
       '/crm/settings/stages',
       '/crm/settings/scoring',
       '/crm/settings/connections',
@@ -541,7 +540,7 @@ describe('department menus', () => {
 
   it('give the CRM its own menu: six headings in order, every page a tab, detail pages kept inside', () => {
     const crm = nav.find((group) => group.label === 'CRM')!;
-    expect(sectionsOf(crm).map((section) => section.label)).toEqual(['Overview', 'Leads', 'Deals', 'Presales', 'Customer success', 'CRM settings']);
+    expect(sectionsOf(crm).map((section) => section.label)).toEqual(['Overview', 'Leads', 'Deals', 'Presales', 'CRM settings']);
     expect(crm.children!.every((page) => page.heading)).toBe(true);
     const pipeline = crm.children!.find((page) => page.route === '/crm/pipeline')!;
     expect(moduleTabs(crm, pipeline).map((page) => page.route)).toEqual(crm.children!.map((page) => page.route));

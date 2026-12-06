@@ -52,7 +52,6 @@ const SHOTS = [
   { module: 'crm', name: '06-forecast', route: '/crm/forecast', as: 'sales' },
   { module: 'crm', name: '07-presales', route: '/crm/presales', as: 'sales' },
   { module: 'crm', name: '08-proposals', route: '/crm/proposals', as: 'sales' },
-  { module: 'crm', name: '09-account-health', route: '/crm/health', as: 'sales' },
   { module: 'marketing', name: '01-campaigns', route: '/crm/campaigns', as: 'sales' },
   { module: 'marketing', name: '02-campaign-detail', route: '/crm/campaigns', as: 'sales', step: 'click:Retail replatform email series' },
   { module: 'marketing', name: '03-audiences', route: '/crm/audiences', as: 'sales' },

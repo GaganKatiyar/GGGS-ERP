@@ -123,7 +123,7 @@ export class CrmCompaniesPage {
   }
 }
 
-/** A company: its deals, contacts, leads, activity and, for a customer, its health. */
+/** A company: its deals, contacts, leads and activity. */
 @Component({
   selector: 'gggs-crm-company-page',
   imports: [FormsModule, RouterLink, Skeleton, FormDialog, CrmChip, CrmAvatar, CrmActivity, CrmCompanyDialog, CrmDealDialog],
@@ -158,7 +158,7 @@ export class CrmCompaniesPage {
           <div class="crm-card crm-kpi"><span>Lifecycle</span><b><gggs-crm-chip [label]="c.row.lifecycle" [tone]="tones[c.row.lifecycle]" /></b></div>
           <div class="crm-card crm-kpi"><span>Open pipeline</span><b>{{ money(c.row.openAmount) }}</b><span>{{ c.row.openDeals }} deals</span></div>
           <div class="crm-card crm-kpi"><span>Won to date</span><b>{{ money(won()) }}</b></div>
-          <div class="crm-card crm-kpi"><span>Health</span><b>{{ c.health ? c.health.score + ' / 100' : '—' }}</b><span>{{ c.health ? (c.renewalOn ? 'renews ' + date(c.renewalOn) : 'no renewal date') : 'not a customer yet' }}</span></div>
+          <div class="crm-card crm-kpi"><span>Renews</span><b>{{ c.renewalOn ? date(c.renewalOn) : '—' }}</b><span>{{ c.renewalOn ? 'renewal date' : 'no renewal date' }}</span></div>
         </div>
         <div class="crm-g2">
           <div class="crm-stack">
@@ -203,16 +203,6 @@ export class CrmCompaniesPage {
                 <p class="crm-hint">No contacts yet.</p>
               }
             </section>
-            @if (c.health; as h) {
-              <section class="crm-card">
-                <h3>Health <span class="crm-score" [class.crm-score--hot]="h.score < 55" [class.crm-score--warm]="h.score >= 55 && h.score < 70">{{ h.score }}</span></h3>
-                <ul style="margin: 0; padding-left: 1.1rem">
-                  @for (signal of h.signals; track signal) {
-                    <li>{{ signal }}</li>
-                  }
-                </ul>
-              </section>
-            }
             <section class="crm-card">
               <h3>Leads</h3>
               @for (lead of c.leads; track lead.id) {

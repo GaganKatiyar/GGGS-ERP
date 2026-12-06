@@ -383,7 +383,7 @@ Menu: **CRM** (its own menu, before Sales), eight headings. Added on 2026-11-29.
 | 26.1 | Sales home | `/crm` | Not tested | | Open and weighted pipeline, won this quarter, win rate, my tasks, closing in 30 days, recent activity, scoreboard (this financial year) |
 | 26.2 | Forecast | `/crm/forecast` | Not tested | | Won, commit (70%+), best case (50%+) by owner; targets editable with CRM settings |
 | 26.3 | Scoreboard | `/crm/scoreboard` | Not tested | | Moved to Sales home; the old link opens Sales home |
-| 26.4 | Prospect database / company | `/crm/companies`, `/crm/companies/{id}` | Not tested | | ERP customers listed and linked; duplicate website refused; contacts, deals, leads, health |
+| 26.4 | Prospect database / company | `/crm/companies`, `/crm/companies/{id}` | Not tested | | ERP customers listed and linked; duplicate website refused; contacts, deals, leads, renewal date |
 | 26.5 | Import prospects | `/crm/companies/import` | Not tested | | Import view of Prospect database (toggle); sample file download; CSV only; columns matched; check writes nothing; matched by website then name |
 | 26.6 | Duplicates | `/crm/duplicates` | Not tested | | Merge moves contacts, leads, deals and activity |
 | 26.7 | Inbound queue | `/crm/inbound` | Not tested | | Claim; assign needs `crm.lead.assign` |
@@ -398,7 +398,6 @@ Menu: **CRM** (its own menu, before Sales), eight headings. Added on 2026-11-29.
 | 26.16 | Audiences | `/crm/audiences` | Not tested | | Live count; suppressed left out |
 | 26.17 | Sequences | `/crm/sequences` | Not tested | | Daily job turns due steps into tasks (01:15) |
 | 26.18 | Suppression list | `/crm/suppression` | Not tested | | Stops sequences of leads it covers |
-| 26.19 | Account health | `/crm/health` | Not tested | | Going quiet and renewals only; support lives in Projects |
-| 26.20 | Pipeline stages | `/crm/settings/stages` | Not tested | | Reorder, add, remove empty; currency, discount limit, financial year |
-| 26.21 | Lead scoring | `/crm/settings/scoring` | Not tested | | |
-| 26.22 | Connections | `/crm/settings/connections` | Not tested | | Mailbox, telephony, WhatsApp, e-signature, website forms: later phase |
+| 26.19 | Pipeline stages | `/crm/settings/stages` | Not tested | | Reorder, add, remove empty; currency, discount limit, financial year |
+| 26.20 | Lead scoring | `/crm/settings/scoring` | Not tested | | |
+| 26.21 | Connections | `/crm/settings/connections` | Not tested | | Mailbox, telephony, WhatsApp, e-signature, website forms: later phase |

@@ -718,9 +718,6 @@ public static class Permissions
         /// <summary>Campaigns, audiences, sequences and the suppression list.</summary>
         public const string CampaignManage = "crm.campaign.manage";
 
-        /// <summary>Account health.</summary>
-        public const string SuccessView = "crm.success.view";
-
         /// <summary>Pipeline stages, lead scoring, targets and CRM settings.</summary>
         public const string SettingsManage = "crm.settings.manage";
     }

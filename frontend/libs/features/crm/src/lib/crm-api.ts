@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import type {
   ActivityInput, ActivityItem, AudienceInput, AudienceItem, CampaignDetail, CampaignInput, CampaignList, CompanyDetail, CompanyInput, CompanyList,
   ContactInput, ContactItem, CrmHome, CrmOptions, CrmSettings, DealDetail, DealInput, DealList, DuplicatePair, EstimateDetail,
-  EstimateInput, EstimateRow, ForecastView, HandoverDetail, HandoverInput, HandoverRow, HealthItem, ImportPreview, ImportResult, LeadDetail, LeadInput, LeadList,
+  EstimateInput, EstimateRow, ForecastView, HandoverDetail, HandoverInput, HandoverRow, ImportPreview, ImportResult, LeadDetail, LeadInput, LeadList,
   LeadStatus, LifecycleStage, PresalesDetail, PresalesInput, PresalesRow, PresalesStatus, ProposalDetail, ProposalInput, ProposalRow, Scoreboard, ScoringView,
   SequenceInput, SequenceItem, StageInput, StageItem, SuppressionItem,
 } from './crm-models';
@@ -83,7 +83,6 @@ export class CrmApi {
     form.append('apply', String(apply));
     return this.post('/imports', form);
   }
-  health(): Promise<HealthItem[]> { return this.get('/health'); }
 
   leads(query: { status?: LeadStatus | ''; inbound?: boolean; ownerId?: string; q?: string } = {}): Promise<LeadList> { return this.get('/leads', query); }
   lead(id: string): Promise<LeadDetail> { return this.get(`/leads/${id}`); }

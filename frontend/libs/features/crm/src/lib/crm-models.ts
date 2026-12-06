@@ -54,18 +54,6 @@ export interface CompanyRow {
 export interface CompanyList { readonly items: readonly CompanyRow[]; readonly counts: readonly CountOf<LifecycleStage>[]; readonly total: number; readonly currency: string }
 export interface ContactItem { readonly id: string; readonly companyId: string; readonly name: string; readonly title: string | null; readonly email: string | null; readonly phone: string | null; readonly linkedIn: string | null }
 export interface ContactInput { readonly name: string; readonly title: string | null; readonly email: string | null; readonly phone: string | null; readonly linkedIn: string | null }
-export interface HealthItem {
-  readonly companyId: string;
-  readonly name: string;
-  readonly score: number;
-  readonly arr: number;
-  readonly currency: string;
-  readonly renewalOn: string | null;
-  readonly lastActivityOn: string | null;
-  readonly signals: readonly string[];
-  readonly ownerEmployeeId: string | null;
-  readonly ownerName: string | null;
-}
 export interface CompanyDetail {
   readonly row: CompanyRow;
   readonly country: string | null;
@@ -79,7 +67,6 @@ export interface CompanyDetail {
   readonly deals: readonly DealRow[];
   readonly leads: readonly LeadRow[];
   readonly activities: readonly ActivityItem[];
-  readonly health: HealthItem | null;
 }
 export interface CompanyInput {
   readonly name: string;

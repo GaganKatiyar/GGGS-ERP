@@ -552,9 +552,6 @@ export const NAVIGATION: readonly NavItem[] = [
         { label: 'Proposals', icon: 'pi pi-file-edit', route: '/crm/proposals', permissions: ['crm.proposal.view'] },
         { label: 'Handovers', icon: 'pi pi-send', route: '/crm/handovers', permissions: ['crm.proposal.view', 'crm.deal.view'] },
       ]),
-      ...under({ heading: 'Customer success' }, [
-        { label: 'Account health', icon: 'pi pi-heart', route: '/crm/health', permissions: ['crm.success.view'] },
-      ]),
       ...under({ heading: 'CRM settings' }, [
         { label: 'Pipeline stages', icon: 'pi pi-sliders-h', route: '/crm/settings/stages', permissions: ['crm.settings.manage'] },
         { label: 'Lead scoring', icon: 'pi pi-percentage', route: '/crm/settings/scoring', permissions: ['crm.settings.manage'] },

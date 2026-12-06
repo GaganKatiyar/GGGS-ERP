@@ -281,18 +281,6 @@
       "failedCalls": []
     },
     {
-      "module": "crm",
-      "file": "demo-assets/screenshots/crm/09-account-health.png",
-      "route": "/crm/health",
-      "finalUrl": "/crm/health",
-      "persona": "sales",
-      "step": null,
-      "opened": true,
-      "emptyStates": 0,
-      "consoleErrors": [],
-      "failedCalls": []
-    },
-    {
       "module": "marketing",
       "file": "demo-assets/screenshots/marketing/01-campaigns.png",
       "route": "/crm/campaigns",

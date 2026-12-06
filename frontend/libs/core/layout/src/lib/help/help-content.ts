@@ -148,7 +148,6 @@ const SUMMARIES: Record<string, string> = {
   '/crm/sequences': 'Cadences of emails, calls and LinkedIn touches; each due step becomes a task for the lead’s owner.',
   '/crm/marketing-settings': 'Who campaign email comes from (set in Studio › Email senders, under Marketing), the company address in every email’s footer, and the most emails a day.',
   '/crm/suppression': 'Email addresses and domains no campaign or sequence may reach. Unsubscribes and bounced addresses are added on their own; an unsubscribe can only be undone by the person.',
-  '/crm/health': 'Every customer scored out of 100, with what is pulling the score down (going quiet, a renewal due) and when they renew. Customer support issues are handled by the project team in Projects.',
   '/crm/settings/stages': 'The pipeline’s stages, their order and probability, and the CRM’s currency, discount limit and financial year.',
   '/crm/settings/scoring': 'The rules that make up a lead’s score, and the score from which a lead is hot.',
   '/crm/settings/connections': 'What the CRM uses from the rest of the system, and the channels coming later.',
@@ -1291,15 +1290,6 @@ const GUIDES: Record<string, HelpGuide> = {
     related: ['/crm/leads', '/crm/templates'],
     keywords: ['sequence', 'drip', 'cadence', 'follow up emails', 'nurture'],
   },
-  '/crm/health': {
-    lead: 'How healthy each customer account is, and renewals coming up.',
-    steps: [
-      'Open [[CRM]] › [[Account health]].',
-      'Look at accounts with a low score and renewals [[Within 90 days]], and open them to act.',
-    ],
-    related: ['/crm/companies', '/contracts'],
-    keywords: ['account health', 'renewal', 'churn', 'customer success'],
-  },
   '/crm/settings/stages': {
     lead: 'The stages of your sales pipeline and the chance of winning at each, plus general CRM settings.',
     steps: [
@@ -1378,7 +1368,7 @@ const GUIDES: Record<string, HelpGuide> = {
       'Open [[Customers]] › [[Contracts]] and press [[New contract]].',
       'Press [[Activate]] when it is signed. [[Terminate]] ends it, with the reason.',
     ],
-    related: ['/clients', '/crm/health'],
+    related: ['/clients', '/crm/companies'],
     keywords: ['contract', 'msa', 'agreement', 'renewal'],
   },
 

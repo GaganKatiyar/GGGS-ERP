@@ -51,11 +51,10 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
             .Where(row => row.CompanyId == id || (row.DealId != null && dealIds.Contains(row.DealId.Value)))
             .OrderByDescending(row => row.At).Take(60).ToListAsync(cancellationToken);
         CompanyRow row = (await reader.CompanyRowsAsync([company], cancellationToken))[0];
-        HealthItem? health = company.Lifecycle == LifecycleStage.Customer ? (await HealthOfAsync([company], cancellationToken)).FirstOrDefault() : null;
         return new CompanyDetail(
             row, company.Country, company.EmployeeCount, company.Phone, company.LinkedIn, company.Source, company.Notes, company.RenewalOn, contacts,
             await reader.DealRowsAsync(deals, cancellationToken), await reader.LeadRowsAsync(leads, cancellationToken),
-            await reader.ActivitiesAsync(activities, cancellationToken), health);
+            await reader.ActivitiesAsync(activities, cancellationToken));
     }
 
     public async Task<CompanyDetail> SaveAsync(Guid? id, CompanyBody body, CancellationToken cancellationToken)
@@ -384,80 +383,6 @@ internal sealed class CompanyService(AppDbContext dbContext, CrmAccess access, C
         }
 
         return new ImportResult(apply, rows.Count - 1, created, matched, repeated, errors, contacts, [.. report.OrderBy(row => row.Line).Take(500)]);
-    }
-
-    // ----- Health -------------------------------------------------------------------------------
-
-    public async Task<IReadOnlyList<HealthItem>> HealthAsync(CancellationToken cancellationToken)
-    {
-        IQueryable<CrmCompany> rows = await ScopedAsync(cancellationToken, Permissions.Crm.SuccessView);
-        List<CrmCompany> customers = await rows.Where(row => row.Lifecycle == LifecycleStage.Customer).OrderBy(row => row.Name).Take(500).ToListAsync(cancellationToken);
-        return [.. (await HealthOfAsync(customers, cancellationToken)).OrderBy(row => row.Score)];
-    }
-
-    /// <summary>
-    /// A customer's health out of 100: going quiet (no call, meeting, email or note logged for 30 or 60 days)
-    /// and a renewal coming up or missed take points off. Support issues live with the project, in Projects.
-    /// </summary>
-    private async Task<List<HealthItem>> HealthOfAsync(IReadOnlyList<CrmCompany> customers, CancellationToken cancellationToken)
-    {
-        CrmSettings settings = await access.SettingsAsync(cancellationToken);
-        DateOnly today = await access.TodayAsync(cancellationToken);
-        List<Guid> ids = [.. customers.Select(row => row.Id)];
-        CrmStage won = await access.StageOfKindAsync(StageKind.Won, cancellationToken);
-        DateOnly yearAgo = today.AddYears(-1);
-        List<CrmDeal> wonDeals = await dbContext.CrmDeals.AsNoTracking().Where(row => ids.Contains(row.CompanyId) && row.StageId == won.Id && row.ClosedOn >= yearAgo).ToListAsync(cancellationToken);
-        List<Guid> dealIds = await dbContext.CrmDeals.AsNoTracking().Where(row => ids.Contains(row.CompanyId)).Select(row => row.Id).ToListAsync(cancellationToken);
-        var lastByCompany = await dbContext.CrmActivities.AsNoTracking().Where(row => row.Kind != ActivityKind.Update && row.CompanyId != null && ids.Contains(row.CompanyId.Value))
-            .GroupBy(row => row.CompanyId!.Value).Select(group => new { group.Key, Last = group.Max(row => row.At) }).ToListAsync(cancellationToken);
-        Dictionary<Guid, Guid> dealCompany = await dbContext.CrmDeals.AsNoTracking().Where(row => ids.Contains(row.CompanyId)).ToDictionaryAsync(row => row.Id, row => row.CompanyId, cancellationToken);
-        var lastByDeal = await dbContext.CrmActivities.AsNoTracking().Where(row => row.Kind != ActivityKind.Update && row.DealId != null && dealIds.Contains(row.DealId.Value))
-            .GroupBy(row => row.DealId!.Value).Select(group => new { group.Key, Last = group.Max(row => row.At) }).ToListAsync(cancellationToken);
-        Dictionary<Guid, DateTime> last = lastByCompany.ToDictionary(row => row.Key, row => row.Last);
-        foreach (var row in lastByDeal)
-        {
-            Guid company = dealCompany[row.Key];
-            if (!last.TryGetValue(company, out DateTime seen) || row.Last > seen)
-            {
-                last[company] = row.Last;
-            }
-        }
-
-        Dictionary<Guid, string> names = await access.NamesAsync(customers.Select(row => row.OwnerEmployeeId), cancellationToken);
-        List<HealthItem> items = [];
-        foreach (CrmCompany company in customers)
-        {
-            DateOnly? lastOn = last.TryGetValue(company.Id, out DateTime at) ? DateOnly.FromDateTime(at) : null;
-            List<string> signals = [];
-            int score = 100;
-            if (lastOn is null || lastOn < today.AddDays(-60))
-            {
-                score -= 40;
-                signals.Add(lastOn is null ? "No activity logged" : $"No contact since {lastOn:d MMM yyyy}");
-            }
-            else if (lastOn < today.AddDays(-30))
-            {
-                score -= 15;
-                signals.Add($"No contact since {lastOn:d MMM yyyy}");
-            }
-
-            if (company.RenewalOn is { } renewal && renewal <= today.AddDays(90))
-            {
-                score -= renewal < today ? 30 : 20;
-                signals.Add(renewal < today ? "Renewal date has passed" : $"Renews {renewal:d MMM yyyy}");
-            }
-
-            if (signals.Count == 0)
-            {
-                signals.Add("No warning signs");
-            }
-
-            decimal arr = await access.SumAsync(wonDeals.Where(row => row.CompanyId == company.Id), cancellationToken);
-            items.Add(new HealthItem(company.Id, company.Name, Math.Clamp(score, 0, 100), arr, settings.Currency, company.RenewalOn, lastOn, signals,
-                company.OwnerEmployeeId, company.OwnerEmployeeId is { } owner ? names.GetValueOrDefault(owner) : null));
-        }
-
-        return items;
     }
 
     // ----- Internals ----------------------------------------------------------------------------

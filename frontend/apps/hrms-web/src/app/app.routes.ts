@@ -191,7 +191,7 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'crm',
-        ...withPermissions(['crm.prospect.view', 'crm.lead.view', 'crm.deal.view', 'crm.presales.view', 'crm.proposal.view', 'crm.campaign.view', 'crm.success.view', 'crm.settings.manage']),
+        ...withPermissions(['crm.prospect.view', 'crm.lead.view', 'crm.deal.view', 'crm.presales.view', 'crm.proposal.view', 'crm.campaign.view', 'crm.settings.manage']),
         loadChildren: () =>
           import('@gggs/features/crm').then((m) => m.CRM_ROUTES),
       },

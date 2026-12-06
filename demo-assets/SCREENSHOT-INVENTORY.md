@@ -68,7 +68,6 @@ Personal data: all people, companies and addresses are fictional (`.example` dom
 | [screenshots/crm/06-forecast.png](screenshots/crm/06-forecast.png) | `/crm/forecast` | Sales Manager |
 | [screenshots/crm/07-presales.png](screenshots/crm/07-presales.png) | `/crm/presales` | Sales Manager |
 | [screenshots/crm/08-proposals.png](screenshots/crm/08-proposals.png) | `/crm/proposals` | Sales Manager |
-| [screenshots/crm/09-account-health.png](screenshots/crm/09-account-health.png) | `/crm/health` | Sales Manager |
 
 ## Marketing (extra)
 

@@ -57,7 +57,7 @@ public sealed class CrmModule : IModule
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         RouteGroupBuilder crm = endpoints.MapGroup("/api/v1/crm").WithTags("CRM");
-        string[] anyCrm = [Permissions.Crm.ProspectView, Permissions.Crm.LeadView, Permissions.Crm.DealView, Permissions.Crm.PresalesView, Permissions.Crm.ProposalView, Permissions.Crm.CampaignView, Permissions.Crm.SuccessView, Permissions.Crm.SettingsManage];
+        string[] anyCrm = [Permissions.Crm.ProspectView, Permissions.Crm.LeadView, Permissions.Crm.DealView, Permissions.Crm.PresalesView, Permissions.Crm.ProposalView, Permissions.Crm.CampaignView, Permissions.Crm.SettingsManage];
 
         // Home, options, forecast
         crm.MapGet("/options", async (SetupService service, CancellationToken ct) => TypedResults.Ok(await service.OptionsAsync(ct))).WithName("CrmOptions").RequirePermission(anyCrm);
@@ -100,7 +100,6 @@ public sealed class CrmModule : IModule
                 TypedResults.Ok(await service.ImportAsync(await ReadCsvAsync(file, ct), ParseMapping(mapping), apply, ct)))
             .WithName("RunCrmImport").RequirePermission(Permissions.Crm.ProspectManage)
             .DisableAntiforgery();
-        crm.MapGet("/health", async (CompanyService service, CancellationToken ct) => TypedResults.Ok(await service.HealthAsync(ct))).WithName("CrmHealth").RequirePermission(Permissions.Crm.SuccessView);
 
         // Leads
         crm.MapGet("/leads", async ([AsParameters] LeadQuery query, LeadService service, CancellationToken ct) => TypedResults.Ok(await service.ListAsync(query, ct)))

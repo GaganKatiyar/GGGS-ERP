@@ -201,18 +201,4 @@ public sealed class CrmTests(PeopleOsApiFactory factory)
         merged.GetProperty("contacts").GetArrayLength().ShouldBe(1);
         (await admin.GetAsync($"/api/v1/crm/companies/{second}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
-
-    [Fact]
-    public async Task A_customer_nobody_has_contacted_loses_health()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        JsonElement company = await CompanyAsync(admin, "Silverline " + CoreHrApi.Unique("S"), null);
-        Guid companyId = company.GetProperty("row").GetProperty("id").GetGuid();
-        await OkAsync(await admin.PutAsJsonAsync($"/api/v1/crm/companies/{companyId}", new { Name = company.GetProperty("row").GetProperty("name").GetString(), Lifecycle = "Customer" }, Ct));
-
-        JsonElement health = (await admin.GetFromJsonAsync<JsonElement>("/api/v1/crm/health", Ct)).EnumerateArray().Single(row => row.GetProperty("companyId").GetGuid() == companyId);
-        health.GetProperty("score").GetInt32().ShouldBe(60, "no activity logged");
-        health.GetProperty("signals").EnumerateArray().Select(item => item.GetString()).ShouldContain("No activity logged");
-        health.TryGetProperty("openTickets", out _).ShouldBeFalse();
-    }
 }
