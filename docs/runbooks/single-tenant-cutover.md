@@ -1,5 +1,12 @@
 # Cutover to one installation per customer (ADR-14)
 
+> **Done on 2026-12-07** for GGGS on this machine, together with a fresh start of the data:
+> after step 5, `infra/sql/clear-business-data.sql` deleted every employee and transaction, keeping
+> users, roles, master data, the organisation structure and every module's setup; only the feature
+> banner images were kept from the stored files. Backups taken first:
+> `C:\Gagan\test\DataBase_Backup\peopleos-before-cutover-20261207.bak`,
+> `NaBPlatform-before-cutover-20261207.bak`, and the files in `C:\PeopleOS-backups\20261207\files`.
+
 The steps to move the existing GGGS database (`peopleos`) and the platform register (`NaBPlatform`)
 from the multi-tenant release to the single-tenant one. Do them in this order, in one sitting; the
 HR site is down from step 2 to step 8.
