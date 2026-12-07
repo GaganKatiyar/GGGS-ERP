@@ -35,7 +35,6 @@ public sealed class InsightModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddScoped<DigestSweep>();
         services.AddScoped<DigestSweepJob>();
         services.AddHostedService<DigestJobRegistration>();
     }
@@ -91,23 +90,16 @@ public sealed class InsightModule : IModule
     }
 }
 
-/// <summary>Fans the daily digest pass out to every tenant.</summary>
-[PlatformJob("Report digests: fans out one digest run per active tenant.")]
-internal sealed class DigestSweep(ITenantFanOutScheduler fanOut)
+internal sealed class DigestSweepJob(DigestService digests, ILogger<DigestSweepJob> logger)
 {
     public const string RecurringJobName = "insight-report-digests";
 
-    public Task RunAsync() => fanOut.FanOutAsync<DigestSweepJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class DigestSweepJob(DigestService digests, ILogger<DigestSweepJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int sent = await digests.SendDueAsync(CancellationToken.None);
         if (sent > 0)
         {
-            logger.LogInformation("Report digests for tenant {TenantId}: {Sent} sent.", tenantId, sent);
+            logger.LogInformation("Report digests: {Sent} sent.", sent);
         }
     }
 }
@@ -116,7 +108,7 @@ internal sealed class DigestJobRegistration(IRecurringJobManager recurringJobs) 
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<DigestSweep>(DigestSweep.RecurringJobName, sweep => sweep.RunAsync(), "0 6 * * *");
+        recurringJobs.AddOrUpdate<DigestSweepJob>(DigestSweepJob.RecurringJobName, job => job.RunAsync(), "0 6 * * *");
         return Task.CompletedTask;
     }
 

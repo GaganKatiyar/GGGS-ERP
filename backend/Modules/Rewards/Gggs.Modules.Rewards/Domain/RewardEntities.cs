@@ -4,8 +4,8 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 
 namespace Gggs.Modules.Rewards.Domain;
 
-/// <summary>A tenant's reward programme settings: what a point is worth, when points lapse, and how many each person may give peers a month.</summary>
-public sealed class RewardSettings : TenantAggregateRoot
+/// <summary>An organisation's reward programme settings: what a point is worth, when points lapse, and how many each person may give peers a month.</summary>
+public sealed class RewardSettings : AuditedAggregateRoot
 {
     private RewardSettings()
     {
@@ -111,7 +111,7 @@ public sealed record RecognitionLook(MedalTier Tier, MedalEmblem Emblem, TrophyS
 }
 
 /// <summary>A badge or award people can give - its points, who gives it, whether it needs approval and any cash with it.</summary>
-public sealed class RecognitionType : TenantAggregateRoot
+public sealed class RecognitionType : AuditedAggregateRoot
 {
     private RecognitionType()
     {
@@ -211,7 +211,7 @@ public enum RuleTrigger
 }
 
 /// <summary>Points the system awards on its own when something happens.</summary>
-public sealed class RewardRule : TenantAggregateRoot
+public sealed class RewardRule : AuditedAggregateRoot
 {
     private RewardRule()
     {
@@ -273,7 +273,7 @@ public enum RecognitionStatus
 /// One recognition on the feed (spec: rewards): from a colleague, a manager, the programme team or a
 /// rule, with its points credited to the recipient once approved.
 /// </summary>
-public sealed class Recognition : TenantAggregateRoot
+public sealed class Recognition : AuditedAggregateRoot
 {
     private Recognition()
     {
@@ -410,7 +410,7 @@ public sealed class Recognition : TenantAggregateRoot
 }
 
 /// <summary>A colleague's cheer on a recognition - once each.</summary>
-public sealed class RecognitionCheer : TenantAggregateRoot
+public sealed class RecognitionCheer : AuditedAggregateRoot
 {
     public Guid RecognitionId { get; private set; }
 
@@ -432,7 +432,7 @@ public enum PointEntryKind
 /// One movement in an employee's points wallet. Credits carry what is left of them and when they
 /// lapse, so debits spend the soonest-expiring points first and expiry takes only what is unspent.
 /// </summary>
-public sealed class PointEntry : TenantAggregateRoot
+public sealed class PointEntry : AuditedAggregateRoot
 {
     private PointEntry()
     {
@@ -539,7 +539,7 @@ public sealed class PointEntry : TenantAggregateRoot
 }
 
 /// <summary>Something points can buy.</summary>
-public sealed class CatalogItem : TenantAggregateRoot
+public sealed class CatalogItem : AuditedAggregateRoot
 {
     private CatalogItem()
     {
@@ -615,7 +615,7 @@ public enum RedemptionStatus
 }
 
 /// <summary>Points exchanged for a catalogue item, fulfilled by the programme team or cancelled with a refund.</summary>
-public sealed class Redemption : TenantAggregateRoot
+public sealed class Redemption : AuditedAggregateRoot
 {
     private Redemption()
     {
@@ -669,7 +669,7 @@ public sealed class Redemption : TenantAggregateRoot
 }
 
 /// <summary>Points a department (or the whole company) may award through manager recognition and awards in a year.</summary>
-public sealed class RewardBudget : TenantAggregateRoot
+public sealed class RewardBudget : AuditedAggregateRoot
 {
     public int Year { get; private set; }
 

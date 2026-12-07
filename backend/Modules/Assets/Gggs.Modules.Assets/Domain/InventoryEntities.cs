@@ -65,7 +65,7 @@ public sealed record AssetHolder(HolderKind Kind, Guid? EmployeeId, Guid? PlaceI
 /// A place inventory can sit: an office, a floor in it, and the rooms, desks and stores on a floor.
 /// Desks may name who sits there; stores hold items that are not assigned.
 /// </summary>
-public sealed class InventoryPlace : TenantAggregateRoot
+public sealed class InventoryPlace : AuditedAggregateRoot
 {
     private InventoryPlace()
     {
@@ -141,7 +141,7 @@ public sealed class InventoryPlace : TenantAggregateRoot
 /// A supply counted by quantity in one store (A4 paper in the 3rd-floor store room): received from
 /// vendors, issued to people, rooms or departments, with a level below which it should be reordered.
 /// </summary>
-public sealed class StockItem : TenantAggregateRoot
+public sealed class StockItem : AuditedAggregateRoot
 {
     private StockItem()
     {
@@ -242,7 +242,7 @@ public enum IssueTarget
 }
 
 /// <summary>Stock coming in, going out, or corrected by a count: the issue log.</summary>
-public sealed class StockMovement : TenantAggregateRoot
+public sealed class StockMovement : AuditedAggregateRoot
 {
     private StockMovement()
     {

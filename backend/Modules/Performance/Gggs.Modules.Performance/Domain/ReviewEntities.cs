@@ -102,7 +102,7 @@ public sealed record CycleDetails(
 /// A review cycle (spec: performance): the period reviewed, the competencies rated, how goals and
 /// competencies are weighed, and its stages - launch, self and manager reviews, calibration, release.
 /// </summary>
-public sealed class ReviewCycle : TenantAggregateRoot
+public sealed class ReviewCycle : AuditedAggregateRoot
 {
     private ReviewCycle()
     {
@@ -255,7 +255,7 @@ public enum ReviewStatus
 public sealed record ReviewInput(IReadOnlyDictionary<string, int>? Ratings, string? Strengths, string? Improvements, string? Comments, int? Overall);
 
 /// <summary>An employee's review in a cycle: their self-review, their manager's review, calibration and release.</summary>
-public sealed class Review : TenantAggregateRoot
+public sealed class Review : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -449,7 +449,7 @@ public enum FeedbackStatus
 }
 
 /// <summary>360 feedback asked of a colleague for someone's review.</summary>
-public sealed class FeedbackRequest : TenantAggregateRoot
+public sealed class FeedbackRequest : AuditedAggregateRoot
 {
     private FeedbackRequest()
     {
@@ -544,7 +544,7 @@ public sealed record PipNote(DateOnly On, Guid? ByEmployeeId, string Text);
 public sealed record PipDetails(string Reason, DateOnly StartDate, DateOnly EndDate, IReadOnlyList<PipObjective> Objectives, Guid? ReviewId);
 
 /// <summary>A performance improvement plan: what must improve, by when, the check-ins along the way and the outcome.</summary>
-public sealed class ImprovementPlan : TenantAggregateRoot
+public sealed class ImprovementPlan : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

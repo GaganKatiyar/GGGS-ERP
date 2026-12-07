@@ -8,7 +8,7 @@ namespace Gggs.Modules.Compensation.Domain;
 /// A salary band for a level (spec §23): the annual minimum, midpoint and maximum. A new band from a
 /// later date replaces the old one; compa-ratio measures each person against the midpoint.
 /// </summary>
-public sealed class SalaryBand : TenantAggregateRoot
+public sealed class SalaryBand : AuditedAggregateRoot
 {
     private SalaryBand()
     {
@@ -68,7 +68,7 @@ public enum CycleStatus
 }
 
 /// <summary>A review cycle (spec §23 "merit"): a budget as a share of current pay, and the revisions raised in it.</summary>
-public sealed class CompensationCycle : TenantAggregateRoot
+public sealed class CompensationCycle : AuditedAggregateRoot
 {
     private CompensationCycle()
     {
@@ -141,7 +141,7 @@ public enum RevisionStatus
 /// A salary revision (spec §23): a merit increase, promotion, market adjustment or correction, from a
 /// date, approved through the workflow and then applied to payroll as the person's new CTC.
 /// </summary>
-public sealed class CompensationRevision : TenantAggregateRoot
+public sealed class CompensationRevision : AuditedAggregateRoot
 {
     private CompensationRevision()
     {
@@ -333,7 +333,7 @@ public enum AwardStatus
 /// Variable pay (spec §23, §94): a bonus, commission or incentive for one person, approved and then
 /// paid through payroll in the chosen month.
 /// </summary>
-public sealed class VariablePayAward : TenantAggregateRoot
+public sealed class VariablePayAward : AuditedAggregateRoot
 {
     private VariablePayAward()
     {
@@ -429,7 +429,7 @@ public sealed record VestingEvent(DateOnly Date, decimal Units, decimal Cumulati
 /// An equity grant (spec §23 "ESOP metadata"): options or units, the strike price, and a vesting
 /// schedule with a cliff - recorded and tracked here, administered by the plan's trustee.
 /// </summary>
-public sealed class EquityGrant : TenantAggregateRoot
+public sealed class EquityGrant : AuditedAggregateRoot
 {
     private EquityGrant()
     {

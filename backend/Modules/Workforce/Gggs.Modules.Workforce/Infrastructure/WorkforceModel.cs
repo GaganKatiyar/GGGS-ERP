@@ -19,7 +19,7 @@ internal sealed class WorkforceModel : IModuleModel
             entity.Property(plan => plan.Name).HasMaxLength(200);
             entity.Property(plan => plan.Status).HasConversion<byte>();
             entity.Property(plan => plan.Notes).HasMaxLength(2000);
-            entity.HasIndex(plan => new { plan.TenantId, plan.Year }).HasDatabaseName("IX_WorkforcePlan_TenantId_Year");
+            entity.HasIndex(plan => plan.Year).HasDatabaseName("IX_WorkforcePlan_Year");
             entity.Ignore(plan => plan.DomainEvents);
         });
 
@@ -30,7 +30,7 @@ internal sealed class WorkforceModel : IModuleModel
             entity.Property(line => line.HiringBudget).HasPrecision(18, 2);
             entity.Property(line => line.Notes).HasMaxLength(500);
             entity.HasOne<WorkforcePlan>().WithMany().HasForeignKey(line => line.PlanId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(line => new { line.TenantId, line.PlanId }).HasDatabaseName("IX_WorkforcePlanLine_TenantId_Plan");
+            entity.HasIndex(line => line.PlanId).HasDatabaseName("IX_WorkforcePlanLine_Plan");
             entity.Ignore(line => line.HeadcountGap);
             entity.Ignore(line => line.DomainEvents);
         });
@@ -52,11 +52,11 @@ internal sealed class WorkforceModel : IModuleModel
             entity.Property(request => request.Reason).HasConversion<byte>();
             entity.Property(request => request.Status).HasConversion<byte>();
             entity.Property(request => request.Justification).HasMaxLength(2000);
-            entity.HasIndex(request => new { request.TenantId, request.Number })
-                .HasDatabaseName("UX_ManpowerRequest_TenantId_Number")
+            entity.HasIndex(request => request.Number)
+                .HasDatabaseName("UX_ManpowerRequest_Number")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(request => new { request.TenantId, request.DepartmentId, request.Status }).HasDatabaseName("IX_ManpowerRequest_TenantId_Department_Status");
+            entity.HasIndex(request => new { request.DepartmentId, request.Status }).HasDatabaseName("IX_ManpowerRequest_Department_Status");
             entity.Ignore(request => request.Skills);
             entity.Ignore(request => request.DomainEvents);
         });

@@ -16,7 +16,7 @@ public enum CodeLinkKind
 }
 
 /// <summary>A commit or pull request that named a task by its code.</summary>
-public sealed class TaskCodeLink : TenantAggregateRoot
+public sealed class TaskCodeLink : AuditedAggregateRoot
 {
     private TaskCodeLink()
     {

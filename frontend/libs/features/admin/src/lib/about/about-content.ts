@@ -29,7 +29,6 @@ export const MODULE_RULES: readonly string[] = [
   'Reads across modules go through a contract interface such as IEmployeeDirectory. No module copies another module’s data.',
   'Side effects across modules are integration events. They are written to the outbox in the same transaction and the Worker delivers them.',
   'Every module implements IModule (AddServices, MapEndpoints) and both hosts discover it automatically.',
-  'Every tenant-owned table is covered by the SQL row-level security policy, which is generated from the EF model.',
 ];
 
 export const MODULE_LAYOUT: readonly Row[] = [
@@ -64,7 +63,7 @@ export const FRONTEND: readonly StackGroup[] = [
 ];
 
 export const FRONTEND_LIBRARIES: readonly Row[] = [
-  { cells: ['core/*', 'auth, http, layout (the shell), permissions, tenant'] },
+  { cells: ['core/*', 'auth, http, layout (the shell), permissions, tenant (the organisation and its branding)'] },
   { cells: ['shared/*', 'ui, data-table, models, money, workflow and other shared pieces'] },
   { cells: ['features/*', 'One lazy-loaded library per area: employees, payroll, time, projects…'] },
 ];
@@ -82,12 +81,12 @@ export const BACKEND: StackGroup = {
 };
 
 export const BUILDING_BLOCKS: readonly Row[] = [
-  { cells: ['MultiTenancy', 'Tenant context from the validated token only'] },
+  { cells: ['Installation', 'The organisation and its licence, read from the platform register'] },
   { cells: ['Security', 'Permission catalogue, policy handlers, step-up'] },
-  { cells: ['Persistence', 'Base DbContext, tenant stamping, audit'] },
+  { cells: ['Persistence', 'Base DbContext, audit columns, audit trail'] },
   { cells: ['Messaging', 'Outbox and inbox; in-process, RabbitMQ or Service Bus transports'] },
   { cells: ['Caching', 'HybridCache over Redis'] },
-  { cells: ['Files', 'File system or Azure Blob storage, keyed by tenant'] },
+  { cells: ['Files', 'File system or Azure Blob storage, one root per installation'] },
   { cells: ['Jobs', 'Hangfire wiring'] },
   { cells: ['Secrets', 'Azure Key Vault or local configuration'] },
   { cells: ['Observability', 'Serilog logs, OpenTelemetry traces and metrics'] },
@@ -96,10 +95,10 @@ export const BUILDING_BLOCKS: readonly Row[] = [
 ];
 
 export const ISOLATION_LAYERS: readonly { readonly title: string; readonly note: string }[] = [
-  { title: 'Token', note: 'The tenant comes only from the validated token. Any tenant ID in the URL or body is ignored.' },
-  { title: 'EF Core global filter', note: 'Every query on a tenant-owned table is filtered automatically.' },
-  { title: 'SQL Server row-level security', note: 'The database itself refuses other tenants’ rows.' },
-  { title: 'Composite same-tenant foreign keys', note: 'A row can only point at rows of the same tenant.' },
+  { title: 'Own site', note: 'Each customer has its own web site and background service, with its own sign-in cookie.' },
+  { title: 'Own database', note: 'Each customer’s data lives in a database of its own; no table holds two customers’ rows.' },
+  { title: 'Own files', note: 'Uploaded documents go to a storage folder or container of the customer’s own.' },
+  { title: 'Licence', note: 'The platform register says which modules the customer may use; a suspended licence stops sign-in.' },
 ];
 
 export const ACCESS: readonly Row[] = [
@@ -109,7 +108,7 @@ export const ACCESS: readonly Row[] = [
   { cells: ['Permissions', 'Fine-grained permission catalogue, roles, automatic Manager and Department Head roles'] },
   { cells: ['Step-up', 'Re-enter the password before sensitive actions'] },
   { cells: ['Rate limiting', 'Limits per user and per address on sensitive endpoints'] },
-  { cells: ['Keys', 'Sequential GUIDs, clustered on (TenantId, Id)'] },
+  { cells: ['Keys', 'Sequential GUIDs, clustered on Id'] },
   { cells: ['Compliance packs', 'Versioned, effective-dated country rules; India first (PF, ESI, PT, TDS)'] },
 ];
 
@@ -126,7 +125,7 @@ export const OPERATIONS: readonly StackGroup[] = [
     title: 'Observability',
     subtitle: 'What happens at run time.',
     items: [
-      { mark: 'Se', name: 'Serilog', version: '10.0', note: 'Structured logs enriched with tenant and request.' },
+      { mark: 'Se', name: 'Serilog', version: '10.0', note: 'Structured logs enriched with the request.' },
       { mark: 'OT', name: 'OpenTelemetry', version: '1.19', note: 'Traces and metrics for HTTP, SQL and the runtime, exported over OTLP.' },
       { mark: 'HC', name: 'Health checks', note: 'Liveness and readiness probes for load balancers.' },
     ],
@@ -137,16 +136,15 @@ export const TESTING: readonly Row[] = [
   { cells: ['Unit', 'xUnit v3, Shouldly, NSubstitute'] },
   { cells: ['Integration', 'Testcontainers (SQL Server), WebApplicationFactory'] },
   { cells: ['Architecture', 'NetArchTest: the module rules'] },
-  { cells: ['Tenant isolation', 'Cross-tenant leak tests'] },
   { cells: ['Front-end unit', 'Vitest'] },
   { cells: ['End to end', 'Playwright with axe-core accessibility checks'] },
   { cells: ['Lint', 'ESLint, Stylelint, Prettier'] },
 ];
 
 export const DECISIONS: readonly Row[] = [
-  { cells: ['01', 'Pooled shared database with TenantId and row-level security by default; a dedicated database for enterprise tenants', 'Schema per tenant'] },
+  { cells: ['01', 'One site and one database per customer (ADR-0014, replacing the pooled multi-tenant database)', 'Pooled database with TenantId and row-level security'] },
   { cells: ['06', 'Transactional outbox and inbox for events', 'Kafka'] },
-  { cells: ['08', 'Sequential GUID keys, clustered on (TenantId, Id)', 'bigint IDENTITY'] },
+  { cells: ['08', 'Sequential GUID keys, clustered on Id', 'bigint IDENTITY'] },
   { cells: ['10', 'Nx, standalone Angular and PrimeNG behind wrappers', 'Angular Material + AG Grid'] },
   { cells: ['11', 'Dual deployment: Azure and on-premise', 'Azure only'] },
   { cells: ['12', 'One modular monolith, one database', '11 microservices, 11 databases'] },

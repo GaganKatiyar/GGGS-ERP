@@ -35,12 +35,10 @@ public sealed class LeaveModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddScoped<LeaveAccrualSweep>();
         services.AddScoped<LeaveAccrualJob>();
-        services.AddScoped<LeavePlanUpgradeSweep>();
         services.AddScoped<LeavePlanUpgradeJob>();
         services.AddHostedService<LeaveJobRegistration>();
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedLeaveCatalogOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedLeaveCatalogOnInstallation>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ApproveLeaveOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, RejectLeaveOnRejection>();
     }

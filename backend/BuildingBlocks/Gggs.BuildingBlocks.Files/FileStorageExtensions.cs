@@ -30,6 +30,13 @@ public static class FileStorageExtensions
             return services;
         }
 
+        services.AddOptions<BlobStorageOptions>()
+            .Bind(configuration.GetSection(BlobStorageOptions.SectionName))
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.Container),
+                "Cloud storage needs Gggs:Storage:Blob:Container.")
+            .ValidateOnStart();
+
         services.AddSingleton(_ =>
         {
             string? connectionString = configuration.GetConnectionString("BlobStorage");

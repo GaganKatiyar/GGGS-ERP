@@ -4,7 +4,7 @@ using System.Text.Json;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Domain.Primitives;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -37,7 +37,7 @@ internal sealed class AnalyticsService(
     IEnumerable<IMetricSource> sources,
     IEmployeeDirectory employees,
     IPermissionProvider permissions,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider,
     ILogger<AnalyticsService> logger)
 {
@@ -238,7 +238,7 @@ internal sealed class DigestService(
     INotifier notifier,
     IPermissionProvider permissions,
     ICurrentUser currentUser,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public async Task<IReadOnlyList<SubscriptionItem>> MineAsync(CancellationToken cancellationToken)
     {

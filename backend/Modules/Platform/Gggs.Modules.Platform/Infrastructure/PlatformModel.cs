@@ -1,15 +1,15 @@
 using Gggs.Data;
 using Gggs.Modules.Platform.Domain.Audit;
-using Gggs.Modules.Platform.Domain.Tenants;
+using Gggs.Modules.Platform.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gggs.Modules.Platform.Infrastructure;
 
 /// <summary>
-/// The Platform module's tables in the HR database: each organisation's own settings and audit log,
-/// in the <c>platform</c> schema. Both are tenant-owned, filtered and row-level-secured.
+/// The Platform module's tables in the HR database, in the <c>platform</c> schema: the organisation's
+/// settings, its audit log, and the last licence read from the register.
 /// <para>
-/// Organisations, plans and subscriptions are not here: they live in the platform console's database
+/// The customer, plan and subscription are not here: they live in the platform console's database
 /// (NaBPlatform), which the HR application reads through <see cref="PlatformCatalogDbContext"/>.
 /// </para>
 /// </summary>
@@ -21,15 +21,15 @@ internal sealed class PlatformModel : IModuleModel
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
-        modelBuilder.Entity<TenantSetting>(entity =>
+        modelBuilder.Entity<OrganisationSetting>(entity =>
         {
-            entity.ToTable("TenantSetting", Schema);
+            entity.ToTable("OrganisationSetting", Schema);
             entity.Property(setting => setting.Module).HasMaxLength(50).IsRequired();
             entity.Property(setting => setting.Key).HasMaxLength(100).IsRequired();
             entity.Property(setting => setting.ValueJson).IsRequired();
 
-            entity.HasIndex(setting => new { setting.TenantId, setting.Module, setting.Key })
-                .HasDatabaseName("UX_TenantSetting_TenantId_Module_Key")
+            entity.HasIndex(setting => new { setting.Module, setting.Key })
+                .HasDatabaseName("UX_OrganisationSetting_Module_Key")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
         });
@@ -45,13 +45,22 @@ internal sealed class PlatformModel : IModuleModel
             entity.Property(log => log.CorrelationId).HasMaxLength(100);
 
             // The log viewer's two access paths: "everything about this record" and "everything
-            // in this window", both always scoped to one tenant first.
-            entity.HasIndex(log => new { log.TenantId, log.EntityType, log.EntityId, log.OccurredDate })
-                .HasDatabaseName("IX_AuditLog_TenantId_EntityType_EntityId_OccurredDate");
-            entity.HasIndex(log => new { log.TenantId, log.OccurredDate })
-                .HasDatabaseName("IX_AuditLog_TenantId_OccurredDate");
+            // in this window".
+            entity.HasIndex(log => new { log.EntityType, log.EntityId, log.OccurredDate })
+                .HasDatabaseName("IX_AuditLog_EntityType_EntityId_OccurredDate");
+            entity.HasIndex(log => log.OccurredDate)
+                .HasDatabaseName("IX_AuditLog_OccurredDate");
 
             entity.Ignore(log => log.DomainEvents);
+        });
+
+        modelBuilder.Entity<LicenceCopy>(entity =>
+        {
+            entity.ToTable("LicenceCopy", Schema, table => table.HasComment(
+                "One row: the organisation's profile and licence as last read from the register, used while the register cannot be reached."));
+            entity.Property(copy => copy.Id).ValueGeneratedNever();
+            entity.Property(copy => copy.CustomerCode).HasMaxLength(32).IsRequired();
+            entity.Property(copy => copy.Json).IsRequired();
         });
     }
 }
@@ -61,8 +70,10 @@ internal static class PlatformData
 {
     extension(AppDbContext db)
     {
-        public DbSet<TenantSetting> TenantSettings => db.Set<TenantSetting>();
+        public DbSet<OrganisationSetting> OrganisationSettings => db.Set<OrganisationSetting>();
 
         public DbSet<AuditLog> AuditLogs => db.Set<AuditLog>();
+
+        public DbSet<LicenceCopy> LicenceCopies => db.Set<LicenceCopy>();
     }
 }

@@ -5,7 +5,7 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Studio.Domain;
 
 /// <summary>What a directory connection does by itself. Both off until someone chooses: this creates and disables real accounts.</summary>
-public sealed class ProvisioningSetting : TenantAggregateRoot
+public sealed class ProvisioningSetting : AuditedAggregateRoot
 {
     private ProvisioningSetting()
     {
@@ -46,7 +46,7 @@ public enum AccountStatus
 /// One person's account in one outside directory, and where getting it made or shut off has reached.
 /// Only ever disabled, never deleted: mail and files in the account stay for the organisation to deal with.
 /// </summary>
-public sealed class ProvisionedAccount : TenantAggregateRoot
+public sealed class ProvisionedAccount : AuditedAggregateRoot
 {
     private ProvisionedAccount()
     {

@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -70,7 +70,7 @@ internal sealed class GoalService(
     IOrgStructure organization,
     IPermissionProvider permissions,
     ICurrentUser currentUser,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public async Task<IReadOnlyList<GoalItem>> GoalsAsync(GoalQuery query, CancellationToken cancellationToken)
     {

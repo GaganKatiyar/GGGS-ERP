@@ -26,9 +26,9 @@ internal sealed class PerformanceModel : IModuleModel
             entity.Property(row => row.Weight).HasPrecision(5, 2);
             entity.Property(row => row.Progress).HasPrecision(5, 1);
             entity.HasOne<Goal>().WithMany().HasForeignKey(row => row.ParentGoalId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.OwnerEmployeeId }).HasDatabaseName("IX_Goal_TenantId_Owner");
-            entity.HasIndex(row => new { row.TenantId, row.ParentGoalId }).HasDatabaseName("IX_Goal_TenantId_Parent");
-            entity.HasIndex(row => new { row.TenantId, row.CycleId }).HasDatabaseName("IX_Goal_TenantId_Cycle");
+            entity.HasIndex(row => row.OwnerEmployeeId).HasDatabaseName("IX_Goal_Owner");
+            entity.HasIndex(row => row.ParentGoalId).HasDatabaseName("IX_Goal_Parent");
+            entity.HasIndex(row => row.CycleId).HasDatabaseName("IX_Goal_Cycle");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -43,7 +43,7 @@ internal sealed class PerformanceModel : IModuleModel
             entity.Property(row => row.Unit).HasMaxLength(20);
             entity.Property(row => row.Weight).HasPrecision(5, 2);
             entity.HasOne<Goal>().WithMany().HasForeignKey(row => row.GoalId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.GoalId }).HasDatabaseName("IX_KeyResult_TenantId_Goal");
+            entity.HasIndex(row => row.GoalId).HasDatabaseName("IX_KeyResult_Goal");
             entity.Ignore(row => row.Progress);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -56,7 +56,7 @@ internal sealed class PerformanceModel : IModuleModel
             entity.Property(row => row.Note).HasMaxLength(2000);
             entity.Property(row => row.ValuesJson).IsRequired();
             entity.HasOne<Goal>().WithMany().HasForeignKey(row => row.GoalId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.GoalId }).HasDatabaseName("IX_CheckIn_TenantId_Goal");
+            entity.HasIndex(row => row.GoalId).HasDatabaseName("IX_CheckIn_Goal");
             entity.Ignore(row => row.Values);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -86,9 +86,9 @@ internal sealed class PerformanceModel : IModuleModel
             entity.Property(row => row.CalibrationNote).HasMaxLength(1000);
             entity.Property(row => row.EmployeeComment).HasMaxLength(2000);
             entity.HasOne<ReviewCycle>().WithMany().HasForeignKey(row => row.CycleId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.CycleId, row.EmployeeId }).HasDatabaseName("UX_Review_TenantId_Cycle_Employee").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("IX_Review_TenantId_Employee");
-            entity.HasIndex(row => new { row.TenantId, row.ManagerEmployeeId }).HasDatabaseName("IX_Review_TenantId_Manager");
+            entity.HasIndex(row => new { row.CycleId, row.EmployeeId }).HasDatabaseName("UX_Review_Cycle_Employee").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("IX_Review_Employee");
+            entity.HasIndex(row => row.ManagerEmployeeId).HasDatabaseName("IX_Review_Manager");
             entity.Ignore(row => row.Self);
             entity.Ignore(row => row.Manager);
             entity.Ignore(row => row.ManagerRating);
@@ -104,8 +104,8 @@ internal sealed class PerformanceModel : IModuleModel
             entity.Property(row => row.Strengths).HasMaxLength(4000);
             entity.Property(row => row.Improvements).HasMaxLength(4000);
             entity.HasOne<Review>().WithMany().HasForeignKey(row => row.ReviewId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.ReviewId, row.ReviewerEmployeeId }).HasDatabaseName("UX_Feedback_TenantId_Review_Reviewer").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.ReviewerEmployeeId, row.Status }).HasDatabaseName("IX_Feedback_TenantId_Reviewer_Status");
+            entity.HasIndex(row => new { row.ReviewId, row.ReviewerEmployeeId }).HasDatabaseName("UX_Feedback_Review_Reviewer").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.ReviewerEmployeeId, row.Status }).HasDatabaseName("IX_Feedback_Reviewer_Status");
             entity.Ignore(row => row.Ratings);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -118,7 +118,7 @@ internal sealed class PerformanceModel : IModuleModel
             entity.Property(row => row.NotesJson).IsRequired();
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.Property(row => row.Outcome).HasMaxLength(2000);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("IX_ImprovementPlan_TenantId_Employee");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("IX_ImprovementPlan_Employee");
             entity.Ignore(row => row.Objectives);
             entity.Ignore(row => row.Notes);
             entity.Ignore(row => row.DomainEvents);

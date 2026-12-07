@@ -5,7 +5,7 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Skills.Domain;
 
 /// <summary>A skill people can have (spec §29): ".NET", "Kubernetes", "Retail domain", "Negotiation".</summary>
-public sealed class Skill : TenantAggregateRoot
+public sealed class Skill : AuditedAggregateRoot
 {
     private Skill()
     {
@@ -18,7 +18,7 @@ public sealed class Skill : TenantAggregateRoot
 
     public string Name { get; private set; }
 
-    /// <summary>Technical, Tool, Domain, Soft, Language, Certification… free text, so tenants group as they like.</summary>
+    /// <summary>Technical, Tool, Domain, Soft, Language, Certification… free text, so organisations group as they like.</summary>
     public string Category { get; private set; }
 
     public string? Description { get; private set; }
@@ -58,7 +58,7 @@ public enum AssessmentSource
 /// How good one person is at one skill (spec §29): current and target level on a 1-5 scale, years of
 /// experience, and who said so. Skill gap = target - current.
 /// </summary>
-public sealed class EmployeeSkill : TenantAggregateRoot
+public sealed class EmployeeSkill : AuditedAggregateRoot
 {
     private EmployeeSkill()
     {
@@ -119,7 +119,7 @@ public sealed class EmployeeSkill : TenantAggregateRoot
 }
 
 /// <summary>A professional certification (AWS Solutions Architect, PMP) with its expiry.</summary>
-public sealed class EmployeeCertification : TenantAggregateRoot
+public sealed class EmployeeCertification : AuditedAggregateRoot
 {
     private EmployeeCertification()
     {

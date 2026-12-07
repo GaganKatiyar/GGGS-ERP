@@ -19,8 +19,8 @@ import type {
   PagedResult,
   PermissionCatalogItem,
   Role,
-  TenantSettingItem,
-  UpsertTenantSettingRequest,
+  SettingItem,
+  UpsertSettingRequest,
   UserListItem,
 } from '@gggs/shared/models';
 import { firstValueFrom } from 'rxjs';
@@ -40,7 +40,7 @@ export function passwordHint(rules: PasswordRules): string {
 }
 
 /**
- * Users, roles, the permission catalog and tenant settings, over the API's
+ * Users, roles, the permission catalog and organisation settings, over the API's
  * `/api/v1/{users,roles,permissions,settings}` routes - the first three from the Identity module,
  * the last from Platform. One client for everything "administration" touches.
  *
@@ -139,7 +139,7 @@ export class AdminApi {
   }
 
   /** Answers the same whether or not the account exists. */
-  forgotPassword(request: { readonly tenantCode?: string; readonly email: string }): Promise<void> {
+  forgotPassword(request: { readonly email: string }): Promise<void> {
     return firstValueFrom(this.http.post<void>('/api/v1/auth/forgot-password', request));
   }
 
@@ -148,10 +148,10 @@ export class AdminApi {
     return firstValueFrom(this.http.post<void>('/api/v1/users/me/password', request));
   }
 
-  /** The organisation's password rules for a set-password page; an unknown code gets the defaults. */
-  async passwordRules(tenantCode?: string): Promise<PasswordRules> {
+  /** The organisation's password rules, for a set-password page before anyone is signed in. */
+  async passwordRules(): Promise<PasswordRules> {
     try {
-      return await firstValueFrom(this.http.get<PasswordRules>('/api/v1/auth/password-rules', { params: tenantCode ? { tenantCode } : {} }));
+      return await firstValueFrom(this.http.get<PasswordRules>('/api/v1/auth/password-rules'));
     } catch {
       return DEFAULT_PASSWORD_RULES;
     }
@@ -235,19 +235,19 @@ export class AdminApi {
     return firstValueFrom(this.http.get<AboutInfo>('/api/v1/about'));
   }
 
-  listSettings(): Promise<readonly TenantSettingItem[]> {
+  listSettings(): Promise<readonly SettingItem[]> {
     return firstValueFrom(
-      this.http.get<readonly TenantSettingItem[]>('/api/v1/settings'),
+      this.http.get<readonly SettingItem[]>('/api/v1/settings'),
     );
   }
 
   upsertSetting(
     module: string,
     key: string,
-    request: UpsertTenantSettingRequest,
-  ): Promise<TenantSettingItem> {
+    request: UpsertSettingRequest,
+  ): Promise<SettingItem> {
     return firstValueFrom(
-      this.http.put<TenantSettingItem>(
+      this.http.put<SettingItem>(
         `/api/v1/settings/${encodeURIComponent(module)}/${encodeURIComponent(key)}`,
         request,
       ),

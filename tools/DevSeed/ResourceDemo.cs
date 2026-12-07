@@ -18,7 +18,7 @@ internal static class ResourceDemo
 {
     public static async Task SeedAsync(IServiceProvider scope)
     {
-        int catalog = await scope.GetRequiredService<SkillCatalogSeeder>().SeedCurrentTenantAsync();
+        int catalog = await scope.GetRequiredService<SkillCatalogSeeder>().SeedDefaultsAsync();
         AppDbContext db = scope.GetRequiredService<AppDbContext>();
 
         if (await db.Set<ResourceProfile>().AnyAsync())

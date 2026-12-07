@@ -40,7 +40,7 @@ public sealed class NotificationTests(PeopleOsApiFactory factory)
         (await manager.GetFromJsonAsync<JsonElement>("/api/v1/notifications/unread-count", Ct)).GetProperty("unreadCount").GetInt32().ShouldBe(0);
 
         // The email went through the channel - the logging one in tests - and is on record as logged, not sent.
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+        await factory.RunAsWorkerAsync(async services =>
         {
             string managerEmail = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/employees/{org.Manager}", Ct)).GetProperty("officialEmail").GetString()!;
             EmailMessage email = await services.GetRequiredService<AppDbContext>().Set<EmailMessage>()

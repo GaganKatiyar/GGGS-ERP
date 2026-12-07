@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError } from '@gggs/core/http';
@@ -50,18 +50,17 @@ export class ResetPasswordPage {
   private readonly api = inject(AdminApi);
   private readonly router = inject(Router);
 
-  readonly tenantCode = input<string>();
   readonly userId = input<string>();
   readonly token = input<string>();
 
-  protected readonly complete = computed(() => !!this.tenantCode() && !!this.userId() && !!this.token());
+  protected readonly complete = computed(() => !!this.userId() && !!this.token());
   protected readonly isBusy = signal(false);
   protected readonly succeeded = signal(false);
   protected readonly expired = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  /** The organisation's own rules (Studio > Password policy), fetched once the link's tenant is known. */
+  /** The organisation's own rules (Studio > Password policy). */
   protected readonly rules = signal<PasswordRules>(DEFAULT_PASSWORD_RULES);
   protected readonly hint = computed(() => passwordHint(this.rules()));
 
@@ -70,23 +69,17 @@ export class ResetPasswordPage {
   });
 
   constructor() {
-    effect(() => {
-      const tenantCode = this.tenantCode();
-      if (tenantCode) {
-        void this.api.passwordRules(tenantCode).then((rules) => {
-          this.rules.set(rules);
-          this.form.controls.newPassword.setValidators([Validators.required, Validators.minLength(rules.minimumLength)]);
-          this.form.controls.newPassword.updateValueAndValidity();
-        });
-      }
+    void this.api.passwordRules().then((rules) => {
+      this.rules.set(rules);
+      this.form.controls.newPassword.setValidators([Validators.required, Validators.minLength(rules.minimumLength)]);
+      this.form.controls.newPassword.updateValueAndValidity();
     });
   }
 
   protected async submit(): Promise<void> {
-    const tenantCode = this.tenantCode();
     const userId = this.userId();
     const token = this.token();
-    if (this.form.invalid || this.isBusy() || !tenantCode || !userId || !token) {
+    if (this.form.invalid || this.isBusy() || !userId || !token) {
       this.form.markAllAsTouched();
       return;
     }
@@ -95,7 +88,7 @@ export class ResetPasswordPage {
     this.error.set(null);
 
     try {
-      await this.api.resetPassword({ tenantCode, userId, token, newPassword: this.form.getRawValue().newPassword });
+      await this.api.resetPassword({ userId, token, newPassword: this.form.getRawValue().newPassword });
       this.succeeded.set(true);
       setTimeout(() => void this.router.navigateByUrl('/sign-in'), 2500);
     } catch (error) {

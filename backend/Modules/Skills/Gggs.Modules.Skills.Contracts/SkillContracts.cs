@@ -13,7 +13,7 @@ public interface ISkillDirectory
     /// <summary>The names of every skill in use, so another module (reading a CV) can match words to the same names.</summary>
     Task<IReadOnlyList<string>> ActiveSkillNamesAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Every skill of each employee given; null means every employee in the tenant.</summary>
+    /// <summary>Every skill of each employee given; null means every employee in the organisation.</summary>
     Task<IReadOnlyList<EmployeeSkillLevel>> LevelsAsync(IEnumerable<Guid>? employeeIds, CancellationToken cancellationToken = default);
 
     /// <summary>Current certifications (not expired) per employee, by name.</summary>

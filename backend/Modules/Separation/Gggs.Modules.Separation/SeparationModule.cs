@@ -45,15 +45,10 @@ public sealed class SeparationModule : IModule
         services.AddGggsEventConsumer<WorkflowSentBackIntegrationEvent, CloseResignationOnSendBack>();
         services.AddGggsEventConsumer<PayrollRunFinalizedIntegrationEvent, NoteSettlementPayslip>();
         services.AddGggsEventConsumer<PayrollRunPaidIntegrationEvent, MarkSettlementPaidOnPayroll>();
-        services.AddScoped<SettlementDeadlines>();
         services.AddScoped<SettlementDeadlinesJob>();
-        services.AddScoped<SeparationSweep>();
         services.AddScoped<SeparationSweepJob>();
-        services.AddScoped<OffboardingReminders>();
         services.AddScoped<OffboardingRemindersJob>();
-        services.AddScoped<AbsenceDetection>();
         services.AddScoped<AbsenceDetectionJob>();
-        services.AddScoped<ExitProposals>();
         services.AddScoped<ExitProposalsJob>();
         services.AddHostedService<SeparationJobRegistration>();
     }
@@ -246,86 +241,58 @@ internal sealed class CloseResignationOnSendBack(SeparationService separation) :
         => integrationEvent?.SubjectType == SeparationService.SubjectType ? separation.DecideAsync(integrationEvent.SubjectId, approved: null, cancellationToken) : Task.CompletedTask;
 }
 
-/// <summary>Fans the daily exit sweep out to every tenant.</summary>
-[PlatformJob("Separation exit sweep: fans out one exit pass per active tenant.")]
-internal sealed class SeparationSweep(ITenantFanOutScheduler fanOut)
+internal sealed class SeparationSweepJob(SeparationService separation, ILogger<SeparationSweepJob> logger)
 {
     public const string RecurringJobName = "separation-exit-sweep";
 
-    public Task RunAsync() => fanOut.FanOutAsync<SeparationSweepJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class SeparationSweepJob(SeparationService separation, ILogger<SeparationSweepJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int exited = await separation.SweepAsync(CancellationToken.None);
         if (exited > 0)
         {
-            logger.LogInformation("Separation sweep for tenant {TenantId}: {Exited} employee(s) exited on their last working day.", tenantId, exited);
+            logger.LogInformation("Separation sweep: {Exited} employee(s) exited on their last working day.", exited);
         }
     }
-}
-
-/// <summary>Fans the daily overdue-offboarding reminders out to every tenant.</summary>
-[PlatformJob("Offboarding reminders: fans out one overdue-task reminder pass per active tenant.")]
-internal sealed class OffboardingReminders(ITenantFanOutScheduler fanOut)
-{
-    public const string RecurringJobName = "separation-offboarding-reminders";
-
-    public Task RunAsync() => fanOut.FanOutAsync<OffboardingRemindersJob>((job, tenantId) => job.RunAsync(tenantId));
 }
 
 internal sealed class OffboardingRemindersJob(OffboardingService offboarding, ILogger<OffboardingRemindersJob> logger)
 {
-    public async Task RunAsync(Guid tenantId)
+    public const string RecurringJobName = "separation-offboarding-reminders";
+
+    public async Task RunAsync()
     {
         int sent = await offboarding.RemindAsync(CancellationToken.None);
         if (sent > 0)
         {
-            logger.LogInformation("Offboarding reminders for tenant {TenantId}: {Sent} overdue task reminder(s) sent.", tenantId, sent);
+            logger.LogInformation("Offboarding reminders: {Sent} overdue task reminder(s) sent.", sent);
         }
     }
-}
-
-/// <summary>Fans the daily absconding check out to every tenant.</summary>
-[PlatformJob("Absence detection: fans out one absconding check per active tenant.")]
-internal sealed class AbsenceDetection(ITenantFanOutScheduler fanOut)
-{
-    public const string RecurringJobName = "separation-absence-detection";
-
-    public Task RunAsync() => fanOut.FanOutAsync<AbsenceDetectionJob>((job, tenantId) => job.RunAsync(tenantId));
 }
 
 internal sealed class AbsenceDetectionJob(InvoluntaryService involuntary, ILogger<AbsenceDetectionJob> logger)
 {
-    public async Task RunAsync(Guid tenantId)
+    public const string RecurringJobName = "separation-absence-detection";
+
+    public async Task RunAsync()
     {
         int raised = await involuntary.DetectAbsencesAsync(CancellationToken.None);
         if (raised > 0)
         {
-            logger.LogInformation("Absence detection for tenant {TenantId}: {Raised} new alert(s).", tenantId, raised);
+            logger.LogInformation("Absence detection: {Raised} new alert(s).", raised);
         }
     }
 }
 
-/// <summary>Fans the daily retirement and contract-end proposals out to every tenant.</summary>
-[PlatformJob("Exit proposals: fans out one retirement and contract-end check per active tenant.")]
-internal sealed class ExitProposals(ITenantFanOutScheduler fanOut)
+internal sealed class ExitProposalsJob(InvoluntaryService involuntary, ILogger<ExitProposalsJob> logger)
 {
     public const string RecurringJobName = "separation-exit-proposals";
 
-    public Task RunAsync() => fanOut.FanOutAsync<ExitProposalsJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class ExitProposalsJob(InvoluntaryService involuntary, ILogger<ExitProposalsJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int proposed = await involuntary.ProposeExitsAsync(CancellationToken.None);
         if (proposed > 0)
         {
-            logger.LogInformation("Exit proposals for tenant {TenantId}: {Proposed} retirement(s) or contract end(s) proposed.", tenantId, proposed);
+            logger.LogInformation("Exit proposals: {Proposed} retirement(s) or contract end(s) proposed.", proposed);
         }
     }
 }
@@ -346,23 +313,16 @@ internal sealed class MarkSettlementPaidOnPayroll(SeparationService separation) 
             : Task.CompletedTask;
 }
 
-/// <summary>Fans the daily settlement-deadline check out to every tenant.</summary>
-[PlatformJob("Settlement deadlines: fans out one overdue full-and-final check per active tenant.")]
-internal sealed class SettlementDeadlines(ITenantFanOutScheduler fanOut)
+internal sealed class SettlementDeadlinesJob(SeparationService separation, ILogger<SettlementDeadlinesJob> logger)
 {
     public const string RecurringJobName = "separation-settlement-deadlines";
 
-    public Task RunAsync() => fanOut.FanOutAsync<SettlementDeadlinesJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class SettlementDeadlinesJob(SeparationService separation, ILogger<SettlementDeadlinesJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int overdue = await separation.SettlementDeadlinesAsync(CancellationToken.None);
         if (overdue > 0)
         {
-            logger.LogInformation("Settlement deadlines for tenant {TenantId}: {Overdue} settlement(s) past their deadline reported.", tenantId, overdue);
+            logger.LogInformation("Settlement deadlines: {Overdue} settlement(s) past their deadline reported.", overdue);
         }
     }
 }
@@ -371,11 +331,11 @@ internal sealed class SeparationJobRegistration(IRecurringJobManager recurringJo
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<SeparationSweep>(SeparationSweep.RecurringJobName, sweep => sweep.RunAsync(), "0 1 * * *");
-        recurringJobs.AddOrUpdate<OffboardingReminders>(OffboardingReminders.RecurringJobName, reminders => reminders.RunAsync(), "30 3 * * *");
-        recurringJobs.AddOrUpdate<AbsenceDetection>(AbsenceDetection.RecurringJobName, detection => detection.RunAsync(), "0 2 * * *");
-        recurringJobs.AddOrUpdate<ExitProposals>(ExitProposals.RecurringJobName, proposals => proposals.RunAsync(), "30 2 * * *");
-        recurringJobs.AddOrUpdate<SettlementDeadlines>(SettlementDeadlines.RecurringJobName, deadlines => deadlines.RunAsync(), "0 4 * * *");
+        recurringJobs.AddOrUpdate<SeparationSweepJob>(SeparationSweepJob.RecurringJobName, job => job.RunAsync(), "0 1 * * *");
+        recurringJobs.AddOrUpdate<OffboardingRemindersJob>(OffboardingRemindersJob.RecurringJobName, job => job.RunAsync(), "30 3 * * *");
+        recurringJobs.AddOrUpdate<AbsenceDetectionJob>(AbsenceDetectionJob.RecurringJobName, job => job.RunAsync(), "0 2 * * *");
+        recurringJobs.AddOrUpdate<ExitProposalsJob>(ExitProposalsJob.RecurringJobName, job => job.RunAsync(), "30 2 * * *");
+        recurringJobs.AddOrUpdate<SettlementDeadlinesJob>(SettlementDeadlinesJob.RecurringJobName, job => job.RunAsync(), "0 4 * * *");
         return Task.CompletedTask;
     }
 

@@ -14,7 +14,7 @@ public enum CelebrationKind
 /// HR wished an employee on their birthday or work anniversary: the employee and their manager were
 /// sent the greeting. One per person, kind and day, so nobody is wished twice for the same occasion.
 /// </summary>
-public sealed class CelebrationWish : TenantAggregateRoot
+public sealed class CelebrationWish : AuditedAggregateRoot
 {
     public const int NoteMaxLength = 500;
 

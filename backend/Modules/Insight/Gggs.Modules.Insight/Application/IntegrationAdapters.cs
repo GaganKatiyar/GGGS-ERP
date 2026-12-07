@@ -11,7 +11,7 @@ internal static class IntegrationHttp
 }
 
 /// <summary>
-/// Outgoing webhooks: posts a signed JSON event to a URL the tenant gives - the simplest bridge to
+/// Outgoing webhooks: posts a signed JSON event to a URL the organisation gives - the simplest bridge to
 /// tools such as Zapier, Teams workflows or an in-house system.
 /// </summary>
 internal sealed class WebhookAdapter(IHttpClientFactory http, TimeProvider timeProvider) : IIntegrationAdapter

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Compliance.Contracts;
 using Gggs.Modules.Compliance.Domain;
@@ -41,7 +41,7 @@ public sealed record RetireBody(DateOnly LastDay);
 /// Statutory rules (spec §22): drafted, checked against their scheme, published as immutable
 /// versions, and superseded by newer versions from a later date - never edited in place.
 /// </summary>
-internal sealed class RuleService(AppDbContext dbContext, ITenantClock clock, TimeProvider timeProvider)
+internal sealed class RuleService(AppDbContext dbContext, IOrganisationClock clock, TimeProvider timeProvider)
 {
     public async Task<IReadOnlyList<RuleSummary>> ListAsync(StatutoryRuleType? type, string? stateCode, CancellationToken cancellationToken)
     {

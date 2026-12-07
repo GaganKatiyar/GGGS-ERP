@@ -37,8 +37,8 @@ public static class MessagingModelExtensions
                 .HasFilter("[Status] = 0");
 
             // Cleanup and "was this ever sent?" support questions.
-            entity.HasIndex(message => new { message.TenantId, message.PublishedDate })
-                .HasDatabaseName("IX_OutboxMessage_TenantId_PublishedDate");
+            entity.HasIndex(message => message.PublishedDate)
+                .HasDatabaseName("IX_OutboxMessage_PublishedDate");
 
             entity.HasIndex(message => new { message.OccurredDate, message.Id })
                 .HasDatabaseName("CIX_OutboxMessage_OccurredDate")

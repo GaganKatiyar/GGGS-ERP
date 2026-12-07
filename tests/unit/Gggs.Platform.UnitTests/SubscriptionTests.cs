@@ -12,7 +12,7 @@ namespace Gggs.Platform.UnitTests;
 public sealed class SubscriptionTests
 {
     private static readonly DateOnly Today = new(2026, 9, 23);
-    private static readonly Guid TenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid CustomerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
     [Fact]
     public void APastDueSubscriptionStillGrantsAccess()
@@ -111,7 +111,7 @@ public sealed class SubscriptionTests
     public void ATrialConvertsToPaidOnlyOnce()
     {
         Subscription subscription = Subscription.Start(
-            TenantId, Guid.CreateVersion7(), Today, trialEndsOn: Today.AddDays(30), seatLimit: 25, billingReference: null);
+            CustomerId, Guid.CreateVersion7(), Today, trialEndsOn: Today.AddDays(30), seatLimit: 25, billingReference: null);
 
         subscription.Status.ShouldBe(SubscriptionStatus.Trial);
 
@@ -151,7 +151,7 @@ public sealed class SubscriptionTests
     public void ATrialCanBeExtended_ButNotIntoThePast_AndAPaidOneHasNoTrialToMove()
     {
         Subscription trial = Subscription.Start(
-            TenantId, Guid.CreateVersion7(), Today, trialEndsOn: Today.AddDays(14), seatLimit: 25, billingReference: null);
+            CustomerId, Guid.CreateVersion7(), Today, trialEndsOn: Today.AddDays(14), seatLimit: 25, billingReference: null);
 
         trial.ExtendTrial(Today.AddDays(45), Today);
         trial.TrialEndsOn.ShouldBe(Today.AddDays(45));
@@ -182,5 +182,5 @@ public sealed class SubscriptionTests
         featureCodes: ["CoreHr", "Attendance", "Leave", "Payroll", "Expenses"]);
 
     private static Subscription PaidSubscription() => Subscription.Start(
-        TenantId, Guid.CreateVersion7(), Today, trialEndsOn: null, seatLimit: 100, billingReference: "INV-1001");
+        CustomerId, Guid.CreateVersion7(), Today, trialEndsOn: null, seatLimit: 100, billingReference: "INV-1001");
 }

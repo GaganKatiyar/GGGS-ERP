@@ -8,7 +8,7 @@ namespace Gggs.BuildingBlocks.Secrets;
 /// <summary>
 /// Cloud secret store: Azure Key Vault, reached with the service's managed identity.
 /// <para>
-/// Values are cached briefly. Key Vault is rate-limited per vault, and a tenant database connection
+/// Values are cached briefly. Key Vault is rate-limited per vault, and an organisation database connection
 /// string is fetched on essentially every request; a short cache keeps that from becoming the
 /// platform's first bottleneck. The window is deliberately small so a rotation takes effect quickly.
 /// </para>

@@ -64,7 +64,7 @@ public enum WorkflowStartOutcome
     Pending = 1,
 
     /// <summary>
-    /// Nothing needed approving - the tenant has no active definition for the subject, or every
+    /// Nothing needed approving - the organisation has no active definition for the subject, or every
     /// stage's condition left it out. The module proceeds now; no event follows.
     /// </summary>
     AutoApproved = 2,

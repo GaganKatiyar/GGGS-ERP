@@ -24,7 +24,7 @@ public static class SsoEndpoints
         ArgumentNullException.ThrowIfNull(endpoints);
 
         RouteGroupBuilder bff = endpoints.MapGroup("/bff/sso").WithTags("Session");
-        bff.MapGet("/providers", async (string? tenant, SsoService sso, CancellationToken ct) => TypedResults.Ok(await sso.OptionsAsync(tenant, ct)))
+        bff.MapGet("/providers", async (SsoService sso, CancellationToken ct) => TypedResults.Ok(await sso.OptionsAsync(ct)))
             .WithName("SsoProviders").AllowAnonymous();
         bff.MapGet("/start", StartAsync).WithName("SsoStart").AllowAnonymous().RequireRateLimiting(RateLimitPolicies.SignIn);
         bff.MapGet("/callback", CallbackAsync).WithName("SsoCallback").AllowAnonymous().RequireRateLimiting(RateLimitPolicies.SignIn);
@@ -47,7 +47,6 @@ public static class SsoEndpoints
     }
 
     private static async Task<RedirectHttpResult> StartAsync(
-        string? tenant,
         string? provider,
         string? returnUrl,
         HttpContext context,
@@ -60,7 +59,7 @@ public static class SsoEndpoints
         SsoStart start;
         try
         {
-            start = await sso.StartAsync(tenant, provider, $"{origin}/bff/sso/callback", returnUrl, cancellationToken);
+            start = await sso.StartAsync(provider, $"{origin}/bff/sso/callback", returnUrl, cancellationToken);
         }
         catch (Gggs.BuildingBlocks.Domain.Exceptions.DomainRuleException exception)
         {

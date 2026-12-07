@@ -11,7 +11,7 @@ internal sealed record DocumentTypeSeed(string Code, string Name, DocumentCatego
 
 internal sealed record DocumentTemplateSeed(string Code, string Name, string Description, string TypeCode, string Body);
 
-/// <summary>The document types and letters a new tenant starts with.</summary>
+/// <summary>The document types and letters a new installation starts with.</summary>
 internal static class DocumentCatalog
 {
     public static IReadOnlyList<DocumentTypeSeed> Types { get; } =
@@ -145,10 +145,10 @@ internal static class DocumentCatalog
     ];
 }
 
-/// <summary>Gives the current tenant every catalog type and template it lacks. Never touches existing ones.</summary>
+/// <summary>Gives the organisation every catalog type and template it lacks. Never touches existing ones.</summary>
 public sealed class DocumentCatalogSeeder(AppDbContext dbContext, ILogger<DocumentCatalogSeeder> logger)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         Dictionary<string, DocumentType> types = await dbContext.DocumentTypes
             .IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete])
@@ -184,11 +184,10 @@ public sealed class DocumentCatalogSeeder(AppDbContext dbContext, ILogger<Docume
     }
 }
 
-internal sealed class SeedDocumentCatalogOnTenantProvisioned(DocumentCatalogSeeder seeder)
-    : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedDocumentCatalogOnInstallation(DocumentCatalogSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
 /// <summary>

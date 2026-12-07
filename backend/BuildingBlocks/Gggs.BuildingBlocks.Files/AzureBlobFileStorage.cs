@@ -3,37 +3,42 @@ using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
-using Gggs.BuildingBlocks.MultiTenancy;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Gggs.BuildingBlocks.Files;
 
-/// <summary>
-/// Cloud document storage on Azure Blob Storage, one container per tenant.
-/// <para>
-/// A container per tenant rather than a shared container with prefixes: it makes a tenant's data a
-/// single object to delete at offboarding, to lifecycle-manage, and to wrap in a customer-managed
-/// encryption scope for the dedicated tier.
-/// </para>
-/// </summary>
+/// <summary>Settings for the Azure Blob adapter.</summary>
+public sealed class BlobStorageOptions
+{
+    public const string SectionName = "Gggs:Storage:Blob";
+
+    /// <summary>
+    /// The installation's own container, for example <c>gggs-files</c>: one per customer, so a
+    /// customer's files are a single object to delete at offboarding and to lifecycle-manage.
+    /// </summary>
+    public string Container { get; set; } = string.Empty;
+}
+
+/// <summary>Cloud document storage on Azure Blob Storage, in the installation's own container.</summary>
 public sealed class AzureBlobFileStorage(
     BlobServiceClient serviceClient,
-    ITenantContext tenantContext,
+    IOptions<BlobStorageOptions> options,
     ILogger<AzureBlobFileStorage> logger) : IFileStorage
 {
+    private BlobContainerClient Container => serviceClient.GetBlobContainerClient(options.Value.Container);
+
     public async Task<StoredFile> SaveAsync(FileToStore file, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(file);
 
-        string storageKey = TenantStorageKey.Build(tenantContext, file.RelativeKey);
-        (string container, string relativeKey) = TenantStorageKey.Resolve(tenantContext, storageKey);
-
-        BlobContainerClient containerClient = serviceClient.GetBlobContainerClient(container);
+        string storageKey = StorageKey.Sanitize(file.RelativeKey);
+        BlobContainerClient containerClient = Container;
 
         // Private by default. A public container would make every URL a data breach.
         await containerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
 
-        BlobClient blob = containerClient.GetBlobClient(relativeKey);
+        BlobClient blob = containerClient.GetBlobClient(storageKey);
 
         BlobUploadOptions uploadOptions = new()
         {
@@ -71,7 +76,7 @@ public sealed class AzureBlobFileStorage(
     /// <summary>
     /// A read-only SAS for one blob, valid for minutes, forcing an attachment download with the
     /// original file name. Scoped to a single blob rather than the container, so a leaked link
-    /// exposes one document and not a tenant's entire archive.
+    /// exposes one document and not the whole archive.
     /// </summary>
     public Task<Uri?> TryCreateDownloadLinkAsync(
         string storageKey,
@@ -100,16 +105,12 @@ public sealed class AzureBlobFileStorage(
         return Task.FromResult<Uri?>(blob.GenerateSasUri(sas));
     }
 
-    public async Task PurgeTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    public async Task PurgeAllAsync(CancellationToken cancellationToken = default)
     {
-        BlobContainerClient containerClient = serviceClient.GetBlobContainerClient(TenantStorageKey.ContainerFor(tenantId));
-        await containerClient.DeleteIfExistsAsync(cancellationToken: cancellationToken);
-        logger.LogWarning("Purged the storage container for tenant {TenantId}.", tenantId);
+        await Container.DeleteIfExistsAsync(cancellationToken: cancellationToken);
+        logger.LogWarning("Purged the storage container {Container}.", options.Value.Container);
     }
 
     private BlobClient GetBlobClient(string storageKey)
-    {
-        (string container, string relativeKey) = TenantStorageKey.Resolve(tenantContext, storageKey);
-        return serviceClient.GetBlobContainerClient(container).GetBlobClient(relativeKey);
-    }
+        => Container.GetBlobClient(StorageKey.Sanitize(storageKey));
 }

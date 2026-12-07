@@ -158,7 +158,7 @@ internal sealed class ProjectDocumentAccess(AppDbContext dbContext, ProjectAcces
         => access.VisibleIdsAsync(Permissions.Project.View, cancellationToken);
 }
 
-/// <summary>The project roles a new tenant starts with (spec §42); editable after.</summary>
+/// <summary>The project roles a new installation starts with (spec §42); editable after.</summary>
 internal static class ProjectCatalog
 {
     public static IReadOnlyList<(string Code, string Name, string[] Skills)> Roles { get; } =
@@ -182,10 +182,10 @@ internal static class ProjectCatalog
     ];
 }
 
-/// <summary>Gives the current tenant every catalog project role it lacks, and its health thresholds row.</summary>
+/// <summary>Gives the organisation every catalog project role it lacks, and its health thresholds row.</summary>
 public sealed class ProjectCatalogSeeder(AppDbContext dbContext, DefaultProjectService defaults, ProjectTemplateService templates, ILogger<ProjectCatalogSeeder> logger)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         HashSet<string> codes = [.. await dbContext.ProjectRoles
             .IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete])
@@ -217,16 +217,16 @@ public sealed class ProjectCatalogSeeder(AppDbContext dbContext, DefaultProjectS
         }
 
         await defaults.EnsureAllAsync(cancellationToken);
-        await templates.SeedCurrentTenantAsync(cancellationToken);
+        await templates.SeedDefaultsAsync(cancellationToken);
 
         return added;
     }
 }
 
-internal sealed class SeedProjectCatalogOnTenantProvisioned(ProjectCatalogSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedProjectCatalogOnInstallation(ProjectCatalogSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
 /// <summary>Someone who has left the company comes off every project team on their exit date.</summary>
@@ -275,36 +275,20 @@ internal sealed class ReturnChangeOnSendBack(GovernanceService governance) : IIn
     }
 }
 
-/// <summary>Fans the nightly health assessment out to every tenant.</summary>
-[PlatformJob("Project health sweep: fans out one health check per active tenant.")]
-internal sealed class ProjectHealthSweep(ITenantFanOutScheduler fanOut)
-{
-    public const string RecurringJobName = "project-health";
-
-    public Task RunAsync() => fanOut.FanOutAsync<ProjectHealthJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-/// <summary>At start-up: gives every tenant the default projects and templates it lacks.</summary>
-[PlatformJob("Project catalog: fans out one check per active tenant, creating only what is missing.")]
-internal sealed class DefaultProjectSweep(ITenantFanOutScheduler fanOut)
-{
-    public Task RunAsync() => fanOut.FanOutAsync<DefaultProjectJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
 internal sealed class DefaultProjectJob(ProjectCatalogSeeder seeder)
 {
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
-        _ = tenantId;
-
         // Roles, default projects and templates added since this organisation was set up.
-        await seeder.SeedCurrentTenantAsync(CancellationToken.None);
+        await seeder.SeedDefaultsAsync(CancellationToken.None);
     }
 }
 
 internal sealed class ProjectHealthJob(InsightService insights, DefaultProjectService defaults, ILogger<ProjectHealthJob> logger)
 {
-    public async Task RunAsync(Guid tenantId)
+    public const string RecurringJobName = "project-health";
+
+    public async Task RunAsync()
     {
         // A department opened today has fallen back to its parent's default project until now.
         await defaults.EnsureAllAsync(CancellationToken.None);
@@ -312,7 +296,7 @@ internal sealed class ProjectHealthJob(InsightService insights, DefaultProjectSe
         int assessed = await insights.AssessAllAsync(CancellationToken.None);
         if (assessed > 0)
         {
-            logger.LogInformation("Project health for tenant {TenantId}: {Count} project(s) assessed.", tenantId, assessed);
+            logger.LogInformation("Project health: {Count} project(s) assessed.", assessed);
         }
     }
 }
@@ -321,12 +305,12 @@ internal sealed class ProjectJobRegistration(IRecurringJobManager recurringJobs,
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<ProjectSlaSweep>(ProjectSlaSweep.RecurringJobName, sweep => sweep.RunAsync(), "*/30 * * * *");
-        recurringJobs.AddOrUpdate<ProjectHealthSweep>(ProjectHealthSweep.RecurringJobName, sweep => sweep.RunAsync(), "45 2 * * *");
-        recurringJobs.AddOrUpdate<CheckInSweep>(CheckInSweep.RecurringJobName, sweep => sweep.RunAsync(), "10 * * * *");
+        recurringJobs.AddOrUpdate<ProjectSlaJob>(ProjectSlaJob.RecurringJobName, job => job.RunAsync(), "*/30 * * * *");
+        recurringJobs.AddOrUpdate<ProjectHealthJob>(ProjectHealthJob.RecurringJobName, job => job.RunAsync(), "45 2 * * *");
+        recurringJobs.AddOrUpdate<CheckInJob>(CheckInJob.RecurringJobName, job => job.RunAsync(), "10 * * * *");
 
         // Creates only what is missing, so queuing it at every start is harmless.
-        backgroundJobs.Enqueue<DefaultProjectSweep>(sweep => sweep.RunAsync());
+        backgroundJobs.Enqueue<DefaultProjectJob>(job => job.RunAsync());
         return Task.CompletedTask;
     }
 

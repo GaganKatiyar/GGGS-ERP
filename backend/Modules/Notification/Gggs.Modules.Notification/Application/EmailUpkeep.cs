@@ -95,7 +95,7 @@ internal sealed class EmailUpkeep(
 
     /// <summary>
     /// Deletes for real, not softly: a soft delete frees no space, and the point is the space. Only the
-    /// soft-delete filter is lifted; the tenant filter and row-level security still hold.
+    /// soft-delete filter is lifted.
     /// </summary>
     public async Task<EmailCleanup> CleanUpAsync(CancellationToken cancellationToken)
     {
@@ -232,38 +232,22 @@ internal sealed class EmailUpkeep(
     }
 }
 
-/// <summary>Fans the nightly Email log clean-up out to every tenant.</summary>
-[PlatformJob("Email log clean-up: fans out one keep-period clean-up per active tenant.")]
-internal sealed class EmailLogCleanupSweep(ITenantFanOutScheduler fanOut)
+internal sealed class EmailLogCleanupJob(EmailUpkeep upkeep)
 {
     public const string RecurringJobName = "email-log-cleanup";
 
-    public Task RunAsync() => fanOut.FanOutAsync<EmailLogCleanupJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class EmailLogCleanupJob(EmailUpkeep upkeep)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
-        _ = tenantId;
         await upkeep.CleanUpAsync(CancellationToken.None);
     }
 }
 
-/// <summary>Fans the five-minute pass out to every tenant: temporary failures tried again, and the hourly failure notice.</summary>
-[PlatformJob("Email retries: fans out one retry and failure-notice pass per active tenant.")]
-internal sealed class EmailRetrySweep(ITenantFanOutScheduler fanOut)
+internal sealed class EmailRetryJob(EmailUpkeep upkeep)
 {
     public const string RecurringJobName = "email-retries";
 
-    public Task RunAsync() => fanOut.FanOutAsync<EmailRetryJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class EmailRetryJob(EmailUpkeep upkeep)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
-        _ = tenantId;
         await upkeep.RetryDueAsync(CancellationToken.None);
         await upkeep.AlertAsync(CancellationToken.None);
     }
@@ -273,8 +257,8 @@ internal sealed class EmailUpkeepJobRegistration(IRecurringJobManager recurringJ
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<EmailLogCleanupSweep>(EmailLogCleanupSweep.RecurringJobName, sweep => sweep.RunAsync(), "50 2 * * *");
-        recurringJobs.AddOrUpdate<EmailRetrySweep>(EmailRetrySweep.RecurringJobName, sweep => sweep.RunAsync(), "*/5 * * * *");
+        recurringJobs.AddOrUpdate<EmailLogCleanupJob>(EmailLogCleanupJob.RecurringJobName, job => job.RunAsync(), "50 2 * * *");
+        recurringJobs.AddOrUpdate<EmailRetryJob>(EmailRetryJob.RecurringJobName, job => job.RunAsync(), "*/5 * * * *");
         return Task.CompletedTask;
     }
 

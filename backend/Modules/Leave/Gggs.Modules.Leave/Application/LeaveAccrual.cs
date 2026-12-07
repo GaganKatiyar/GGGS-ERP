@@ -2,7 +2,7 @@ using System.Globalization;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Jobs;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Leave.Domain;
@@ -252,43 +252,25 @@ public sealed class LeaveAccrualService(
     private static string Period(int year, int month) => $"{year:D4}-{month:D2}";
 }
 
-/// <summary>On the first of each month, queues one accrual run per active tenant.</summary>
-[PlatformJob("Leave accrual: fans out one monthly accrual per active tenant.")]
-internal sealed class LeaveAccrualSweep(ITenantFanOutScheduler fanOut)
+internal sealed class LeaveAccrualJob(LeaveAccrualService accrual, LeaveCatalogSeeder seeder, IOrganisationClock clock)
 {
     public const string RecurringJobName = "leave-accrual";
 
-    public Task RunAsync() => fanOut.FanOutAsync<LeaveAccrualJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class LeaveAccrualJob(LeaveAccrualService accrual, LeaveCatalogSeeder seeder, ITenantClock clock)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
-        _ = tenantId;
-
-        // A tenant still on the rules from before named policies is converted before anything accrues.
+        // An organisation still on the rules from before named policies is converted before anything accrues.
         await seeder.EnsurePoliciesAsync(CancellationToken.None);
         DateOnly today = await clock.TodayAsync(CancellationToken.None);
         await accrual.RunAsync(today.Year, today.Month, CancellationToken.None);
     }
 }
 
-/// <summary>Once at start-up: gives every tenant the catalog's new leave types and converts any still on the rules from before named policies.</summary>
-[PlatformJob("Leave policies: converts each tenant's old per-type leave rules into named policies, once.")]
-internal sealed class LeavePlanUpgradeSweep(ITenantFanOutScheduler fanOut)
-{
-    public Task RunAsync() => fanOut.FanOutAsync<LeavePlanUpgradeJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
 internal sealed class LeavePlanUpgradeJob(LeaveCatalogSeeder seeder)
 {
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
-        _ = tenantId;
-
         // Catalog types added since (maternity, paternity) arrive too; existing policies are left for HR to extend.
-        await seeder.SeedCurrentTenantAsync(CancellationToken.None);
+        await seeder.SeedDefaultsAsync(CancellationToken.None);
     }
 }
 
@@ -297,10 +279,10 @@ internal sealed class LeaveJobRegistration(IRecurringJobManager recurringJobs, I
     public Task StartAsync(CancellationToken cancellationToken)
     {
         // Early on the first of the month (UTC), daily as a safety net: a run that already happened adds nothing.
-        recurringJobs.AddOrUpdate<LeaveAccrualSweep>(LeaveAccrualSweep.RecurringJobName, sweep => sweep.RunAsync(), "30 1 * * *");
+        recurringJobs.AddOrUpdate<LeaveAccrualJob>(LeaveAccrualJob.RecurringJobName, job => job.RunAsync(), "30 1 * * *");
 
-        // Does nothing for a tenant that already has policies, so queuing it at every start is harmless.
-        backgroundJobs.Enqueue<LeavePlanUpgradeSweep>(sweep => sweep.RunAsync());
+        // Does nothing for an organisation that already has policies, so queuing it at every start is harmless.
+        backgroundJobs.Enqueue<LeavePlanUpgradeJob>(job => job.RunAsync());
         return Task.CompletedTask;
     }
 
@@ -309,14 +291,14 @@ internal sealed class LeaveJobRegistration(IRecurringJobManager recurringJobs, I
 
 internal sealed record LeaveTypeSeed(string Code, string Name, bool IsPaid, bool AllowHalfDay, string Color, PlanItemRules Rules);
 
-/// <summary>The leave types, the standard policy and the holiday calendar a new tenant starts with; editable after.</summary>
+/// <summary>The leave types, the standard policy and the holiday calendar a new installation starts with; editable after.</summary>
 internal static class LeaveCatalog
 {
     public const string StandardPlanCode = "STANDARD";
 
     /// <summary>
-    /// The engagement types master data starts every tenant with. The standard policy is assigned to
-    /// these as well as to whatever the tenant's list holds, because at provisioning the list may not
+    /// The engagement types master data starts every installation with. The standard policy is assigned to
+    /// these as well as to whatever the organisation's list holds, because at setup the list may not
     /// be seeded yet.
     /// </summary>
     public static IReadOnlyList<string> DefaultEngagementTypes { get; } = ["FULL_TIME", "PART_TIME", "CONTRACT", "CONSULTANT", "INTERN", "TEMPORARY", "APPRENTICE"];
@@ -348,13 +330,13 @@ internal static class LeaveCatalog
 }
 
 /// <summary>
-/// Gives the current tenant every catalog leave type and a default holiday calendar it lacks, and
-/// makes sure it has leave policies: a tenant with none gets a standard policy built from its old
+/// Gives the organisation every catalog leave type and a default holiday calendar it lacks, and
+/// makes sure it has leave policies: an organisation with none gets a standard policy built from its old
 /// per-type rules (or the catalog's, when it has none), assigned to every engagement type.
 /// </summary>
 public sealed class LeaveCatalogSeeder(AppDbContext dbContext, IMasterDataLookup lookup, ILogger<LeaveCatalogSeeder> logger)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         HashSet<string> codes = [.. await dbContext.LeaveTypes
             .IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete])
@@ -385,9 +367,9 @@ public sealed class LeaveCatalogSeeder(AppDbContext dbContext, IMasterDataLookup
     }
 
     /// <summary>
-    /// For a tenant without leave policies: "Standard leave policy" from the old general rules, one
+    /// For an organisation without leave policies: "Standard leave policy" from the old general rules, one
     /// more per engagement type that had rules of its own, and each engagement type assigned. Returns
-    /// the number of policies created; a tenant that has any does nothing.
+    /// the number of policies created; an organisation that has any does nothing.
     /// </summary>
     public async Task<int> EnsurePoliciesAsync(CancellationToken cancellationToken = default)
     {
@@ -452,8 +434,8 @@ public sealed class LeaveCatalogSeeder(AppDbContext dbContext, IMasterDataLookup
         policy.MaxConsecutiveDays, policy.MinNoticeDays, policy.CountSandwichedDays);
 }
 
-internal sealed class SeedLeaveCatalogOnTenantProvisioned(LeaveCatalogSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedLeaveCatalogOnInstallation(LeaveCatalogSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }

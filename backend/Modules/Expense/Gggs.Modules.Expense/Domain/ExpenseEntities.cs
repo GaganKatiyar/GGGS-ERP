@@ -5,7 +5,7 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Expense.Domain;
 
 /// <summary>A kind of expense and its policy: the most one line may claim, and above what a receipt is needed.</summary>
-public sealed class ExpenseCategory : TenantAggregateRoot
+public sealed class ExpenseCategory : AuditedAggregateRoot
 {
     private ExpenseCategory()
     {
@@ -79,7 +79,7 @@ public enum PaymentMode
 public sealed record ClaimLineInput(Guid CategoryId, DateOnly Date, string Description, decimal Amount, string? Merchant, bool HasReceipt, bool Billable, string? Justification);
 
 /// <summary>An expense claim (spec: expense): lines checked against category policy, approved through the workflow, reimbursed.</summary>
-public sealed class ExpenseClaim : TenantAggregateRoot
+public sealed class ExpenseClaim : AuditedAggregateRoot
 {
     private ExpenseClaim()
     {
@@ -197,7 +197,7 @@ public sealed class ExpenseClaim : TenantAggregateRoot
 }
 
 /// <summary>One expense on a claim.</summary>
-public sealed class ExpenseLine : TenantAggregateRoot
+public sealed class ExpenseLine : AuditedAggregateRoot
 {
     private ExpenseLine()
     {
@@ -289,7 +289,7 @@ public sealed record TravelDetails(
     Guid? ProjectId);
 
 /// <summary>A travel request (spec: travel): approved through the workflow, an advance paid, and settled against the trip's claims.</summary>
-public sealed class TravelRequest : TenantAggregateRoot
+public sealed class TravelRequest : AuditedAggregateRoot
 {
     private TravelRequest()
     {
@@ -437,7 +437,7 @@ public sealed class TravelRequest : TenantAggregateRoot
     }
 }
 
-/// <summary>The categories every tenant starts with.</summary>
+/// <summary>The categories every installation starts with.</summary>
 public static class ExpenseDefaults
 {
     public static IReadOnlyList<(string Code, string Name, decimal? Limit, decimal ReceiptAbove)> Categories { get; } =

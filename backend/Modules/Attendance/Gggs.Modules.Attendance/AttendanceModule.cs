@@ -26,7 +26,6 @@ public sealed class AttendanceModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddScoped<AttendanceCloseSweep>();
         services.AddScoped<AttendanceCloseJob>();
         services.AddHostedService<AttendanceJobRegistration>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, RegularizeOnApproval>();

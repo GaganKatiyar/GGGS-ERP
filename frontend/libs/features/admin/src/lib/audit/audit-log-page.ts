@@ -6,7 +6,7 @@ import type { AuditLogItem, PagedResult } from '@gggs/shared/models';
 import { AuditApi } from './audit-api';
 
 /**
- * The tenant audit trail (`Gggs.Platform.Api.Endpoints.AuditEndpoints`).
+ * The organisation's audit trail (`Gggs.Modules.Platform.Endpoints.AuditEndpoints`).
  *
  * Read-only, on purpose: nothing on this screen writes anything, because nothing in the Platform
  * API does either - the only writer is a background consumer. Filters here cover the two ways
@@ -18,7 +18,7 @@ import { AuditApi } from './audit-api';
   imports: [ReactiveFormsModule, DataTable, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Audit log" subtitle="Every recorded change to this tenant's data." />
+    <gggs-page-header title="Audit log" subtitle="Every recorded change to the organisation's data." />
 
     <form class="filters" [formGroup]="filterForm" (ngSubmit)="applyFilters()">
       <label class="field">

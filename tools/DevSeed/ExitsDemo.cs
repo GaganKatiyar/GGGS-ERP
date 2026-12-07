@@ -1,4 +1,4 @@
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Attendance.Domain;
 using Gggs.Modules.Employee.Contracts;
@@ -178,7 +178,7 @@ internal static class ExitsDemo
 
         // Arjun stopped coming in after a day at work 16 days ago: a real absconding alert.
         Guid arjun = codes["EMP00004"];
-        ITenantClock clock = scope.GetRequiredService<ITenantClock>();
+        IOrganisationClock clock = scope.GetRequiredService<IOrganisationClock>();
         DateOnly worked = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-16);
         while (worked.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
         {

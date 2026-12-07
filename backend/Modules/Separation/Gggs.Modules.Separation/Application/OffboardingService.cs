@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -71,7 +71,7 @@ internal sealed class OffboardingService(
     INotifier notifier,
     IPermissionProvider permissions,
     ICurrentUser currentUser,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     private static readonly OffboardingOwner[] TeamOwners = [OffboardingOwner.It, OffboardingOwner.Admin, OffboardingOwner.Finance];

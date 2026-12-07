@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Attendance.Domain;
@@ -76,9 +76,9 @@ internal static class TimeApi
 
     /// <summary>Writes punches straight into the store at tenant-local times, as a device would have.</summary>
     public static Task PunchAtAsync(PeopleOsApiFactory factory, Guid employeeId, params (DateOnly Date, TimeOnly Time)[] punches)
-        => factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+        => factory.RunAsWorkerAsync(async services =>
         {
-            ITenantClock clock = services.GetRequiredService<ITenantClock>();
+            IOrganisationClock clock = services.GetRequiredService<IOrganisationClock>();
             AppDbContext database = services.GetRequiredService<AppDbContext>();
             foreach ((DateOnly date, TimeOnly time) in punches)
             {

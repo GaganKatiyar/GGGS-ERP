@@ -16,7 +16,7 @@ public sealed class EmployeeModule : IModule
     public void AddServices(IServiceCollection services, ModuleContext context)
     {
         services.AddScoped<IAiTool, GetEmployeeTool>();
-        services.AddScoped<Gggs.Modules.Platform.Contracts.ITenantUsageProbe, Infrastructure.EmployeeUsageProbe>();
+        services.AddScoped<Gggs.Modules.Platform.Contracts.IUsageProbe, Infrastructure.EmployeeUsageProbe>();
         services.AddScoped<IEmployeeDirectory, EmployeeDirectory>();
         services.AddScoped<IEmployeePayrollDetails, EmployeePayrollDetails>();
         services.AddScoped<IEmployeeHiring, EmployeeHiring>();

@@ -62,7 +62,7 @@ export class DataTableCell {
  * It wraps PrimeNG rather than exposing it (ADR-10): features bind to this API, so an accessibility
  * fix or a change of component kit happens here instead of across two hundred screens.
  *
- * Paging and sorting are server-side by design. Tenants reach tens of thousands of employees, and
+ * Paging and sorting are server-side by design. Organisations reach tens of thousands of employees, and
  * a table that fetches everything to sort in the browser stops working long before that.
  */
 @Component({

@@ -17,7 +17,7 @@ public enum DocumentCategory
 }
 
 /// <summary>A kind of document - "PAN card", "Offer letter" - with the rules every document of that kind follows.</summary>
-public sealed class DocumentType : TenantAggregateRoot
+public sealed class DocumentType : AuditedAggregateRoot
 {
     private DocumentType()
     {
@@ -86,7 +86,7 @@ public enum DocumentSource
 /// A document and its history: every upload after the first is a new version, and nothing is
 /// overwritten. Archiving hides it from lists without losing it.
 /// </summary>
-public sealed class Document : TenantAggregateRoot
+public sealed class Document : AuditedAggregateRoot
 {
     private Document()
     {
@@ -151,7 +151,7 @@ public sealed class Document : TenantAggregateRoot
 }
 
 /// <summary>One stored file of a document. Immutable once written.</summary>
-public sealed class DocumentVersion : TenantAggregateRoot
+public sealed class DocumentVersion : AuditedAggregateRoot
 {
     private DocumentVersion()
     {
@@ -194,7 +194,7 @@ public sealed class DocumentVersion : TenantAggregateRoot
 /// A letter written once and filled in per employee: <c>{{employeeName}}</c>, <c>{{designation}}</c>,
 /// <c>{{today}}</c>. Generating one produces an ordinary document with a first version.
 /// </summary>
-public sealed class DocumentTemplate : TenantAggregateRoot
+public sealed class DocumentTemplate : AuditedAggregateRoot
 {
     private DocumentTemplate()
     {
@@ -251,7 +251,7 @@ public enum SignatureStatus
 /// (spec §107 e-sign port): the built-in one records a signed acknowledgement in Nuts and Bolts; an
 /// external e-sign service plugs in behind the same port.
 /// </summary>
-public sealed class DocumentSignature : TenantAggregateRoot
+public sealed class DocumentSignature : AuditedAggregateRoot
 {
     private DocumentSignature()
     {

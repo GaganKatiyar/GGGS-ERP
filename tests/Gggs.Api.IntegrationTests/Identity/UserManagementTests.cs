@@ -12,7 +12,7 @@ namespace Gggs.Api.IntegrationTests;
 /// <summary>
 /// Inviting people, changing passwords and moving roles around.
 /// <para>
-/// The rules that matter most here stop an organization locking itself out. A tenant with no
+/// The rules that matter most here stop an organization locking itself out. An organisation with no
 /// remaining administrator cannot be repaired by its own administrators, by definition - the only
 /// remedy is us reaching into their database, which is exactly the access this platform is built
 /// to avoid needing.
@@ -35,7 +35,7 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
         using HttpClient anonymous = factory.CreateWebClient();
         HttpResponseMessage signIn = await anonymous.PostAsJsonAsync(
             "/bff/login",
-            new { Email = "newjoiner@testco.example", Password = "anything", TenantCode = PeopleOsApiFactory.SeededTenantCode },
+            new { Email = "newjoiner@testco.example", Password = "anything" },
             TestContext.Current.CancellationToken);
 
         (await signIn.Content.ReadFromJsonAsync<SignInBody>(TestContext.Current.CancellationToken))!
@@ -51,7 +51,7 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
         await factory.DeliverEventsAsync();
 
         string body = string.Empty;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
             body = (await provider.GetRequiredService<AppDbContext>().Set<EmailMessage>().AsNoTracking().SingleAsync(row => row.ToAddress == address, TestContext.Current.CancellationToken)).Body);
 
         // "… before 20 Nov 2026, 8:46 AM IST: http://…", never "2026-11-20 03:16:43Z".
@@ -69,14 +69,14 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
 
         HttpResponseMessage completion = await anonymous.PostAsJsonAsync(
             "/api/v1/auth/complete-invitation",
-            new { TenantCode = PeopleOsApiFactory.SeededTenantCode, invite.UserId, Token = invite.InvitationToken, NewPassword = "a good long passphrase" },
+            new { invite.UserId, Token = invite.InvitationToken, NewPassword = "a good long passphrase" },
             TestContext.Current.CancellationToken);
 
         completion.StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         HttpResponseMessage signIn = await anonymous.PostAsJsonAsync(
             "/bff/login",
-            new { Email = "completes@testco.example", Password = "a good long passphrase", TenantCode = PeopleOsApiFactory.SeededTenantCode },
+            new { Email = "completes@testco.example", Password = "a good long passphrase" },
             TestContext.Current.CancellationToken);
 
         (await signIn.Content.ReadFromJsonAsync<SignInBody>(TestContext.Current.CancellationToken))!
@@ -92,7 +92,7 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
         InviteResponse invite = await InviteAsync(client, "reuse@testco.example", "Reuse Probe");
 
         using HttpClient anonymous = factory.CreateWebClient();
-        object body = new { TenantCode = PeopleOsApiFactory.SeededTenantCode, invite.UserId, Token = invite.InvitationToken, NewPassword = "a good long passphrase" };
+        object body = new { invite.UserId, Token = invite.InvitationToken, NewPassword = "a good long passphrase" };
 
         await anonymous.PostAsJsonAsync("/api/v1/auth/complete-invitation", body, TestContext.Current.CancellationToken);
         HttpResponseMessage second = await anonymous.PostAsJsonAsync(
@@ -111,7 +111,7 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
 
         HttpResponseMessage response = await anonymous.PostAsJsonAsync(
             "/api/v1/auth/complete-invitation",
-            new { TenantCode = PeopleOsApiFactory.SeededTenantCode, invite.UserId, Token = "not-the-token", NewPassword = "a good long passphrase" },
+            new { invite.UserId, Token = "not-the-token", NewPassword = "a good long passphrase" },
             TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableContent);
@@ -127,7 +127,7 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
 
         HttpResponseMessage response = await anonymous.PostAsJsonAsync(
             "/api/v1/auth/complete-invitation",
-            new { TenantCode = PeopleOsApiFactory.SeededTenantCode, invite.UserId, Token = invite.InvitationToken, NewPassword = "short" },
+            new { invite.UserId, Token = invite.InvitationToken, NewPassword = "short" },
             TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableContent);
@@ -190,7 +190,7 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
         const string newPassword = "another good passphrase nine";
         string email = $"{Guid.NewGuid():N}@change.example";
         using HttpClient here = await factory.CreateScopedUserClientAsync(email, null, (Permissions.Notification.InboxView, DataScope.Own));
-        using HttpClient elsewhere = await factory.CreateSignedInClientAsync(email, oldPassword, PeopleOsApiFactory.SeededTenantCode);
+        using HttpClient elsewhere = await factory.CreateSignedInClientAsync(email, oldPassword);
 
         HttpResponseMessage wrong = await elsewhere.PostAsJsonAsync("/api/v1/users/me/password", new { CurrentPassword = "not-the-current-one", NewPassword = newPassword }, ct);
         wrong.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -205,7 +205,7 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
             (await here.GetAsync("/api/v1/me/notification-preferences", ct)).StatusCode.ShouldBe(HttpStatusCode.OK, "the browser that made the change stays signed in");
         }
 
-        using HttpClient fresh = await factory.CreateSignedInClientAsync(email, newPassword, PeopleOsApiFactory.SeededTenantCode);
+        using HttpClient fresh = await factory.CreateSignedInClientAsync(email, newPassword);
         (await fresh.GetAsync("/api/v1/me/notification-preferences", ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
@@ -225,7 +225,7 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
     [Fact]
     public async Task TheRoleEditorNeverOffersPlatformPermissions()
     {
-        // A tenant administrator must not even be shown the permission that lists our customers.
+        // An organisation's administrator must not even be shown the permission that lists our customers.
         using HttpClient client = await factory.CreateAdminClientAsync();
 
         string body = await client.GetStringAsync("/api/v1/permissions", TestContext.Current.CancellationToken);

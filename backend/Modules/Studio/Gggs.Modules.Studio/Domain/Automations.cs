@@ -18,10 +18,10 @@ public sealed record AutomationCondition(string Field, ConditionOperator Operato
 
 /// <summary>
 /// "When this happens, do that": a business event (the trigger), optional conditions on its
-/// fields, and an operation run on one of the tenant's connections with parameters written as
+/// fields, and an operation run on one of the organisation's connections with parameters written as
 /// templates over the trigger's fields - "{{employeeName}} joined {{department}}".
 /// </summary>
-public sealed class Automation : TenantAggregateRoot
+public sealed class Automation : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -92,7 +92,7 @@ public enum DeliveryStatus
 }
 
 /// <summary>One automation acting on one event: the parameters it sent, and how each attempt went.</summary>
-public sealed class AutomationDelivery : TenantAggregateRoot
+public sealed class AutomationDelivery : AuditedAggregateRoot
 {
     private AutomationDelivery()
     {

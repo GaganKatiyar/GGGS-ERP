@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Persistence;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
@@ -72,7 +72,7 @@ internal sealed class BillingService(
     IContractDirectory contracts,
     IClientDirectory clients,
     IEmployeeDirectory employees,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public async Task<BillingPreview> PreviewAsync(Guid projectId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {

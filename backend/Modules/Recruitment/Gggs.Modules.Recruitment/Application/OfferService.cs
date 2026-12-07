@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -97,7 +97,7 @@ internal sealed class OfferService(
     IEmployeeDirectory employees,
     INotifier notifier,
     IIntegrationEventPublisher publisher,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     public const string SubjectType = "recruitment.offer";

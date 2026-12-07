@@ -2,7 +2,7 @@ using Gggs.BuildingBlocks.Files;
 using Gggs.Data;
 using Gggs.Modules.Platform.Application.Presentation;
 using Gggs.Modules.Platform.Contracts;
-using Gggs.Modules.Platform.Domain.Tenants;
+using Gggs.Modules.Platform.Domain.Settings;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,98 +10,80 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Gggs.DevSeed;
 
 /// <summary>
-/// Empties a demonstration organisation so the seed can build it again from scratch (<c>--demo --reset</c>).
+/// Empties a demonstration installation so the seed can build it again from scratch (<c>--demo --reset</c>).
 /// <para>
-/// Guard rails, all of which must pass before a single row is touched:
-/// the code must start with <c>demo</c>; the organisation must carry the operator-only demo flag
-/// (<c>platform/demo</c>, which the settings API refuses to set, so a customer organisation can never
-/// have it); and the connection's row-level-security context must be that organisation.
+/// Guard rails, both of which must pass before a single row is touched: the customer code must start
+/// with <c>demo</c>, and the database must carry the operator-only demo flag (<c>platform/demo</c>,
+/// which the settings API refuses to set, so a customer's database can never have it).
 /// </para>
 /// <para>
-/// Every table with a <c>TenantId</c> column is emptied for that organisation only (each statement names
-/// the tenant id), in whatever order the foreign keys allow. The organisation itself stays in the platform
-/// database - codes are never reused - and so do its plan and subscription.
+/// The demo has a database of its own (ADR-0014), so every application table is emptied, in whatever
+/// order the foreign keys allow. The migration history and the job store are kept, and so is the
+/// customer in the platform register - codes are never reused - with its plan and subscription.
 /// </para>
 /// </summary>
 internal static class DemoReset
 {
     private const int ForeignKeyConflict = 547;
 
-    public static async Task RunAsync(IServiceProvider scope, Guid tenantId, string tenantCode)
+    public static async Task RunAsync(IServiceProvider scope, string customerCode)
     {
-        if (!tenantCode.StartsWith("demo", StringComparison.OrdinalIgnoreCase))
+        if (!customerCode.StartsWith("demo", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException($"Refusing to reset '{tenantCode}': only organisations whose code starts with 'demo' can be reset.");
+            throw new InvalidOperationException($"Refusing to reset '{customerCode}': only organisations whose code starts with 'demo' can be reset.");
         }
 
         AppDbContext db = scope.GetRequiredService<AppDbContext>();
         db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
 
-        string? flag = await db.Set<TenantSetting>().AsNoTracking()
-            .Where(setting => setting.Module == TenantPresentationKeys.Module && setting.Key == TenantPresentationKeys.Demo)
+        string? flag = await db.Set<OrganisationSetting>().AsNoTracking()
+            .Where(setting => setting.Module == OrganisationPresentationKeys.Module && setting.Key == OrganisationPresentationKeys.Demo)
             .Select(setting => setting.ValueJson)
             .FirstOrDefaultAsync();
-        if (!TenantPresentationReader.IsDemoEnabled(flag))
+        if (!OrganisationPresentationReader.IsDemoEnabled(flag))
         {
-            throw new InvalidOperationException($"Refusing to reset '{tenantCode}': it is not marked as a demo organisation (platform/demo).");
+            throw new InvalidOperationException($"Refusing to reset '{customerCode}': this database is not marked as a demo (platform/demo).");
         }
 
-        await db.Database.OpenConnectionAsync();
-        try
+        List<string> tables = await db.Database.SqlQueryRaw<string>(
+            """
+            SELECT QUOTENAME(s.name) + '.' + QUOTENAME(t.name) AS [Value]
+            FROM sys.tables t
+            JOIN sys.schemas s ON s.schema_id = t.schema_id
+            WHERE s.name NOT IN ('hangfire', 'HangFire') AND t.name <> '__EFMigrationsHistory'
+            """).ToListAsync();
+
+        int rows = 0;
+        var remaining = new List<string>(tables);
+        for (int pass = 1; remaining.Count > 0; pass++)
         {
-            Guid? context = await db.Database
-                .SqlQueryRaw<Guid?>("SELECT TRY_CAST(SESSION_CONTEXT(N'TenantId') AS uniqueidentifier) AS [Value]")
-                .SingleAsync();
-            if (context != tenantId)
+            var blocked = new List<string>();
+            foreach (string table in remaining)
             {
-                throw new InvalidOperationException($"Refusing to reset '{tenantCode}': the connection is not in that organisation's context.");
-            }
-
-            List<string> tables = await db.Database.SqlQueryRaw<string>(
-                """
-                SELECT QUOTENAME(s.name) + '.' + QUOTENAME(t.name) AS [Value]
-                FROM sys.tables t
-                JOIN sys.schemas s ON s.schema_id = t.schema_id
-                JOIN sys.columns c ON c.object_id = t.object_id AND c.name = 'TenantId'
-                WHERE s.name <> 'hangfire' AND t.name <> '__EFMigrationsHistory'
-                """).ToListAsync();
-
-            int rows = 0;
-            var remaining = new List<string>(tables);
-            for (int pass = 1; remaining.Count > 0; pass++)
-            {
-                var blocked = new List<string>();
-                foreach (string table in remaining)
+                try
                 {
-                    try
-                    {
-                        // The table name comes from sys.tables through QUOTENAME, never from input; the tenant is a parameter.
+                    // The table name comes from sys.tables through QUOTENAME, never from input.
 #pragma warning disable EF1002
-                        rows += await db.Database.ExecuteSqlRawAsync($"DELETE FROM {table} WHERE [TenantId] = @tenant", new SqlParameter("@tenant", tenantId));
+                    rows += await db.Database.ExecuteSqlRawAsync($"DELETE FROM {table}");
 #pragma warning restore EF1002
-                    }
-                    catch (SqlException exception) when (exception.Number == ForeignKeyConflict)
-                    {
-                        blocked.Add(table); // something still points at these rows; try again after the others
-                    }
                 }
-
-                if (blocked.Count == remaining.Count)
+                catch (SqlException exception) when (exception.Number == ForeignKeyConflict)
                 {
-                    throw new InvalidOperationException($"Reset stopped after {pass} pass(es): rows in {string.Join(", ", blocked)} are still referenced.");
+                    blocked.Add(table); // something still points at these rows; try again after the others
                 }
-
-                remaining = blocked;
             }
 
-            Console.WriteLine($"Reset '{tenantCode}': {rows} row(s) deleted from {tables.Count} table(s).");
-        }
-        finally
-        {
-            await db.Database.CloseConnectionAsync();
+            if (blocked.Count == remaining.Count)
+            {
+                throw new InvalidOperationException($"Reset stopped after {pass} pass(es): rows in {string.Join(", ", blocked)} are still referenced.");
+            }
+
+            remaining = blocked;
         }
 
-        await scope.GetRequiredService<IFileStorage>().PurgeTenantAsync(tenantId);
-        Console.WriteLine($"Reset '{tenantCode}': stored files purged.");
+        Console.WriteLine($"Reset '{customerCode}': {rows} row(s) deleted from {tables.Count} table(s).");
+
+        await scope.GetRequiredService<IFileStorage>().PurgeAllAsync();
+        Console.WriteLine($"Reset '{customerCode}': stored files purged.");
     }
 }

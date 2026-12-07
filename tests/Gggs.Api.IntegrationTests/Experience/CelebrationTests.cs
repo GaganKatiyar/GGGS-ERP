@@ -54,7 +54,7 @@ public sealed class CelebrationTests(PeopleOsApiFactory factory)
         wished.GetProperty("wishedBy").GetString().ShouldNotBeNullOrWhiteSpace();
         wished.GetProperty("note").GetString().ShouldBe(Note);
 
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
         {
             AppDbContext db = provider.GetRequiredService<AppDbContext>();
             InAppNotification wish = await db.Set<InAppNotification>().SingleAsync(row => row.RecipientEmployeeId == person, Ct);
@@ -112,7 +112,7 @@ public sealed class CelebrationTests(PeopleOsApiFactory factory)
         sent.GetProperty("sent").GetInt32().ShouldBe(1);
         sent.GetProperty("skipped").EnumerateArray().ShouldHaveSingleItem().GetProperty("employeeId").GetGuid().ShouldBe(upcoming);
 
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
         {
             AppDbContext db = provider.GetRequiredService<AppDbContext>();
             (await db.Set<InAppNotification>().SingleAsync(row => row.RecipientEmployeeId == person, Ct)).Title.ShouldContain("4-year");
@@ -143,7 +143,7 @@ public sealed class CelebrationTests(PeopleOsApiFactory factory)
         => (await ListAsync(admin, kind, day, day)).Single(row => row.GetProperty("employeeId").GetGuid() == employee);
 
     private Task SetDatesAsync(Guid employee, DateOnly? dateOfBirth, DateOnly? joiningDate)
-        => factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        => factory.RunAsWorkerAsync(async provider =>
         {
             AppDbContext db = provider.GetRequiredService<AppDbContext>();
             if (dateOfBirth is { } born)

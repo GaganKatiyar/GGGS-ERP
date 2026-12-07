@@ -15,7 +15,7 @@ public enum CareerTrack
 public sealed record CareerStep(string Title, Guid? RoleId, Guid? LevelId, int MinMonthsInRole, IReadOnlyList<string> Skills, string? Description);
 
 /// <summary>A career path: the steps from one role to the next on an individual or management track.</summary>
-public sealed class CareerPath : TenantAggregateRoot
+public sealed class CareerPath : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -98,7 +98,7 @@ public sealed record PromotionDetails(
     string Justification);
 
 /// <summary>A promotion nomination: the proposed role and pay, why, approval through the workflow, and applying it on its date.</summary>
-public sealed class PromotionNomination : TenantAggregateRoot
+public sealed class PromotionNomination : AuditedAggregateRoot
 {
     private PromotionNomination()
     {
@@ -260,7 +260,7 @@ public enum Readiness
 public sealed record SuccessorEntry(Guid EmployeeId, Readiness Readiness, string? Notes);
 
 /// <summary>A succession plan for a key role: who holds it, how critical it is, how likely they are to leave, and who could step in.</summary>
-public sealed class SuccessionPlan : TenantAggregateRoot
+public sealed class SuccessionPlan : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -330,7 +330,7 @@ public enum Level
 }
 
 /// <summary>A manager's or HR's view of someone's potential and flight risk, for the talent review.</summary>
-public sealed class TalentAssessment : TenantAggregateRoot
+public sealed class TalentAssessment : AuditedAggregateRoot
 {
     private TalentAssessment()
     {

@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -90,7 +90,7 @@ internal sealed class RequestService(
     ISkillDirectory skills,
     IPermissionProvider permissions,
     ICurrentUser currentUser,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public async Task<IReadOnlyList<RequestItem>> ListAsync(RequestStatus? status, Guid? projectId, CancellationToken cancellationToken)
     {

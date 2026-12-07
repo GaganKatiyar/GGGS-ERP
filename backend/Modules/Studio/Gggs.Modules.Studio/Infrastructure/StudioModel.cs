@@ -21,7 +21,7 @@ internal sealed class StudioModel : IModuleModel
             entity.Property(row => row.Operation).HasMaxLength(60);
             entity.Property(row => row.ConditionsJson).HasMaxLength(4000).IsRequired();
             entity.Property(row => row.ParametersJson).HasMaxLength(8000).IsRequired();
-            entity.HasIndex(row => new { row.TenantId, row.TriggerCode }).HasDatabaseName("IX_Automation_TenantId_Trigger");
+            entity.HasIndex(row => row.TriggerCode).HasDatabaseName("IX_Automation_Trigger");
             entity.Ignore(row => row.Conditions);
             entity.Ignore(row => row.Parameters);
             entity.Ignore(row => row.DomainEvents);
@@ -31,14 +31,14 @@ internal sealed class StudioModel : IModuleModel
         {
             entity.ToTable("ChannelRoute", Schema);
             entity.Property(row => row.Channel).HasMaxLength(20);
-            entity.HasIndex(row => new { row.TenantId, row.Channel }).HasDatabaseName("UX_ChannelRoute_TenantId_Channel").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.Channel).HasDatabaseName("UX_ChannelRoute_Channel").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
         modelBuilder.Entity<ProvisioningSetting>(entity =>
         {
             entity.ToTable("ProvisioningSetting", Schema);
-            entity.HasIndex(row => new { row.TenantId, row.ConnectionId }).HasDatabaseName("UX_ProvisioningSetting_TenantId_Connection").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.ConnectionId).HasDatabaseName("UX_ProvisioningSetting_Connection").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -51,8 +51,8 @@ internal sealed class StudioModel : IModuleModel
             entity.Property(row => row.LastMessage).HasMaxLength(500);
 
             // One account per person per directory, however often a hire is delivered.
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId, row.ConnectionId }).HasDatabaseName("UX_ProvisionedAccount_TenantId_Employee_Connection").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.Status, row.NextAttemptAt }).HasDatabaseName("IX_ProvisionedAccount_TenantId_Status_Next");
+            entity.HasIndex(row => new { row.EmployeeId, row.ConnectionId }).HasDatabaseName("UX_ProvisionedAccount_Employee_Connection").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.Status, row.NextAttemptAt }).HasDatabaseName("IX_ProvisionedAccount_Status_Next");
             entity.Ignore(row => row.NeedsAttention);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -66,9 +66,9 @@ internal sealed class StudioModel : IModuleModel
             entity.Property(row => row.LastMessage).HasMaxLength(500);
 
             // An automation acts once on each event, however often the event is delivered.
-            entity.HasIndex(row => new { row.TenantId, row.AutomationId, row.EventId }).HasDatabaseName("UX_AutomationDelivery_TenantId_Automation_Event").IsUnique();
-            entity.HasIndex(row => new { row.TenantId, row.Status, row.NextAttemptAt }).HasDatabaseName("IX_AutomationDelivery_TenantId_Status_Next");
-            entity.HasIndex(row => new { row.TenantId, row.CreatedDate }).HasDatabaseName("IX_AutomationDelivery_TenantId_Created");
+            entity.HasIndex(row => new { row.AutomationId, row.EventId }).HasDatabaseName("UX_AutomationDelivery_Automation_Event").IsUnique();
+            entity.HasIndex(row => new { row.Status, row.NextAttemptAt }).HasDatabaseName("IX_AutomationDelivery_Status_Next");
+            entity.HasIndex(row => row.CreatedDate).HasDatabaseName("IX_AutomationDelivery_Created");
             entity.Ignore(row => row.Payload);
             entity.Ignore(row => row.DomainEvents);
         });

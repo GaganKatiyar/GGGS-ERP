@@ -1,10 +1,9 @@
 using System.Text.Json;
 using Gggs.BuildingBlocks.Domain.Abstractions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Modules.Identity.Infrastructure;
 using Shouldly;
-using DomainTenantStatus = Gggs.BuildingBlocks.Domain.Abstractions.TenantStatus;
 
 namespace Gggs.Identity.UnitTests;
 
@@ -57,28 +56,29 @@ public sealed class CacheSerializationTests
     }
 
     [Fact]
-    public void TenantInfoSurvivesTheCache()
+    public void TheOrganisationSurvivesTheCache()
     {
-        // Cached on the sign-in path of every service, so a failure here would stop all of them.
-        TenantInfo original = new()
+        // Read on every signed-in request for the licence check, so a failure here would stop them all.
+        OrganisationInfo original = new()
         {
-            Id = Guid.CreateVersion7(),
+            CustomerId = Guid.CreateVersion7(),
             Code = "acme",
             Name = "Acme Manufacturing",
-            Status = DomainTenantStatus.Active,
-            IsolationTier = TenantIsolationTier.Pooled,
-            DataRegion = "centralindia",
+            Status = CustomerStatus.Active,
             CountryCode = "IN",
             DefaultTimeZone = "Asia/Kolkata",
             DefaultCurrency = "INR",
             DefaultLocale = "en-IN",
             EnabledFeatures = ["CoreHr", "Payroll"],
+            SeatLimit = 250,
         };
 
-        TenantInfo restored = RoundTrip(original);
+        OrganisationInfo restored = RoundTrip(original);
 
         restored.Code.ShouldBe("acme");
-        restored.Status.ShouldBe(DomainTenantStatus.Active);
+        restored.Status.ShouldBe(CustomerStatus.Active);
+        restored.IsOperational.ShouldBeTrue();
+        restored.SeatLimit.ShouldBe(250);
         restored.EnabledFeatures.ShouldContain("Payroll");
 
         // Case-insensitivity is implemented by explicit comparison for exactly this reason.

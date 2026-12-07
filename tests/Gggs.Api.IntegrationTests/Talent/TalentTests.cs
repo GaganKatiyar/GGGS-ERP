@@ -296,7 +296,7 @@ public sealed class TalentTests(PeopleOsApiFactory factory)
 
         // The daily pass lapses the certificate and, the course being mandatory, assigns it again.
         int sent = 0;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => sent = await services.GetRequiredService<LearningService>().DailyAsync(Ct));
+        await factory.RunAsWorkerAsync(async services => sent = await services.GetRequiredService<LearningService>().DailyAsync(Ct));
         sent.ShouldBeGreaterThanOrEqualTo(1);
         JsonElement[] after = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/learning/enrollments?employeeId={joiner}&courseId={assigned.Single(row => row.GetProperty("courseCode").GetString() == "COC").GetProperty("courseId").GetGuid()}", Ct))!;
         after.ShouldContain(row => row.GetProperty("status").GetString() == "Expired");

@@ -4,7 +4,7 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Employee.Domain;
 
 /// <summary>A qualification the employee holds: a degree, diploma or certificate course.</summary>
-public sealed class EmployeeEducation : TenantAggregateRoot
+public sealed class EmployeeEducation : AuditedAggregateRoot
 {
     private EmployeeEducation()
     {
@@ -51,7 +51,7 @@ public sealed class EmployeeEducation : TenantAggregateRoot
 }
 
 /// <summary>A job the employee held before joining: what the profile shows as prior experience.</summary>
-public sealed class EmployeeWorkExperience : TenantAggregateRoot
+public sealed class EmployeeWorkExperience : AuditedAggregateRoot
 {
     private EmployeeWorkExperience()
     {

@@ -1,11 +1,8 @@
 using Gggs.BuildingBlocks.Domain.Abstractions;
 using Gggs.BuildingBlocks.Jobs;
-using Gggs.BuildingBlocks.MultiTenancy;
 using Gggs.Data;
 using Gggs.Modules.Identity.Domain.Users;
 using Gggs.Modules.Platform.Application.Usage;
-using Gggs.Modules.Platform.Domain.Subscriptions;
-using Gggs.Modules.Platform.Domain.Tenants;
 using Gggs.Modules.Platform.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,74 +11,76 @@ using Shouldly;
 namespace Gggs.Api.IntegrationTests;
 
 /// <summary>
-/// The HR side of the handshake with the platform console: an organisation created in NaBPlatform is
-/// seeded here by the worker's platform-sync job, and the console's administrator requests are carried
-/// out inside the organisation - without the platform ever touching this database.
+/// The installation's side of the handshake with the platform console: requests the console makes
+/// for this customer are carried out here by the worker's platform-sync job, and the results reported
+/// back under the customer's id - without the console ever touching this database. Requests for any
+/// other customer belong to that customer's installation and are left alone.
 /// </summary>
 [Collection(nameof(ApiCollection))]
 public sealed class PlatformSyncTests(PeopleOsApiFactory factory)
 {
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
     [Fact]
-    public async Task AnOrganisationCreatedInTheConsole_IsSeededHere_AndItsAdministratorRequestsAreCarriedOut()
+    public async Task AnAdministratorRequest_IsCarriedOutOnce_AndReportedToTheConsole()
     {
-        string code = $"sync-{Guid.NewGuid():N}"[..20];
-        Guid tenantId;
-        Guid seedRequest = Guid.CreateVersion7();
-
-        // What the platform console writes: the organisation, its subscription and a seeding request.
-        await using (PlatformCatalogDbContext catalog = Catalog())
-        {
-            Plan plan = await catalog.Plans.FirstAsync(row => row.Code == "PRO", TestContext.Current.CancellationToken);
-            Tenant tenant = Tenant.Register(code, $"Customer {code}", "IN", "centralindia", "Asia/Kolkata", "INR", "en-IN", TenantIsolationTier.Pooled, DateTime.UtcNow);
-            tenant.CompleteProvisioning(DateTime.UtcNow);
-            tenantId = tenant.Id;
-            catalog.Tenants.Add(tenant);
-            catalog.Subscriptions.Add(Subscription.Start(tenant.Id, plan.Id, DateOnly.FromDateTime(DateTime.UtcNow), null, 50, null));
-            catalog.ProvisioningRequests.Add(Request(seedRequest, tenant.Id, ProvisioningRequestKind.SeedOrganisation, $"owner@{code}.example"));
-            await catalog.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
-        await RunSyncAsync();
-        await factory.DeliverEventsAsync();
-
-        await using (PlatformCatalogDbContext catalog = Catalog())
-        {
-            (await catalog.ProvisioningRequests.SingleAsync(row => row.Id == seedRequest, TestContext.Current.CancellationToken)).Status.ShouldBe(ProvisioningRequestStatus.Done);
-            (await catalog.TenantSeedStates.AnyAsync(row => row.TenantId == tenantId, TestContext.Current.CancellationToken)).ShouldBeTrue();
-        }
-
-        // Seeded from the event: the first administrator exists here, invited by email.
-        await using (AppDbContext db = factory.CreateContext(tenantId))
-        {
-            User owner = await db.Set<User>().SingleAsync(user => user.Email == $"owner@{code}.example", TestContext.Current.CancellationToken);
-            owner.Status.ShouldBe(UserStatus.Invited);
-            owner.InvitationTokenHash.ShouldNotBeNull();
-        }
-
-        // The console asks for another administrator; the next pass invites them and reports both.
+        string email = $"deputy-{Guid.NewGuid():N}@testco.example";
         Guid addRequest = Guid.CreateVersion7();
         await using (PlatformCatalogDbContext catalog = Catalog())
         {
-            catalog.ProvisioningRequests.Add(Request(addRequest, tenantId, ProvisioningRequestKind.AddAdministrator, $"deputy@{code}.example"));
-            await catalog.SaveChangesAsync(TestContext.Current.CancellationToken);
+            catalog.ProvisioningRequests.Add(Request(addRequest, PeopleOsApiFactory.CustomerId, ProvisioningRequestKind.AddAdministrator, email));
+            await catalog.SaveChangesAsync(Ct);
         }
 
         await RunSyncAsync();
 
         await using (PlatformCatalogDbContext catalog = Catalog())
         {
-            ProvisioningRequestRow done = await catalog.ProvisioningRequests.SingleAsync(row => row.Id == addRequest, TestContext.Current.CancellationToken);
+            ProvisioningRequestRow done = await catalog.ProvisioningRequests.SingleAsync(row => row.Id == addRequest, Ct);
             done.Status.ShouldBe(ProvisioningRequestStatus.Done, done.Result);
-            (await catalog.TenantAdministrators.Where(row => row.TenantId == tenantId).Select(row => row.Email).ToListAsync(TestContext.Current.CancellationToken))
-                .ShouldBe([$"owner@{code}.example", $"deputy@{code}.example"], ignoreOrder: true);
+            (await catalog.Administrators.Where(row => row.CustomerId == PeopleOsApiFactory.CustomerId).Select(row => row.Email).ToListAsync(Ct))
+                .ShouldContain(email);
         }
 
         // Running again changes nothing: a request is carried out once.
         await RunSyncAsync();
-        await using (AppDbContext db = factory.CreateContext(tenantId))
+        await using AppDbContext db = factory.CreateContext();
+        User deputy = await db.Set<User>().SingleAsync(user => user.Email == email, Ct);
+        deputy.Status.ShouldBe(UserStatus.Invited);
+    }
+
+    [Fact]
+    public async Task ARequestForAnotherCustomer_IsLeftForThatCustomersInstallation()
+    {
+        Guid request = Guid.CreateVersion7();
+        await using (PlatformCatalogDbContext catalog = Catalog())
         {
-            (await db.Set<User>().CountAsync(user => user.Email == $"deputy@{code}.example", TestContext.Current.CancellationToken)).ShouldBe(1);
+            catalog.ProvisioningRequests.Add(Request(request, Guid.CreateVersion7(), ProvisioningRequestKind.AddAdministrator, $"elsewhere-{Guid.NewGuid():N}@other.example"));
+            await catalog.SaveChangesAsync(Ct);
         }
+
+        await RunSyncAsync();
+
+        await using PlatformCatalogDbContext check = Catalog();
+        (await check.ProvisioningRequests.SingleAsync(row => row.Id == request, Ct)).Status.ShouldBe(ProvisioningRequestStatus.Pending);
+    }
+
+    [Fact]
+    public async Task ASeedingRequest_IsRefused_BecauseInstallationsAreSetUpOnTheServer()
+    {
+        Guid request = Guid.CreateVersion7();
+        await using (PlatformCatalogDbContext catalog = Catalog())
+        {
+            catalog.ProvisioningRequests.Add(Request(request, PeopleOsApiFactory.CustomerId, ProvisioningRequestKind.SeedOrganisation, "owner@testco.example"));
+            await catalog.SaveChangesAsync(Ct);
+        }
+
+        await RunSyncAsync();
+
+        await using PlatformCatalogDbContext check = Catalog();
+        ProvisioningRequestRow row = await check.ProvisioningRequests.SingleAsync(r => r.Id == request, Ct);
+        row.Status.ShouldBe(ProvisioningRequestStatus.Failed);
+        row.Result.ShouldNotBeNull().ShouldContain("--init");
     }
 
     [Fact]
@@ -90,28 +89,37 @@ public sealed class PlatformSyncTests(PeopleOsApiFactory factory)
         Guid request = Guid.CreateVersion7();
         await using (PlatformCatalogDbContext catalog = Catalog())
         {
-            catalog.ProvisioningRequests.Add(Request(request, PeopleOsApiFactory.SeededTenantId, ProvisioningRequestKind.ResendAdministratorInvitation, "nobody@testco.example"));
-            await catalog.SaveChangesAsync(TestContext.Current.CancellationToken);
+            catalog.ProvisioningRequests.Add(Request(request, PeopleOsApiFactory.CustomerId, ProvisioningRequestKind.ResendAdministratorInvitation, "nobody@testco.example"));
+            await catalog.SaveChangesAsync(Ct);
         }
 
         await RunSyncAsync();
 
         await using PlatformCatalogDbContext check = Catalog();
-        ProvisioningRequestRow row = await check.ProvisioningRequests.SingleAsync(r => r.Id == request, TestContext.Current.CancellationToken);
+        ProvisioningRequestRow row = await check.ProvisioningRequests.SingleAsync(r => r.Id == request, Ct);
         row.Status.ShouldBe(ProvisioningRequestStatus.Failed);
         row.Result.ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    public async Task JobHealth_IsReportedUnderTheCustomer()
+    {
+        await factory.RunAsWorkerAsync(services => ActivatorUtilities.CreateInstance<JobHealthReporter>(services, new NoJobs()).RunAsync());
+
+        await using PlatformCatalogDbContext check = Catalog();
+        (await check.JobHealth.AnyAsync(row => row.CustomerId == PeopleOsApiFactory.CustomerId, Ct)).ShouldBeTrue();
     }
 
     private PlatformCatalogDbContext Catalog() => new(
         new DbContextOptionsBuilder<PlatformCatalogDbContext>().UseSqlServer(factory.PlatformConnectionString).Options);
 
-    private Task RunSyncAsync() => factory.RunAsPlatformJobAsync(services =>
+    private Task RunSyncAsync() => factory.RunAsWorkerAsync(services =>
         ActivatorUtilities.CreateInstance<PlatformSyncJob>(services, new NoJobs()).RunAsync());
 
-    private static ProvisioningRequestRow Request(Guid id, Guid tenantId, ProvisioningRequestKind kind, string email) => new()
+    private static ProvisioningRequestRow Request(Guid id, Guid customerId, ProvisioningRequestKind kind, string email) => new()
     {
         Id = id,
-        TenantId = tenantId,
+        CustomerId = customerId,
         Kind = kind,
         Email = email,
         Status = ProvisioningRequestStatus.Pending,

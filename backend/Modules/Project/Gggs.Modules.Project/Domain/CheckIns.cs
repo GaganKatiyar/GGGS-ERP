@@ -79,7 +79,7 @@ public sealed record CheckInRules(
 }
 
 /// <summary>One row per organisation holding <see cref="CheckInRules"/>.</summary>
-public sealed class CheckInSettings : TenantAggregateRoot
+public sealed class CheckInSettings : AuditedAggregateRoot
 {
     private CheckInSettings()
     {
@@ -337,7 +337,7 @@ public sealed record CheckInReviewDetails(int? Rating, int? Delivery, int? Quali
 /// One person's update on one project for one day or week: what they did, what's next, what's in the
 /// way and how they feel about it - and then the reviewer's rating, fit and feedback.
 /// </summary>
-public sealed class ProjectCheckIn : TenantAggregateRoot
+public sealed class ProjectCheckIn : AuditedAggregateRoot
 {
     private ProjectCheckIn()
     {

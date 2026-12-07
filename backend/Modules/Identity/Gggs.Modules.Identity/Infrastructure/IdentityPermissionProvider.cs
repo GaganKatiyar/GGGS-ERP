@@ -41,10 +41,7 @@ public sealed class IdentityPermissionProvider(
             return PermissionSet.Empty;
         }
 
-        // Platform staff sign in to the platform console (its own application and database), never here.
-        return currentUser.IsPlatformStaff
-            ? PermissionSet.Empty
-            : await GetForUserAsync(currentUser.UserId, cancellationToken);
+        return await GetForUserAsync(currentUser.UserId, cancellationToken);
     }
 
     public async Task<PermissionSet> GetForUserAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -80,9 +77,7 @@ public sealed class IdentityPermissionProvider(
         return new PermissionSet(snapshot.Grants, snapshot.PermissionVersion);
     }
 
-    /// <summary>
-    /// Tenant-scoped, like <see cref="IGggsCache.RemoveAreaAsync"/> underneath it.
-    /// </summary>
+    /// <summary>Forgets cached permission sets after a change to someone's roles.</summary>
     public async Task InvalidateAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         // Drops the whole area rather than one key. The version-suffixed key for this user is

@@ -57,7 +57,7 @@ public static class StatutoryKeys
 }
 
 /// <summary>A salary component (spec §21): an earning, deduction, employer contribution or reimbursement, and how it is calculated.</summary>
-public sealed class SalaryComponent : TenantAggregateRoot
+public sealed class SalaryComponent : AuditedAggregateRoot
 {
     private SalaryComponent()
     {
@@ -210,7 +210,7 @@ public sealed record ComponentDefinition(
 /// A salary structure (spec §21, §23): which components make up a CTC and, where it differs from
 /// the component's default, how each is calculated for people on this structure.
 /// </summary>
-public sealed class SalaryStructure : TenantAggregateRoot
+public sealed class SalaryStructure : AuditedAggregateRoot
 {
     private SalaryStructure()
     {
@@ -270,7 +270,7 @@ public enum SalaryReason
 /// What an employee is paid from a date (spec §21, §23): their annual CTC and the structure it is laid
 /// out by. Never edited after it has been paid on - a change is a new salary from a later date.
 /// </summary>
-public sealed class EmployeeSalary : TenantAggregateRoot
+public sealed class EmployeeSalary : AuditedAggregateRoot
 {
     private EmployeeSalary()
     {
@@ -355,8 +355,8 @@ public enum TaxRegime
     Old = 2,
 }
 
-/// <summary>The tenant's payroll rules: pay day, proration, loss of pay, overtime, and the employer details on payslips and returns.</summary>
-public sealed class PayrollSettings : TenantAggregateRoot
+/// <summary>The organisation's payroll rules: pay day, proration, loss of pay, overtime, and the employer details on payslips and returns.</summary>
+public sealed class PayrollSettings : AuditedAggregateRoot
 {
     private PayrollSettings()
     {
@@ -454,7 +454,7 @@ public enum InputStatus
 }
 
 /// <summary>A one-off amount for one person's month (spec §21 "variable inputs"): overtime, a bonus, an incentive, a recovery.</summary>
-public sealed class PayrollInput : TenantAggregateRoot
+public sealed class PayrollInput : AuditedAggregateRoot
 {
     private PayrollInput()
     {
@@ -578,7 +578,7 @@ public sealed record DeclarationItem(string Section, string Description, decimal
 /// An employee's income-tax declaration for a financial year (Form 12BB): the regime, investments
 /// and other deductions, rent for HRA, and income from a previous employer. Payroll projects TDS from it.
 /// </summary>
-public sealed class TaxDeclaration : TenantAggregateRoot
+public sealed class TaxDeclaration : AuditedAggregateRoot
 {
     private TaxDeclaration()
     {
@@ -720,7 +720,7 @@ public enum RunStatus
 /// One month's payroll (spec §21 flow): inputs, calculation, review, approval, finalization (payslips),
 /// payment (bank file) and accounting. Once finalized its numbers never change.
 /// </summary>
-public sealed class PayrollRun : TenantAggregateRoot
+public sealed class PayrollRun : AuditedAggregateRoot
 {
     private PayrollRun()
     {
@@ -973,7 +973,7 @@ public sealed record TaxComputation(
     IReadOnlyList<TaxSectionClaim>? Sections = null);
 
 /// <summary>One employee's result in a run (spec §21): days, every line, the rules used, the tax projection and any issues.</summary>
-public sealed class PayrollRunItem : TenantAggregateRoot
+public sealed class PayrollRunItem : AuditedAggregateRoot
 {
     private PayrollRunItem()
     {
@@ -1098,7 +1098,7 @@ public sealed class PayrollRunItem : TenantAggregateRoot
 /// A published payslip (spec §21): a frozen copy of the employee's result, as it was when the run was
 /// finalized, with the details the employee needs on it.
 /// </summary>
-public sealed class Payslip : TenantAggregateRoot
+public sealed class Payslip : AuditedAggregateRoot
 {
     private Payslip()
     {

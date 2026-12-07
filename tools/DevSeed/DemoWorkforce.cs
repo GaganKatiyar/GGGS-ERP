@@ -1,4 +1,4 @@
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Attendance.Application;
@@ -11,7 +11,7 @@ using Gggs.Modules.Identity.Domain.Roles;
 using Gggs.Modules.Identity.Domain.Users;
 using Gggs.Modules.Organization.Domain;
 using Gggs.Modules.Platform.Contracts;
-using Gggs.Modules.Platform.Domain.Tenants;
+using Gggs.Modules.Platform.Domain.Settings;
 using Gggs.Modules.Workflow.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -161,7 +161,7 @@ internal static class DemoWorkforce
             return;
         }
 
-        ITenantClock clock = scope.GetRequiredService<ITenantClock>();
+        IOrganisationClock clock = scope.GetRequiredService<IOrganisationClock>();
         DateOnly today = await clock.TodayAsync();
         var people = await db.Set<EmployeeEntity>()
             .Where(employee => employee.ExitDate == null)
@@ -240,23 +240,23 @@ internal static class DemoWorkforce
         Console.WriteLine($"Demo workflows: {added} approval workflow(s) added.");
     }
 
-    /// <summary>The banner and logo of the demo organisation (platform settings; see TenantPresentationKeys).</summary>
+    /// <summary>The banner and logo of the demo organisation (platform settings; see OrganisationPresentationKeys).</summary>
     public static async Task SeedPresentationAsync(IServiceProvider scope)
     {
         AppDbContext db = scope.GetRequiredService<AppDbContext>();
-        await UpsertAsync(db, TenantPresentationKeys.Demo,
+        await UpsertAsync(db, OrganisationPresentationKeys.Demo,
             """{"enabled":true,"label":"DEMO ENVIRONMENT","message":"Sample company and data for demonstration only. Changes are reset regularly."}""");
-        await UpsertAsync(db, TenantPresentationKeys.Branding, """{"logoUrl":"/demo/demo-technologies-logo.svg"}""");
+        await UpsertAsync(db, OrganisationPresentationKeys.Branding, """{"logoUrl":"/demo/demo-technologies-logo.svg"}""");
         await db.SaveChangesAsync();
         Console.WriteLine("Demo presentation: banner and logo set.");
     }
 
     private static async Task UpsertAsync(AppDbContext db, string key, string json)
     {
-        TenantSetting? setting = await db.Set<TenantSetting>().FirstOrDefaultAsync(row => row.Module == TenantPresentationKeys.Module && row.Key == key);
+        OrganisationSetting? setting = await db.Set<OrganisationSetting>().FirstOrDefaultAsync(row => row.Module == OrganisationPresentationKeys.Module && row.Key == key);
         if (setting is null)
         {
-            db.Set<TenantSetting>().Add(TenantSetting.Create(TenantPresentationKeys.Module, key, json));
+            db.Set<OrganisationSetting>().Add(OrganisationSetting.Create(OrganisationPresentationKeys.Module, key, json));
         }
         else
         {

@@ -1,4 +1,3 @@
-using Gggs.BuildingBlocks.MultiTenancy;
 using Gggs.Composition;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -7,8 +6,7 @@ namespace Gggs.Data.Migrations;
 
 /// <summary>
 /// Design-time factory for <c>dotnet ef</c>, built from the same module catalog the hosts use so a
-/// migration always describes the database the application actually expects. Runs in platform
-/// scope, as migrations do.
+/// migration always describes the database the application actually expects.
 /// </summary>
 public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
@@ -23,9 +21,6 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
             .UseSqlServer(connectionString, DataExtensions.ConfigureSqlServer)
             .Options;
 
-        var tenantContext = new TenantContext();
-        tenantContext.BeginPlatformScope("ef-design-time");
-
-        return new AppDbContext(options, tenantContext, new ModelAssemblies(ModuleCatalog.ModelAssemblies));
+        return new AppDbContext(options, new ModelAssemblies(ModuleCatalog.ModelAssemblies));
     }
 }

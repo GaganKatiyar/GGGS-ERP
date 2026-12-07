@@ -27,7 +27,6 @@ public sealed class EngagementModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddScoped<SurveySweep>();
         services.AddScoped<SurveySweepJob>();
         services.AddHostedService<SurveyJobRegistration>();
     }
@@ -124,23 +123,16 @@ public sealed class EngagementModule : IModule
     }
 }
 
-/// <summary>Fans the daily survey sweep (open, close, remind) out to every tenant.</summary>
-[PlatformJob("Survey sweep: fans out one survey open, close and reminder pass per active tenant.")]
-internal sealed class SurveySweep(ITenantFanOutScheduler fanOut)
+internal sealed class SurveySweepJob(EngagementService engagement, ILogger<SurveySweepJob> logger)
 {
     public const string RecurringJobName = "engagement-survey-sweep";
 
-    public Task RunAsync() => fanOut.FanOutAsync<SurveySweepJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class SurveySweepJob(EngagementService engagement, ILogger<SurveySweepJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         (int opened, int closed, int reminded) = await engagement.SweepAsync(CancellationToken.None);
         if (opened + closed + reminded > 0)
         {
-            logger.LogInformation("Survey sweep for tenant {TenantId}: {Opened} opened, {Closed} closed, {Reminded} reminder(s).", tenantId, opened, closed, reminded);
+            logger.LogInformation("Survey sweep: {Opened} opened, {Closed} closed, {Reminded} reminder(s).", opened, closed, reminded);
         }
     }
 }
@@ -149,7 +141,7 @@ internal sealed class SurveyJobRegistration(IRecurringJobManager recurringJobs) 
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<SurveySweep>(SurveySweep.RecurringJobName, sweep => sweep.RunAsync(), "15 1 * * *");
+        recurringJobs.AddOrUpdate<SurveySweepJob>(SurveySweepJob.RecurringJobName, job => job.RunAsync(), "15 1 * * *");
         return Task.CompletedTask;
     }
 

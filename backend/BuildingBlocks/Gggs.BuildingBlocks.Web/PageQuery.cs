@@ -7,7 +7,7 @@ namespace Gggs.BuildingBlocks.Web;
 /// <para>
 /// Every property is nullable, and that is the entire point. Binding <see cref="PageRequest"/>
 /// directly makes its non-nullable <c>Page</c> a <b>required</b> query parameter, so
-/// <c>GET /api/v1/tenants</c> with no query string fails with a 400 - which is exactly how a
+/// <c>GET /api/v1/organisations</c> with no query string fails with a 400 - which is exactly how a
 /// client calls a list endpoint the first time.
 /// </para>
 /// <para>

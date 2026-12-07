@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Assets.Contracts;
@@ -151,7 +151,7 @@ internal sealed class SeparationService(
     INotifier notifier,
     IPermissionProvider permissions,
     ICurrentUser currentUser,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider,
     SeparationPolicyService policy,
     OffboardingService offboarding,

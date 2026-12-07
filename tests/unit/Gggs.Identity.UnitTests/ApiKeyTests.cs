@@ -18,7 +18,7 @@ public sealed class ApiKeyTests
     {
         (string key, string prefix, _) = ApiKeyFormat.Generate("north_star");
         ApiKeyParts parts = ApiKeyFormat.Parse(key)!;
-        parts.TenantCode.ShouldBe("north_star");
+        parts.OrganisationCode.ShouldBe("north_star");
         parts.Prefix.ShouldBe(prefix);
     }
 

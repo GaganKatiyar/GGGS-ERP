@@ -18,7 +18,7 @@ public sealed record AuditLogItem(
 /// Filters for <c>GET /api/v1/audit/logs</c>, layered on <see cref="Gggs.BuildingBlocks.Web.PageQuery"/>.
 /// <para>
 /// Free-text <c>search</c> is deliberately not supported here: the log has no single text column
-/// worth scanning, and a query without at least one of these filters over a large tenant's history
+/// worth scanning, and a query without at least one of these filters over a large organisation's history
 /// would be an expensive accident waiting to happen. <see cref="EntityType"/> and
 /// <see cref="EntityId"/> together give the common "history of this one record" view; the rest give
 /// the "what happened in this window" view.

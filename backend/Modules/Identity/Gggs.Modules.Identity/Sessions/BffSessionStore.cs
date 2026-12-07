@@ -36,7 +36,6 @@ public sealed class BffSessionStore(
     /// <summary>Creates a session for a freshly signed-in principal and returns the key the cookie carries.</summary>
     public async Task<string> CreateAsync(
         Guid userId,
-        Guid? tenantId,
         IReadOnlyList<SessionClaim> claims,
         string? userAgent,
         CancellationToken cancellationToken = default)
@@ -47,7 +46,6 @@ public sealed class BffSessionStore(
         var session = new BffSession
         {
             UserId = userId,
-            TenantId = tenantId,
             Claims = claims,
             SignedInAt = now,
             LastSeenAt = now,

@@ -23,7 +23,7 @@ public enum LifecycleStage
 /// record every lead, deal and ticket hangs off; once a booking for it is approved it also points at
 /// the ERP customer the booking created (or matched), so the two are never kept twice.
 /// </summary>
-public sealed class CrmCompany : TenantAggregateRoot
+public sealed class CrmCompany : AuditedAggregateRoot
 {
     private CrmCompany()
     {
@@ -151,7 +151,7 @@ public sealed record CompanyDetails(
     DateOnly? RenewalOn);
 
 /// <summary>A person at a company.</summary>
-public sealed class CrmContact : TenantAggregateRoot
+public sealed class CrmContact : AuditedAggregateRoot
 {
     private CrmContact()
     {
@@ -205,7 +205,7 @@ public enum LeadStatus
 /// Someone who may buy, worked until they are qualified into a deal or ruled out. A lead without an
 /// owner waits in the inbound queue.
 /// </summary>
-public sealed class CrmLead : TenantAggregateRoot
+public sealed class CrmLead : AuditedAggregateRoot
 {
     private CrmLead()
     {
@@ -325,7 +325,7 @@ public sealed record LeadDetails(
     string? Message);
 
 /// <summary>A deal: what we hope to sell a company, moving through the pipeline to won or lost.</summary>
-public sealed class CrmDeal : TenantAggregateRoot
+public sealed class CrmDeal : AuditedAggregateRoot
 {
     private CrmDeal()
     {
@@ -494,7 +494,7 @@ public enum ActivityKind
 }
 
 /// <summary>Something that happened, or a task to do, on a deal, lead or company.</summary>
-public sealed class CrmActivity : TenantAggregateRoot
+public sealed class CrmActivity : AuditedAggregateRoot
 {
     private CrmActivity()
     {

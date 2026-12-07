@@ -537,9 +537,9 @@ public sealed class TaskCollaborationTests(PeopleOsApiFactory factory)
 
         (await CreateTaskAsync(admin, project, NewTask("Does re-ranking help?", "Experiment"))).GetProperty("type").GetString().ShouldBe("Experiment");
 
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+        await factory.RunAsWorkerAsync(async services =>
         {
-            await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Gggs.Modules.Project.Application.ProjectCatalogSeeder>(services).SeedCurrentTenantAsync(Ct);
+            await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Gggs.Modules.Project.Application.ProjectCatalogSeeder>(services).SeedDefaultsAsync(Ct);
         });
         string[] roles = [.. (await admin.GetFromJsonAsync<JsonElement[]>("/api/v1/projects/roles", Ct))!.Select(role => role.GetProperty("code").GetString()!)];
         roles.ShouldContain("MLE");

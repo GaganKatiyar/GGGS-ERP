@@ -4,7 +4,7 @@ import Aura from '@primeuix/themes/aura';
 /**
  * Bridges the `--gggs-color-*` custom properties (styles.scss) into PrimeNG's own token system, so
  * a single source of truth recolors hand-rolled markup and PrimeNG components alike - without this,
- * changing `--gggs-color-primary` (tenant branding) would silently do nothing to PrimeNG components.
+ * changing `--gggs-color-primary` (the organisation's branding) would silently do nothing to PrimeNG components.
  * `primary` is the GGGS brand red as a full scale (its 600 step is the brand red itself); the colours
  * buttons and highlights use go through the tokens, so the header's palette picker recolours them.
  */

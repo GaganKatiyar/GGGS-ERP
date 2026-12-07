@@ -24,7 +24,7 @@ public enum AttendanceModes
 /// The attendance modes HR set for one employee. Without one, web and device punches are allowed, as
 /// they always were.
 /// </summary>
-public sealed class AttendanceProfile : TenantAggregateRoot
+public sealed class AttendanceProfile : AuditedAggregateRoot
 {
     public const AttendanceModes Default = AttendanceModes.Web | AttendanceModes.Device;
 
@@ -64,7 +64,7 @@ public enum PunchSource
 /// One clock-in or clock-out, stored as the instant it happened (UTC). Direction is not recorded:
 /// a day is judged by its first and last punch, which is what devices report reliably.
 /// </summary>
-public sealed class AttendancePunch : TenantAggregateRoot
+public sealed class AttendancePunch : AuditedAggregateRoot
 {
     private AttendancePunch()
     {
@@ -110,7 +110,7 @@ public enum AttendanceStatus
 /// A judged day, kept for reports and payroll. It is derived - from punches, the roster, leave and
 /// holidays - and recalculated whenever any of those change, so it is never edited directly.
 /// </summary>
-public sealed class AttendanceDay : TenantAggregateRoot
+public sealed class AttendanceDay : AuditedAggregateRoot
 {
     private AttendanceDay()
     {
@@ -171,7 +171,7 @@ public enum RegularizationStatus
 }
 
 /// <summary>"I forgot to punch": the times someone says they worked, recorded once approved.</summary>
-public sealed class RegularizationRequest : TenantAggregateRoot
+public sealed class RegularizationRequest : AuditedAggregateRoot
 {
     private RegularizationRequest()
     {
@@ -231,7 +231,7 @@ public sealed class RegularizationRequest : TenantAggregateRoot
 }
 
 /// <summary>A biometric or card reader whose punches are imported.</summary>
-public sealed class AttendanceDevice : TenantAggregateRoot
+public sealed class AttendanceDevice : AuditedAggregateRoot
 {
     private AttendanceDevice()
     {
@@ -283,7 +283,7 @@ public sealed record DayEvaluation(
     bool IsRegularized,
     string? Note);
 
-/// <summary>The day as scheduled, in the tenant's local time.</summary>
+/// <summary>The day as scheduled, in the organisation's local time.</summary>
 public sealed record DaySchedule(
     string ShiftName,
     DateTime ScheduledStart,

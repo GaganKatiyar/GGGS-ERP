@@ -19,7 +19,7 @@ public enum PresalesStatus
 }
 
 /// <summary>A rep asking presales for help on a deal: understand the need, design it, estimate it.</summary>
-public sealed class CrmPresalesRequest : TenantAggregateRoot
+public sealed class CrmPresalesRequest : AuditedAggregateRoot
 {
     private CrmPresalesRequest()
     {
@@ -85,7 +85,7 @@ public sealed record EstimateLine(string Role, decimal Hours, decimal Rate)
 /// Presales' effort estimate for a deal: roles, hours and rates, plus contingency and margin, giving
 /// the price. Submitted for approval through Workflow; a new version supersedes the last.
 /// </summary>
-public sealed class CrmEstimate : TenantAggregateRoot
+public sealed class CrmEstimate : AuditedAggregateRoot
 {
     private CrmEstimate()
     {
@@ -189,7 +189,7 @@ public enum ProposalStatus
 /// The offer we send: scope, price (from an estimate or typed in) and discount. A discount above the
 /// organisation's limit needs approval through Workflow before it can be sent.
 /// </summary>
-public sealed class CrmProposal : TenantAggregateRoot
+public sealed class CrmProposal : AuditedAggregateRoot
 {
     private CrmProposal()
     {
@@ -319,7 +319,7 @@ public sealed record HandoverItem(string Text, bool Done, string? Note);
 /// Handing a won deal to delivery: a checklist that ends with delivery accepting it. The customer and
 /// project themselves come from approving the deal's Sales booking.
 /// </summary>
-public sealed class CrmHandover : TenantAggregateRoot
+public sealed class CrmHandover : AuditedAggregateRoot
 {
     public static readonly IReadOnlyList<string> DefaultItems =
     [

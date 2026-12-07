@@ -1,5 +1,4 @@
 ﻿using System;
-using Gggs.BuildingBlocks.Persistence;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable

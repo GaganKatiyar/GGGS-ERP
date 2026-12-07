@@ -32,12 +32,11 @@ public sealed class RewardsModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedRewardsOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedRewardsOnInstallation>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ApproveRecognitionOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, RejectRecognitionOnRejection>();
         services.AddGggsEventConsumer<ReviewReleasedIntegrationEvent, RewardOnReviewReleased>();
         services.AddGggsEventConsumer<CourseCompletedIntegrationEvent, RewardOnCourseCompleted>();
-        services.AddScoped<RewardSweep>();
         services.AddScoped<RewardSweepJob>();
         services.AddHostedService<RewardJobRegistration>();
     }
@@ -122,10 +121,10 @@ public sealed class RewardsModule : IModule
     }
 }
 
-internal sealed class SeedRewardsOnTenantProvisioned(RewardSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedRewardsOnInstallation(RewardSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
 internal sealed class ApproveRecognitionOnApproval(RewardService rewards) : IIntegrationEventConsumer<WorkflowApprovedIntegrationEvent>
@@ -158,23 +157,16 @@ internal sealed class RewardOnCourseCompleted(RewardService rewards) : IIntegrat
     }
 }
 
-/// <summary>Fans the daily rewards sweep (anniversaries, expiry, expiry warnings) out to every tenant.</summary>
-[PlatformJob("Rewards sweep: fans out one anniversary and expiry pass per active tenant.")]
-internal sealed class RewardSweep(ITenantFanOutScheduler fanOut)
+internal sealed class RewardSweepJob(RewardService rewards, ILogger<RewardSweepJob> logger)
 {
     public const string RecurringJobName = "rewards-sweep";
 
-    public Task RunAsync() => fanOut.FanOutAsync<RewardSweepJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class RewardSweepJob(RewardService rewards, ILogger<RewardSweepJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         (int anniversaries, int expired, int warned) = await rewards.SweepAsync(CancellationToken.None);
         if (anniversaries + expired + warned > 0)
         {
-            logger.LogInformation("Rewards sweep for tenant {TenantId}: {Anniversaries} anniversary award(s), {Expired} credit(s) lapsed, {Warned} expiry warning(s).", tenantId, anniversaries, expired, warned);
+            logger.LogInformation("Rewards sweep: {Anniversaries} anniversary award(s), {Expired} credit(s) lapsed, {Warned} expiry warning(s).", anniversaries, expired, warned);
         }
     }
 }
@@ -183,7 +175,7 @@ internal sealed class RewardJobRegistration(IRecurringJobManager recurringJobs) 
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<RewardSweep>(RewardSweep.RecurringJobName, sweep => sweep.RunAsync(), "30 0 * * *");
+        recurringJobs.AddOrUpdate<RewardSweepJob>(RewardSweepJob.RecurringJobName, job => job.RunAsync(), "30 0 * * *");
         return Task.CompletedTask;
     }
 

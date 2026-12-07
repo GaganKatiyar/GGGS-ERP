@@ -23,7 +23,7 @@ public sealed class SignInTests(PeopleOsApiFactory factory)
 
         HttpResponseMessage response = await client.PostAsJsonAsync(
             "/bff/login",
-            new { Email = PeopleOsApiFactory.SeededUserEmail, Password = PeopleOsApiFactory.SeededPassword, TenantCode = PeopleOsApiFactory.SeededTenantCode },
+            new { Email = PeopleOsApiFactory.SeededUserEmail, Password = PeopleOsApiFactory.SeededPassword },
             TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -59,45 +59,6 @@ public sealed class SignInTests(PeopleOsApiFactory factory)
 
         unknown.ErrorCode.ShouldBe(wrongPassword.ErrorCode);
         unknown.Succeeded.ShouldBe(wrongPassword.Succeeded);
-    }
-
-    [Fact]
-    public async Task AnUnknownTenantIsRefusedIdenticallyToo()
-    {
-        // Otherwise the sign-in page reveals which companies are on the platform.
-        using HttpClient client = factory.CreateWebClient();
-
-        HttpResponseMessage response = await client.PostAsJsonAsync(
-            "/bff/login",
-            new { Email = PeopleOsApiFactory.SeededUserEmail, Password = PeopleOsApiFactory.SeededPassword, TenantCode = "no-such-customer" },
-            TestContext.Current.CancellationToken);
-
-        SignInBody? body = await response.Content.ReadFromJsonAsync<SignInBody>(TestContext.Current.CancellationToken);
-
-        body!.Succeeded.ShouldBeFalse();
-        body.ErrorCode.ShouldBe("INVALID_CREDENTIALS");
-    }
-
-    [Fact]
-    public async Task TheRightPasswordInTheWrongTenantIsRefused()
-    {
-        // Users are tenant-owned. Knowing a valid credential for one customer must not open an
-        // account at another, even when the address is the same.
-        using HttpClient client = factory.CreateWebClient();
-
-        HttpResponseMessage response = await client.PostAsJsonAsync(
-            "/bff/login",
-            new
-            {
-                Email = PeopleOsApiFactory.SeededUserEmail,
-                Password = PeopleOsApiFactory.SeededPassword,
-                TenantCode = PeopleOsApiFactory.OtherTenantCode,
-            },
-            TestContext.Current.CancellationToken);
-
-        SignInBody? body = await response.Content.ReadFromJsonAsync<SignInBody>(TestContext.Current.CancellationToken);
-
-        body!.Succeeded.ShouldBeFalse();
     }
 
     [Fact]
@@ -158,7 +119,7 @@ public sealed class SignInTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
-    public async Task AfterSigningIn_TheSessionIdentifiesTheUserAndTheirTenant()
+    public async Task AfterSigningIn_TheSessionIdentifiesTheUserAndTheirOrganisation()
     {
         using HttpClient client = factory.CreateWebClient();
 
@@ -169,8 +130,9 @@ public sealed class SignInTests(PeopleOsApiFactory factory)
             TestContext.Current.CancellationToken);
 
         me!.Email.ShouldBe(PeopleOsApiFactory.SeededUserEmail);
-        me.Tenant.ShouldNotBeNull();
-        me.Tenant.Id.ShouldBe(PeopleOsApiFactory.SeededTenantId);
+        me.Organisation.ShouldNotBeNull();
+        me.Organisation.Id.ShouldBe(PeopleOsApiFactory.CustomerId);
+        me.Organisation.Code.ShouldBe(PeopleOsApiFactory.CustomerCode);
         me.UserType.ShouldBe(nameof(UserType.TenantUser));
     }
 
@@ -178,7 +140,7 @@ public sealed class SignInTests(PeopleOsApiFactory factory)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync(
             "/bff/login",
-            new { Email = email, Password = password, TenantCode = PeopleOsApiFactory.SeededTenantCode },
+            new { Email = email, Password = password },
             TestContext.Current.CancellationToken);
 
         return (await response.Content.ReadFromJsonAsync<SignInBody>(TestContext.Current.CancellationToken))!;
@@ -186,7 +148,7 @@ public sealed class SignInTests(PeopleOsApiFactory factory)
 
     private sealed record SignInBody(bool Succeeded, string? ErrorCode, bool MustChangePassword, DateTime? LockoutEndDate);
 
-    private sealed record CurrentUserBody(Guid UserId, string DisplayName, string Email, TenantBody? Tenant, Guid? EmployeeId, string UserType);
+    private sealed record CurrentUserBody(Guid UserId, string DisplayName, string Email, OrganisationBody? Organisation, Guid? EmployeeId, string UserType);
 
-    private sealed record TenantBody(Guid Id, string Code);
+    private sealed record OrganisationBody(Guid Id, string Code);
 }

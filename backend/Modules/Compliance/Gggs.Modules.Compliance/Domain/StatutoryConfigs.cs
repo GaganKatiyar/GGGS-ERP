@@ -219,7 +219,7 @@ public sealed record RuleSeed(string Code, string Name, StatutoryRuleType Type, 
 public sealed record ObligationSeed(string Code, ObligationDetails Details);
 
 /// <summary>
-/// India's statutory schemes as they stood when this was written, seeded into every tenant as
+/// India's statutory schemes as they stood when this was written, seeded into every installation as
 /// published version 1 (spec §22: configurable, never hard-coded). When a rate changes, a new
 /// version is published in the compliance centre - nothing here is read after seeding.
 /// </summary>

@@ -38,7 +38,7 @@ public interface IEmployeeDirectory
 
     Task<IReadOnlyList<EmployeeSummary>> GetManyAsync(IEnumerable<Guid> employeeIds, CancellationToken cancellationToken = default);
 
-    /// <summary>Whether the id is an employee of the current tenant who has not exited.</summary>
+    /// <summary>Whether the id is an employee of the organisation who has not exited.</summary>
     Task<bool> IsActiveAsync(Guid employeeId, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -68,7 +68,7 @@ public interface IEmployeeDirectory
 
     /// <summary>
     /// The employees the caller's grant of <paramref name="permission"/> reaches, or null when it
-    /// reaches everyone (tenant scope) - so a list can filter by the set without loading it whole.
+    /// reaches everyone (organisation-wide scope) - so a list can filter by the set without loading it whole.
     /// </summary>
     Task<IReadOnlyCollection<Guid>?> InScopeIdsAsync(string permission, CancellationToken cancellationToken = default);
 

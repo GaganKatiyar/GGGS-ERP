@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using Gggs.BuildingBlocks.MultiTenancy;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -10,7 +9,7 @@ public sealed class FileSystemStorageOptions
 {
     public const string SectionName = "Gggs:Storage:FileSystem";
 
-    /// <summary>Root folder or UNC share holding every tenant folder.</summary>
+    /// <summary>Root folder or UNC share holding this installation's files, for example <c>D:\PeopleOS\gggs\files</c>.</summary>
     public string RootPath { get; set; } = string.Empty;
 }
 
@@ -24,7 +23,6 @@ public sealed class FileSystemStorageOptions
 /// </summary>
 public sealed class FileSystemFileStorage(
     IOptions<FileSystemStorageOptions> options,
-    ITenantContext tenantContext,
     ILogger<FileSystemFileStorage> logger) : IFileStorage
 {
     private readonly string _rootPath = string.IsNullOrWhiteSpace(options.Value.RootPath)
@@ -36,7 +34,7 @@ public sealed class FileSystemFileStorage(
     {
         ArgumentNullException.ThrowIfNull(file);
 
-        string storageKey = TenantStorageKey.Build(tenantContext, file.RelativeKey);
+        string storageKey = StorageKey.Sanitize(file.RelativeKey);
         string fullPath = ResolveFullPath(storageKey);
 
         Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
@@ -87,14 +85,21 @@ public sealed class FileSystemFileStorage(
         CancellationToken cancellationToken = default)
         => Task.FromResult<Uri?>(null);
 
-    public Task PurgeTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    public Task PurgeAllAsync(CancellationToken cancellationToken = default)
     {
-        string tenantFolder = Path.Combine(_rootPath, TenantStorageKey.ContainerFor(tenantId));
-
-        if (Directory.Exists(tenantFolder))
+        if (Directory.Exists(_rootPath))
         {
-            Directory.Delete(tenantFolder, recursive: true);
-            logger.LogWarning("Purged all stored files for tenant {TenantId}.", tenantId);
+            foreach (string folder in Directory.EnumerateDirectories(_rootPath))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+
+            foreach (string file in Directory.EnumerateFiles(_rootPath))
+            {
+                File.Delete(file);
+            }
+
+            logger.LogWarning("Purged all stored files under {RootPath}.", _rootPath);
         }
 
         return Task.CompletedTask;
@@ -107,8 +112,7 @@ public sealed class FileSystemFileStorage(
     /// </summary>
     private string ResolveFullPath(string storageKey)
     {
-        (string container, string relativeKey) = TenantStorageKey.Resolve(tenantContext, storageKey);
-        string candidate = Path.GetFullPath(Path.Combine(_rootPath, container, relativeKey));
+        string candidate = Path.GetFullPath(Path.Combine(_rootPath, StorageKey.Sanitize(storageKey)));
 
         if (!candidate.StartsWith(_rootPath, StringComparison.OrdinalIgnoreCase))
         {

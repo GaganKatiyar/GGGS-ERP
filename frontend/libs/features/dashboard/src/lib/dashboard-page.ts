@@ -384,7 +384,7 @@ export class DashboardPage {
   protected readonly session = inject(SessionStore);
   protected readonly isEmployee = Boolean(this.session.user()?.employeeId);
   protected readonly canApprove = this.permissions.has('workflow.task.view');
-  /** The clock-in card: an employee who punches, in a tenant whose plan includes Time. */
+  /** The clock-in card: an employee who punches, in an organisation whose licence includes Time. */
   protected readonly canClockIn = this.selfService('self.attendance.punch') && this.permissions.hasFeature('Time');
   protected readonly canSeeExecutive = this.permissions.has('report.executive.view');
   protected readonly approvals = signal<number | null>(null);

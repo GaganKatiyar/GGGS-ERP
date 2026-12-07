@@ -11,7 +11,7 @@ using Gggs.Modules.Workflow.Contracts;
 namespace Gggs.Modules.Notification;
 
 /// <summary>
-/// Notifications (spec §108): templates per tenant, the in-app inbox, and email through a channel
+/// Notifications (spec §108): templates per organisation, the in-app inbox, and email through a channel
 /// port. Other modules call <see cref="INotifier"/>; this module also listens to the events that
 /// always notify someone (approvals, invitations).
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class NotificationModule : IModule
         ArgumentNullException.ThrowIfNull(context);
 
         services.AddOptions<NotificationOptions>().Bind(context.Configuration.GetSection(NotificationOptions.SectionName));
-        services.AddScoped<Gggs.Modules.Platform.Contracts.ITenantUsageProbe, Application.NotificationUsageProbe>();
+        services.AddScoped<Gggs.Modules.Platform.Contracts.IUsageProbe, Application.NotificationUsageProbe>();
         services.AddScoped<INotifier, Notifier>();
         services.AddScoped<NotificationPreferences>();
         services.AddScoped<NotificationTemplateSeeder>();
@@ -55,15 +55,12 @@ public sealed class NotificationModule : IModule
         ArgumentNullException.ThrowIfNull(context);
 
         services.AddScoped<IOneTimeNotices, OneTimeNotices>();
-        services.AddScoped<NotificationTemplateSweep>();
         services.AddScoped<NotificationTemplateJob>();
         services.AddHostedService<NotificationTemplateJobRegistration>();
-        services.AddScoped<EmailLogCleanupSweep>();
         services.AddScoped<EmailLogCleanupJob>();
-        services.AddScoped<EmailRetrySweep>();
         services.AddScoped<EmailRetryJob>();
         services.AddHostedService<EmailUpkeepJobRegistration>();
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedTemplatesOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedTemplatesOnInstallation>();
         services.AddGggsEventConsumer<EmailQueuedIntegrationEvent, DeliverQueuedEmail>();
         services.AddGggsEventConsumer<SmsQueuedIntegrationEvent, DeliverQueuedSms>();
         services.AddGggsEventConsumer<WorkflowTaskAssignedIntegrationEvent, NotifyTaskAssigned>();

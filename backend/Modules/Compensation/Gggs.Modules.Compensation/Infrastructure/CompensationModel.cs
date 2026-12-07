@@ -21,8 +21,8 @@ internal sealed class CompensationModel : IModuleModel
             entity.Property(band => band.Midpoint).HasPrecision(18, 2);
             entity.Property(band => band.Maximum).HasPrecision(18, 2);
             entity.Property(band => band.Notes).HasMaxLength(500);
-            entity.HasIndex(band => new { band.TenantId, band.LevelId, band.Currency, band.EffectiveFrom })
-                .HasDatabaseName("UX_SalaryBand_TenantId_Level_Currency_From")
+            entity.HasIndex(band => new { band.LevelId, band.Currency, band.EffectiveFrom })
+                .HasDatabaseName("UX_SalaryBand_Level_Currency_From")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(band => band.DomainEvents);
@@ -51,8 +51,8 @@ internal sealed class CompensationModel : IModuleModel
             entity.Property(revision => revision.PerformanceRating).HasMaxLength(50);
             entity.Property(revision => revision.ApplyError).HasMaxLength(500);
             entity.HasOne<CompensationCycle>().WithMany().HasForeignKey(revision => revision.CycleId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(revision => new { revision.TenantId, revision.EmployeeId, revision.EffectiveDate }).HasDatabaseName("IX_CompensationRevision_TenantId_Employee_Date");
-            entity.HasIndex(revision => new { revision.TenantId, revision.CycleId }).HasDatabaseName("IX_CompensationRevision_TenantId_Cycle");
+            entity.HasIndex(revision => new { revision.EmployeeId, revision.EffectiveDate }).HasDatabaseName("IX_CompensationRevision_Employee_Date");
+            entity.HasIndex(revision => revision.CycleId).HasDatabaseName("IX_CompensationRevision_Cycle");
             entity.Ignore(revision => revision.IncreasePercent);
             entity.Ignore(revision => revision.DomainEvents);
         });
@@ -65,7 +65,7 @@ internal sealed class CompensationModel : IModuleModel
             entity.Property(award => award.Amount).HasPrecision(18, 2);
             entity.Property(award => award.Currency).HasMaxLength(3);
             entity.Property(award => award.Reason).HasMaxLength(500);
-            entity.HasIndex(award => new { award.TenantId, award.EmployeeId, award.PayoutMonth }).HasDatabaseName("IX_VariablePayAward_TenantId_Employee_Month");
+            entity.HasIndex(award => new { award.EmployeeId, award.PayoutMonth }).HasDatabaseName("IX_VariablePayAward_Employee_Month");
             entity.Ignore(award => award.DomainEvents);
         });
 
@@ -80,7 +80,7 @@ internal sealed class CompensationModel : IModuleModel
             entity.Property(grant => grant.FairValuePerUnit).HasPrecision(18, 4);
             entity.Property(grant => grant.Currency).HasMaxLength(3);
             entity.Property(grant => grant.Notes).HasMaxLength(1000);
-            entity.HasIndex(grant => new { grant.TenantId, grant.EmployeeId }).HasDatabaseName("IX_EquityGrant_TenantId_Employee");
+            entity.HasIndex(grant => grant.EmployeeId).HasDatabaseName("IX_EquityGrant_Employee");
             entity.Ignore(grant => grant.DomainEvents);
         });
     }

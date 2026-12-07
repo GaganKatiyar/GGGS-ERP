@@ -81,7 +81,7 @@ internal static class PlatformServicesApi
     public static async Task<WorkflowStartResult> StartAsync(PeopleOsApiFactory factory, Guid requester, decimal amount = 5000m)
     {
         WorkflowStartResult result = null!;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+        await factory.RunAsWorkerAsync(async services =>
         {
             result = await services.GetRequiredService<IWorkflowStarter>().StartAsync(
                 new WorkflowStartRequest

@@ -14,11 +14,11 @@ public enum PlanEdition
 /// <summary>
 /// A sellable plan and the features it includes.
 /// <para>
-/// Platform-owned: plans are our catalogue, identical for every customer. What varies per tenant is
+/// Platform-owned: plans are our catalogue, identical for every customer. What varies per customer is
 /// which plan they hold and any agreed exceptions, both of which live on the subscription.
 /// </para>
 /// </summary>
-public sealed class Plan : AggregateRoot, IPlatformOwned, IAuditable, IActivatable
+public sealed class Plan : AggregateRoot, IAuditable, IActivatable
 {
     private readonly List<string> _featureCodes = [];
 

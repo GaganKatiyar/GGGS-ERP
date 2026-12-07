@@ -22,7 +22,7 @@ public sealed class MasterDataModule : IModule
     }
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
-        => services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedMasterDataOnTenantProvisioned>();
+        => services.AddScoped<IInstallationSeeder, SeedMasterDataOnInstallation>();
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapMasterDataEndpoints();
 }

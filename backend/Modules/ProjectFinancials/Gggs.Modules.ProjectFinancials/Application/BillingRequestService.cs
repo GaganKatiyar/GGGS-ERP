@@ -3,7 +3,7 @@ using System.Net.Mail;
 using System.Text;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Client.Contracts;
@@ -37,7 +37,7 @@ internal sealed class BillingRequestService(
     IUserAccounts accounts,
     INotifier notifier,
     ICurrentUser currentUser,
-    ITenantClock clock,
+    IOrganisationClock clock,
     BillingFileService files)
 {
     private sealed record ProjectContext(ProjectFinancialFacts Fact, FinanceInput Input, ProjectFinanceProfile? Profile, decimal? Contract);

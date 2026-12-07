@@ -15,8 +15,8 @@ public sealed record ChannelBody(Guid? ConnectionId);
 
 public sealed record ChannelTestBody(string To);
 
-/// <summary>Sets which connection sends the tenant's email and SMS, and sends through it for the Notification module.</summary>
-internal sealed class ChannelService(AppDbContext dbContext, IIntegrationConnections connections) : ITenantMessageSender
+/// <summary>Sets which connection sends the organisation's email and SMS, and sends through it for the Notification module.</summary>
+internal sealed class ChannelService(AppDbContext dbContext, IIntegrationConnections connections) : IOrganisationMessageSender
 {
     private static readonly string[] Channels = [IntegrationChannels.Email, IntegrationChannels.Sms];
 

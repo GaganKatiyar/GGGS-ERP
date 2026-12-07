@@ -46,21 +46,21 @@ public static class LookupLists
 }
 
 /// <summary>
-/// In-process lookup validation for other modules (ADR-12): "is this a code the tenant uses?"
+/// In-process lookup validation for other modules (ADR-12): "is this a code the organisation uses?"
 /// without reading another module's tables.
 /// </summary>
 public interface IMasterDataLookup
 {
-    /// <summary>True when <paramref name="code"/> is an active value of <paramref name="listCode"/> for the current tenant.</summary>
+    /// <summary>True when <paramref name="code"/> is an active value of <paramref name="listCode"/> for the organisation.</summary>
     Task<bool> IsValidAsync(string listCode, string code, CancellationToken cancellationToken = default);
 
-    /// <summary>Labels for the given codes; codes the tenant does not use are left out.</summary>
+    /// <summary>Labels for the given codes; codes the organisation does not use are left out.</summary>
     Task<IReadOnlyDictionary<string, string>> GetLabelsAsync(
         string listCode,
         IEnumerable<string> codes,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Every active value of the list, in the tenant's display order: what a screen offers to choose from.</summary>
+    /// <summary>Every active value of the list, in the organisation's display order: what a screen offers to choose from.</summary>
     Task<IReadOnlyList<LookupOption>> ValuesAsync(string listCode, CancellationToken cancellationToken = default);
 }
 

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Identity.Domain.Users;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -75,7 +75,6 @@ public sealed class SessionRevalidationTests(PeopleOsApiFactory factory)
 
         await using (AsyncServiceScope scope = host.Services.CreateAsyncScope())
         {
-            scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(PeopleOsApiFactory.SeededTenantId);
             AppDbContext context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
             User user = await context.Set<User>().SingleAsync(
@@ -111,7 +110,7 @@ public sealed class SessionRevalidationTests(PeopleOsApiFactory factory)
 
         using HttpResponseMessage response = await browser.PostAsJsonAsync(
             "/bff/login",
-            new { Email = email, Password = password, TenantCode = PeopleOsApiFactory.SeededTenantCode },
+            new { Email = email, Password = password },
             TestContext.Current.CancellationToken);
 
         if (!response.IsSuccessStatusCode)

@@ -216,7 +216,7 @@ public sealed class EmailSenderTests(PeopleOsApiFactory factory)
 
     private async Task NotifyAsync(string code, string address, IReadOnlyDictionary<string, string> values)
     {
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
         {
             await provider.GetRequiredService<INotifier>().NotifyAsync(new NotificationRequest(code, [new NotificationRecipient(Email: address)], values), Ct);
             await provider.GetRequiredService<AppDbContext>().SaveChangesAsync(Ct);
@@ -227,7 +227,7 @@ public sealed class EmailSenderTests(PeopleOsApiFactory factory)
     private async Task<EmailMessage> EmailAsync(string address)
     {
         EmailMessage? email = null;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
             email = await provider.GetRequiredService<AppDbContext>().Set<EmailMessage>().AsNoTracking().SingleAsync(row => row.ToAddress == address, Ct));
         return email!;
     }

@@ -2,7 +2,7 @@ using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -114,7 +114,7 @@ internal sealed class LearningService(
     ICurrentUser currentUser,
     INotifier notifier,
     IIntegrationEventPublisher publisher,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     // ----- Catalogue ----------------------------------------------------------------------------
 
@@ -595,10 +595,10 @@ internal sealed class LearningService(
     }
 }
 
-/// <summary>Seeds a tenant's default compliance courses.</summary>
+/// <summary>Seeds an organisation's default compliance courses.</summary>
 public sealed class LearningSeeder(AppDbContext dbContext)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         HashSet<string> codes = [.. await dbContext.Courses.IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete]).Select(row => row.Code).ToListAsync(cancellationToken)];
         int added = 0;

@@ -33,7 +33,7 @@ internal static class TalentDemo
     public static async Task SeedAsync(IServiceProvider scope)
     {
         await TopUpRolesAsync(scope);
-        int courses = await scope.GetRequiredService<LearningSeeder>().SeedCurrentTenantAsync();
+        int courses = await scope.GetRequiredService<LearningSeeder>().SeedDefaultsAsync();
         Console.WriteLine($"Learning: {courses} default course(s) added.");
 
         AppDbContext db = scope.GetRequiredService<AppDbContext>();

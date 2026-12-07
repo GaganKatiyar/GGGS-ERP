@@ -44,7 +44,7 @@ public sealed record MessageDraft(
 /// One per campaign. Everything is frozen once it starts, so two halves of one send never say
 /// different things.
 /// </summary>
-public sealed class CrmCampaignMessage : TenantAggregateRoot
+public sealed class CrmCampaignMessage : AuditedAggregateRoot
 {
     public const int MostPerDay = 100_000;
 
@@ -279,7 +279,7 @@ public enum RecipientStatus
 /// One person a campaign emails, and everything that happened to their email. The row is also the
 /// answer to "has this person had this campaign": one per address per campaign, never two.
 /// </summary>
-public sealed class CrmCampaignRecipient : TenantAggregateRoot
+public sealed class CrmCampaignRecipient : AuditedAggregateRoot
 {
     public const int MostAttempts = 3;
 
@@ -351,7 +351,7 @@ public sealed class CrmCampaignRecipient : TenantAggregateRoot
 }
 
 /// <summary>Reusable copy to start a campaign email from. A campaign takes its own copy, so editing a template never changes one.</summary>
-public sealed class CrmEmailTemplate : TenantAggregateRoot
+public sealed class CrmEmailTemplate : AuditedAggregateRoot
 {
     private CrmEmailTemplate()
     {
@@ -400,7 +400,7 @@ public enum AudiencePersonSource
 }
 
 /// <summary>Someone added to an audience by hand or from a file: people who are not in the CRM.</summary>
-public sealed class CrmAudiencePerson : TenantAggregateRoot
+public sealed class CrmAudiencePerson : AuditedAggregateRoot
 {
     private CrmAudiencePerson()
     {
@@ -435,7 +435,7 @@ public sealed class CrmAudiencePerson : TenantAggregateRoot
 }
 
 /// <summary>The organisation's marketing email settings: set once.</summary>
-public sealed class CrmMarketingSettings : TenantAggregateRoot
+public sealed class CrmMarketingSettings : AuditedAggregateRoot
 {
     public const int DefaultDailyLimit = 1000;
 

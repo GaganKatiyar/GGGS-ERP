@@ -1,4 +1,4 @@
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Modules.MasterData.Contracts;
 using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.ProjectFinancials.Contracts;
@@ -16,7 +16,7 @@ internal sealed class MilestoneService(
     IProjectDirectory projects,
     IProjectFinanceSetup finance,
     ICurrencyRates rates,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     private static readonly BookingStatus[] Shown = [BookingStatus.Approved, BookingStatus.Submitted];
 

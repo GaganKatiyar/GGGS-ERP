@@ -23,8 +23,8 @@ public sealed class HelpEndpointTests(PeopleOsApiFactory factory)
     [Fact]
     public async Task AnAdministratorsNote_IsReadByEveryone_AndAnEmptiedNoteDisappears()
     {
-        using HttpClient admin = factory.CreateClientFor(PeopleOsApiFactory.SeededTenantId, Permissions.Admin.SettingManage);
-        using HttpClient employee = factory.CreateClientFor(PeopleOsApiFactory.SeededTenantId, Permissions.Self.ProfileView);
+        using HttpClient admin = factory.CreateClientFor(Permissions.Admin.SettingManage);
+        using HttpClient employee = factory.CreateClientFor(Permissions.Self.ProfileView);
 
         HttpResponseMessage saved = await admin.PutAsJsonAsync(
             "/api/v1/help/notes/me.leave",
@@ -46,7 +46,7 @@ public sealed class HelpEndpointTests(PeopleOsApiFactory factory)
     [Fact]
     public async Task OnlySettingsManagers_WriteNotes()
     {
-        using HttpClient employee = factory.CreateClientFor(PeopleOsApiFactory.SeededTenantId, Permissions.Self.ProfileView);
+        using HttpClient employee = factory.CreateClientFor(Permissions.Self.ProfileView);
 
         HttpResponseMessage response = await employee.PutAsJsonAsync(
             "/api/v1/help/notes/me.leave",
@@ -59,7 +59,7 @@ public sealed class HelpEndpointTests(PeopleOsApiFactory factory)
     [Fact]
     public async Task ANoteOnSomethingThatIsNotAHelpPage_IsRejected()
     {
-        using HttpClient admin = factory.CreateClientFor(PeopleOsApiFactory.SeededTenantId, Permissions.Admin.SettingManage);
+        using HttpClient admin = factory.CreateClientFor(Permissions.Admin.SettingManage);
 
         HttpResponseMessage response = await admin.PutAsJsonAsync(
             "/api/v1/help/notes/Not%20A%20Page",
@@ -72,7 +72,7 @@ public sealed class HelpEndpointTests(PeopleOsApiFactory factory)
     [Fact]
     public async Task Feedback_IsAcceptedFromAnyoneSignedIn()
     {
-        using HttpClient employee = factory.CreateClientFor(PeopleOsApiFactory.SeededTenantId, Permissions.Self.ProfileView);
+        using HttpClient employee = factory.CreateClientFor(Permissions.Self.ProfileView);
 
         HttpResponseMessage response = await employee.PostAsJsonAsync(
             "/api/v1/help/feedback",

@@ -343,7 +343,7 @@ internal sealed class SkillDirectory(AppDbContext dbContext, TimeProvider timePr
     }
 }
 
-/// <summary>The skills a new tenant's catalog starts with; editable after.</summary>
+/// <summary>The skills a new installation's catalog starts with; editable after.</summary>
 internal static class SkillCatalog
 {
     public static IReadOnlyList<(string Code, string Name, string Category)> Defaults { get; } =
@@ -361,10 +361,10 @@ internal static class SkillCatalog
     ];
 }
 
-/// <summary>Gives the current tenant every catalog skill it lacks.</summary>
+/// <summary>Gives the organisation every catalog skill it lacks.</summary>
 public sealed class SkillCatalogSeeder(AppDbContext dbContext)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         HashSet<string> codes = [.. await dbContext.Skills
             .IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete])
@@ -383,8 +383,8 @@ public sealed class SkillCatalogSeeder(AppDbContext dbContext)
     }
 }
 
-internal sealed class SeedSkillCatalogOnTenantProvisioned(SkillCatalogSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedSkillCatalogOnInstallation(SkillCatalogSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }

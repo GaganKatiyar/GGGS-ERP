@@ -1,8 +1,7 @@
+using System.Reflection;
 using System.Text.Json;
 using Gggs.BuildingBlocks.Jobs;
-using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
-using Gggs.Data;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Modules.Platform.Contracts;
 using Gggs.Modules.Platform.Infrastructure;
 using Hangfire;
@@ -13,60 +12,54 @@ using Microsoft.Extensions.Logging;
 namespace Gggs.Modules.Platform.Application.Usage;
 
 /*
- * The HR application's side of the handshake with the platform console (NaBPlatform). The platform
- * never connects to this database: it asks with ProvisioningRequest rows, and this worker reports back
- * into NaBPlatform's `hr` schema. See docs/nabplatform-contract.md.
+ * The installation's side of the handshake with the platform console (NaBPlatform). The console
+ * never connects to this database: it asks with ProvisioningRequest rows for this customer, and this
+ * worker reports back into NaBPlatform's `hr` schema under the customer's id. See
+ * docs/nabplatform-contract.md.
  */
 
-/// <summary>Every hour, measures each active organisation for the platform console.</summary>
-[PlatformJob("Platform usage: fans out one measurement per active tenant for the platform console.")]
-internal sealed class PlatformUsageSweep(ITenantFanOutScheduler fanOut)
+/// <summary>
+/// Each module counts its own rows, and only the counts - plus the administrators' names, which the
+/// console shows - are written to NaBPlatform.
+/// </summary>
+internal sealed class PlatformUsageJob(
+    IEnumerable<IUsageProbe> probes,
+    IOrganisationAdministrators administrators,
+    PlatformUsageRecorder recorder,
+    IOrganisation organisation,
+    IOrganisationClock clock,
+    TimeProvider timeProvider)
 {
     public const string RecurringJobName = "platform-usage";
 
-    public Task RunAsync() => fanOut.FanOutAsync<PlatformUsageJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-/// <summary>
-/// Runs inside one tenant: each module counts its own rows (row-level security in force), and only the
-/// counts - plus the administrators' names, which the console shows - are written to NaBPlatform.
-/// </summary>
-internal sealed class PlatformUsageJob(
-    IEnumerable<ITenantUsageProbe> probes,
-    IOrganisationAdministrators administrators,
-    PlatformUsageRecorder recorder,
-    ITenantContext tenantContext,
-    ITenantClock clock,
-    TimeProvider timeProvider)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
-        _ = tenantId;
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
         DateTime todayStartUtc = await clock.ToUtcAsync(await clock.TodayAsync(CancellationToken.None), TimeOnly.MinValue, CancellationToken.None);
 
-        var reading = new TenantUsageReading();
-        foreach (ITenantUsageProbe probe in probes)
+        var reading = new UsageReading();
+        foreach (IUsageProbe probe in probes)
         {
             await probe.ReadAsync(reading, todayStartUtc, CancellationToken.None);
         }
 
-        await recorder.SaveAsync(tenantContext.TenantId, reading, now, CancellationToken.None);
-        await recorder.SaveAdministratorsAsync(tenantContext.TenantId, await administrators.ListAsync(CancellationToken.None), now, CancellationToken.None);
+        Guid customerId = (await organisation.GetAsync(CancellationToken.None)).CustomerId;
+        await recorder.SaveAsync(customerId, reading, now, CancellationToken.None);
+        await recorder.SaveAdministratorsAsync(customerId, await administrators.ListAsync(CancellationToken.None), now, CancellationToken.None);
     }
 }
 
-/// <summary>Writes one organisation's figures and administrators into NaBPlatform.</summary>
+/// <summary>Writes the organisation's figures and administrators into NaBPlatform.</summary>
 public sealed class PlatformUsageRecorder(PlatformCatalogDbContext catalog)
 {
-    public async Task SaveAsync(Guid tenantId, TenantUsageReading reading, DateTime now, CancellationToken cancellationToken)
+    public async Task SaveAsync(Guid customerId, UsageReading reading, DateTime now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(reading);
-        TenantUsageRow? usage = await catalog.TenantUsages.FirstOrDefaultAsync(row => row.TenantId == tenantId, cancellationToken);
+        UsageRow? usage = await catalog.Usages.FirstOrDefaultAsync(row => row.CustomerId == customerId, cancellationToken);
         if (usage is null)
         {
-            usage = new TenantUsageRow { Id = Guid.CreateVersion7(), TenantId = tenantId };
-            catalog.TenantUsages.Add(usage);
+            usage = new UsageRow { Id = Guid.CreateVersion7(), CustomerId = customerId };
+            catalog.Usages.Add(usage);
         }
 
         usage.MeasuredDate = now;
@@ -82,13 +75,13 @@ public sealed class PlatformUsageRecorder(PlatformCatalogDbContext catalog)
         await catalog.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task SaveAdministratorsAsync(Guid tenantId, IReadOnlyList<OrganisationAdministratorInfo> admins, DateTime now, CancellationToken cancellationToken)
+    public async Task SaveAdministratorsAsync(Guid customerId, IReadOnlyList<OrganisationAdministratorInfo> admins, DateTime now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(admins);
-        catalog.TenantAdministrators.RemoveRange(await catalog.TenantAdministrators.Where(row => row.TenantId == tenantId).ToListAsync(cancellationToken));
-        catalog.TenantAdministrators.AddRange(admins.Select(admin => new TenantAdministratorRow
+        catalog.Administrators.RemoveRange(await catalog.Administrators.Where(row => row.CustomerId == customerId).ToListAsync(cancellationToken));
+        catalog.Administrators.AddRange(admins.Select(admin => new AdministratorRow
         {
-            TenantId = tenantId,
+            CustomerId = customerId,
             UserId = admin.UserId,
             Email = admin.Email,
             DisplayName = admin.DisplayName,
@@ -104,15 +97,13 @@ public sealed class PlatformUsageRecorder(PlatformCatalogDbContext catalog)
 }
 
 /// <summary>
-/// Carries out what platform staff asked for in the console, oldest first: seeding a new organisation,
-/// inviting or re-inviting an administrator, retrying a failed job.
+/// Carries out what platform staff asked of this customer's installation in the console, oldest
+/// first: inviting or re-inviting an administrator, retrying a failed job.
 /// </summary>
-[PlatformJob("Platform sync: carries out the platform console's requests (new organisations, administrator invitations, job retries).")]
 internal sealed class PlatformSyncJob(
     PlatformCatalogDbContext catalog,
-    AppDbContext appDb,
-    IIntegrationEventPublisher publisher,
-    ITenantScopes tenants,
+    IOrganisation organisation,
+    IOrganisationAdministrators administrators,
     IJobMonitor jobs,
     PlatformUsageRecorder recorder,
     TimeProvider timeProvider,
@@ -122,8 +113,9 @@ internal sealed class PlatformSyncJob(
 
     public async Task RunAsync()
     {
+        Guid customerId = (await organisation.GetAsync()).CustomerId;
         List<ProvisioningRequestRow> pending = await catalog.ProvisioningRequests
-            .Where(request => request.Status == ProvisioningRequestStatus.Pending)
+            .Where(request => request.CustomerId == customerId && request.Status == ProvisioningRequestStatus.Pending)
             .OrderBy(request => request.RequestedDate)
             .Take(50)
             .ToListAsync();
@@ -135,9 +127,10 @@ internal sealed class PlatformSyncJob(
             {
                 string result = request.Kind switch
                 {
-                    ProvisioningRequestKind.SeedOrganisation => await SeedAsync(request, now),
-                    ProvisioningRequestKind.AddAdministrator => await InTenantAsync(request, admins => admins.AddAsync(request.Email!, request.DisplayName)),
-                    ProvisioningRequestKind.ResendAdministratorInvitation => await InTenantAsync(request, admins => admins.ResendInvitationAsync(request.Email!)),
+                    ProvisioningRequestKind.SeedOrganisation => throw new InvalidOperationException(
+                        "Installations are set up on the server with Gggs.Worker --init, not from the console."),
+                    ProvisioningRequestKind.AddAdministrator => await AdministratorsAsync(customerId, () => administrators.AddAsync(request.Email!, request.DisplayName)),
+                    ProvisioningRequestKind.ResendAdministratorInvitation => await AdministratorsAsync(customerId, () => administrators.ResendInvitationAsync(request.Email!)),
                     ProvisioningRequestKind.RetryJob => jobs.Retry(request.JobId ?? string.Empty)
                         ? $"Job {request.JobId} queued again."
                         : throw new InvalidOperationException($"Job {request.JobId} is no longer waiting to be retried."),
@@ -155,66 +148,45 @@ internal sealed class PlatformSyncJob(
         }
     }
 
-    /// <summary>
-    /// Raises the provisioning event in this application's outbox - every module seeds the organisation
-    /// from it, and Identity emails the first administrator - and records it as seeded. Done once: a
-    /// seed state already recorded means the event went out before.
-    /// </summary>
-    private async Task<string> SeedAsync(ProvisioningRequestRow request, DateTime now)
+    private async Task<string> AdministratorsAsync(Guid customerId, Func<Task<string>> work)
     {
-        Guid tenantId = request.TenantId ?? throw new InvalidOperationException("A seeding request needs an organisation.");
-        if (await catalog.TenantSeedStates.AnyAsync(state => state.TenantId == tenantId))
-        {
-            return "Already set up.";
-        }
-
-        var tenant = await catalog.Tenants.AsNoTracking().FirstOrDefaultAsync(row => row.Id == tenantId)
-            ?? throw new InvalidOperationException("The organisation no longer exists.");
-
-        publisher.PublishForTenant(tenant.Id, new TenantProvisionedIntegrationEvent(
-            tenant.Id, tenant.Code, tenant.Name, tenant.CountryCode, tenant.DefaultTimeZone,
-            tenant.DefaultCurrency, tenant.DefaultLocale, tenant.DataRegion, request.Email ?? string.Empty));
-        await appDb.SaveChangesAsync();
-
-        catalog.TenantSeedStates.Add(new TenantSeedStateRow { TenantId = tenant.Id, SeededDate = now });
-        return $"Setting up {tenant.Name}; the first administrator ({request.Email}) is emailed an invitation.";
-    }
-
-    private async Task<string> InTenantAsync(ProvisioningRequestRow request, Func<IOrganisationAdministrators, Task<string>> work)
-    {
-        Guid tenantId = request.TenantId ?? throw new InvalidOperationException("An administrator request needs an organisation.");
-        string result = await tenants.RunAsync(tenantId, provider => work(provider.GetRequiredService<IOrganisationAdministrators>()));
+        string result = await work();
 
         // Show the new state in the console straight away rather than at the next hourly report.
-        IReadOnlyList<OrganisationAdministratorInfo> admins = await tenants.RunAsync(
-            tenantId, provider => provider.GetRequiredService<IOrganisationAdministrators>().ListAsync());
-        await recorder.SaveAdministratorsAsync(tenantId, admins, timeProvider.GetUtcNow().UtcDateTime, CancellationToken.None);
+        IReadOnlyList<OrganisationAdministratorInfo> admins = await administrators.ListAsync();
+        await recorder.SaveAdministratorsAsync(customerId, admins, timeProvider.GetUtcNow().UtcDateTime, CancellationToken.None);
         return result;
     }
 }
 
 /// <summary>Every five minutes, tells the platform console how this application's background jobs are doing.</summary>
-[PlatformJob("Job health: reports background workers, recurring and failed jobs to the platform console.")]
-internal sealed class JobHealthReporter(PlatformCatalogDbContext catalog, IJobMonitor jobs, TimeProvider timeProvider)
+internal sealed class JobHealthReporter(PlatformCatalogDbContext catalog, IOrganisation organisation, IJobMonitor jobs, TimeProvider timeProvider)
 {
     public const string RecurringJobName = "platform-job-health";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>The release this installation runs, so the console can show which customers an upgrade has reached.</summary>
+    private static readonly string? Version = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion is { } version
+        ? version[..Math.Min(version.Length, 64)]
+        : null;
+
     public async Task RunAsync()
     {
-        JobHealthRow? row = await catalog.JobHealth.FirstOrDefaultAsync(health => health.Id == 1);
+        Guid customerId = (await organisation.GetAsync()).CustomerId;
+        JobHealthRow? row = await catalog.JobHealth.FirstOrDefaultAsync(health => health.CustomerId == customerId);
         if (row is null)
         {
-            row = new JobHealthRow { Id = 1 };
+            row = new JobHealthRow { CustomerId = customerId };
             catalog.JobHealth.Add(row);
         }
 
         row.MeasuredDate = timeProvider.GetUtcNow().UtcDateTime;
+        row.Version = Version;
         row.ServersJson = JsonSerializer.Serialize(jobs.Servers().Select(server => new { server.Name, Heartbeat = server.LastHeartbeat, server.Workers }), Json);
         row.RecurringJson = JsonSerializer.Serialize(jobs.RecurringJobs(), Json);
         row.FailedJson = JsonSerializer.Serialize(
-            jobs.FailedJobs(50).Select(job => new { job.Id, job.Job, job.FailedAt, job.Reason, TenantId = Guid.TryParse(job.TenantId, out Guid id) ? id : (Guid?)null }),
+            jobs.FailedJobs(50).Select(job => new { job.Id, job.Job, job.FailedAt, job.Reason }),
             Json);
         await catalog.SaveChangesAsync();
     }
@@ -224,12 +196,12 @@ internal sealed class PlatformUsageJobRegistration(IRecurringJobManager recurrin
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<PlatformUsageSweep>(PlatformUsageSweep.RecurringJobName, sweep => sweep.RunAsync(), "10 * * * *");
+        recurringJobs.AddOrUpdate<PlatformUsageJob>(PlatformUsageJob.RecurringJobName, job => job.RunAsync(), "10 * * * *");
         recurringJobs.AddOrUpdate<PlatformSyncJob>(PlatformSyncJob.RecurringJobName, job => job.RunAsync(), Cron.Minutely());
         recurringJobs.AddOrUpdate<JobHealthReporter>(JobHealthReporter.RecurringJobName, job => job.RunAsync(), "*/5 * * * *");
 
         // Once at start too, so a fresh install has figures and health without waiting.
-        backgroundJobs.Enqueue<PlatformUsageSweep>(sweep => sweep.RunAsync());
+        backgroundJobs.Enqueue<PlatformUsageJob>(job => job.RunAsync());
         backgroundJobs.Enqueue<JobHealthReporter>(job => job.RunAsync());
         return Task.CompletedTask;
     }

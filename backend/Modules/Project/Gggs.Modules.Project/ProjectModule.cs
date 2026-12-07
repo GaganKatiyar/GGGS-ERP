@@ -58,16 +58,12 @@ public sealed class ProjectModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddScoped<ProjectSlaSweep>();
         services.AddScoped<ProjectSlaJob>();
-        services.AddScoped<ProjectHealthSweep>();
         services.AddScoped<ProjectHealthJob>();
-        services.AddScoped<CheckInSweep>();
         services.AddScoped<CheckInJob>();
-        services.AddScoped<DefaultProjectSweep>();
         services.AddScoped<DefaultProjectJob>();
         services.AddHostedService<ProjectJobRegistration>();
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedProjectCatalogOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedProjectCatalogOnInstallation>();
         services.AddGggsEventConsumer<EmployeeExitedIntegrationEvent, ReleaseFromProjectsOnExit>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ApproveChangeOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, RejectChangeOnRejection>();

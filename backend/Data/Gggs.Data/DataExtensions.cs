@@ -1,5 +1,6 @@
 using System.Reflection;
 using Gggs.BuildingBlocks.Application;
+using Gggs.BuildingBlocks.Persistence;
 using Gggs.BuildingBlocks.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -26,8 +27,7 @@ public static class DataExtensions
         ArgumentNullException.ThrowIfNull(modelAssemblies);
 
         services.AddSingleton(new ModelAssemblies(modelAssemblies));
-        services.AddScoped<TenantAuditSaveChangesInterceptor>();
-        services.AddScoped<TenantSessionContextInterceptor>();
+        services.AddScoped<AuditSaveChangesInterceptor>();
 
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>
         {
@@ -38,12 +38,16 @@ public static class DataExtensions
                 ?? throw new InvalidOperationException($"ConnectionStrings:{ConnectionStringName} is required.");
 
             options.UseSqlServer(connectionString, sql => ConfigureSqlServer(sql));
-            options.AddInterceptors(
-                serviceProvider.GetRequiredService<TenantSessionContextInterceptor>(),
-                serviceProvider.GetRequiredService<TenantAuditSaveChangesInterceptor>());
+            options.AddInterceptors(serviceProvider.GetRequiredService<AuditSaveChangesInterceptor>());
         });
 
         services.AddScoped<IUnitOfWork>(serviceProvider => serviceProvider.GetRequiredService<AppDbContext>());
+
+        // Plain connections to the same database, for work that must not go through the request's
+        // DbContext (and so cannot save its pending changes or join its transaction).
+        services.AddScoped<IGggsConnectionFactory>(serviceProvider => new SqlConnectionFactory(
+            serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString(ConnectionStringName)
+                ?? throw new InvalidOperationException($"ConnectionStrings:{ConnectionStringName} is required.")));
 
         return services;
     }

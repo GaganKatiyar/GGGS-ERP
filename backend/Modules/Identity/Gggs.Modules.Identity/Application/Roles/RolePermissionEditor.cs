@@ -16,7 +16,7 @@ public sealed record PermissionChoice(string PermissionCode, DataScope Scope);
 /// <summary>
 /// Changes what a role means. Every change reaches the people holding the role at once (their
 /// permission version is bumped), and a change that would leave nobody able to manage users or
-/// roles is refused - the tenant could not undo it.
+/// roles is refused - the organisation could not undo it.
 /// </summary>
 public sealed class RolePermissionEditor(
     AppDbContext dbContext,

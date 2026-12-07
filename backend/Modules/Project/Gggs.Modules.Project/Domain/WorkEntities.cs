@@ -42,7 +42,7 @@ public sealed record TaskDetails(
 /// A piece of work (spec §44): an epic, story, task, subtask, bug, change or service ticket. Where it sits on the
 /// board is its column; its rank orders it within the column.
 /// </summary>
-public sealed class ProjectTask : TenantAggregateRoot
+public sealed class ProjectTask : AuditedAggregateRoot
 {
     private ProjectTask()
     {
@@ -278,7 +278,7 @@ public enum DependencyType
 }
 
 /// <summary>One task waiting on another (spec §47).</summary>
-public sealed class TaskDependency : TenantAggregateRoot
+public sealed class TaskDependency : AuditedAggregateRoot
 {
     private TaskDependency()
     {
@@ -338,7 +338,7 @@ public sealed record MilestonePlan(
     bool RequiresAcceptance = false);
 
 /// <summary>A checkpoint the project commits to (spec §46).</summary>
-public sealed class ProjectMilestone : TenantAggregateRoot
+public sealed class ProjectMilestone : AuditedAggregateRoot
 {
     private ProjectMilestone()
     {
@@ -454,7 +454,7 @@ public enum ActivityStatus
 /// One person's work on a milestone (a billing month or a delivery milestone): their planned hours, dates and the
 /// tasks from the activity catalog they work on.
 /// </summary>
-public sealed class MilestoneActivity : TenantAggregateRoot
+public sealed class MilestoneActivity : AuditedAggregateRoot
 {
     private static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web);
 
@@ -548,7 +548,7 @@ public enum SprintStatus
 }
 
 /// <summary>A time-boxed iteration (spec §48): planned, run, then reviewed with its velocity recorded.</summary>
-public sealed class Sprint : TenantAggregateRoot
+public sealed class Sprint : AuditedAggregateRoot
 {
     private Sprint()
     {
@@ -698,7 +698,7 @@ public sealed record RequirementDetails(
     string? AcceptanceCriteria);
 
 /// <summary>What the client needs (spec §49), traced through the tasks that deliver it.</summary>
-public sealed class Requirement : TenantAggregateRoot
+public sealed class Requirement : AuditedAggregateRoot
 {
     private Requirement()
     {

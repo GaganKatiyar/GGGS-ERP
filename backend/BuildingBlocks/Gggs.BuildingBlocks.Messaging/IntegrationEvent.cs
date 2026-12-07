@@ -34,13 +34,6 @@ public sealed record MessageEnvelope
 {
     public required Guid MessageId { get; init; }
 
-    /// <summary>
-    /// The tenant the message belongs to. Every message has one - including provisioning messages,
-    /// which name the tenant being provisioned. A consumer receiving none rejects the message
-    /// rather than guessing, exactly as background jobs do.
-    /// </summary>
-    public required Guid TenantId { get; init; }
-
     /// <summary>Stable name used for routing, e.g. <c>gggs.corehr.employee.hired</c>.</summary>
     public required string MessageType { get; init; }
 
@@ -64,7 +57,6 @@ public sealed record MessageEnvelope
 /// <summary>Header names shared by both transports, so a message written by one is readable by the other.</summary>
 public static class MessageHeaders
 {
-    public const string TenantId = "gggs-tenant-id";
     public const string MessageType = "gggs-message-type";
     public const string SchemaVersion = "gggs-schema-version";
     public const string CorrelationId = "gggs-correlation-id";

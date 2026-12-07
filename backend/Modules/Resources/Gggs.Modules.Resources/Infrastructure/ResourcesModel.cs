@@ -21,8 +21,8 @@ internal sealed class ResourcesModel : IModuleModel
             entity.Property(profile => profile.CapacityHoursPerWeek).HasPrecision(5, 2);
             entity.Property(profile => profile.Currency).HasMaxLength(8).IsRequired();
             entity.Property(profile => profile.Notes).HasMaxLength(1000);
-            entity.HasIndex(profile => new { profile.TenantId, profile.EmployeeId })
-                .HasDatabaseName("UX_ResourceProfile_TenantId_Employee")
+            entity.HasIndex(profile => profile.EmployeeId)
+                .HasDatabaseName("UX_ResourceProfile_Employee")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(profile => profile.HoursPerDay);
@@ -40,8 +40,8 @@ internal sealed class ResourcesModel : IModuleModel
             entity.Property(request => request.Notes).HasMaxLength(2000);
             entity.Property(request => request.Priority).HasConversion<byte>();
             entity.Property(request => request.Status).HasConversion<byte>();
-            entity.HasIndex(request => new { request.TenantId, request.Status }).HasDatabaseName("IX_ResourceRequest_TenantId_Status");
-            entity.HasIndex(request => new { request.TenantId, request.ProjectId }).HasDatabaseName("IX_ResourceRequest_TenantId_Project");
+            entity.HasIndex(request => request.Status).HasDatabaseName("IX_ResourceRequest_Status");
+            entity.HasIndex(request => request.ProjectId).HasDatabaseName("IX_ResourceRequest_Project");
             entity.Ignore(request => request.Skills);
             entity.Ignore(request => request.Remaining);
             entity.Ignore(request => request.IsOpen);
@@ -56,8 +56,8 @@ internal sealed class ResourcesModel : IModuleModel
             entity.Property(candidate => candidate.Note).HasMaxLength(500);
             entity.Property(candidate => candidate.Status).HasConversion<byte>();
             entity.HasOne<ResourceRequest>().WithMany().HasForeignKey(candidate => candidate.RequestId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(candidate => new { candidate.TenantId, candidate.RequestId, candidate.EmployeeId })
-                .HasDatabaseName("UX_ResourceCandidate_TenantId_Request_Employee")
+            entity.HasIndex(candidate => new { candidate.RequestId, candidate.EmployeeId })
+                .HasDatabaseName("UX_ResourceCandidate_Request_Employee")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(candidate => candidate.Breakdown);
@@ -69,8 +69,8 @@ internal sealed class ResourcesModel : IModuleModel
             entity.ToTable("ResourceTransfer", Schema);
             entity.Property(transfer => transfer.Reason).HasMaxLength(500).IsRequired();
             entity.Property(transfer => transfer.Status).HasConversion<byte>();
-            entity.HasIndex(transfer => new { transfer.TenantId, transfer.EmployeeId }).HasDatabaseName("IX_ResourceTransfer_TenantId_Employee");
-            entity.HasIndex(transfer => new { transfer.TenantId, transfer.FromMemberId }, "UX_ResourceTransfer_TenantId_FromMember_Pending")
+            entity.HasIndex(transfer => transfer.EmployeeId).HasDatabaseName("IX_ResourceTransfer_Employee");
+            entity.HasIndex(transfer => transfer.FromMemberId, "UX_ResourceTransfer_FromMember_Pending")
                 .IsUnique()
                 .HasFilter("[Status] = 1 AND [IsDeleted] = 0");
             entity.Ignore(transfer => transfer.DomainEvents);

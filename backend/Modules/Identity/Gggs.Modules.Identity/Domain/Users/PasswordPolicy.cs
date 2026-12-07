@@ -4,7 +4,7 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Identity.Domain.Users;
 
 /// <summary>
-/// A tenant's password and session rules.
+/// The organisation's password and session rules.
 /// <para>
 /// The defaults follow NIST 800-63B rather than the older complexity-and-rotation orthodoxy:
 /// length matters far more than character classes, and forced rotation is not on by default
@@ -13,11 +13,11 @@ namespace Gggs.Modules.Identity.Domain.Users;
 /// not the one that looks stricter.
 /// </para>
 /// </summary>
-public sealed class PasswordPolicy : TenantAggregateRoot
+public sealed class PasswordPolicy : AuditedAggregateRoot
 {
     public const int DefaultMinimumLength = 6;
 
-    /// <summary>The lowest minimum a tenant may set.</summary>
+    /// <summary>The lowest minimum an organisation may set.</summary>
     public const int LowestMinimumLength = 6;
 
     private PasswordPolicy()
@@ -25,7 +25,7 @@ public sealed class PasswordPolicy : TenantAggregateRoot
     }
 
     /// <summary>
-    /// Six by default, as the organisation asked; each tenant can raise it under Studio > Password
+    /// Six by default, as the organisation asked; an administrator can raise it under Studio > Password
     /// policy. Length is the property that actually resists offline cracking, so a longer minimum
     /// (twelve, a passphrase) is the stronger choice wherever people will accept it.
     /// </summary>
@@ -61,7 +61,7 @@ public sealed class PasswordPolicy : TenantAggregateRoot
     /// <summary>Signed out after this long regardless of activity.</summary>
     public TimeSpan AbsoluteSessionLifetime { get; private set; } = TimeSpan.FromHours(12);
 
-    /// <summary>The policy a tenant starts with.</summary>
+    /// <summary>The policy an organisation starts with.</summary>
     public static PasswordPolicy CreateDefault() => new();
 
     public void Update(

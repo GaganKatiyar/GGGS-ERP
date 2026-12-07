@@ -3,7 +3,7 @@ import { SessionStore } from '@gggs/core/auth';
 import { PermissionStore } from '@gggs/core/permissions';
 import { NAVIGATION, filterNavigation, isBuilt, type NavItem } from './navigation';
 
-/** What decides someone's menu: the permissions they hold, the tenant's plan, and whether they are an employee. */
+/** What decides someone's menu: the permissions they hold, the organisation's licence, and whether they are an employee. */
 export interface NavigationAccess {
   readonly hasPermission: (code: string) => boolean;
   readonly hasFeature: (feature: string) => boolean;

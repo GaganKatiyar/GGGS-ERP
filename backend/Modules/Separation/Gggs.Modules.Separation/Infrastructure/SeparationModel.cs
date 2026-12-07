@@ -27,8 +27,8 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.NomineeRelation).HasMaxLength(60);
             entity.Property(row => row.NomineeContact).HasMaxLength(200);
             entity.Ignore(row => row.AwaitingConfirmation);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("IX_Case_TenantId_Employee");
-            entity.HasIndex(row => new { row.TenantId, row.Status, row.LastWorkingDay }).HasDatabaseName("IX_Case_TenantId_Status_LastDay");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("IX_Case_Employee");
+            entity.HasIndex(row => new { row.Status, row.LastWorkingDay }).HasDatabaseName("IX_Case_Status_LastDay");
             entity.Ignore(row => row.ExitReasonCode);
             entity.Ignore(row => row.ShortfallDays);
             entity.Ignore(row => row.InProgress);
@@ -45,8 +45,8 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.Note).HasMaxLength(500);
             entity.Property(row => row.SourceType).HasMaxLength(40);
             entity.HasOne<SeparationCase>().WithMany().HasForeignKey(row => row.CaseId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.CaseId }).HasDatabaseName("IX_ClearanceItem_TenantId_Case");
-            entity.HasIndex(row => new { row.TenantId, row.OwnerEmployeeId, row.Status }).HasDatabaseName("IX_ClearanceItem_TenantId_Owner_Status");
+            entity.HasIndex(row => row.CaseId).HasDatabaseName("IX_ClearanceItem_Case");
+            entity.HasIndex(row => new { row.OwnerEmployeeId, row.Status }).HasDatabaseName("IX_ClearanceItem_Owner_Status");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -57,7 +57,7 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.WhatWentWell).HasMaxLength(2000);
             entity.Property(row => row.WhatToImprove).HasMaxLength(2000);
             entity.HasOne<SeparationCase>().WithMany().HasForeignKey(row => row.CaseId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.CaseId }).HasDatabaseName("UX_ExitInterview_TenantId_Case").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.CaseId).HasDatabaseName("UX_ExitInterview_Case").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -70,7 +70,7 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.Net).HasPrecision(18, 2);
             entity.Property(row => row.PaymentReference).HasMaxLength(100);
             entity.HasOne<SeparationCase>().WithMany().HasForeignKey(row => row.CaseId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.CaseId }).HasDatabaseName("UX_Settlement_TenantId_Case").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.CaseId).HasDatabaseName("UX_Settlement_Case").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -82,7 +82,7 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.Amount).HasPrecision(18, 2);
             entity.Property(row => row.Basis).HasMaxLength(300);
             entity.HasOne<Settlement>().WithMany().HasForeignKey(row => row.SettlementId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.SettlementId }).HasDatabaseName("IX_SettlementLine_TenantId_Settlement");
+            entity.HasIndex(row => row.SettlementId).HasDatabaseName("IX_SettlementLine_Settlement");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -91,7 +91,6 @@ internal sealed class SeparationModel : IModuleModel
             entity.ToTable("Policy", Schema);
             entity.Property(row => row.BlockedLeaveTypeCodes).HasMaxLength(400);
             entity.Property(row => row.EncashableLeaveTypeCodes).HasMaxLength(400);
-            entity.HasIndex(row => row.TenantId).HasDatabaseName("UX_Policy_TenantId").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.BlockedLeaveTypes);
             entity.Ignore(row => row.EncashableLeaveTypes);
             entity.Ignore(row => row.DomainEvents);
@@ -101,7 +100,6 @@ internal sealed class SeparationModel : IModuleModel
         {
             entity.ToTable("NoticeRule", Schema);
             entity.Property(row => row.EmploymentTypeCode).HasMaxLength(40);
-            entity.HasIndex(row => row.TenantId).HasDatabaseName("IX_NoticeRule_TenantId");
             entity.Ignore(row => row.Specificity);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -113,7 +111,7 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.Title).HasMaxLength(200);
             entity.Property(row => row.Note).HasMaxLength(1000);
             entity.HasOne<SeparationCase>().WithMany().HasForeignKey(row => row.CaseId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.CaseId, row.OccurredAt }).HasDatabaseName("IX_CaseEvent_TenantId_Case");
+            entity.HasIndex(row => new { row.CaseId, row.OccurredAt }).HasDatabaseName("IX_CaseEvent_Case");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -124,7 +122,6 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.Description).HasMaxLength(1000);
             entity.Property(row => row.EmploymentTypeCode).HasMaxLength(64);
             entity.Property(row => row.StepsJson).HasColumnName("Steps");
-            entity.HasIndex(row => row.TenantId).HasDatabaseName("IX_OffboardingTemplate_TenantId");
             entity.Ignore(row => row.Steps);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -138,8 +135,8 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.Property(row => row.Notes).HasMaxLength(1000);
             entity.HasOne<SeparationCase>().WithMany().HasForeignKey(row => row.CaseId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.CaseId }).HasDatabaseName("IX_OffboardingTask_TenantId_Case");
-            entity.HasIndex(row => new { row.TenantId, row.AssigneeEmployeeId, row.Status }).HasDatabaseName("IX_OffboardingTask_TenantId_Assignee_Status");
+            entity.HasIndex(row => row.CaseId).HasDatabaseName("IX_OffboardingTask_Case");
+            entity.HasIndex(row => new { row.AssigneeEmployeeId, row.Status }).HasDatabaseName("IX_OffboardingTask_Assignee_Status");
             entity.Ignore(row => row.IsOpen);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -153,7 +150,7 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.Detail).HasMaxLength(2000);
             entity.Property(row => row.Outcome).HasMaxLength(500);
             entity.HasOne<SeparationCase>().WithMany().HasForeignKey(row => row.CaseId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.CaseId }).HasDatabaseName("IX_HandoverItem_TenantId_Case");
+            entity.HasIndex(row => row.CaseId).HasDatabaseName("IX_HandoverItem_Case");
             entity.Ignore(row => row.IsOpen);
             entity.Ignore(row => row.NeedsRecipient);
             entity.Ignore(row => row.DomainEvents);
@@ -168,8 +165,8 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.DecisionNote).HasMaxLength(2000);
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.Property(row => row.Outcome).HasConversion<byte>();
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("IX_ShowCause_TenantId_Employee");
-            entity.HasIndex(row => new { row.TenantId, row.Status }).HasDatabaseName("IX_ShowCause_TenantId_Status");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("IX_ShowCause_Employee");
+            entity.HasIndex(row => row.Status).HasDatabaseName("IX_ShowCause_Status");
             entity.Ignore(row => row.IsOpen);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -179,8 +176,8 @@ internal sealed class SeparationModel : IModuleModel
             entity.ToTable("AbsenceAlert", Schema);
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.Property(row => row.Note).HasMaxLength(1000);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("IX_AbsenceAlert_TenantId_Employee");
-            entity.HasIndex(row => new { row.TenantId, row.Status }).HasDatabaseName("IX_AbsenceAlert_TenantId_Status");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("IX_AbsenceAlert_Employee");
+            entity.HasIndex(row => row.Status).HasDatabaseName("IX_AbsenceAlert_Status");
             entity.Ignore(row => row.IsOpen);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -191,7 +188,6 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.Title).HasMaxLength(200);
             entity.Property(row => row.Introduction).HasMaxLength(1000);
             entity.Property(row => row.QuestionsJson).HasColumnName("Questions");
-            entity.HasIndex(row => row.TenantId).HasDatabaseName("UX_ExitSurvey_TenantId").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.Questions);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -201,7 +197,7 @@ internal sealed class SeparationModel : IModuleModel
             entity.ToTable("ExitSurveyResponse", Schema);
             entity.Property(row => row.AnswersJson).HasColumnName("Answers");
             entity.HasOne<SeparationCase>().WithMany().HasForeignKey(row => row.CaseId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.CaseId }).HasDatabaseName("UX_ExitSurveyResponse_TenantId_Case").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.CaseId).HasDatabaseName("UX_ExitSurveyResponse_Case").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.Answers);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -215,7 +211,7 @@ internal sealed class SeparationModel : IModuleModel
             entity.Property(row => row.LastDesignation).HasMaxLength(150);
             entity.Property(row => row.SeparationType).HasConversion<byte>();
             entity.Property(row => row.Notes).HasMaxLength(1000);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("UX_Alumni_TenantId_Employee").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("UX_Alumni_Employee").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
     }

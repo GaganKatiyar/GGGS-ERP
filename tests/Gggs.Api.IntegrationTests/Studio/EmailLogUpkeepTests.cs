@@ -52,7 +52,7 @@ public sealed class EmailLogUpkeepTests(PeopleOsApiFactory factory)
         DateTime now = DateTime.UtcNow;
         Guid oldSent = Guid.Empty, recentSent = Guid.Empty, oldFailed = Guid.Empty, retrying = Guid.Empty, queued = Guid.Empty;
 
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
         {
             AppDbContext database = provider.GetRequiredService<AppDbContext>();
             oldSent = Add(database, module, email => email.MarkSent(now.AddDays(-40)));
@@ -69,7 +69,7 @@ public sealed class EmailLogUpkeepTests(PeopleOsApiFactory factory)
         await OkAsync(await admin.PutAsJsonAsync("/api/v1/notifications/emails/settings", new { KeepSentDays = 30, KeepProblemDays = 90, AlertOnFailure = true }, Ct));
         try
         {
-            await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+            await factory.RunAsWorkerAsync(async provider =>
             {
                 await provider.GetRequiredService<EmailUpkeep>().CleanUpAsync(Ct);
 
@@ -97,7 +97,7 @@ public sealed class EmailLogUpkeepTests(PeopleOsApiFactory factory)
     {
         string module = Module();
         Guid id = Guid.Empty;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
         {
             AppDbContext database = provider.GetRequiredService<AppDbContext>();
             id = Add(database, module, email => email.MarkFailed("The operation has timed out.", now: DateTime.UtcNow.AddMinutes(-10)));
@@ -116,7 +116,7 @@ public sealed class EmailLogUpkeepTests(PeopleOsApiFactory factory)
     public async Task MailAdmins_AreToldInTheApp_AtMostOnceAnHour()
     {
         string module = Module();
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
         {
             AppDbContext database = provider.GetRequiredService<AppDbContext>();
 
@@ -132,13 +132,13 @@ public sealed class EmailLogUpkeepTests(PeopleOsApiFactory factory)
         });
 
         int told = 0, again = -1;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider => told = await provider.GetRequiredService<EmailUpkeep>().AlertAsync(Ct));
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider => again = await provider.GetRequiredService<EmailUpkeep>().AlertAsync(Ct));
+        await factory.RunAsWorkerAsync(async provider => told = await provider.GetRequiredService<EmailUpkeep>().AlertAsync(Ct));
+        await factory.RunAsWorkerAsync(async provider => again = await provider.GetRequiredService<EmailUpkeep>().AlertAsync(Ct));
 
         told.ShouldBeGreaterThanOrEqualTo(1, "the seeded admin can manage mail");
         again.ShouldBe(0, "not twice within the hour");
 
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
         {
             InAppNotification notice = await provider.GetRequiredService<AppDbContext>().Set<InAppNotification>().AsNoTracking()
                 .Where(row => row.EventCode == EmailUpkeep.AlertEventCode)
@@ -154,7 +154,7 @@ public sealed class EmailLogUpkeepTests(PeopleOsApiFactory factory)
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         string module = Module();
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
         {
             AppDbContext database = provider.GetRequiredService<AppDbContext>();
             Add(database, module, email => email.MarkFailed("Mailbox unavailable. The server response was: 5.1.1 User unknown", now: DateTime.UtcNow));
@@ -191,7 +191,7 @@ public sealed class EmailLogUpkeepTests(PeopleOsApiFactory factory)
     private async Task<EmailMessage> EmailAsync(Guid id)
     {
         EmailMessage? email = null;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
             email = await provider.GetRequiredService<AppDbContext>().Set<EmailMessage>().AsNoTracking().SingleAsync(row => row.Id == id, Ct));
         return email!;
     }

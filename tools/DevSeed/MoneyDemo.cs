@@ -45,9 +45,9 @@ internal static class MoneyDemo
 
     public static async Task SeedAsync(IServiceProvider scope, string adminEmail)
     {
-        int rules = await scope.GetRequiredService<ComplianceSeeder>().SeedCurrentTenantAsync();
-        int payroll = await scope.GetRequiredService<PayrollSeeder>().SeedCurrentTenantAsync();
-        int plans = await scope.GetRequiredService<BenefitSeeder>().SeedCurrentTenantAsync();
+        int rules = await scope.GetRequiredService<ComplianceSeeder>().SeedDefaultsAsync();
+        int payroll = await scope.GetRequiredService<PayrollSeeder>().SeedDefaultsAsync();
+        int plans = await scope.GetRequiredService<BenefitSeeder>().SeedDefaultsAsync();
         Console.WriteLine($"Money catalogs: {rules} compliance, {payroll} payroll and {plans} benefit item(s) added.");
 
         await GrantPayrollRoleAsync(scope, adminEmail);

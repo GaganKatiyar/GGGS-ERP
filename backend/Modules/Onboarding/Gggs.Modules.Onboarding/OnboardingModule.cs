@@ -25,9 +25,8 @@ public sealed class OnboardingModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedOnboardingOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedOnboardingOnInstallation>();
         services.AddGggsEventConsumer<EmployeeHiredIntegrationEvent, StartOnboardingOnHire>();
-        services.AddScoped<OnboardingDailySweep>();
         services.AddScoped<OnboardingDailyJob>();
         services.AddHostedService<OnboardingJobRegistration>();
     }
@@ -78,10 +77,10 @@ public sealed class OnboardingModule : IModule
     }
 }
 
-internal sealed class SeedOnboardingOnTenantProvisioned(OnboardingSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedOnboardingOnInstallation(OnboardingSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
 internal sealed class StartOnboardingOnHire(OnboardingService onboarding) : IIntegrationEventConsumer<EmployeeHiredIntegrationEvent>
@@ -93,23 +92,16 @@ internal sealed class StartOnboardingOnHire(OnboardingService onboarding) : IInt
     }
 }
 
-/// <summary>Fans the daily onboarding pass out to every tenant.</summary>
-[PlatformJob("Onboarding daily sweep: fans out one advance and reminder pass per active tenant.")]
-internal sealed class OnboardingDailySweep(ITenantFanOutScheduler fanOut)
+internal sealed class OnboardingDailyJob(OnboardingService onboarding, ILogger<OnboardingDailyJob> logger)
 {
     public const string RecurringJobName = "onboarding-daily";
 
-    public Task RunAsync() => fanOut.FanOutAsync<OnboardingDailyJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class OnboardingDailyJob(OnboardingService onboarding, ILogger<OnboardingDailyJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int reminded = await onboarding.DailyAsync(CancellationToken.None);
         if (reminded > 0)
         {
-            logger.LogInformation("Onboarding for tenant {TenantId}: {Count} overdue task reminder(s) sent.", tenantId, reminded);
+            logger.LogInformation("Onboarding: {Count} overdue task reminder(s) sent.", reminded);
         }
     }
 }
@@ -119,7 +111,7 @@ internal sealed class OnboardingJobRegistration(IRecurringJobManager recurringJo
     public Task StartAsync(CancellationToken cancellationToken)
     {
         // Early morning (UTC), before the working day in India.
-        recurringJobs.AddOrUpdate<OnboardingDailySweep>(OnboardingDailySweep.RecurringJobName, sweep => sweep.RunAsync(), "0 2 * * *");
+        recurringJobs.AddOrUpdate<OnboardingDailyJob>(OnboardingDailyJob.RecurringJobName, job => job.RunAsync(), "0 2 * * *");
         return Task.CompletedTask;
     }
 

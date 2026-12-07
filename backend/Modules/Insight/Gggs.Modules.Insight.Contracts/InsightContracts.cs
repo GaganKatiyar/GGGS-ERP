@@ -132,7 +132,7 @@ public interface IImportHandler
     Task<ImportOutcome> RunAsync(IReadOnlyList<IReadOnlyDictionary<string, string>> rows, bool commit, CancellationToken cancellationToken = default);
 }
 
-/// <summary>A setting an integration needs, such as a URL, a tenant id or a secret.</summary>
+/// <summary>A setting an integration needs, such as a URL, an organisation id or a secret.</summary>
 public sealed record IntegrationField(string Key, string Label, bool Secret = false, bool Required = true, string? Hint = null);
 
 /// <summary>An operation an integration can run on demand, with its parameters.</summary>
@@ -143,7 +143,7 @@ public sealed record IntegrationResult(bool Succeeded, string Message, string? F
 /// <summary>
 /// An adapter to an outside system (spec: integrations). File-based adapters (bank transfers,
 /// accounting journals) produce a file to hand over; connected adapters call the outside system
-/// with the settings the tenant saved.
+/// with the settings the organisation saved.
 /// </summary>
 public interface IIntegrationAdapter
 {
@@ -163,7 +163,7 @@ public interface IIntegrationAdapter
     bool Automatable => false;
 
     /// <summary>
-    /// The channel it can carry for the tenant's notifications (<see cref="IntegrationChannels"/>), if
+    /// The channel it can carry for the organisation's notifications (<see cref="IntegrationChannels"/>), if
     /// any. Such an adapter has a <c>send</c> operation taking <c>to</c> plus, for email, <c>subject</c>
     /// and <c>body</c> or, for text messages, <c>text</c>.
     /// </summary>
@@ -209,7 +209,7 @@ public static class IntegrationChannels
 }
 
 /// <summary>
-/// Runs an operation on one of the tenant's saved connections - settings decrypted, the run
+/// Runs an operation on one of the organisation's saved connections - settings decrypted, the run
 /// logged - for modules that act through connections without seeing their secrets (Studio's
 /// automations). A refusal (switched off, unknown operation, missing parameter) is a failed result,
 /// not an exception, so the caller can record it and try again later.

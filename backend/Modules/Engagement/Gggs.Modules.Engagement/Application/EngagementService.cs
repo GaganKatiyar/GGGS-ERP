@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -74,7 +74,7 @@ internal sealed class EngagementService(
     IOrgStructure organization,
     INotifier notifier,
     ICurrentUser currentUser,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;

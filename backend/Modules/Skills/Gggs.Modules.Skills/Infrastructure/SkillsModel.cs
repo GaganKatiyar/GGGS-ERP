@@ -20,8 +20,8 @@ internal sealed class SkillsModel : IModuleModel
             entity.Property(skill => skill.Name).HasMaxLength(100).IsRequired();
             entity.Property(skill => skill.Category).HasMaxLength(50).IsRequired();
             entity.Property(skill => skill.Description).HasMaxLength(500);
-            entity.HasIndex(skill => new { skill.TenantId, skill.Code })
-                .HasDatabaseName("UX_Skill_TenantId_Code")
+            entity.HasIndex(skill => skill.Code)
+                .HasDatabaseName("UX_Skill_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(skill => skill.DomainEvents);
@@ -33,11 +33,11 @@ internal sealed class SkillsModel : IModuleModel
             entity.Property(row => row.YearsExperience).HasPrecision(4, 1);
             entity.Property(row => row.Source).HasConversion<byte>();
             entity.HasOne<Skill>().WithMany().HasForeignKey(row => row.SkillId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId, row.SkillId })
-                .HasDatabaseName("UX_EmployeeSkill_TenantId_Employee_Skill")
+            entity.HasIndex(row => new { row.EmployeeId, row.SkillId })
+                .HasDatabaseName("UX_EmployeeSkill_Employee_Skill")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.SkillId, row.CurrentLevel }).HasDatabaseName("IX_EmployeeSkill_TenantId_Skill_Level");
+            entity.HasIndex(row => new { row.SkillId, row.CurrentLevel }).HasDatabaseName("IX_EmployeeSkill_Skill_Level");
             entity.Ignore(row => row.Gap);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -49,7 +49,7 @@ internal sealed class SkillsModel : IModuleModel
             entity.Property(row => row.Issuer).HasMaxLength(200);
             entity.Property(row => row.CredentialId).HasMaxLength(100);
             entity.HasOne<Skill>().WithMany().HasForeignKey(row => row.SkillId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("IX_EmployeeCertification_TenantId_Employee");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("IX_EmployeeCertification_Employee");
             entity.Ignore(row => row.DomainEvents);
         });
     }

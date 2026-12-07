@@ -249,8 +249,8 @@ internal sealed class WorkflowEngine(
     }
 
     /// <summary>
-    /// Moves every overdue task one level up (spec §109 escalation). Run by the SLA sweep for one
-    /// tenant at a time; returns how many tasks it escalated.
+    /// Moves every overdue task one level up (spec §109 escalation). Run by the SLA sweep once a
+    /// pass; returns how many tasks it escalated.
     /// </summary>
     public async Task<int> EscalateOverdueAsync(CancellationToken cancellationToken)
     {

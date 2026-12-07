@@ -8,7 +8,7 @@ export interface PermissionRouteData {
   permissions?: readonly string[];
   /** Whether any one code suffices, or all are required. Defaults to `any`. */
   permissionMode?: 'any' | 'all';
-  /** Feature the tenant's plan must include. */
+  /** Feature the organisation's licence must include. */
   feature?: string;
 }
 

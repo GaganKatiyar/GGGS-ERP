@@ -27,9 +27,8 @@ public sealed class LearningModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedLearningOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedLearningOnInstallation>();
         services.AddGggsEventConsumer<EmployeeHiredIntegrationEvent, AssignJoinerLearningOnHire>();
-        services.AddScoped<LearningDailySweep>();
         services.AddScoped<LearningDailyJob>();
         services.AddHostedService<LearningJobRegistration>();
     }
@@ -82,10 +81,10 @@ public sealed class LearningModule : IModule
     }
 }
 
-internal sealed class SeedLearningOnTenantProvisioned(LearningSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedLearningOnInstallation(LearningSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
 internal sealed class AssignJoinerLearningOnHire(LearningService learning) : IIntegrationEventConsumer<EmployeeHiredIntegrationEvent>
@@ -97,23 +96,16 @@ internal sealed class AssignJoinerLearningOnHire(LearningService learning) : IIn
     }
 }
 
-/// <summary>Fans the daily learning pass out to every tenant.</summary>
-[PlatformJob("Learning daily sweep: fans out one due-date and expiry pass per active tenant.")]
-internal sealed class LearningDailySweep(ITenantFanOutScheduler fanOut)
+internal sealed class LearningDailyJob(LearningService learning, ILogger<LearningDailyJob> logger)
 {
     public const string RecurringJobName = "learning-daily";
 
-    public Task RunAsync() => fanOut.FanOutAsync<LearningDailyJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class LearningDailyJob(LearningService learning, ILogger<LearningDailyJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int sent = await learning.DailyAsync(CancellationToken.None);
         if (sent > 0)
         {
-            logger.LogInformation("Learning for tenant {TenantId}: {Count} reminder(s) and renewal(s).", tenantId, sent);
+            logger.LogInformation("Learning: {Count} reminder(s) and renewal(s).", sent);
         }
     }
 }
@@ -122,7 +114,7 @@ internal sealed class LearningJobRegistration(IRecurringJobManager recurringJobs
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<LearningDailySweep>(LearningDailySweep.RecurringJobName, sweep => sweep.RunAsync(), "45 2 * * *");
+        recurringJobs.AddOrUpdate<LearningDailyJob>(LearningDailyJob.RecurringJobName, job => job.RunAsync(), "45 2 * * *");
         return Task.CompletedTask;
     }
 

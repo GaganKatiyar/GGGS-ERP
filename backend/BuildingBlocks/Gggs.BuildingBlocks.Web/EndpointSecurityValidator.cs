@@ -16,7 +16,7 @@ namespace Gggs.BuildingBlocks.Web;
 /// </summary>
 public static class EndpointSecurityValidator
 {
-    /// <summary>Route prefixes that serve infrastructure rather than tenant data.</summary>
+    /// <summary>Route prefixes that serve infrastructure rather than organisation data.</summary>
     private static readonly string[] InfrastructureRoutes =
     [
         "/health",

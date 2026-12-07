@@ -78,7 +78,7 @@ public sealed class RecentPagesTests(PeopleOsApiFactory factory)
             routes.ShouldContain("/page-4");
 
             // Removed from the table, not just left out of the answer.
-            await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+            await factory.RunAsWorkerAsync(async services =>
             {
                 List<string> kept = await services.GetRequiredService<AppDbContext>().Set<RecentPage>()
                     .Where(page => page.Route.StartsWith("/page-"))
@@ -103,19 +103,6 @@ public sealed class RecentPagesTests(PeopleOsApiFactory factory)
             (await ListAsync(first)).ShouldBe(["/payroll/salaries"]);
             (await ListAsync(second)).ShouldBe(["/me/profile"]);
         }
-    }
-
-    [Fact]
-    public async Task AnotherOrganisationNeverSeesThem_EvenForTheSameUserId()
-    {
-        // These clients are the same test user in two tenants, so only the tenant keeps them apart.
-        using HttpClient here = factory.CreateClientFor(PeopleOsApiFactory.SeededTenantId);
-        using HttpClient there = factory.CreateClientFor(PeopleOsApiFactory.OtherTenantId);
-
-        await VisitAsync(here, "/only-in-this-organisation");
-
-        (await ListAsync(here)).ShouldContain("/only-in-this-organisation");
-        (await ListAsync(there)).ShouldNotContain("/only-in-this-organisation");
     }
 
     [Theory]
@@ -173,7 +160,7 @@ public sealed class RecentPagesTests(PeopleOsApiFactory factory)
             await VisitAsync(first, "/calendar");
             await factory.DeliverEventsAsync();
 
-            await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+            await factory.RunAsWorkerAsync(async services =>
             {
                 bool audited = await services.GetRequiredService<AppDbContext>().Set<AuditLog>()
                     .AnyAsync(entry => entry.EntityType == nameof(RecentPage), Ct);

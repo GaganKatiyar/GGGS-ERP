@@ -55,7 +55,7 @@ public sealed record RolePlacement(Guid? RoleId, Guid? LevelId, string? ErrorCod
 /// </summary>
 public interface IOrgStructure
 {
-    /// <summary>The references that do not resolve to an active record in the current tenant. Empty when all are good.</summary>
+    /// <summary>The references that do not resolve to an active record in the organisation. Empty when all are good.</summary>
     Task<IReadOnlyList<OrgReference>> FindInvalidAsync(IEnumerable<OrgReference> references, CancellationToken cancellationToken = default);
 
     /// <summary>Display names ("Engineering", "Bengaluru HQ") for ids of one kind; unknown ids are left out.</summary>

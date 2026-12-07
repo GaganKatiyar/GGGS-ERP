@@ -65,7 +65,7 @@ public sealed record GoalDetails(
 /// measured by its key results (or a manual progress when it has none), with a weight that counts
 /// towards the owner's review.
 /// </summary>
-public sealed class Goal : TenantAggregateRoot
+public sealed class Goal : AuditedAggregateRoot
 {
     private Goal()
     {
@@ -222,7 +222,7 @@ public sealed class Goal : TenantAggregateRoot
 public sealed record KeyResultDetails(string Title, MetricType MetricType, decimal StartValue, decimal TargetValue, string? Unit, decimal Weight);
 
 /// <summary>A measurable result of a goal: from a start value to a target, with the value reached so far.</summary>
-public sealed class KeyResult : TenantAggregateRoot
+public sealed class KeyResult : AuditedAggregateRoot
 {
     private KeyResult()
     {
@@ -311,7 +311,7 @@ public sealed class KeyResult : TenantAggregateRoot
 public sealed record KeyResultValue(Guid KeyResultId, decimal Value);
 
 /// <summary>A progress update on a goal: where it stands, how confident the owner is, and what happened.</summary>
-public sealed class GoalCheckIn : TenantAggregateRoot
+public sealed class GoalCheckIn : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

@@ -45,7 +45,7 @@ public sealed record TemplateDetails(string Name, string? Description, Guid? Dep
 /// A configurable onboarding checklist (spec §13). The most specific active template for a joiner's
 /// department, location and employment type is used; otherwise the default.
 /// </summary>
-public sealed class OnboardingTemplate : TenantAggregateRoot
+public sealed class OnboardingTemplate : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -149,7 +149,7 @@ public enum CaseStatus
 }
 
 /// <summary>A joiner's onboarding (spec §13): the checklist made concrete, with people and due dates.</summary>
-public sealed class OnboardingCase : TenantAggregateRoot
+public sealed class OnboardingCase : AuditedAggregateRoot
 {
     private OnboardingCase()
     {
@@ -251,7 +251,7 @@ public enum OnboardingTaskStatus
 }
 
 /// <summary>One task of a joiner's onboarding, owned by a person.</summary>
-public sealed class OnboardingTask : TenantAggregateRoot
+public sealed class OnboardingTask : AuditedAggregateRoot
 {
     private OnboardingTask()
     {
@@ -347,8 +347,8 @@ public sealed class OnboardingTask : TenantAggregateRoot
     public void Reminded(DateOnly today) => LastRemindedOn = today;
 }
 
-/// <summary>Who owns the HR, IT and admin tasks of every onboarding. One row per tenant.</summary>
-public sealed class OnboardingSettings : TenantAggregateRoot
+/// <summary>Who owns the HR, IT and admin tasks of every onboarding. One row per organisation.</summary>
+public sealed class OnboardingSettings : AuditedAggregateRoot
 {
     private OnboardingSettings()
     {
@@ -370,7 +370,7 @@ public sealed class OnboardingSettings : TenantAggregateRoot
     }
 }
 
-/// <summary>The checklist every tenant starts with (spec §13).</summary>
+/// <summary>The checklist every installation starts with (spec §13).</summary>
 public static class OnboardingDefaults
 {
     public const string DefaultTemplateName = "Standard onboarding";

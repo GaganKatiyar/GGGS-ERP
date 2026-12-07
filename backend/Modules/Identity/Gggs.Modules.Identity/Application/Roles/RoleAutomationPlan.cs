@@ -83,7 +83,7 @@ public static class RoleAutomationPlan
         return new RoleAutomationChanges(toGrant, toEnd);
     }
 
-    /// <summary>A tenant-wide grant by hand covers any anchor; an anchored one covers its own department only.</summary>
+    /// <summary>An organisation-wide grant by hand covers any anchor; an anchored one covers its own department only.</summary>
     private static bool Covers(ActiveGrant grant, WantedGrant want)
         => grant.UserId == want.UserId
             && grant.RoleId == want.RoleId

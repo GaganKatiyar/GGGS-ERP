@@ -2,7 +2,7 @@ using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Benefits.Contracts;
@@ -89,7 +89,7 @@ internal sealed class BenefitService(
     IWorkflowStarter workflow,
     INotifier notifier,
     ICurrentUser currentUser,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider) : IBenefitCharges
 {
     public const string SubjectType = "benefit.enrollment";
@@ -459,10 +459,10 @@ internal sealed class BenefitService(
         plan.EnrollmentOpen, plan.EmployeeShareTaxDeductible, plan.IsActive, stats.Count, stats.Employee, stats.Employer);
 }
 
-/// <summary>Seeds a tenant's default plans.</summary>
+/// <summary>Seeds an organisation's default plans.</summary>
 public sealed class BenefitSeeder(AppDbContext dbContext)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         HashSet<string> codes = [.. await dbContext.BenefitPlans.IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete]).Select(plan => plan.Code).ToListAsync(cancellationToken)];
         int added = 0;
@@ -477,10 +477,10 @@ public sealed class BenefitSeeder(AppDbContext dbContext)
     }
 }
 
-internal sealed class SeedBenefitsOnTenantProvisioned(BenefitSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedBenefitsOnInstallation(BenefitSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
 internal sealed class AutoEnrollOnHire(BenefitService benefits) : IIntegrationEventConsumer<EmployeeHiredIntegrationEvent>

@@ -8,7 +8,7 @@ import { EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge } from '@gggs
 
 /**
  * Master data (spec §113): the lists behind every dropdown. Lists are fixed by Nuts and Bolts; values in
- * an extensible list can be added, relabelled, reordered and retired by the tenant. Values Nuts and Bolts
+ * an extensible list can be added, relabelled, reordered and retired by the organisation. Values Nuts and Bolts
  * ships keep their code - rules elsewhere rely on it - but may still be relabelled or retired.
  */
 @Component({

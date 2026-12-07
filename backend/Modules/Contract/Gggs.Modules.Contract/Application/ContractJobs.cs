@@ -5,23 +5,16 @@ using Hangfire;
 
 namespace Gggs.Modules.Contract.Application;
 
-/// <summary>Fans the daily contract sweep out to every tenant.</summary>
-[PlatformJob("Contract sweep: fans out one renewal and expiry check per active tenant.")]
-internal sealed class ContractSweep(ITenantFanOutScheduler fanOut)
+internal sealed class ContractSweepJob(ContractService contracts, ILogger<ContractSweepJob> logger)
 {
     public const string RecurringJobName = "contract-sweep";
 
-    public Task RunAsync() => fanOut.FanOutAsync<ContractSweepJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class ContractSweepJob(ContractService contracts, ILogger<ContractSweepJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         (int expired, int reminded) = await contracts.SweepAsync(CancellationToken.None);
         if (expired + reminded > 0)
         {
-            logger.LogInformation("Contract sweep for tenant {TenantId}: {Expired} expired or rolled on, {Reminded} renewal reminder(s).", tenantId, expired, reminded);
+            logger.LogInformation("Contract sweep: {Expired} expired or rolled on, {Reminded} renewal reminder(s).", expired, reminded);
         }
     }
 }
@@ -30,7 +23,7 @@ internal sealed class ContractJobRegistration(IRecurringJobManager recurringJobs
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<ContractSweep>(ContractSweep.RecurringJobName, sweep => sweep.RunAsync(), "0 2 * * *");
+        recurringJobs.AddOrUpdate<ContractSweepJob>(ContractSweepJob.RecurringJobName, job => job.RunAsync(), "0 2 * * *");
         return Task.CompletedTask;
     }
 

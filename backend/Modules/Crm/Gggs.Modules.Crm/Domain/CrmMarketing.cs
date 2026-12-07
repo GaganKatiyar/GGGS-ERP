@@ -29,7 +29,7 @@ public enum CampaignStatus
 /// A marketing campaign. The leads and deals it brought are counted from the records that name it;
 /// reach, opens and clicks are what the team records from the channel it ran on.
 /// </summary>
-public sealed class CrmCampaign : TenantAggregateRoot
+public sealed class CrmCampaign : AuditedAggregateRoot
 {
     private CrmCampaign()
     {
@@ -114,7 +114,7 @@ public sealed record AudienceFilter(
     bool PeopleOnly = false);
 
 /// <summary>A saved segment of contacts, counted live and never including anyone suppressed.</summary>
-public sealed class CrmAudience : TenantAggregateRoot
+public sealed class CrmAudience : AuditedAggregateRoot
 {
     private CrmAudience()
     {
@@ -167,7 +167,7 @@ public sealed record SequenceStep(int Day, SequenceStepKind Kind, string Text);
 /// A cadence of touches for a lead. Each day the CRM turns due steps into tasks for the lead's owner;
 /// a lead leaves the sequence when they reply.
 /// </summary>
-public sealed class CrmSequence : TenantAggregateRoot
+public sealed class CrmSequence : AuditedAggregateRoot
 {
     private CrmSequence()
     {
@@ -214,7 +214,7 @@ public enum EnrollmentStatus
 }
 
 /// <summary>A lead going through a sequence.</summary>
-public sealed class CrmSequenceEnrollment : TenantAggregateRoot
+public sealed class CrmSequenceEnrollment : AuditedAggregateRoot
 {
     private CrmSequenceEnrollment()
     {
@@ -268,7 +268,7 @@ public sealed class CrmSequenceEnrollment : TenantAggregateRoot
 }
 
 /// <summary>An email address or whole domain no campaign or sequence may reach.</summary>
-public sealed class CrmSuppression : TenantAggregateRoot
+public sealed class CrmSuppression : AuditedAggregateRoot
 {
     private CrmSuppression()
     {

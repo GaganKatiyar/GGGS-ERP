@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Documents.Contracts;
@@ -103,7 +103,7 @@ internal sealed class ExpenseService(
     INotifier notifier,
     IPermissionProvider permissions,
     ICurrentUser currentUser,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     public const string ClaimSubjectType = "expense.claim";
@@ -648,10 +648,10 @@ internal sealed class ExpenseLedger(AppDbContext dbContext) : IExpenseLedger
             .Select(row => new OpenAdvance(row.Id, row.Number, row.AdvancePaid ?? 0, row.AdvancePaidOn ?? row.DepartOn))];
 }
 
-/// <summary>Seeds a tenant's default expense categories.</summary>
+/// <summary>Seeds an organisation's default expense categories.</summary>
 public sealed class ExpenseSeeder(AppDbContext dbContext)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         HashSet<string> codes = [.. await dbContext.ExpenseCategories.IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete]).Select(row => row.Code).ToListAsync(cancellationToken)];
         int added = 0;

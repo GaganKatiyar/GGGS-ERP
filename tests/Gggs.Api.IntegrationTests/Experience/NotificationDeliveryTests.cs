@@ -31,7 +31,7 @@ public sealed class NotificationDeliveryTests(PeopleOsApiFactory factory)
         Guid ticket = (await OkAsync(await raiser.PostAsJsonAsync("/api/v1/me/tickets", new { CategoryId = category, Subject = "VPN keeps dropping", Description = "Since Monday.", Priority = "High" }, Ct))).GetProperty("ticket").GetProperty("id").GetGuid();
         await OkAsync(await admin.PostAsJsonAsync($"/api/v1/helpdesk/tickets/{ticket}/assign", new { AssigneeEmployeeId = org.Manager }, Ct));
 
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+        await factory.RunAsWorkerAsync(async services =>
         {
             DateTime past = DateTime.UtcNow.AddHours(-1);
             await services.GetRequiredService<AppDbContext>().Tickets.Where(row => row.Id == ticket)
@@ -49,7 +49,7 @@ public sealed class NotificationDeliveryTests(PeopleOsApiFactory factory)
     public async Task AnOrganisationThatPredatesATemplate_GetsItFromTheSweep_WithoutLosingItsOwnWording()
     {
         const string Added = NotificationTemplates.ProjectTaskMentioned;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+        await factory.RunAsWorkerAsync(async services =>
         {
             AppDbContext db = services.GetRequiredService<AppDbContext>();
 
@@ -57,7 +57,7 @@ public sealed class NotificationDeliveryTests(PeopleOsApiFactory factory)
             await db.NotificationTemplates.IgnoreQueryFilters().Where(row => row.Code == Added).ExecuteDeleteAsync(Ct);
             (await db.NotificationTemplates.AnyAsync(row => row.Code == Added, Ct)).ShouldBeFalse();
 
-            await services.GetRequiredService<NotificationTemplateJob>().RunAsync(PeopleOsApiFactory.SeededTenantId);
+            await services.GetRequiredService<NotificationTemplateJob>().RunAsync();
 
             (await db.NotificationTemplates.AnyAsync(row => row.Code == Added, Ct)).ShouldBeTrue();
         });

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -72,11 +72,6 @@ public sealed class OutboxDispatcher<TDbContext>(
     {
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
 
-        // The outbox is infrastructure and spans tenants; each message carries its own tenant.
-        using IDisposable platformScope = scope.ServiceProvider
-            .GetRequiredService<ITenantContextSetter>()
-            .BeginPlatformScope("outbox-dispatcher");
-
         TDbContext dbContext = scope.ServiceProvider.GetRequiredService<TDbContext>();
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
 
@@ -140,7 +135,6 @@ public sealed class OutboxDispatcher<TDbContext>(
         List<Type> consumerTypes;
         await using (AsyncServiceScope probe = scopeFactory.CreateAsyncScope())
         {
-            probe.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(envelope.TenantId);
             consumerTypes = [.. probe.ServiceProvider.GetServices(handlerType).OfType<object>().Select(handler => handler.GetType())];
         }
 
@@ -161,10 +155,6 @@ public sealed class OutboxDispatcher<TDbContext>(
 
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
 
-        // Restored before anything resolves a DbContext, so the consumer's queries are scoped to the
-        // tenant the message is about.
-        scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(envelope.TenantId);
-
         TDbContext dbContext = scope.ServiceProvider.GetRequiredService<TDbContext>();
 
         bool alreadyHandled = await dbContext.Set<InboxMessage>()
@@ -181,12 +171,12 @@ public sealed class OutboxDispatcher<TDbContext>(
             .OfType<object>()
             .First(candidate => candidate.GetType() == consumerType);
 
-        // Warms the tenant's registry entry outside the transaction. Consumers read it through the
-        // tenant clock, and a cache miss loads it on a path the retrying execution strategy does not
-        // recognise as nested - inside the transaction that load would fail.
-        if (scope.ServiceProvider.GetService<ITenantRegistry>() is { } registry)
+        // Warms the organisation profile outside the transaction. Consumers read it through the
+        // organisation clock, and a cache miss loads it on a path the retrying execution strategy
+        // does not recognise as nested - inside the transaction that load would fail.
+        if (scope.ServiceProvider.GetService<IOrganisation>() is { } organisation)
         {
-            await registry.GetAsync(envelope.TenantId, cancellationToken);
+            await organisation.GetAsync(cancellationToken);
         }
 
         // The consumer's own writes and its inbox row commit together; a consumer that saves part
@@ -204,7 +194,6 @@ public sealed class OutboxDispatcher<TDbContext>(
             dbContext.Set<InboxMessage>().Add(InboxMessage.Create(
                 envelope.MessageId,
                 consumerName,
-                envelope.TenantId,
                 timeProvider.GetUtcNow().UtcDateTime));
 
             await dbContext.SaveChangesAsync(ct);
@@ -212,10 +201,9 @@ public sealed class OutboxDispatcher<TDbContext>(
         }, cancellationToken);
 
         logger.LogInformation(
-            "Delivered {MessageType} ({MessageId}) to {Consumer} for tenant {TenantId}.",
+            "Delivered {MessageType} ({MessageId}) to {Consumer}.",
             envelope.MessageType,
             envelope.MessageId,
-            consumerName,
-            envelope.TenantId);
+            consumerName);
     }
 }

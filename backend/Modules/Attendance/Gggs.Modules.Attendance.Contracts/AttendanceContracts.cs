@@ -12,7 +12,7 @@ public interface IAttendanceLedger
     /// <summary>
     /// People absent without leave on at least <paramref name="minimumDays"/> consecutive working days
     /// up to yesterday, after a day they worked: weekly offs and holidays are stepped over, leave or a
-    /// worked day ends the run. Someone who never attended in the window is left out, so a tenant that
+    /// worked day ends the run. Someone who never attended in the window is left out, so an organisation that
     /// does not record attendance raises nothing.
     /// </summary>
     Task<IReadOnlyList<AbsenceStreak>> AbsenceStreaksAsync(IEnumerable<Guid> employeeIds, int minimumDays, CancellationToken cancellationToken = default);

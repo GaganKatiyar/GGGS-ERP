@@ -37,7 +37,7 @@ internal sealed class SearchHelpArticlesTool(HelpdeskService helpdesk) : IAiTool
 }
 
 /// <summary>Drafts a helpdesk ticket; it is raised only when the person approves it.</summary>
-internal sealed class RaiseTicketTool(AppDbContext dbContext, HelpdeskService helpdesk, Gggs.BuildingBlocks.MultiTenancy.ITenantClock clock) : IAiActionTool
+internal sealed class RaiseTicketTool(AppDbContext dbContext, HelpdeskService helpdesk, Gggs.BuildingBlocks.Installation.IOrganisationClock clock) : IAiActionTool
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

@@ -19,8 +19,8 @@ internal sealed class DocumentsModel : IModuleModel
             entity.Property(type => type.Code).HasMaxLength(32).IsRequired();
             entity.Property(type => type.Name).HasMaxLength(200).IsRequired();
             entity.Property(type => type.Category).HasConversion<byte>();
-            entity.HasIndex(type => new { type.TenantId, type.Code })
-                .HasDatabaseName("UX_DocumentType_TenantId_Code")
+            entity.HasIndex(type => type.Code)
+                .HasDatabaseName("UX_DocumentType_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(type => type.DomainEvents);
@@ -35,10 +35,10 @@ internal sealed class DocumentsModel : IModuleModel
             entity.HasOne<DocumentType>().WithMany().HasForeignKey(document => document.DocumentTypeId).OnDelete(DeleteBehavior.Restrict);
 
             // A person's documents, and the expiry report.
-            entity.HasIndex(document => new { document.TenantId, document.OwnerType, document.OwnerId, document.IsActive })
-                .HasDatabaseName("IX_Document_TenantId_Owner");
-            entity.HasIndex(document => new { document.TenantId, document.ExpiresOn })
-                .HasDatabaseName("IX_Document_TenantId_ExpiresOn")
+            entity.HasIndex(document => new { document.OwnerType, document.OwnerId, document.IsActive })
+                .HasDatabaseName("IX_Document_Owner");
+            entity.HasIndex(document => document.ExpiresOn)
+                .HasDatabaseName("IX_Document_ExpiresOn")
                 .HasFilter("[ExpiresOn] IS NOT NULL");
             entity.Ignore(document => document.DomainEvents);
         });
@@ -52,8 +52,8 @@ internal sealed class DocumentsModel : IModuleModel
             entity.Property(version => version.StorageKey).HasMaxLength(1000).IsRequired();
             entity.Property(version => version.Note).HasMaxLength(500);
             entity.HasOne<Document>().WithMany().HasForeignKey(version => version.DocumentId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(version => new { version.TenantId, version.DocumentId, version.Number })
-                .HasDatabaseName("UX_DocumentVersion_TenantId_Document_Number")
+            entity.HasIndex(version => new { version.DocumentId, version.Number })
+                .HasDatabaseName("UX_DocumentVersion_Document_Number")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(version => version.DomainEvents);
@@ -67,8 +67,8 @@ internal sealed class DocumentsModel : IModuleModel
             entity.Property(template => template.Description).HasMaxLength(500);
             entity.Property(template => template.Body).IsRequired();
             entity.HasOne<DocumentType>().WithMany().HasForeignKey(template => template.DocumentTypeId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(template => new { template.TenantId, template.Code })
-                .HasDatabaseName("UX_DocumentTemplate_TenantId_Code")
+            entity.HasIndex(template => template.Code)
+                .HasDatabaseName("UX_DocumentTemplate_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(template => template.DomainEvents);
@@ -83,9 +83,9 @@ internal sealed class DocumentsModel : IModuleModel
             entity.Property(request => request.Comment).HasMaxLength(500);
             entity.Property(request => request.SignedFromIp).HasMaxLength(64);
             entity.HasOne<Document>().WithMany().HasForeignKey(request => request.DocumentId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(request => new { request.TenantId, request.SignerEmployeeId, request.Status })
-                .HasDatabaseName("IX_DocumentSignature_TenantId_Signer");
-            entity.HasIndex(request => new { request.TenantId, request.DocumentId }).HasDatabaseName("IX_DocumentSignature_TenantId_DocumentId");
+            entity.HasIndex(request => new { request.SignerEmployeeId, request.Status })
+                .HasDatabaseName("IX_DocumentSignature_Signer");
+            entity.HasIndex(request => request.DocumentId).HasDatabaseName("IX_DocumentSignature_DocumentId");
             entity.Ignore(request => request.DomainEvents);
         });
     }

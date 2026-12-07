@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Crm.Application;
 using Gggs.Modules.Crm.Domain;
@@ -90,7 +90,7 @@ public sealed class CampaignEmailTests(PeopleOsApiFactory factory)
         (await CoreHrApi.ErrorCodeAsync(await admin.PutAsJsonAsync($"/api/v1/crm/campaigns/{campaignId}/message", body, Ct))).ShouldBe("CRM_CAMPAIGN_FROZEN");
 
         // The worker's pass: released, written to the log (no mail server in tests), and finished.
-        await InTenantAsync(provider => provider.GetRequiredService<CampaignRunner>().RunAsync(Ct));
+        await InScopeAsync(provider => provider.GetRequiredService<CampaignRunner>().RunAsync(Ct));
         JsonElement done = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/crm/campaigns/{campaignId}/message", Ct);
         done.GetProperty("state").GetString().ShouldBe("Sent");
         // Times are instants, as everywhere in the API: the browser shows them in its own zone.
@@ -100,36 +100,36 @@ public sealed class CampaignEmailTests(PeopleOsApiFactory factory)
         skipped.GetProperty("items")[0].GetProperty("email").GetString().ShouldBe(sam);
 
         // The links a mail client follows: no sign-in, the token is the credential.
-        string token = await InTenantAsync(provider => provider.GetRequiredService<AppDbContext>().Set<CrmCampaignRecipient>()
+        string token = await InScopeAsync(provider => provider.GetRequiredService<AppDbContext>().Set<CrmCampaignRecipient>()
             .Where(row => row.CampaignId == campaignId && row.Email == ana).Select(row => row.Token).SingleAsync(Ct));
         using HttpClient mailClient = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        HttpResponseMessage pixel = await mailClient.GetAsync($"/api/v1/m/o/{PeopleOsApiFactory.SeededTenantCode}/{token}", Ct);
+        HttpResponseMessage pixel = await mailClient.GetAsync($"/api/v1/m/o/{PeopleOsApiFactory.CustomerCode}/{token}", Ct);
         pixel.StatusCode.ShouldBe(HttpStatusCode.OK);
         pixel.Content.Headers.ContentType!.MediaType.ShouldBe("image/gif");
         (await mailClient.GetAsync($"/api/v1/m/o/nosuchorg/{token}", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK, "an unknown link gives nothing away");
 
-        HttpResponseMessage click = await mailClient.GetAsync($"/api/v1/m/c/{PeopleOsApiFactory.SeededTenantCode}/{token}/0", Ct);
+        HttpResponseMessage click = await mailClient.GetAsync($"/api/v1/m/c/{PeopleOsApiFactory.CustomerCode}/{token}/0", Ct);
         click.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         click.Headers.Location!.ToString().ShouldBe("https://gggs.example/offer");
-        (await mailClient.GetAsync($"/api/v1/m/c/{PeopleOsApiFactory.SeededTenantCode}/{token}/5", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await mailClient.GetAsync($"/api/v1/m/c/{PeopleOsApiFactory.CustomerCode}/{token}/5", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         JsonElement clicked = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/crm/campaigns/{campaignId}/recipients?show=clicked", Ct);
         clicked.GetProperty("total").GetInt32().ShouldBe(1);
         clicked.GetProperty("items")[0].GetProperty("opens").GetInt32().ShouldBe(1);
 
         // Unsubscribing: the page asks first (a link scanner changes nothing), the button records it for good.
-        string page = await mailClient.GetStringAsync($"/api/v1/m/u/{PeopleOsApiFactory.SeededTenantCode}/{token}", Ct);
+        string page = await mailClient.GetStringAsync($"/api/v1/m/u/{PeopleOsApiFactory.CustomerCode}/{token}", Ct);
         page.ShouldContain("Unsubscribe?");
         page.ShouldContain(ana);
         (await admin.GetFromJsonAsync<JsonElement>("/api/v1/crm/suppressions", Ct)).EnumerateArray().Any(row => row.GetProperty("value").GetString() == ana).ShouldBeFalse();
-        HttpResponseMessage unsubscribed = await mailClient.PostAsync($"/api/v1/m/u/{PeopleOsApiFactory.SeededTenantCode}/{token}", new StringContent("List-Unsubscribe=One-Click", Encoding.UTF8, "application/x-www-form-urlencoded"), Ct);
+        HttpResponseMessage unsubscribed = await mailClient.PostAsync($"/api/v1/m/u/{PeopleOsApiFactory.CustomerCode}/{token}", new StringContent("List-Unsubscribe=One-Click", Encoding.UTF8, "application/x-www-form-urlencoded"), Ct);
         (await unsubscribed.Content.ReadAsStringAsync(Ct)).ShouldContain("You are unsubscribed");
         JsonElement entry = (await admin.GetFromJsonAsync<JsonElement>("/api/v1/crm/suppressions", Ct)).EnumerateArray().Single(row => row.GetProperty("value").GetString() == ana);
         entry.GetProperty("reason").GetString().ShouldBe("Unsubscribed");
         entry.GetProperty("permanent").GetBoolean().ShouldBeTrue();
         entry.GetProperty("source").GetString().ShouldBe("Year-end offer " + tag);
         (await CoreHrApi.ErrorCodeAsync(await admin.DeleteAsync($"/api/v1/crm/suppressions/{entry.GetProperty("id").GetGuid()}", Ct))).ShouldBe("CRM_SUPPRESSION_PERMANENT");
-        (await mailClient.GetStringAsync($"/api/v1/m/u/{PeopleOsApiFactory.SeededTenantCode}/test", Ct)).ShouldContain("expired");
+        (await mailClient.GetStringAsync($"/api/v1/m/u/{PeopleOsApiFactory.CustomerCode}/test", Ct)).ShouldContain("expired");
 
         // Duplicate: a fresh draft with the same email, for the next send.
         Guid copy = (await OkAsync(await admin.PostAsync($"/api/v1/crm/campaigns/{campaignId}/duplicate", null, Ct))).GetProperty("id").GetGuid();
@@ -175,10 +175,9 @@ public sealed class CampaignEmailTests(PeopleOsApiFactory factory)
         return new MultipartFormDataContent { { content, "file", "people.csv" } };
     }
 
-    private async Task<T> InTenantAsync<T>(Func<IServiceProvider, Task<T>> work)
+    private async Task<T> InScopeAsync<T>(Func<IServiceProvider, Task<T>> work)
     {
         using IServiceScope scope = factory.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(PeopleOsApiFactory.SeededTenantId);
         return await work(scope.ServiceProvider);
     }
 }

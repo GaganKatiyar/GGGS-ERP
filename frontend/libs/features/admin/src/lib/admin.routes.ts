@@ -7,7 +7,7 @@ import { RoleDetailPage } from './roles/role-detail-page';
 import { RoleListPage } from './roles/role-list-page';
 import { AccessOverviewPage } from './access/access-overview-page';
 import { UserAccessPage } from './access/user-access-page';
-import { TenantSettingsPage } from './settings/tenant-settings-page';
+import { OrganisationSettingsPage } from './settings/organisation-settings-page';
 import { AuditLogPage } from './audit/audit-log-page';
 import { MasterDataPage } from './master-data/master-data-page';
 import { NotificationTemplatesPage } from './notifications/notification-templates-page';
@@ -66,7 +66,7 @@ export const ADMIN_ROUTES: Routes = [
   },
   {
     path: 'settings',
-    component: TenantSettingsPage,
+    component: OrganisationSettingsPage,
     title: 'Settings',
     ...withPermissions(['admin.setting.view']),
   },

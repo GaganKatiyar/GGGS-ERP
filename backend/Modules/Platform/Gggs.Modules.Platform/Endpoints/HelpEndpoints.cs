@@ -5,7 +5,7 @@ using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Security;
 using Gggs.BuildingBlocks.Web;
 using Gggs.Data;
-using Gggs.Modules.Platform.Domain.Tenants;
+using Gggs.Modules.Platform.Domain.Settings;
 using Gggs.Modules.Platform.Infrastructure;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +17,7 @@ namespace Gggs.Modules.Platform.Endpoints;
 /// The Help &amp; Wiki's server side. The guides themselves ship with the web app; what lives here is
 /// what an organisation adds or tells us:
 /// <list type="bullet">
-/// <item>"In our company" notes an administrator adds to a help page (stored as tenant settings,
+/// <item>"In our company" notes an administrator adds to a help page (stored as organisation settings,
 /// module <c>help</c>, one key per page), shown to everyone in the organisation;</item>
 /// <item>feedback from the help assistant and the help pages - questions it could not answer and
 /// answers marked helpful or not - written to the log so we know which guides to write next.</item>
@@ -25,7 +25,7 @@ namespace Gggs.Modules.Platform.Endpoints;
 /// </summary>
 public static partial class HelpEndpoints
 {
-    /// <summary>The tenant-setting module the notes are kept under.</summary>
+    /// <summary>The settings module the notes are kept under.</summary>
     public const string NotesModule = "help";
 
     /// <summary>Longest note an administrator can add to one page.</summary>
@@ -62,7 +62,7 @@ public static partial class HelpEndpoints
         AppDbContext database,
         CancellationToken cancellationToken)
     {
-        List<TenantSetting> settings = await database.TenantSettings
+        List<OrganisationSetting> settings = await database.OrganisationSettings
             .AsNoTracking()
             .Where(setting => setting.Module == NotesModule)
             .OrderBy(setting => setting.Key)
@@ -97,14 +97,14 @@ public static partial class HelpEndpoints
         }
 
         string valueJson = JsonSerializer.Serialize(text);
-        TenantSetting? setting = await database.TenantSettings
+        OrganisationSetting? setting = await database.OrganisationSettings
             .FirstOrDefaultAsync(candidate => candidate.Module == NotesModule && candidate.Key == key, cancellationToken);
 
         // An emptied note is kept as an empty value rather than deleted: the list leaves it out, and
         // the audit trail keeps who removed it.
         if (setting is null)
         {
-            database.TenantSettings.Add(TenantSetting.Create(NotesModule, key, valueJson));
+            database.OrganisationSettings.Add(OrganisationSetting.Create(NotesModule, key, valueJson));
         }
         else
         {

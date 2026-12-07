@@ -17,7 +17,7 @@ using Gggs.Modules.Workflow.Contracts;
 
 namespace Gggs.Modules.Studio;
 
-/// <summary>Integration Studio: email and messaging connectors, which of them sends the tenant's notifications, automations that act on business events through its connections, and accounts in outside directories.</summary>
+/// <summary>Integration Studio: email and messaging connectors, which of them sends the organisation's notifications, automations that act on business events through its connections, and accounts in outside directories.</summary>
 public sealed class StudioModule : IModule
 {
     public string Name => "studio";
@@ -42,7 +42,7 @@ public sealed class StudioModule : IModule
         services.AddScoped<AutomationService>();
         services.AddScoped<AccountService>();
         services.AddScoped<ChannelService>();
-        services.AddScoped<ITenantMessageSender>(provider => provider.GetRequiredService<ChannelService>());
+        services.AddScoped<IOrganisationMessageSender>(provider => provider.GetRequiredService<ChannelService>());
     }
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
@@ -50,7 +50,6 @@ public sealed class StudioModule : IModule
         services.AddScoped<AccountEngine>();
         services.AddGggsEventConsumer<EmployeeHiredIntegrationEvent, ProvisionAccounts>();
         services.AddGggsEventConsumer<EmployeeExitedIntegrationEvent, ProvisionAccounts>();
-        services.AddScoped<AutomationRetrySweep>();
         services.AddScoped<AutomationRetryJob>();
         services.AddHostedService<StudioJobRegistration>();
         services.AddGggsEventConsumer<EmployeeHiredIntegrationEvent, AutomationTriggers>();

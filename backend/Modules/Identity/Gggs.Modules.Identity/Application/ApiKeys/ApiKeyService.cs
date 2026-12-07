@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Identity.Application.Authentication;
@@ -38,9 +38,7 @@ public sealed record CreatedApiKey(ApiKeyItem Key, string Value);
 /// </summary>
 public sealed class ApiKeyService(
     AppDbContext db,
-    ITenantContext tenantContext,
-    ITenantContextSetter tenantSetter,
-    ITenantRegistry tenants,
+    IOrganisation organisation,
     ICurrentUser currentUser,
     IPermissionProvider permissions,
     TimeProvider timeProvider)
@@ -83,9 +81,8 @@ public sealed class ApiKeyService(
             throw new DomainRuleException("API_KEY_ESCALATION", $"A key cannot be given permissions you do not hold yourself ({beyond}).");
         }
 
-        string tenantCode = tenantContext.Tenant?.Code ?? (await tenants.GetAsync(tenantContext.TenantId, cancellationToken))?.Code
-            ?? throw new InvalidOperationException("The organisation's code is unknown.");
-        (string value, string prefix, string secret) = ApiKeyFormat.Generate(tenantCode);
+        string code = (await organisation.GetAsync(cancellationToken)).Code;
+        (string value, string prefix, string secret) = ApiKeyFormat.Generate(code);
         string name = request.Name?.Trim() ?? string.Empty;
 
         User machine = User.CreateApiClient($"API key: {name}", $"api-{prefix}@keys.peopleos.invalid");
@@ -130,13 +127,12 @@ public sealed class ApiKeyService(
             return null;
         }
 
-        TenantInfo? tenant = await tenants.GetByCodeAsync(parts.TenantCode, cancellationToken);
-        if (tenant is null || !tenant.IsOperational)
+        OrganisationInfo info = await organisation.GetAsync(cancellationToken);
+        if (!info.IsOperational || !string.Equals(parts.OrganisationCode, info.Code, StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
 
-        tenantSetter.SetTenant(tenant);
         ApiKey? key = await db.ApiKeys.AsNoTracking().FirstOrDefaultAsync(row => row.Prefix == parts.Prefix, cancellationToken);
         if (key is null || !key.Matches(parts.Secret) || !key.IsUsableOn(Now))
         {
@@ -156,7 +152,7 @@ public sealed class ApiKeyService(
             await db.ApiKeys.Where(row => row.Id == key.Id).ExecuteUpdateAsync(setters => setters.SetProperty(row => row.LastUsedAt, now), cancellationToken);
         }
 
-        return UserPrincipalFactory.Create(machine, tenant.Id, key.Id, timeProvider.GetUtcNow(), SchemeName, UserPrincipalFactory.AuthenticationMethods.ApiKey);
+        return UserPrincipalFactory.Create(machine, key.Id, timeProvider.GetUtcNow(), SchemeName, UserPrincipalFactory.AuthenticationMethods.ApiKey);
     }
 
     private async Task<List<ApiKeyItem>> ItemsAsync(List<ApiKey> keys, CancellationToken cancellationToken)

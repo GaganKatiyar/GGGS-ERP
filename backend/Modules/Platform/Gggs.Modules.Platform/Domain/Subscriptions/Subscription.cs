@@ -16,14 +16,15 @@ public enum SubscriptionStatus
 }
 
 /// <summary>
-/// What one tenant is entitled to: their plan, its dates, and any agreed exceptions.
+/// What one customer is entitled to: their plan, its dates, and any agreed exceptions. Read from the
+/// platform console's register (NaBPlatform); only the console changes it.
 /// <para>
-/// Platform-owned, even though it belongs to a tenant. Commercial terms are ours, not the
-/// customer's: a tenant admin must never be able to grant themselves a module through the same
+/// Commercial terms are ours, not the
+/// customer's: an administrator must never be able to grant themselves a module through the same
 /// settings screens they use to configure leave types.
 /// </para>
 /// </summary>
-public sealed class Subscription : AggregateRoot, IPlatformOwned, IAuditable, IConcurrencyAware
+public sealed class Subscription : AggregateRoot, IAuditable, IConcurrencyAware
 {
     private readonly List<FeatureOverride> _featureOverrides = [];
 
@@ -31,7 +32,8 @@ public sealed class Subscription : AggregateRoot, IPlatformOwned, IAuditable, IC
     {
     }
 
-    public Guid TenantId { get; private set; }
+    /// <summary>The customer in the register (column <c>TenantId</c> there).</summary>
+    public Guid CustomerId { get; private set; }
 
     public Guid PlanId { get; private set; }
 
@@ -63,11 +65,11 @@ public sealed class Subscription : AggregateRoot, IPlatformOwned, IAuditable, IC
 
     public byte[]? RowVersion { get; private set; }
 
-    /// <summary>Features switched on or off for this tenant regardless of their plan.</summary>
+    /// <summary>Features switched on or off for this customer regardless of their plan.</summary>
     public IReadOnlyCollection<FeatureOverride> FeatureOverrides => _featureOverrides;
 
     /// <summary>
-    /// Whether the tenant may use the product right now.
+    /// Whether the customer may use the product right now.
     /// <para>
     /// PastDue deliberately still counts. Cutting off payroll because an invoice is late punishes
     /// employees who are owed wages, not the finance department that missed it; collections handle
@@ -77,20 +79,20 @@ public sealed class Subscription : AggregateRoot, IPlatformOwned, IAuditable, IC
     public bool GrantsAccess => Status is SubscriptionStatus.Trial or SubscriptionStatus.Active or SubscriptionStatus.PastDue;
 
     public static Subscription Start(
-        Guid tenantId,
+        Guid customerId,
         Guid planId,
         DateOnly startDate,
         DateOnly? trialEndsOn,
         int? seatLimit,
         string? billingReference)
     {
-        Guard.NotEmpty(tenantId);
+        Guard.NotEmpty(customerId);
         Guard.NotEmpty(planId);
 
         return new Subscription
         {
             Id = SequentialGuid.Create(),
-            TenantId = tenantId,
+            CustomerId = customerId,
             PlanId = planId,
             StartDate = startDate,
             TrialEndsOn = trialEndsOn,
@@ -176,7 +178,7 @@ public sealed class Subscription : AggregateRoot, IPlatformOwned, IAuditable, IC
     }
 
     /// <summary>
-    /// Switches a feature on or off for this tenant regardless of plan: a pilot of an unreleased
+    /// Switches a feature on or off for this customer regardless of plan: a pilot of an unreleased
     /// module, or a module withdrawn after an incident. Expiring overrides keep pilots from
     /// quietly becoming permanent entitlements nobody is billing for.
     /// </summary>
@@ -196,7 +198,7 @@ public sealed class Subscription : AggregateRoot, IPlatformOwned, IAuditable, IC
             string.Equals(existing.FeatureCode, featureCode, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// The features the tenant may use: the plan's list, with overrides applied and expired ones
+    /// The features the customer may use: the plan's list, with overrides applied and expired ones
     /// ignored.
     /// </summary>
     public IReadOnlySet<string> ResolveFeatures(Plan plan, DateOnly today)
@@ -226,5 +228,5 @@ public sealed class Subscription : AggregateRoot, IPlatformOwned, IAuditable, IC
     }
 }
 
-/// <summary>A per-tenant exception to what the plan includes.</summary>
+/// <summary>A per-customer exception to what the plan includes.</summary>
 public sealed record FeatureOverride(string FeatureCode, bool IsEnabled, DateOnly? ExpiresOn, string Reason);

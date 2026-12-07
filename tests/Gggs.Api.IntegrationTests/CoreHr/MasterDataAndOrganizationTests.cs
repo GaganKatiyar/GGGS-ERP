@@ -10,7 +10,7 @@ namespace Gggs.Api.IntegrationTests;
 public sealed class MasterDataAndOrganizationTests(PeopleOsApiFactory factory)
 {
     [Fact]
-    public async Task ANewTenant_HasTheLookupListsItsFormsNeed()
+    public async Task ANewInstallation_HasTheLookupListsItsFormsNeed()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
 
@@ -21,7 +21,7 @@ public sealed class MasterDataAndOrganizationTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
-    public async Task ATenant_CanExtendItsOwnListsButNotTheStandards()
+    public async Task AnOrganisation_CanExtendItsOwnListsButNotTheStandards()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
 
@@ -170,25 +170,9 @@ public sealed class MasterDataAndOrganizationTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
-    public async Task AnotherTenantsStructure_IsInvisible()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        Guid department = await CoreHrApi.DepartmentAsync(admin);
-
-        using HttpClient other = factory.CreateClientFor(PeopleOsApiFactory.OtherTenantId, Permissions.Organization.View, Permissions.Organization.DepartmentManage);
-
-        (await other.GetAsync($"/api/v1/organizations/departments/{department}", TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
-
-        // Nor can it be used as a reference from the other tenant.
-        HttpResponseMessage child = await other.PostAsJsonAsync("/api/v1/organizations/departments", new { Code = CoreHrApi.Unique("X"), Name = "Child", ParentDepartmentId = department }, TestContext.Current.CancellationToken);
-        child.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        (await CoreHrApi.ErrorCodeAsync(child)).ShouldBe("ORG_REFERENCE_INVALID");
-    }
-
-    [Fact]
     public async Task ViewingStructure_DoesNotLetYouChangeIt()
     {
-        using HttpClient viewer = factory.CreateClientFor(PeopleOsApiFactory.SeededTenantId, Permissions.Organization.View);
+        using HttpClient viewer = factory.CreateClientFor(Permissions.Organization.View);
 
         (await viewer.GetAsync("/api/v1/organizations/departments", TestContext.Current.CancellationToken)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await viewer.PostAsJsonAsync("/api/v1/organizations/departments", new { Code = CoreHrApi.Unique("D"), Name = "Nope" }, TestContext.Current.CancellationToken))

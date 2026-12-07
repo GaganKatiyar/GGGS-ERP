@@ -22,7 +22,7 @@ public sealed record LoanTypeDetails(
 /// how much (an absolute cap, a multiple of monthly gross, or the lower of both), over how long, at
 /// what interest, after how much service, and how much of the monthly gross the instalment may take.
 /// </summary>
-public sealed class LoanType : TenantAggregateRoot
+public sealed class LoanType : AuditedAggregateRoot
 {
     private LoanType()
     {
@@ -182,7 +182,7 @@ public enum DisbursementMode
 /// then repaid in monthly instalments deducted by payroll - or prepaid, recovered in the final
 /// settlement at exit, or written off.
 /// </summary>
-public sealed class Loan : TenantAggregateRoot
+public sealed class Loan : AuditedAggregateRoot
 {
     private Loan()
     {
@@ -367,7 +367,7 @@ public enum InstalmentStatus
 }
 
 /// <summary>One month of a loan's schedule, raised to payroll as a deduction when it falls due.</summary>
-public sealed class LoanInstalment : TenantAggregateRoot
+public sealed class LoanInstalment : AuditedAggregateRoot
 {
     private LoanInstalment()
     {
@@ -437,7 +437,7 @@ public enum RepaymentKind
 }
 
 /// <summary>Money against a loan outside the monthly instalments: a prepayment, the exit settlement, or a write-off.</summary>
-public sealed class LoanRepayment : TenantAggregateRoot
+public sealed class LoanRepayment : AuditedAggregateRoot
 {
     private LoanRepayment()
     {
@@ -479,7 +479,7 @@ public sealed class LoanRepayment : TenantAggregateRoot
 /// outstanding balance at the gap between the benchmark rate and the rate charged. Raised to payroll
 /// as a perquisite, so it is taxed with salary without being paid.
 /// </summary>
-public sealed class LoanPerquisite : TenantAggregateRoot
+public sealed class LoanPerquisite : AuditedAggregateRoot
 {
     private LoanPerquisite()
     {
@@ -508,7 +508,7 @@ public sealed class LoanPerquisite : TenantAggregateRoot
     }
 }
 
-/// <summary>The loan types a tenant starts with.</summary>
+/// <summary>The loan types an organisation starts with.</summary>
 public static class LoanDefaults
 {
     public static IReadOnlyList<LoanTypeDetails> Types { get; } =

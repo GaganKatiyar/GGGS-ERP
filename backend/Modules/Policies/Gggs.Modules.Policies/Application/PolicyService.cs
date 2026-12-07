@@ -78,7 +78,7 @@ public sealed record PolicyRequest(
 public sealed record PolicyVersionRequest(string Content, string? ChangeSummary, DateOnly EffectiveFrom);
 
 /// <summary>
-/// Policies (spec §110): writing them, publishing versions - through approval when the tenant has
+/// Policies (spec §110): writing them, publishing versions - through approval when the organisation has
 /// defined one for <see cref="SubjectType"/> - and collecting acknowledgements.
 /// </summary>
 internal sealed class PolicyService(
@@ -205,7 +205,7 @@ internal sealed class PolicyService(
     }
 
     /// <summary>
-    /// Publishes a draft, or sends it for approval when the tenant has a workflow for publishing
+    /// Publishes a draft, or sends it for approval when the organisation has a workflow for publishing
     /// policies. The draft is frozen either way; a refused approval makes it a draft again.
     /// </summary>
     public async Task<PublishResult> PublishAsync(Guid policyId, Guid versionId, CancellationToken cancellationToken)

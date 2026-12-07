@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Project.Domain;
@@ -103,7 +103,7 @@ internal sealed class PlanningService(
     ServiceLevelService serviceLevels,
     TaskActivityLog activity,
     Gggs.Modules.Client.Contracts.IClientDirectory clients,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;

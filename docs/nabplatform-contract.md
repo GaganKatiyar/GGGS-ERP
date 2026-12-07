@@ -1,60 +1,89 @@
-# NaBPlatform contract (shared by GGGS-ERP-PLATFORM and GGGS-ERP)
+# NaBPlatform contract, v2 (shared by GGGS-ERP-PLATFORM and GGGS-ERP)
 
-NaBPlatform is the platform console's database. The HR application (repository **GGGS-ERP**) reads
-it directly with its own connection string (`ConnectionStrings:PlatformDb`). The platform app never
-connects to the HR database. A change to anything below needs a matching change in **both** repos,
-released together. The same file is kept in both repos; edit both.
+NaBPlatform is the platform console's database: the **register** of customers and their licences.
+Each customer has its own HR installation (ADR-0014): one IIS site, one worker service, one HR
+database. Every installation reads NaBPlatform directly with its own connection string
+(`ConnectionStrings:PlatformDb`) and knows which customer it is from its settings
+(`Gggs:Installation:CustomerCode`). The platform app never connects to an HR database.
+
+A change to anything below needs a matching change in **both** repos, released together. The same
+file is kept in both repos; edit both.
+
+NaBPlatform keeps many customers, so its tables keep their customer column. For history it is still
+named `TenantId`; in the HR code it is mapped to `CustomerId`.
+
+## What changed from v1
+
+- One installation per customer: an installation reads and writes only its own customer's rows.
+- `hr.JobHealth` has one row **per customer**, keyed by `TenantId` (v1: a single row with `Id = 1`),
+  and carries the installation's `Version`.
+- The HR worker only takes `ProvisioningRequest` rows whose `TenantId` is its own customer.
+- `SeedOrganisation` (kind 4) is no longer carried out: an installation is set up on the server with
+  `Gggs.Worker --init <administrator email>`. A request of that kind is marked `Failed`.
+- `hr.TenantSeedState` is no longer written.
+- Sign-in no longer looks customers up by code: a site serves one customer.
 
 ## Who writes what
 
 | Table | Written by | Read by |
 |---|---|---|
-| `platform.Tenant` | Platform | HR (registry, sign-in discovery, suspension) |
-| `platform.Plan` | Platform (catalogue sync at start) | HR (features) |
-| `platform.Subscription` (incl. `FeatureOverrides` JSON) | Platform | HR (features / modules) |
+| `platform.Tenant` (the customer) | Platform | HR (profile, licence status) |
+| `platform.Plan` | Platform (catalogue sync at start) | HR (modules) |
+| `platform.Subscription` (incl. `FeatureOverrides` JSON) | Platform | HR (modules, seat limit) |
 | `platform.ProvisioningRequest` | Platform inserts; **HR updates** `Status`, `Result`, `CompletedDate` | both |
-| `hr.TenantSeedState` | HR | Platform ("setting up") |
-| `hr.TenantUsage` | HR (hourly) | Platform |
+| `hr.TenantUsage` | HR (hourly, one row per customer) | Platform |
 | `hr.TenantAdministrator` | HR (hourly and after an invitation) | Platform |
-| `hr.JobHealth` (one row, Id = 1) | HR (every 5 minutes) | Platform |
+| `hr.JobHealth` (one row per customer, key `TenantId`) | HR (every 5 minutes) | Platform |
+| `hr.TenantSeedState` | nobody since v2 (kept for history) | Platform (old rows) |
 | `platform.PlatformStaff`, `PlatformRole`, `PlatformRoleAssignment`, `PlatformAuditEntry`, `DedicatedDatabase` | Platform | Platform only |
 
 ## SQL logins
 
 | Login | Database | Can do | Used by |
 |---|---|---|---|
-| `gggs_admin` | NaBPlatform and the HR database | owner (`db_owner`; in the HR database also `rls_bypass`) | platform console server, migrations, DevSeed, support |
-| `gggs_tenant` | NaBPlatform only | `SELECT` on `platform.Tenant`, `Plan`, `Subscription`, `ProvisioningRequest`; `UPDATE (Status, Result, CompletedDate)` on `platform.ProvisioningRequest`; `SELECT, INSERT, UPDATE, DELETE` on schema `hr` | HR API and worker (`ConnectionStrings:PlatformDb`) |
-| `gggs_app` | HR database only | `db_datareader`, `db_datawriter`; never owner, never `rls_bypass` | HR API and worker (`ConnectionStrings:AppDb`) |
+| `gggs_admin` | NaBPlatform and the HR databases | owner (`db_owner`) | platform console server, migrations, DevSeed, support |
+| `gggs_tenant` | NaBPlatform only | `SELECT` on `platform.Tenant`, `Plan`, `Subscription`, `ProvisioningRequest`; `UPDATE (Status, Result, CompletedDate)` on `platform.ProvisioningRequest`; `SELECT, INSERT, UPDATE, DELETE` on schema `hr` | HR API and worker of every installation (`ConnectionStrings:PlatformDb`) |
+| `gggs_app` (or `{code}_app`) | one HR database only | `db_datareader`, `db_datawriter`; never owner | that installation's HR API and worker (`ConnectionStrings:AppDb`) |
 
 `gggs_tenant` is granted table by table, so a new platform table stays invisible to the HR app until it
-is added to this contract and to `scripts/nabplatform-logins.sql` (GGGS-ERP-PLATFORM). The HR
+is added to this contract and to `scripts/nabplatform-logins.sql` (GGGS-ERP-PLATFORM). An HR
 database's logins are created by `infra/sql/peopleos-logins.sql` (GGGS-ERP). Both scripts are safe to
 re-run and never change an existing password.
 
 ## Columns the HR app relies on
 
 - `platform.Tenant`: `Id`, `Code`, `Name`, `Status` (tinyint: 1 Provisioning, 2 Active, 3 Suspended,
-  4 Offboarding, 5 Archived, 6 Purged), `IsolationTier` (1 Pooled, 2 Dedicated), `CountryCode`,
-  `DataRegion`, `DefaultTimeZone`, `DefaultCurrency`, `DefaultLocale`.
-- `platform.Plan`: `Id`, `Code`, `FeatureCodes` (JSON array of feature codes, e.g. `["CoreHr","Time"]`).
+  4 Offboarding, 5 Archived, 6 Purged; the site works while 2 or 4), `CountryCode`,
+  `DefaultTimeZone`, `DefaultCurrency`, `DefaultLocale`.
+- `platform.Plan`: `Id`, `Code`, `Edition`, `MaxEmployees`, `FeatureCodes` (JSON array of feature
+  codes, e.g. `["CoreHr","Time"]`).
 - `platform.Subscription`: `Id`, `TenantId`, `PlanId`, `Status` (tinyint: 1 Trial, 2 Active, 3 PastDue,
   4 Cancelled, 5 Expired — 1–3 are live), `StartDate`, `TrialEndsOn`, `EndDate`, `SeatLimit`,
   `FeatureOverrides` (JSON array of `{ FeatureCode, IsEnabled, ExpiresOn, Reason }`).
-- `platform.ProvisioningRequest`: `Id`, `TenantId`, `Kind` (tinyint: 1 AddAdministrator,
-  2 ResendAdministratorInvitation, 3 RetryJob, 4 SeedOrganisation), `Email`, `DisplayName`, `JobId`,
-  `Status` (1 Pending, 2 Done, 3 Failed), `Result`, `RequestedDate`, `CompletedDate`.
+- `platform.ProvisioningRequest`: `Id`, `TenantId` (required for every kind the HR worker acts on),
+  `Kind` (tinyint: 1 AddAdministrator, 2 ResendAdministratorInvitation, 3 RetryJob, 4 SeedOrganisation —
+  no longer carried out), `Email`, `DisplayName`, `JobId`, `Status` (1 Pending, 2 Done, 3 Failed),
+  `Result`, `RequestedDate`, `CompletedDate`.
+- `hr.JobHealth`: `TenantId` (primary key), `MeasuredDate`, `Version` (the release the installation
+  runs), `ServersJson`, `RecurringJson`, `FailedJson`.
+- `platform.Tenant.SiteUrl`: the customer's site address, a record the console keeps; installations do
+  not read it.
 
-## What the HR worker does (job `platform-sync`, every ~30 seconds)
+## What an installation's worker does (job `platform-sync`, every ~30 seconds)
 
-1. For each `Pending` request, oldest first:
-   - **SeedOrganisation**: raise `TenantProvisionedIntegrationEvent` in the HR database's outbox
-     (the HR modules seed the organisation; Identity creates the administrator and emails the
-     invitation), insert `hr.TenantSeedState`, mark `Done`.
-   - **AddAdministrator** / **ResendAdministratorInvitation**: run in the tenant through
-     `TenantBootstrapService`, mark `Done` (or `Failed` with the reason), refresh `hr.TenantAdministrator`.
+1. For each `Pending` request **for its own customer**, oldest first:
+   - **AddAdministrator** / **ResendAdministratorInvitation**: invite or re-invite through
+     `AdministratorBootstrapService`, mark `Done` (or `Failed` with the reason), refresh
+     `hr.TenantAdministrator`.
    - **RetryJob**: requeue the Hangfire job, mark `Done` / `Failed`.
-2. Every 5 minutes: write `hr.JobHealth`. Hourly: `hr.TenantUsage` and `hr.TenantAdministrator`.
+   - **SeedOrganisation**: mark `Failed` ("set up on the server with `Gggs.Worker --init`").
+2. Every 5 minutes: write its row of `hr.JobHealth`. Hourly: `hr.TenantUsage` and
+   `hr.TenantAdministrator`.
 
-The HR app caches each tenant's status and features for at most 60 seconds, so status, plan and module
-changes made in the console take effect within a minute without any message.
+## The licence
+
+An installation reads its customer, the live subscription and the plan by its customer code, and
+caches the result for five minutes, so a suspension or a module switched on or off in the console takes
+effect within that time without any message. Each successful read is kept in the installation's own
+database (`platform.LicenceCopy`); while NaBPlatform cannot be reached, the site runs on that copy.
+A customer with no live subscription has no modules enabled.

@@ -180,7 +180,7 @@ public static class RoleEndpoints
     }
 
     /// <summary>
-    /// The permissions a tenant role may hold. Platform-only codes are filtered out, so they never
+    /// The permissions an organisation role may hold. Platform-only codes are filtered out, so they never
     /// appear in a customer's role editor at all.
     /// </summary>
     private static Ok<IReadOnlyList<PermissionCatalogItem>> ListPermissionsAsync()

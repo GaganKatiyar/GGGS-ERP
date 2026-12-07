@@ -16,16 +16,13 @@ public sealed record SessionClaim(string Type, string Value, string ValueType);
 /// In the monolith (ADR-12) the session holds the signed-in principal's claims rather than an
 /// access token: nothing is forwarded to another process, so there is no token to keep. Claims are
 /// rebuilt from the account record every <see cref="BffSessionOptions.RevalidateInterval"/>, which
-/// is what the ten-minute token refresh used to guarantee - a disabled account or suspended tenant
+/// is what the ten-minute token refresh used to guarantee - a disabled account or suspended licence
 /// stops working within that window.
 /// </para>
 /// </summary>
 public sealed record BffSession
 {
     public required Guid UserId { get; init; }
-
-    /// <summary>Absent for platform staff, who belong to no customer.</summary>
-    public Guid? TenantId { get; init; }
 
     /// <summary>The principal's claims, exactly as <c>UserPrincipalFactory</c> built them.</summary>
     public required IReadOnlyList<SessionClaim> Claims { get; init; }
@@ -92,7 +89,7 @@ public sealed class BffSessionOptions
 
     /// <summary>
     /// How often the claims are rebuilt from the account record. Bounds how long a disabled account,
-    /// a removed role's display claims, or a suspended tenant keep working in an open browser.
+    /// a removed role's display claims, or a suspended licence keep working in an open browser.
     /// Permissions themselves are resolved per request and are never stale.
     /// </summary>
     public TimeSpan RevalidateInterval { get; set; } = TimeSpan.FromMinutes(5);

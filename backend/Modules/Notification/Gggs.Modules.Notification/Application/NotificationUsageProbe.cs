@@ -10,12 +10,12 @@ namespace Gggs.Modules.Notification.Application;
 
 /// <summary>
 /// Today's email for the platform console: how many went, failed or were only logged, and what the
-/// organisation's mail goes through. Counts only; no addresses or subjects leave the tenant.
+/// organisation's mail goes through. Counts only; no addresses or subjects leave the organisation.
 /// </summary>
-internal sealed class NotificationUsageProbe(AppDbContext dbContext, ITenantMessageSender messageSender, IOptions<NotificationOptions> options)
-    : ITenantUsageProbe
+internal sealed class NotificationUsageProbe(AppDbContext dbContext, IOrganisationMessageSender messageSender, IOptions<NotificationOptions> options)
+    : IUsageProbe
 {
-    public async Task ReadAsync(TenantUsageReading reading, DateTime todayStartUtc, CancellationToken cancellationToken = default)
+    public async Task ReadAsync(UsageReading reading, DateTime todayStartUtc, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(reading);
 

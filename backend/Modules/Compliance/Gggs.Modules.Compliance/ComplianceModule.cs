@@ -22,10 +22,9 @@ public sealed class ComplianceModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddScoped<ComplianceSweep>();
         services.AddScoped<ComplianceSweepJob>();
         services.AddHostedService<ComplianceJobRegistration>();
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedComplianceOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedComplianceOnInstallation>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapComplianceEndpoints();

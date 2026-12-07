@@ -192,10 +192,10 @@
 
       <div class="topbar__context">
         <span class="topbar__tenant">
-          @if (tenant.logoUrl(); as logo) {
+          @if (organisation.logoUrl(); as logo) {
           <img class="topbar__tenant-logo" [src]="logo" alt="" />
           }
-          {{ tenant.name() }}
+          {{ organisation.name() }}
         </span>
         @if (breadcrumbs().length) {
         <nav class="crumbs" aria-label="Breadcrumb">
@@ -220,7 +220,7 @@
       <gggs-global-search class="topbar__search" />
       }
 
-      @if (tenant.demo(); as demo) {
+      @if (organisation.demo(); as demo) {
       <!-- A demonstration organisation says so on every screen, so no one mistakes it for live data. -->
       <span class="topbar__demo" role="status" [attr.title]="demo.message ?? null">
         <i class="pi pi-flag" aria-hidden="true"></i>
@@ -229,14 +229,6 @@
       }
 
       @if (session.user(); as user) {
-      @if (user.isImpersonating) {
-      <!-- Support access is never invisible: the person being acted for must be able to see it. -->
-      <span class="topbar__impersonation" role="status">
-        <i class="pi pi-eye" aria-hidden="true"></i>
-        Support session
-      </span>
-      }
-
       <button
         type="button"
         class="topbar__icon-button"
@@ -330,7 +322,7 @@
         <div id="user-menu" class="user-menu__popup" role="menu">
           <div class="user-menu__who">
             <strong>{{ user.displayName }}</strong>
-            <span class="muted">{{ tenant.name() }}</span>
+            <span class="muted">{{ organisation.name() }}</span>
           </div>
           <a class="user-menu__item" role="menuitem" routerLink="/me/profile"><i class="pi pi-id-card" aria-hidden="true"></i> My profile</a>
           <a class="user-menu__item" role="menuitem" routerLink="/me/preferences"><i class="pi pi-sliders-v" aria-hidden="true"></i> My preferences</a>
@@ -358,7 +350,7 @@
     }
 
     <main id="main-content" class="shell__content" tabindex="-1">
-      @if (tenant.demo(); as demo) {
+      @if (organisation.demo(); as demo) {
       <div class="demo-strip" role="note">
         <i class="pi pi-info-circle" aria-hidden="true"></i>
         <strong>{{ demo.label }}</strong>

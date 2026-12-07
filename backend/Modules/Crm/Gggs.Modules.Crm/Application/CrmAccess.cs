@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Client.Contracts;
 using Gggs.Modules.Crm.Domain;
@@ -29,7 +29,7 @@ internal sealed class CrmAccess(
     IClientDirectory clients,
     ICurrencyRates rates,
     ICurrentUser currentUser,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     private CrmSettings? settings;

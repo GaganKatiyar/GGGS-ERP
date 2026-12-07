@@ -1591,7 +1591,6 @@ const GENERAL: HelpContent['general'] = [
       lead: 'Nuts and Bolts is where you see and do everything about your work: leave, pay, your details, your team and more.',
       before: [
         'Your work email and password. New? Use the link in your invitation email to set a password.',
-        'Your organisation\'s code, if the sign-in page asks for it. HR can tell you.',
       ],
       steps: [
         'Sign in with your work email and password.',

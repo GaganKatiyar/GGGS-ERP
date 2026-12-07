@@ -28,15 +28,15 @@ internal static class DemoData
 {
     public static async Task SeedMasterDataAsync(IServiceProvider scope)
     {
-        int added = await scope.GetRequiredService<MasterDataSeeder>().SeedCurrentTenantAsync();
+        int added = await scope.GetRequiredService<MasterDataSeeder>().SeedDefaultsAsync();
         Console.WriteLine($"Master data: {added} value(s) added.");
     }
 
     /// <summary>Notification templates and the document catalog, as provisioning gives a new tenant.</summary>
     public static async Task SeedPlatformCatalogsAsync(IServiceProvider scope)
     {
-        int templates = await scope.GetRequiredService<NotificationTemplateSeeder>().SeedCurrentTenantAsync();
-        int documents = await scope.GetRequiredService<DocumentCatalogSeeder>().SeedCurrentTenantAsync();
+        int templates = await scope.GetRequiredService<NotificationTemplateSeeder>().SeedDefaultsAsync();
+        int documents = await scope.GetRequiredService<DocumentCatalogSeeder>().SeedDefaultsAsync();
         Console.WriteLine($"Notification templates: {templates} added. Document types and templates: {documents} added.");
     }
 
@@ -46,7 +46,7 @@ internal static class DemoData
     /// </summary>
     public static async Task SeedLeaveAsync(IServiceProvider scope)
     {
-        int catalog = await scope.GetRequiredService<LeaveCatalogSeeder>().SeedCurrentTenantAsync();
+        int catalog = await scope.GetRequiredService<LeaveCatalogSeeder>().SeedDefaultsAsync();
         DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
         AccrualResult accrual = await scope.GetRequiredService<LeaveAccrualService>().RunAsync(today.Year, today.Month, CancellationToken.None);
         Console.WriteLine($"Leave catalog: {catalog} added. Accrual {accrual.Period}: {accrual.Accrued} entries.");

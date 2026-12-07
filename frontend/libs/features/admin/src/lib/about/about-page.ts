@@ -40,7 +40,7 @@ export function formatUptime(startedAt: string, serverTime: string): string {
   template: `
     <section class="about-hero">
       <h1>About Nuts and Bolts</h1>
-      <p>A multi-tenant HR, project and resource management platform: one modular monolith on .NET with one SQL Server database, and an Angular single-page app in the browser.</p>
+      <p>An HR, project and resource management platform: one modular monolith on .NET with one SQL Server database, and an Angular single-page app in the browser. Each customer has its own site and database.</p>
       <div class="about-hero__chips" aria-live="polite">
         @if (about(); as info) {
           <span class="about-chip">Version {{ info.version }}@if (shortCommit()) { · build {{ shortCommit() }}}</span>
@@ -82,7 +82,7 @@ export function formatUptime(startedAt: string, serverTime: string): string {
                 </ul>
               </div>
             </div>
-            <div class="about-tier"><span>Data</span><div class="about-box"><b>SQL Server · Redis · file storage</b><small>One AppDbContext with a schema per module and row-level security; HybridCache; disk or Azure Blob per tenant.</small></div></div>
+            <div class="about-tier"><span>Data</span><div class="about-box"><b>SQL Server · Redis · file storage</b><small>One AppDbContext with a schema per module; HybridCache; disk or Azure Blob, one per customer.</small></div></div>
             <div class="about-tier"><span>Gggs.Worker</span><div class="about-box"><b>Background process</b><small>Hangfire jobs (accruals, payroll runs, reminders) and the outbox dispatcher for integration events.</small></div></div>
           </section>
           <section class="panel">
@@ -119,7 +119,7 @@ export function formatUptime(startedAt: string, serverTime: string): string {
       @case ('security') {
         <div class="grid-2">
           <section class="panel">
-            <div><h2>Tenant isolation: four independent layers</h2><p class="muted">Each customer’s data stays theirs even if one layer has a bug.</p></div>
+            <div><h2>Customer separation</h2><p class="muted">Each customer runs on its own, so one customer’s data never sits beside another’s.</p></div>
             <ol class="about-rules">
               @for (layer of isolation; track layer.title) { <li><b>{{ layer.title }}</b><br /><span class="muted">{{ layer.note }}</span></li> }
             </ol>

@@ -10,12 +10,8 @@ namespace Gggs.Modules.Identity.Infrastructure;
 
 /// <summary>
 /// The Identity module's tables, in the <c>iam</c> schema, plus OpenIddict's own in <c>oidc</c>.
-/// <para>
-/// Every <c>iam</c> table is tenant-owned, including users: one person working
-/// for two customers has two accounts, and the same email address can exist in both. That is
-/// deliberate. Sharing one account across tenants would mean a single password, a single lockout and
-/// a single compromise reaching both customers.
-/// </para>
+/// Each customer's installation has its own database, so one person working for two customers has
+/// two accounts, with separate passwords and lockouts.
 /// </summary>
 internal sealed class IdentityModel : IModuleModel
 {
@@ -41,8 +37,8 @@ internal sealed class IdentityModel : IModuleModel
             entity.Property(key => key.Prefix).HasMaxLength(16).IsRequired();
             entity.Property(key => key.SecretHash).HasMaxLength(64).IsRequired();
             entity.HasOne<User>().WithMany().HasForeignKey(key => key.ServiceUserId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(key => new { key.TenantId, key.Prefix })
-                .HasDatabaseName("UX_ApiKey_TenantId_Prefix")
+            entity.HasIndex(key => key.Prefix)
+                .HasDatabaseName("UX_ApiKey_Prefix")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(key => key.DomainEvents);
@@ -60,15 +56,14 @@ internal sealed class IdentityModel : IModuleModel
             entity.Property(user => user.PreferredLocale).HasMaxLength(10);
             entity.Property(user => user.TimeZone).HasMaxLength(64);
 
-            // Unique per tenant, not globally: the same person may work for two customers.
-            entity.HasIndex(user => new { user.TenantId, user.NormalizedEmail })
-                .HasDatabaseName("UX_User_TenantId_NormalizedEmail")
+            entity.HasIndex(user => user.NormalizedEmail)
+                .HasDatabaseName("UX_User_NormalizedEmail")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
 
             // One account per employee, so "who is this person's login" has a single answer.
-            entity.HasIndex(user => new { user.TenantId, user.EmployeeId })
-                .HasDatabaseName("UX_User_TenantId_EmployeeId")
+            entity.HasIndex(user => user.EmployeeId)
+                .HasDatabaseName("UX_User_EmployeeId")
                 .IsUnique()
                 .HasFilter("[EmployeeId] IS NOT NULL AND [IsDeleted] = 0");
 
@@ -95,8 +90,8 @@ internal sealed class IdentityModel : IModuleModel
             entity.Property(page => page.Route).HasMaxLength(RecentPage.MaxRouteLength).IsRequired();
 
             // No key to User: these rows are disposable, and nothing should have to clear them first.
-            entity.HasIndex(page => new { page.TenantId, page.UserId, page.Route })
-                .HasDatabaseName("UX_RecentPage_TenantId_UserId_Route")
+            entity.HasIndex(page => new { page.UserId, page.Route })
+                .HasDatabaseName("UX_RecentPage_UserId_Route")
                 .IsUnique();
 
             entity.Ignore(page => page.DomainEvents);
@@ -111,8 +106,8 @@ internal sealed class IdentityModel : IModuleModel
             entity.Property(role => role.Description).HasMaxLength(500);
             entity.Property(role => role.TemplateCode).HasMaxLength(50);
 
-            entity.HasIndex(role => new { role.TenantId, role.NormalizedName })
-                .HasDatabaseName("UX_Role_TenantId_NormalizedName")
+            entity.HasIndex(role => role.NormalizedName)
+                .HasDatabaseName("UX_Role_NormalizedName")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
 
@@ -131,15 +126,15 @@ internal sealed class IdentityModel : IModuleModel
             entity.Property(grant => grant.ScopeType).HasConversion<byte?>();
             entity.Property(grant => grant.Reason).HasMaxLength(500);
 
-            entity.HasIndex(grant => new { grant.TenantId, grant.UserId })
-                .HasDatabaseName("IX_UserRole_TenantId_UserId");
+            entity.HasIndex(grant => grant.UserId)
+                .HasDatabaseName("IX_UserRole_UserId");
 
-            entity.HasIndex(grant => new { grant.TenantId, grant.RoleId })
-                .HasDatabaseName("IX_UserRole_TenantId_RoleId");
+            entity.HasIndex(grant => grant.RoleId)
+                .HasDatabaseName("IX_UserRole_RoleId");
 
             // The same role twice for the same anchor is a duplicate, not a second grant - among open
             // grants. An ended grant stays as history, so the role can be given again later.
-            entity.HasIndex(grant => new { grant.TenantId, grant.UserId, grant.RoleId, grant.ScopeType, grant.ScopeId })
+            entity.HasIndex(grant => new { grant.UserId, grant.RoleId, grant.ScopeType, grant.ScopeId })
                 .HasDatabaseName("UX_UserRole_Assignment")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0 AND [ValidTo] IS NULL");
@@ -149,11 +144,6 @@ internal sealed class IdentityModel : IModuleModel
         {
             entity.ToTable("PasswordPolicy", Schema);
 
-            // One policy per tenant.
-            entity.HasIndex(policy => policy.TenantId)
-                .HasDatabaseName("UX_PasswordPolicy_TenantId")
-                .IsUnique()
-                .HasFilter("[IsDeleted] = 0");
         });
 
         modelBuilder.Entity<SsoProvider>(entity =>
@@ -168,19 +158,13 @@ internal sealed class IdentityModel : IModuleModel
             entity.Property(provider => provider.AllowedDomains).HasMaxLength(500);
             entity.Ignore(provider => provider.LoginProvider);
             entity.Ignore(provider => provider.DomainEvents);
-            entity.HasIndex(provider => new { provider.TenantId, provider.Key })
+            entity.HasIndex(provider => provider.Key)
                 .HasDatabaseName("UX_SsoProvider_Key")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
         });
 
         // The OIDC server's applications, authorizations, scopes and tokens.
-        //
-        // Deliberately not tenant-owned, for the same reason the outbox is not: the token endpoint
-        // runs before any tenant context exists - it is what establishes who the caller is - so a
-        // tenant query filter here would make every token lookup return nothing. Isolation comes from
-        // the tenant claim inside each token, which is issued from the user record and cannot be
-        // asked for.
         modelBuilder.UseOpenIddict();
 
         foreach (IMutableEntityType entityType in modelBuilder.Model.GetEntityTypes()

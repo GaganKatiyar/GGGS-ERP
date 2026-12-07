@@ -22,7 +22,7 @@ internal sealed class HelpdeskModel : IModuleModel
             entity.Property(row => row.Color).HasMaxLength(7);
             entity.Property(row => row.Icon).HasMaxLength(30);
             entity.HasOne<HelpdeskTeam>().WithMany().HasForeignKey(row => row.DefaultTeamId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.Code }).HasDatabaseName("UX_Category_TenantId_Code").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.Code).HasDatabaseName("UX_Category_Code").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -36,7 +36,7 @@ internal sealed class HelpdeskModel : IModuleModel
             entity.PrimitiveCollection(row => row.MemberEmployeeIds)
                 .HasColumnName("MemberEmployeeIds")
                 .UsePropertyAccessMode(PropertyAccessMode.Field);
-            entity.HasIndex(row => new { row.TenantId, row.Name }).HasDatabaseName("UX_Team_TenantId_Name").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.Name).HasDatabaseName("UX_Team_Name").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -49,7 +49,7 @@ internal sealed class HelpdeskModel : IModuleModel
             entity.Property(row => row.FieldsJson).HasMaxLength(8000);
             entity.HasOne<HelpdeskCategory>().WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<HelpdeskTeam>().WithMany().HasForeignKey(row => row.TeamId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.CategoryId, row.Name }).HasDatabaseName("UX_RequestType_TenantId_Category_Name").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.CategoryId, row.Name }).HasDatabaseName("UX_RequestType_Category_Name").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.Fields);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -61,7 +61,7 @@ internal sealed class HelpdeskModel : IModuleModel
             entity.Property(row => row.ContentType).HasMaxLength(100);
             entity.Property(row => row.StorageKey).HasMaxLength(400);
             entity.HasOne<Ticket>().WithMany().HasForeignKey(row => row.TicketId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.TicketId }).HasDatabaseName("IX_TicketAttachment_TenantId_Ticket");
+            entity.HasIndex(row => row.TicketId).HasDatabaseName("IX_TicketAttachment_Ticket");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -84,11 +84,11 @@ internal sealed class HelpdeskModel : IModuleModel
             entity.HasOne<HelpdeskCategory>().WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<HelpdeskRequestType>().WithMany().HasForeignKey(row => row.RequestTypeId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<HelpdeskTeam>().WithMany().HasForeignKey(row => row.TeamId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.ApproverEmployeeId }).HasDatabaseName("IX_Ticket_TenantId_Approver");
-            entity.HasIndex(row => new { row.TenantId, row.Number }).HasDatabaseName("UX_Ticket_TenantId_Number").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.Status }).HasDatabaseName("IX_Ticket_TenantId_Status");
-            entity.HasIndex(row => new { row.TenantId, row.RequesterEmployeeId }).HasDatabaseName("IX_Ticket_TenantId_Requester");
-            entity.HasIndex(row => new { row.TenantId, row.AssigneeEmployeeId }).HasDatabaseName("IX_Ticket_TenantId_Assignee");
+            entity.HasIndex(row => row.ApproverEmployeeId).HasDatabaseName("IX_Ticket_Approver");
+            entity.HasIndex(row => row.Number).HasDatabaseName("UX_Ticket_Number").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.Status).HasDatabaseName("IX_Ticket_Status");
+            entity.HasIndex(row => row.RequesterEmployeeId).HasDatabaseName("IX_Ticket_Requester");
+            entity.HasIndex(row => row.AssigneeEmployeeId).HasDatabaseName("IX_Ticket_Assignee");
             entity.Ignore(row => row.IsOpen);
             entity.Ignore(row => row.FieldValues);
             entity.Ignore(row => row.DomainEvents);
@@ -99,7 +99,7 @@ internal sealed class HelpdeskModel : IModuleModel
             entity.ToTable("TicketComment", Schema);
             entity.Property(row => row.Body).HasMaxLength(4000);
             entity.HasOne<Ticket>().WithMany().HasForeignKey(row => row.TicketId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.TicketId }).HasDatabaseName("IX_TicketComment_TenantId_Ticket");
+            entity.HasIndex(row => row.TicketId).HasDatabaseName("IX_TicketComment_Ticket");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -110,7 +110,7 @@ internal sealed class HelpdeskModel : IModuleModel
             entity.Property(row => row.Body).HasMaxLength(20000);
             entity.Property(row => row.Tags).HasMaxLength(300);
             entity.HasOne<HelpdeskCategory>().WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.IsPublished }).HasDatabaseName("IX_KnowledgeArticle_TenantId_Published");
+            entity.HasIndex(row => row.IsPublished).HasDatabaseName("IX_KnowledgeArticle_Published");
             entity.Ignore(row => row.DomainEvents);
         });
     }

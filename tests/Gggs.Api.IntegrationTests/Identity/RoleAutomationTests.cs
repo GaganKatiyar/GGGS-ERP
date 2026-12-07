@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Identity.Domain.Users;
@@ -14,7 +14,7 @@ namespace Gggs.Api.IntegrationTests;
 
 /// <summary>
 /// Roles that follow the org chart (Role.AutoAssign). Each test makes its own automatic role and
-/// switches it off afterwards, so the tenant shared by the run is left as it was found.
+/// switches it off afterwards, so the installation shared by the run is left as it was found.
 /// </summary>
 [Collection(nameof(ApiCollection))]
 public sealed class RoleAutomationTests(PeopleOsApiFactory factory)
@@ -129,7 +129,7 @@ public sealed class RoleAutomationTests(PeopleOsApiFactory factory)
         moved.StatusCode.ShouldBe(HttpStatusCode.Created, await moved.Content.ReadAsStringAsync(Ct));
     }
 
-    /// <summary>The user's automatic grants of one role - other automatic roles in the shared tenant are not this test's.</summary>
+    /// <summary>The user's automatic grants of one role - other automatic roles in the shared installation are not this test's.</summary>
     private static async Task<JsonElement[]> AutomaticRolesAsync(HttpClient admin, Guid user, Guid role)
         => [.. (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/users/{user}/automatic-roles", Ct))!.Where(grant => grant.GetProperty("roleId").GetGuid() == role)];
 
@@ -143,7 +143,6 @@ public sealed class RoleAutomationTests(PeopleOsApiFactory factory)
         using HttpClient account = await factory.CreateScopedUserClientAsync(email, employee, (Permissions.Self.ProfileView, DataScope.Own));
 
         using IServiceScope scope = factory.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(PeopleOsApiFactory.SeededTenantId);
         return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<User>()
             .Where(user => user.Email == email)
             .Select(user => user.Id)

@@ -3,7 +3,7 @@ using Gggs.BuildingBlocks.Application.Hosting;
 using Gggs.BuildingBlocks.Caching;
 using Gggs.BuildingBlocks.Files;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Observability;
 using Gggs.BuildingBlocks.Secrets;
 using Gggs.BuildingBlocks.Security;
@@ -38,10 +38,10 @@ builder.AddGggsTelemetry(ServiceName);
 builder.AddGggsHealthChecks();
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddGggsMultiTenancy();
+builder.Services.AddGggsInstallation(builder.Configuration);
 builder.Services.AddGggsCaching(builder.Configuration, ServiceName);
 builder.Services.AddGggsSecretStore(builder.Configuration, platform.DeploymentProfile);
-builder.Services.AddGggsSensitiveData();
+builder.Services.AddGggsSensitiveData(builder.Configuration[SensitiveDataExtensions.KeysPathSetting]);
 builder.Services.AddGggsFileStorage(builder.Configuration, platform.DeploymentProfile);
 builder.Services.AddGggsAuthorization(builder.Configuration);
 
@@ -89,7 +89,7 @@ if (string.IsNullOrWhiteSpace(redis))
 
 // Order matters: correlation first so every later log line carries it; security headers on every
 // response including errors and static files; the browser guard before anything reads the request;
-// then authentication, tenant resolution (which needs the principal), then authorization.
+// then authentication, the licence check (signed-in requests only), then authorization.
 app.UseExceptionHandler();
 
 // An error status with no body - an unknown route, a wrong method, a bare 401 - still gets the
@@ -99,7 +99,7 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<BrowserRequestGuard>();
 app.UseAuthentication();
-app.UseGggsTenantContext();
+app.UseGggsLicenceCheck();
 app.UseAuthorization();
 
 // After authentication, so the assistant limit can count per user rather than per address.

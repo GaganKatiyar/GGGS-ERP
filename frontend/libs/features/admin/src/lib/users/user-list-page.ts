@@ -5,13 +5,13 @@ import { Button, PageHeader } from '@gggs/shared/ui';
 import type { PagedResult, UserListItem, UserStatus } from '@gggs/shared/models';
 import { AdminApi } from '@gggs/shared/identity';
 
-/** Everyone who can sign in to this tenant. */
+/** Everyone who can sign in. */
 @Component({
   selector: 'gggs-user-list-page',
   imports: [HasPermissionDirective, PageHeader, DataTable, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Users" subtitle="Everyone who can sign in to this tenant.">
+    <gggs-page-header title="Users" subtitle="Everyone who can sign in.">
       <gggs-button link="/admin/users/invite" *gggsHasPermission="'admin.user.invite'">
         Invite user
       </gggs-button>

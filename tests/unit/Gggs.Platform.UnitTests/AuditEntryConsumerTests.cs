@@ -1,5 +1,4 @@
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
 using Gggs.Modules.Platform.Application.Audit;
 using Gggs.Modules.Platform.Domain.Audit;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,13 +8,12 @@ namespace Gggs.Platform.UnitTests;
 
 /// <summary>
 /// <see cref="AuditEntryConsumer"/> turns one <see cref="AuditEntryIntegrationEvent"/> into one
-/// <see cref="AuditLog"/> row. The tenant and inbox dedup that a real delivery goes through are
-/// <see cref="IntegrationEventSubscriber{TDbContext}"/>'s job, not this class's, so those are
+/// <see cref="AuditLog"/> row. The inbox dedup that a real delivery goes through is
+/// <see cref="IntegrationEventSubscriber{TDbContext}"/>'s job, not this class's, so it is
 /// stubbed here and covered instead by the endpoint tests that read real rows back out.
 /// </summary>
 public sealed class AuditEntryConsumerTests
 {
-    private static readonly Guid TenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid ActorUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly DateTime OccurredDate = new(2026, 9, 28, 9, 0, 0, DateTimeKind.Utc);
 
@@ -23,9 +21,7 @@ public sealed class AuditEntryConsumerTests
     public async Task HandlingANewEvent_RecordsOneAuditLogCarryingEveryField()
     {
         var repository = new FakeAuditLogRepository();
-        var tenantContext = new TenantContext();
-        tenantContext.SetTenant(TenantId);
-        var consumer = new AuditEntryConsumer(repository, tenantContext, NullLogger<AuditEntryConsumer>.Instance);
+        var consumer = new AuditEntryConsumer(repository, NullLogger<AuditEntryConsumer>.Instance);
 
         var integrationEvent = new AuditEntryIntegrationEvent(
             "corehr", "Modified", "Company", "le-1",
@@ -39,7 +35,6 @@ public sealed class AuditEntryConsumerTests
 
         AuditLog recorded = repository.Added.ShouldHaveSingleItem();
         recorded.Id.ShouldBe(integrationEvent.MessageId);
-        recorded.TenantId.ShouldBe(TenantId);
         recorded.OccurredDate.ShouldBe(OccurredDate);
         recorded.UserId.ShouldBe(ActorUserId);
         recorded.Service.ShouldBe("corehr");
@@ -56,9 +51,7 @@ public sealed class AuditEntryConsumerTests
     public async Task HandlingAMessageAlreadyRecorded_AddsNothing()
     {
         var repository = new FakeAuditLogRepository { AlreadyExists = true };
-        var tenantContext = new TenantContext();
-        tenantContext.SetTenant(TenantId);
-        var consumer = new AuditEntryConsumer(repository, tenantContext, NullLogger<AuditEntryConsumer>.Instance);
+        var consumer = new AuditEntryConsumer(repository, NullLogger<AuditEntryConsumer>.Instance);
 
         var integrationEvent = new AuditEntryIntegrationEvent(
             "corehr", "Created", "Company", "le-1", null, "{}", null, ActorUserId, null)

@@ -15,12 +15,13 @@ IF SCHEMA_ID(N'platform') IS NULL EXEC(N'CREATE SCHEMA [platform];');
 IF SCHEMA_ID(N'hr') IS NULL EXEC(N'CREATE SCHEMA [hr];');
 
 CREATE TABLE [hr].[JobHealth] (
-    [Id] int NOT NULL,
+    [TenantId] uniqueidentifier NOT NULL,
     [MeasuredDate] datetime2(3) NOT NULL,
+    [Version] nvarchar(64) NULL,
     [ServersJson] nvarchar(max) NOT NULL,
     [RecurringJson] nvarchar(max) NOT NULL,
     [FailedJson] nvarchar(max) NOT NULL,
-    CONSTRAINT [PK_JobHealth] PRIMARY KEY ([Id])
+    CONSTRAINT [PK_JobHealth] PRIMARY KEY ([TenantId])
 );
 
 CREATE TABLE [platform].[Plan] (
@@ -139,6 +140,7 @@ CREATE TABLE [platform].[Tenant] (
     [ActivatedDate] datetime2(3) NULL,
     [SuspendedDate] datetime2(3) NULL,
     [SuspensionReason] nvarchar(500) NULL,
+    [SiteUrl] nvarchar(300) NULL,
     [PurgeEligibleDate] datetime2(3) NULL,
     [CreatedBy] uniqueidentifier NOT NULL,
     [CreatedDate] datetime2(3) NOT NULL,
@@ -170,6 +172,7 @@ CREATE TABLE [hr].[TenantUsage] (
     [Id] uniqueidentifier NOT NULL,
     [TenantId] uniqueidentifier NOT NULL,
     [MeasuredDate] datetime2(3) NOT NULL,
+    [Version] nvarchar(64) NULL,
     [Employees] int NOT NULL,
     [Users] int NOT NULL,
     [SignedInToday] int NOT NULL,

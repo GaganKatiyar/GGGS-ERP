@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Modules.Identity.Domain.Users;
 
 namespace Gggs.Modules.Identity.Application.Authentication;
@@ -11,7 +11,7 @@ namespace Gggs.Modules.Identity.Application.Authentication;
 /// Used wherever an existing sign-in is renewed: a refresh-token exchange, and the periodic
 /// revalidation of a browser session. In both cases the claims come from the account as it is
 /// <em>now</em>, never copied from the old principal - an account disabled, locked or stripped of a
-/// role five minutes ago must not keep working because its old principal said so. A tenant
+/// role five minutes ago must not keep working because its old principal said so. A licence
 /// suspended in the meantime ends the sign-in too.
 /// </para>
 /// <para>
@@ -20,9 +20,8 @@ namespace Gggs.Modules.Identity.Application.Authentication;
 /// </para>
 /// </summary>
 public sealed class PrincipalRevalidator(
-    ITenantContextSetter tenantSetter,
     IUserRepository users,
-    ITenantRegistry registry,
+    IOrganisation organisation,
     TimeProvider timeProvider,
     ILogger<PrincipalRevalidator> logger)
 {
@@ -41,39 +40,23 @@ public sealed class PrincipalRevalidator(
             return null;
         }
 
-        // A platform staff sign-in has no place here: staff use the platform console's own server.
-        if (string.Equals(previous.FindFirstValue(GggsClaims.UserType), GggsClaims.UserTypes.Platform, StringComparison.Ordinal))
-        {
-            return null;
-        }
-
         (Guid sessionId, DateTimeOffset authenticatedAt) = CarryForwardSession(previous);
 
-        return await RebuildTenantUserAsync(previous, subjectId, sessionId, authenticatedAt, authenticationScheme, cancellationToken);
+        return await RebuildUserAsync(subjectId, sessionId, authenticatedAt, authenticationScheme, cancellationToken);
     }
 
-    private async Task<ClaimsPrincipal?> RebuildTenantUserAsync(
-        ClaimsPrincipal previous,
+    private async Task<ClaimsPrincipal?> RebuildUserAsync(
         Guid userId,
         Guid sessionId,
         DateTimeOffset authenticatedAt,
         string authenticationScheme,
         CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(previous.FindFirstValue(GggsClaims.TenantId), out Guid tenantId))
+        if (!(await organisation.GetAsync(cancellationToken)).IsOperational)
         {
+            logger.LogInformation("Sign-in for user {UserId} ended: the licence is suspended.", userId);
             return null;
         }
-
-        TenantInfo? tenant = await registry.GetAsync(tenantId, cancellationToken);
-
-        if (tenant is null || !tenant.IsOperational)
-        {
-            logger.LogInformation("Sign-in for user {UserId} ended: the tenant is not operational.", userId);
-            return null;
-        }
-
-        tenantSetter.SetTenant(tenant);
 
         User? user = await users.GetAsync(userId, cancellationToken);
 
@@ -85,7 +68,6 @@ public sealed class PrincipalRevalidator(
 
         return UserPrincipalFactory.Create(
             user,
-            tenantId,
             sessionId,
             authenticatedAt,
             authenticationScheme);

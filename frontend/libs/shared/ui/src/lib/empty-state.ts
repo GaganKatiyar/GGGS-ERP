@@ -9,7 +9,7 @@ import {
  * What a screen shows when there is nothing to show.
  *
  * Empty is not the same as broken, and an empty table with no explanation reads like a bug. This
- * says what is missing and offers the action that fixes it, which matters most on a fresh tenant
+ * says what is missing and offers the action that fixes it, which matters most on a fresh installation
  * where almost every screen starts empty.
  */
 @Component({

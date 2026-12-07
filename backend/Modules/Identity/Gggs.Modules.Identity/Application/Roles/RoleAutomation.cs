@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Gggs.Modules.Identity.Application.Roles;
 
 /// <summary>
-/// Keeps automatic role grants in step with the org chart for the current tenant: managers hold the
+/// Keeps automatic role grants in step with the org chart for the organisation: managers hold the
 /// people-manager roles, department heads the department-head roles, and nobody keeps one the org
 /// chart no longer gives them. Grants made by hand are never added to or ended here.
 /// </summary>
@@ -23,7 +23,7 @@ public sealed class RoleAutomation(
     TimeProvider timeProvider,
     ILogger<RoleAutomation> logger)
 {
-    /// <summary>Brings the tenant's automatic grants up to date. Returns how many grants changed.</summary>
+    /// <summary>Brings the organisation's automatic grants up to date. Returns how many grants changed.</summary>
     public async Task<int> SyncAsync(CancellationToken cancellationToken = default)
     {
         DateOnly today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
@@ -33,7 +33,7 @@ public sealed class RoleAutomation(
             .Select(role => new AutomaticRole(role.Id, role.AutoAssign))
             .ToListAsync(cancellationToken);
 
-        // Runs on every employee event, so a tenant with nothing automatic costs one small query.
+        // Runs on every employee event, so an organisation with nothing automatic costs one small query.
         if (roles.Count == 0 && !await dbContext.UserRoles.AnyAsync(grant => grant.IsAutomatic && (grant.ValidTo == null || grant.ValidTo >= today), cancellationToken))
         {
             return 0;
@@ -107,7 +107,7 @@ public sealed class RoleAutomation(
         }
         catch (DbUpdateException exception)
         {
-            // Two syncs for the same tenant raced (a hire and a manager change arriving together) and
+            // Two syncs for the same organisation raced (a hire and a manager change arriving together) and
             // the other one wrote first. Its result stands; the nightly sync settles anything left.
             logger.LogWarning(exception, "Automatic role sync lost a race with another sync; leaving its result in place.");
             return 0;
@@ -150,21 +150,14 @@ internal sealed class SyncRolesOnDepartmentHeadChange(RoleAutomation automation)
         => automation.SyncAsync(cancellationToken);
 }
 
-/// <summary>Every night, queues one automatic-role sync per active tenant: the safety net under the events.</summary>
-[PlatformJob("Role automation: fans out one automatic-role sync per active tenant.")]
-internal sealed class RoleAutomationSweep(ITenantFanOutScheduler fanOut)
+internal sealed class RoleAutomationJob(RoleAutomation automation, ILogger<RoleAutomationJob> logger)
 {
     public const string RecurringJobName = "role-automation";
 
-    public Task RunAsync() => fanOut.FanOutAsync<RoleAutomationJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class RoleAutomationJob(RoleAutomation automation, ILogger<RoleAutomationJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int changed = await automation.SyncAsync(CancellationToken.None);
-        logger.LogInformation("Automatic role sync for tenant {TenantId}: {Changed} grant(s) changed.", tenantId, changed);
+        logger.LogInformation("Automatic role sync: {Changed} grant(s) changed.", changed);
     }
 }
 
@@ -172,7 +165,7 @@ internal sealed class RoleAutomationJobRegistration(IRecurringJobManager recurri
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<RoleAutomationSweep>(RoleAutomationSweep.RecurringJobName, sweep => sweep.RunAsync(), "40 2 * * *");
+        recurringJobs.AddOrUpdate<RoleAutomationJob>(RoleAutomationJob.RecurringJobName, job => job.RunAsync(), "40 2 * * *");
         return Task.CompletedTask;
     }
 

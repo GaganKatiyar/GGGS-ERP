@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.BuildingBlocks.Web;
 using Gggs.Modules.Identity.Application.Authentication;
@@ -14,12 +14,6 @@ public sealed record BffLoginRequest
     public required string Email { get; init; }
 
     public required string Password { get; init; }
-
-    /// <summary>
-    /// Which customer to look in. Usually filled from the subdomain; optional for customers who have
-    /// verified an email domain, and absent for platform staff.
-    /// </summary>
-    public string? TenantCode { get; init; }
 }
 
 /// <summary>Re-authentication before a sensitive action: the password, typed again.</summary>
@@ -93,7 +87,6 @@ public static class BrowserSessionEndpoints
         PasswordSignInOutcome outcome = await passwordSignIn.SignInAsync(
             body.Email,
             body.Password,
-            body.TenantCode,
             SessionAuthenticationHandler.SchemeName,
             cancellationToken);
 
@@ -138,7 +131,6 @@ public static class BrowserSessionEndpoints
 
         string sessionKey = await sessions.CreateAsync(
             outcome.SubjectId!.Value,
-            Guid.TryParse(principal.FindFirstValue(GggsClaims.TenantId), out Guid tenantId) ? tenantId : null,
             BffSession.ClaimsOf(principal),
             context.Request.Headers.UserAgent.ToString(),
             cancellationToken);
@@ -175,15 +167,14 @@ public static class BrowserSessionEndpoints
     /// The signed-in user, or 401.
     /// <para>
     /// Built per call rather than cached in the session record, so a role change or a suspended
-    /// tenant is reflected on the next page load instead of whenever the session happens to end.
+    /// licence is reflected on the next page load instead of whenever the session happens to end.
     /// </para>
     /// </summary>
     private static async Task<Results<Ok<SessionResponse>, UnauthorizedHttpResult>> GetUserAsync(
         ClaimsPrincipal principal,
-        ITenantContext tenantContext,
-        ITenantRegistry registry,
+        IOrganisation organisation,
         IPermissionProvider permissions,
-        Gggs.Modules.Platform.Contracts.ITenantPresentationReader presentation,
+        Gggs.Modules.Platform.Contracts.IOrganisationPresentationReader presentation,
         CancellationToken cancellationToken)
     {
         if (principal.Identity?.IsAuthenticated != true)
@@ -191,6 +182,6 @@ public static class BrowserSessionEndpoints
             return TypedResults.Unauthorized();
         }
 
-        return TypedResults.Ok(await MeEndpoints.BuildSessionAsync(principal, tenantContext, registry, permissions, presentation, cancellationToken));
+        return TypedResults.Ok(await MeEndpoints.BuildSessionAsync(principal, organisation, permissions, presentation, cancellationToken));
     }
 }

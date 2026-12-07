@@ -1,7 +1,7 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Modules.Identity.Application.Authentication;
 using Gggs.Modules.Identity.Contracts;
@@ -31,7 +31,6 @@ public sealed class UserManagementService(
     IInvitationTokenGenerator tokenGenerator,
     ICurrentUser currentUser,
     IIntegrationEventPublisher publisher,
-    ITenantContext tenantContext,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     ILogger<UserManagementService> logger)
@@ -82,8 +81,7 @@ public sealed class UserManagementService(
         }
 
         publisher.Publish(new UserInvitedIntegrationEvent(
-            user.Id, user.Email, user.DisplayName, token, now.Add(InvitationLifetime),
-            tenantContext.Tenant?.Code ?? string.Empty));
+            user.Id, user.Email, user.DisplayName, token, now.Add(InvitationLifetime)));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -147,7 +145,7 @@ public sealed class UserManagementService(
         (string token, string tokenHash) = tokenGenerator.Generate();
         DateTime expires = now.Add(PasswordResetLifetime);
         user.SetInvitationToken(tokenHash, expires);
-        publisher.Publish(new PasswordResetRequestedIntegrationEvent(user.Id, user.Email, user.DisplayName, token, expires, tenantContext.Tenant?.Code ?? string.Empty));
+        publisher.Publish(new PasswordResetRequestedIntegrationEvent(user.Id, user.Email, user.DisplayName, token, expires));
         await unitOfWork.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Password reset link sent to user {UserId}.", user.Id);
     }
@@ -315,9 +313,9 @@ public sealed class UserManagementService(
     /// <summary>
     /// Refuses a change that would leave nobody able to administer users.
     /// <para>
-    /// A tenant that locks itself out cannot be recovered by its own administrators, by definition.
-    /// The only remedy is us reaching into their data, which is exactly the kind of access this
-    /// platform is built to avoid needing.
+    /// An organisation that locks itself out cannot be recovered by its own administrators, by
+    /// definition. The only remedy is us reaching into their data, which is exactly the kind of access
+    /// this application is built to avoid needing.
     /// </para>
     /// </summary>
     private async Task EnsureNotLastAdministratorAsync(Guid userId, CancellationToken cancellationToken)
@@ -380,11 +378,10 @@ public interface IRoleRepository
     Task<IReadOnlyList<Guid>> GetUserIdsWithPermissionAsync(string permissionCode, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The tenant's roles that came from a template, keyed by template code.
+    /// The roles that came from a template, keyed by template code.
     /// <para>
-    /// Seeding reads this to tell a fresh tenant from one being seeded a second time, which is the
-    /// whole of its idempotency: the provisioning event is delivered at least once and is re-run by
-    /// hand when a step fails.
+    /// Seeding reads this to tell a fresh installation from one being seeded a second time, which is
+    /// the whole of its idempotency: setup is re-run by hand when a step fails.
     /// </para>
     /// </summary>
     Task<IReadOnlyDictionary<string, Role>> GetTemplateRolesAsync(CancellationToken cancellationToken = default);

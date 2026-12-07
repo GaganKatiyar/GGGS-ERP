@@ -44,12 +44,12 @@ public static class Assistants
 
     public static AssistantDefinition? Find(string? key) => All.FirstOrDefault(assistant => string.Equals(assistant.Key, key, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The system prompt: stable per assistant and tenant so it caches, with the day and person kept short.</summary>
-    public static string SystemPrompt(AssistantDefinition assistant, string tenantName, string userName, DateOnly today)
+    /// <summary>The system prompt: stable per assistant and organisation so it caches, with the day and person kept short.</summary>
+    public static string SystemPrompt(AssistantDefinition assistant, string organisationName, string userName, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(assistant);
         return $"""
-            You are the {assistant.Title} in Nuts and Bolts, the HR, project and resource platform of {tenantName}. {assistant.Focus}
+            You are the {assistant.Title} in Nuts and Bolts, the HR, project and resource platform of {organisationName}. {assistant.Focus}
 
             How you work:
             - Answer from the tools. They return only what this person is allowed to see; if a tool says something is not available, say so plainly rather than guessing.

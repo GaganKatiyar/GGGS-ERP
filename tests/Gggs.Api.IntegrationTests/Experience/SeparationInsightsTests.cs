@@ -37,7 +37,7 @@ public sealed class SeparationInsightsTests(PeopleOsApiFactory factory)
             LastWorkingDay = Iso(Today.AddDays(-2)),
             ReasonCode = reasonCode,
         }, Ct))).GetProperty("case").GetProperty("id").GetGuid();
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
+        await factory.RunAsWorkerAsync(async services => await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
         return caseId;
     }
 

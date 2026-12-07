@@ -53,7 +53,7 @@ describe('PermissionStore', () => {
   });
 
   it('separates licensed features from held permissions', () => {
-    // Holding payroll permissions means nothing if the tenant's plan excludes payroll.
+    // Holding payroll permissions means nothing if the organisation's licence excludes payroll.
     const store = new PermissionStore();
     store.setPermissions([grant('payroll.run.view')], ['Payroll']);
 

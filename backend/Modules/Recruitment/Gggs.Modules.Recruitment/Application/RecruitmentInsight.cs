@@ -1,5 +1,5 @@
 using Gggs.BuildingBlocks.Application;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Insight.Contracts;
@@ -74,7 +74,7 @@ internal sealed class CandidateSearch(AppDbContext dbContext, IPermissionProvide
 }
 
 /// <summary>Interviews on the HR calendar: those one sits on, or every interview for recruiters.</summary>
-internal sealed class InterviewCalendar(AppDbContext dbContext, IPermissionProvider permissions, ICurrentUser currentUser, ITenantClock clock) : ICalendarSource
+internal sealed class InterviewCalendar(AppDbContext dbContext, IPermissionProvider permissions, ICurrentUser currentUser, IOrganisationClock clock) : ICalendarSource
 {
     public async Task<IReadOnlyList<CalendarEntry>> EntriesAsync(DateOnly firstDay, DateOnly lastDay, CalendarContext context, CancellationToken cancellationToken = default)
     {
@@ -100,7 +100,7 @@ internal sealed class InterviewCalendar(AppDbContext dbContext, IPermissionProvi
             {
                 DateOnly day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(row.ScheduledAt, DateTimeKind.Utc), zone));
                 return new CalendarEntry(CalendarKinds.Interview, $"Interview: {row.FirstName} {row.LastName} ({row.Round})", day, day, null,
-                    row.PanelJson.Contains(mine, StringComparison.OrdinalIgnoreCase) ? "/me/interviews" : "/recruitment/interviews", TenantClock.Format(row.ScheduledAt, zone, withDate: false));
+                    row.PanelJson.Contains(mine, StringComparison.OrdinalIgnoreCase) ? "/me/interviews" : "/recruitment/interviews", OrganisationClock.Format(row.ScheduledAt, zone, withDate: false));
             })];
     }
 }

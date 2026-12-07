@@ -28,12 +28,12 @@ internal sealed class ContractModel : IModuleModel
             entity.Property(contract => contract.BillingModel).HasConversion<byte>();
             entity.Property(contract => contract.Status).HasConversion<byte>();
             entity.HasOne<ContractEntity>().WithMany().HasForeignKey(contract => contract.ParentContractId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(contract => new { contract.TenantId, contract.Number })
-                .HasDatabaseName("UX_Contract_TenantId_Number")
+            entity.HasIndex(contract => contract.Number)
+                .HasDatabaseName("UX_Contract_Number")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(contract => new { contract.TenantId, contract.ClientId }).HasDatabaseName("IX_Contract_TenantId_Client");
-            entity.HasIndex(contract => new { contract.TenantId, contract.Status, contract.EndDate }).HasDatabaseName("IX_Contract_TenantId_Status_EndDate");
+            entity.HasIndex(contract => contract.ClientId).HasDatabaseName("IX_Contract_Client");
+            entity.HasIndex(contract => new { contract.Status, contract.EndDate }).HasDatabaseName("IX_Contract_Status_EndDate");
             entity.Ignore(contract => contract.RenewalDue);
             entity.Ignore(contract => contract.DomainEvents);
         });

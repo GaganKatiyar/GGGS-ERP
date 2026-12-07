@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Compliance.Contracts;
@@ -108,7 +108,7 @@ internal sealed class LoanService(
     INotifier notifier,
     IPermissionProvider permissions,
     ICurrentUser currentUser,
-    ITenantClock clock,
+    IOrganisationClock clock,
     LoanSeeder seeder,
     IStatutoryRuleBook rules,
     TimeProvider timeProvider)
@@ -118,7 +118,7 @@ internal sealed class LoanService(
     public const string DisbursementSource = "loans.disbursement";
     public const string PerquisiteSource = "loans.perquisite";
 
-    /// <summary>Used when a tenant has no loan perquisite rule yet: SBI's benchmark and the Rule 3(7)(i) threshold.</summary>
+    /// <summary>Used when an organisation has no loan perquisite rule yet: SBI's benchmark and the Rule 3(7)(i) threshold.</summary>
     public static LoanPerquisiteConfig DefaultPerquisite { get; } = new(9.25m, 20_000m);
 
     public static WorkflowSubject Subject { get; } = new(
@@ -704,10 +704,10 @@ internal sealed class LoanService(
     }
 }
 
-/// <summary>Seeds a tenant's default loan types.</summary>
+/// <summary>Seeds an organisation's default loan types.</summary>
 public sealed class LoanSeeder(AppDbContext dbContext)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         HashSet<string> codes = [.. await dbContext.LoanTypes.IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete]).Select(row => row.Code).ToListAsync(cancellationToken)];
         int added = 0;
@@ -721,12 +721,12 @@ public sealed class LoanSeeder(AppDbContext dbContext)
         return added;
     }
 
-    /// <summary>Tenants set up before loans existed get the default types on first use.</summary>
+    /// <summary>Organisations set up before loans existed get the default types on first use.</summary>
     public async Task EnsureSeededAsync(CancellationToken cancellationToken = default)
     {
         if (!await dbContext.LoanTypes.IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete]).AnyAsync(cancellationToken))
         {
-            await SeedCurrentTenantAsync(cancellationToken);
+            await SeedDefaultsAsync(cancellationToken);
         }
     }
 }

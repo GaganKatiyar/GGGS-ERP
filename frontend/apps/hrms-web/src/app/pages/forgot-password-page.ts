@@ -3,7 +3,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AdminApi } from '@gggs/shared/identity';
 import { Button, FormField } from '@gggs/shared/ui';
-import { rememberedTenant } from './remembered-tenant';
 import { SignedOutLayout } from './signed-out-layout';
 
 /**
@@ -26,10 +25,6 @@ import { SignedOutLayout } from './signed-out-layout';
         <form class="auth__form rise-in" [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <h1 class="auth__title">Forgot your password?</h1>
           <p class="auth__note">Enter your work email and we will send you a link to choose a new one.</p>
-
-          <gggs-form-field label="Organisation code" hint="The short code your organisation was given, for example acme." hintId="forgot-tenant-hint">
-            <input type="text" formControlName="tenantCode" autocomplete="organization" autocapitalize="none" spellcheck="false" [attr.aria-describedby]="'forgot-tenant-hint'" />
-          </gggs-form-field>
 
           <gggs-form-field label="Work email" required>
             <input type="email" formControlName="email" autocomplete="username" autocapitalize="none" spellcheck="false" required />
@@ -57,7 +52,6 @@ export class ForgotPasswordPage {
   protected readonly error = signal<string | null>(null);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    tenantCode: [rememberedTenant() ?? ''],
     email: ['', [Validators.required, Validators.email]],
   });
 
@@ -69,10 +63,10 @@ export class ForgotPasswordPage {
 
     this.isBusy.set(true);
     this.error.set(null);
-    const { tenantCode, email } = this.form.getRawValue();
+    const { email } = this.form.getRawValue();
 
     try {
-      await this.api.forgotPassword({ tenantCode: tenantCode.trim() || undefined, email: email.trim() });
+      await this.api.forgotPassword({ email: email.trim() });
       this.sent.set(true);
     } catch {
       this.error.set('The link could not be sent just now. Please try again in a minute.');

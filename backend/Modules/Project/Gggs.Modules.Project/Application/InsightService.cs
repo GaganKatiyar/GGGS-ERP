@@ -1,4 +1,4 @@
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Project.Domain;
@@ -54,7 +54,7 @@ internal sealed class InsightService(
     ProjectAccess access,
     ProjectService projects,
     PlanningService planning,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public async Task<HealthView> HealthAsync(Guid projectId, CancellationToken cancellationToken)
     {
@@ -75,7 +75,7 @@ internal sealed class InsightService(
         return new HealthView(result, today, await TrendAsync(projectId, cancellationToken));
     }
 
-    /// <summary>The nightly sweep for the current tenant: every open project's health, recorded.</summary>
+    /// <summary>The nightly sweep for the organisation: every open project's health, recorded.</summary>
     public async Task<int> AssessAllAsync(CancellationToken cancellationToken)
     {
         DateOnly today = await clock.TodayAsync(cancellationToken);

@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Modules.Identity.Domain.Users;
 
 namespace Gggs.Modules.Identity.Application.Authentication;
@@ -8,8 +8,8 @@ namespace Gggs.Modules.Identity.Application.Authentication;
 /// <summary>
 /// Builds the claims principal every other service reads.
 /// <para>
-/// This is the contract the whole platform depends on: the tenant middleware takes the tenant from
-/// here, the permission provider takes the user and version from here, and the audit trail takes
+/// This is the contract the whole application depends on: the permission provider takes the user
+/// and version from here, and the audit trail takes
 /// the actor from here. Adding a claim is cheap; changing or removing one breaks services that
 /// have already shipped.
 /// </para>
@@ -34,16 +34,9 @@ public static class UserPrincipalFactory
         public const string ApiKey = "key";
     }
 
-    /// <summary>
-    /// Builds the principal for a signed-in user.
-    /// </summary>
-    /// <param name="tenantId">
-    /// The tenant from the <b>user record</b>, never from what the caller asked for. Discovery
-    /// decides where to look; this decides what the token says.
-    /// </param>
+    /// <summary>Builds the principal for a signed-in user.</summary>
     public static ClaimsPrincipal Create(
         User user,
-        Guid tenantId,
         Guid sessionId,
         DateTimeOffset authenticatedAt,
         string authenticationScheme,
@@ -73,14 +66,6 @@ public static class UserPrincipalFactory
                 authenticatedAt.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
                 ClaimValueTypes.Integer64),
         ];
-
-        // Platform staff belong to no customer, and the absence of the claim is what the tenant
-        // middleware uses to put them in platform scope. Emitting an empty or placeholder tenant
-        // would quietly place platform operations inside somebody's boundary.
-        if (user.UserType != UserType.PlatformUser)
-        {
-            claims.Add(new Claim(GggsClaims.TenantId, tenantId.ToString()));
-        }
 
         if (user.EmployeeId is not null)
         {

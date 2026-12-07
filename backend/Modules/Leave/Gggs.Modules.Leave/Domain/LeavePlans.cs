@@ -9,7 +9,7 @@ namespace Gggs.Modules.Leave.Domain;
 /// with its own rules, and the month its leave year starts. Engagement types are assigned a policy;
 /// single employees can be given another one for a while.
 /// </summary>
-public sealed class LeavePlan : TenantAggregateRoot
+public sealed class LeavePlan : AuditedAggregateRoot
 {
     private readonly List<LeavePlanItem> _items = [];
 
@@ -88,7 +88,7 @@ public sealed class LeavePlan : TenantAggregateRoot
 }
 
 /// <summary>One leave type inside a policy and the rules it follows there.</summary>
-public sealed class LeavePlanItem : TenantAggregateRoot
+public sealed class LeavePlanItem : AuditedAggregateRoot
 {
     private LeavePlanItem()
     {
@@ -302,7 +302,7 @@ public enum CreditTiming
 }
 
 /// <summary>The policy every employee of one engagement type follows.</summary>
-public sealed class LeavePlanAssignment : TenantAggregateRoot
+public sealed class LeavePlanAssignment : AuditedAggregateRoot
 {
     private LeavePlanAssignment()
     {
@@ -327,7 +327,7 @@ public sealed class LeavePlanAssignment : TenantAggregateRoot
 /// on it - a cost center in India on the Indian rules, its part-timers on their own. What a cost center
 /// does not set falls back to its "everyone" policy, then to the organisation's engagement-type default.
 /// </summary>
-public sealed class LeaveCostCenterAssignment : TenantAggregateRoot
+public sealed class LeaveCostCenterAssignment : AuditedAggregateRoot
 {
     private LeaveCostCenterAssignment()
     {
@@ -354,7 +354,7 @@ public sealed class LeaveCostCenterAssignment : TenantAggregateRoot
 }
 
 /// <summary>A single employee on a policy other than their engagement type's, from a date and perhaps until one.</summary>
-public sealed class EmployeeLeavePlan : TenantAggregateRoot
+public sealed class EmployeeLeavePlan : AuditedAggregateRoot
 {
     private EmployeeLeavePlan()
     {

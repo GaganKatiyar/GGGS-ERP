@@ -9,12 +9,12 @@ namespace Gggs.Modules.Identity.Application.Provisioning;
 
 /// <summary>
 /// The current organisation's administrators, for the platform console: listed for its report, and
-/// invited or re-invited when platform staff ask (through <see cref="TenantBootstrapService"/>, which
-/// emails the invitation). The caller sets the tenant.
+/// invited or re-invited when platform staff ask (through <see cref="AdministratorBootstrapService"/>, which
+/// emails the invitation).
 /// </summary>
 internal sealed class OrganisationAdministrators(
     AppDbContext dbContext,
-    TenantBootstrapService bootstrap,
+    AdministratorBootstrapService bootstrap,
     TimeProvider timeProvider) : IOrganisationAdministrators
 {
     public async Task<IReadOnlyList<OrganisationAdministratorInfo>> ListAsync(CancellationToken cancellationToken = default)

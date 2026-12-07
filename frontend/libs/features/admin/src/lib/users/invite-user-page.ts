@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { SessionStore } from '@gggs/core/auth';
 import { ApiError } from '@gggs/core/http';
 import { PermissionStore } from '@gggs/core/permissions';
 import { PageHeader } from '@gggs/shared/ui';
@@ -61,7 +60,7 @@ import { AdminApi } from '@gggs/shared/identity';
             }
           </fieldset>
         } @else {
-          <p class="hint">The account starts without roles. A tenant administrator decides what it can do.</p>
+          <p class="hint">The account starts without roles. An administrator decides what it can do.</p>
         }
 
         @if (errorMessage()) {
@@ -132,7 +131,6 @@ import { AdminApi } from '@gggs/shared/identity';
 })
 export class InviteUserPage {
   private readonly api = inject(AdminApi);
-  private readonly session = inject(SessionStore);
   private readonly formBuilder = inject(FormBuilder);
 
   /** Inviting and deciding what an account may do are separate rights (HR invites, admins grant). */
@@ -173,8 +171,7 @@ export class InviteUserPage {
   }
 
   protected invitationLink(result: InviteUserResult): string {
-    const tenantCode = this.session.user()?.tenant.code ?? '';
-    return `${window.location.origin}/complete-invitation?tenantCode=${encodeURIComponent(tenantCode)}&userId=${result.userId}&token=${encodeURIComponent(result.invitationToken)}`;
+    return `${window.location.origin}/complete-invitation?userId=${result.userId}&token=${encodeURIComponent(result.invitationToken)}`;
   }
 
   private async loadRoles(): Promise<void> {

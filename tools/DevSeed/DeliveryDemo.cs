@@ -21,7 +21,7 @@ internal static class DeliveryDemo
 {
     public static async Task SeedAsync(IServiceProvider scope)
     {
-        int roles = await scope.GetRequiredService<ProjectCatalogSeeder>().SeedCurrentTenantAsync();
+        int roles = await scope.GetRequiredService<ProjectCatalogSeeder>().SeedDefaultsAsync();
         AppDbContext db = scope.GetRequiredService<AppDbContext>();
 
         if (await db.Set<ClientEntity>().AnyAsync())

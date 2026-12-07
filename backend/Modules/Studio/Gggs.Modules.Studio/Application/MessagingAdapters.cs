@@ -9,7 +9,7 @@ internal static class StudioHttp
 {
     public const string ClientName = "studio-connectors";
 
-    /// <summary>Posts JSON to a URL the tenant saved, once the URL has passed <see cref="OutboundUrlGuard"/>.</summary>
+    /// <summary>Posts JSON to a URL the organisation saved, once the URL has passed <see cref="OutboundUrlGuard"/>.</summary>
     public static async Task<IntegrationResult> PostAsync(IHttpClientFactory http, string? url, JsonNode body, string system, CancellationToken cancellationToken)
     {
         if (await OutboundUrlGuard.CheckAsync(url, cancellationToken) is { } refused)

@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Notification.Contracts;
@@ -21,7 +21,7 @@ internal sealed class ProjectStaffing(
     IEmployeeDirectory employees,
     INotifier notifier,
     IIntegrationEventPublisher publisher,
-    ITenantClock clock) : IProjectStaffing
+    IOrganisationClock clock) : IProjectStaffing
 {
     /// <summary>The role used when a request names none: the catalog's catch-all.</summary>
     private const string FallbackRoleCode = "CONSULTANT";

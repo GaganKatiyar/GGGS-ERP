@@ -6,9 +6,8 @@ public sealed record FileToStore
     public required Stream Content { get; init; }
 
     /// <summary>
-    /// Path within the tenant's own storage area, for example
-    /// <c>employee/{employeeId}/{documentGroupId}/v1/passport.pdf</c>. The tenant segment is added
-    /// by the adapter and is never supplied by callers.
+    /// Path within the installation's storage, for example
+    /// <c>employee/{employeeId}/{documentGroupId}/v1/passport.pdf</c>. It is also the key stored.
     /// </summary>
     public required string RelativeKey { get; init; }
 
@@ -22,12 +21,8 @@ public sealed record FileToStore
 public sealed record StoredFile(string StorageKey, long SizeBytes, string Sha256);
 
 /// <summary>
-/// Document storage, with the tenant boundary built into the adapter rather than left to callers.
-/// <para>
-/// Every implementation resolves the tenant from the ambient context and refuses a key that belongs
-/// to another tenant, so a handler cannot read across the boundary even if it is handed a key it
-/// should not have. This is layer 11 of the isolation design.
-/// </para>
+/// Document storage. Each installation has its own storage root (a folder, or a blob container),
+/// and every key is validated so it cannot escape it.
 /// </summary>
 public interface IFileStorage
 {
@@ -50,8 +45,8 @@ public interface IFileStorage
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Removes everything belonging to a tenant. Used at the end of offboarding, after the export
-    /// and the grace period, and only from a platform-scoped job.
+    /// Removes every stored file. Used when a demo installation is reset, and at the end of a
+    /// customer's offboarding.
     /// </summary>
-    Task PurgeTenantAsync(Guid tenantId, CancellationToken cancellationToken = default);
+    Task PurgeAllAsync(CancellationToken cancellationToken = default);
 }

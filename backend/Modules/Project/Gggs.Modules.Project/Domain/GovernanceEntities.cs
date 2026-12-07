@@ -7,7 +7,7 @@ namespace Gggs.Modules.Project.Domain;
 
 /// <summary>
 /// A change request's life (spec §50): drafted with its impact analysed, approved through the
-/// tenant's workflow (project manager, client sign-off), then implemented, tested and closed.
+/// organisation's workflow (project manager, client sign-off), then implemented, tested and closed.
 /// </summary>
 public enum ChangeRequestStatus
 {
@@ -33,7 +33,7 @@ public sealed record ChangeRequestDetails(
     Guid? RequestedByEmployeeId,
     string? RequestedByName);
 
-public sealed class ChangeRequest : TenantAggregateRoot
+public sealed class ChangeRequest : AuditedAggregateRoot
 {
     private ChangeRequest()
     {
@@ -272,7 +272,7 @@ public sealed record RaidDetails(
 /// One entry in the RAID log. Risks are scored probability × impact (1-25); issues carry a
 /// severity. One table, so the unified RAID view (spec §53) is a filter rather than a union.
 /// </summary>
-public sealed class RaidItem : TenantAggregateRoot
+public sealed class RaidItem : AuditedAggregateRoot
 {
     private RaidItem()
     {
@@ -445,7 +445,7 @@ public sealed record MeetingDetails(
     MeetingStatus Status);
 
 /// <summary>A project meeting (spec §54): agenda before, minutes and actions after.</summary>
-public sealed class ProjectMeeting : TenantAggregateRoot
+public sealed class ProjectMeeting : AuditedAggregateRoot
 {
     private ProjectMeeting()
     {
@@ -522,7 +522,7 @@ public enum ActionStatus
 }
 
 /// <summary>Something a meeting agreed someone would do (spec §122 MeetingAction).</summary>
-public sealed class MeetingAction : TenantAggregateRoot
+public sealed class MeetingAction : AuditedAggregateRoot
 {
     private MeetingAction()
     {
@@ -568,7 +568,7 @@ public sealed class MeetingAction : TenantAggregateRoot
 }
 
 /// <summary>A day's verdict on a project's health (spec §78), kept so the trend can be shown.</summary>
-public sealed class ProjectHealthSnapshot : TenantAggregateRoot
+public sealed class ProjectHealthSnapshot : AuditedAggregateRoot
 {
     private ProjectHealthSnapshot()
     {
@@ -631,9 +631,9 @@ public sealed class ProjectHealthSnapshot : TenantAggregateRoot
 
 /// <summary>
 /// The thresholds projects are judged by (spec §78: "thresholds must be configurable"). One row per
-/// tenant, created with the defaults below the first time anyone asks.
+/// organisation, created with the defaults below the first time anyone asks.
 /// </summary>
-public sealed class ProjectHealthSettings : TenantAggregateRoot
+public sealed class ProjectHealthSettings : AuditedAggregateRoot
 {
     private ProjectHealthSettings()
     {

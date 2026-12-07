@@ -1,7 +1,8 @@
 # Running Nuts and Bolts locally and signing in
 
 A working stack end to end: SQL Server, the API host, the worker host and the Angular dev server,
-with a real tenant and a real tenant-administrator account. No RabbitMQ, no Redis and no Docker
+for one installation (one customer, [ADR-14](../adr/0014-single-tenant-installations.md)) with a real
+administrator account. No RabbitMQ, no Redis and no Docker
 are needed (ADR-12: one process serves the API, one runs background work, one database holds
 everything).
 
@@ -11,7 +12,7 @@ The foundation milestone ships the platform itself, not the business modules:
 
 - signing in and out, and the application shell with the Nuts and Bolts navigation;
 - Administration: users (invite, complete the invitation from the link it returns,
-  enable/disable/unlock, manage roles), roles (create, grant and revoke permissions), tenant
+  enable/disable/unlock, manage roles), roles (create, grant and revoke permissions), organisation
   settings (a raw module/key/JSON editor), and the audit log (`/admin/audit`, with the old/new
   value diff);
 - the OIDC token endpoint (`/connect/token`) for non-browser clients.
@@ -45,14 +46,16 @@ Everything else in the navigation is marked planned and stays hidden until its m
 ## Every time: one seed command, three terminals
 
 ```bash
-# 1. Create/upgrade the database and provision a tenant with a working administrator. Safe to
-#    re-run: it applies pending migrations and leaves an existing tenant and user alone.
-dotnet run --project tools/DevSeed -- gggs admin@gggs.example "Passw0rd!2026"
+# 1. Create/upgrade the database, set the installation up and give it a working administrator.
+#    Safe to re-run: it applies pending migrations and leaves an existing user alone. The
+#    customer code (default gggs) must match Gggs:Installation:CustomerCode in the hosts' settings;
+#    DevSeed adds it to NaBPlatform if it is missing.
+dotnet run --project tools/DevSeed -- admin@gggs.example "Passw0rd!2026"
 
 # 2. The API (terminal 1) - http://localhost:5100
 dotnet run --project backend/Host/Gggs.Api
 
-# 3. The worker (terminal 2) - delivers outbox events (audit entries, tenant provisioning)
+# 3. The worker (terminal 2) - delivers outbox events (audit entries, emails) and runs the jobs
 DOTNET_ENVIRONMENT=Development dotnet run --project backend/Host/Gggs.Worker
 
 # 4. Angular (terminal 3) - http://localhost:4200, proxying /api and /bff to :5100
@@ -66,12 +69,12 @@ Open **http://localhost:4200/sign-in** and sign in with:
 
 | Field | Value |
 |---|---|
-| Organisation code | `gggs` |
 | Work email | `admin@gggs.example` |
 | Password | `Passw0rd!2026` |
 
-Change any of the three by passing different arguments to DevSeed (tenant code, email, password,
-in that order).
+Change either by passing different arguments to DevSeed (email, then password). A different
+customer is `--customer <code>`, with a database of its own (`GGGS_APP_DB`) and the same code in the
+hosts' `Gggs:Installation:CustomerCode`.
 
 ### If port 5100 is taken
 
@@ -82,21 +85,21 @@ and point the two proxy entries at the same port (do not commit that change).
 
 ## The platform console and NaBPlatform
 
-Organisations (tenants), plans and subscriptions live in **NaBPlatform**, the platform console's own
-database. The console is a separate application in its own repository, **GGGS-ERP-PLATFORM**
+Customers, plans and subscriptions - the licence register - live in **NaBPlatform**, the platform
+console's own database. The console is a separate application in its own repository, **GGGS-ERP-PLATFORM**
 (`C:\Gagan\GGGS-ERP-PLATFORM`); see its README to run it (server on :5200, console on
 http://127.0.0.1:4300). This application reads NaBPlatform directly through
-`ConnectionStrings:PlatformDb` (development: `Server=localhost;Database=NaBPlatform`), and the
-worker's `platform-sync` job carries out the console's requests: it seeds a newly created
-organisation (its first administrator is emailed an invitation), invites or re-invites
-administrators and retries failed jobs. Hourly it reports usage and administrators, and every five
+`ConnectionStrings:PlatformDb` (development: `Server=localhost;Database=NaBPlatform`), finding its own
+customer by `Gggs:Installation:CustomerCode`, and the worker's `platform-sync` job carries out the
+console's requests for that customer: it invites or re-invites administrators and retries failed
+jobs. A new installation is set up on the server with `Gggs.Worker --init <administrator email>`. Hourly it reports usage and administrators, and every five
 minutes job health, back into NaBPlatform. The contract between the two is
 [docs/nabplatform-contract.md](../nabplatform-contract.md).
 
 - NaBPlatform must exist before the API starts: run the platform repo's `dotnet ef database update`
   once (its README), or start its server.
-- Status, plan and module changes made in the console reach this application within a minute (the
-  tenant cache lasts 60 seconds).
+- Status, plan and module changes made in the console reach this application within five minutes
+  (the licence is cached that long, and kept in `platform.LicenceCopy` for when NaBPlatform is down).
 - GGGS staff no longer sign in to this application at all; they use the console.
 - `dotnet ef` commands here need `--context AppDbContext`, since NaBPlatform is a second context.
 ## What the worker is for
@@ -146,7 +149,7 @@ Since M6 it also:
 
 DevSeed's `resourcing` step rates fourteen employee skills, sets up seven resource profiles with
 rates, raises an open resource request on NWCOM, so Resources, Utilization (worked out from planned
-allocations) and the bench have data. Every tenant gets the standard skill catalogue
+allocations) and the bench have data. Every installation gets the standard skill catalogue
 when it is provisioned.
 
 Since M7 it also:
@@ -159,7 +162,7 @@ Since M7 it also:
 - applies approved payroll runs, salary revisions, variable pay and benefit enrollments, and marks
   variable pay paid when the payroll that paid it is finalized.
 
-Every tenant is seeded with India's statutory rules, the usual filing obligations, payroll components
+Every installation is seeded with India's statutory rules, the usual filing obligations, payroll components
 and a standard structure, and four benefit plans. DevSeed's `money` step adds statutory and bank
 details and salaries for the demo people, benefit enrollments, salary bands, last month's payroll
 finalized with payslips, this month's run calculated, two registrations and NWCOM's budget, costs
@@ -176,11 +179,11 @@ Since M8 it also:
 - pays referral bonuses that have come due daily at 02:30 (`referral-bonuses`), as a payroll input,
   while both the referrer and the hire are still employed.
 
-Every tenant gets a default onboarding checklist. DevSeed's `hiring` step approves this year's
+Every installation gets a default onboarding checklist. DevSeed's `hiring` step approves this year's
 workforce plan, raises two manpower requests (one approved into a requisition), opens a second
 requisition, publishes a posting, adds an agency and six candidates across the pipeline with two
 interviews, a scorecard and an offer out, and starts onboarding for Rohan Das with Priya Menon
-(the administrator) as HR, IT and admin owner, so My onboarding tasks has work in it. It tops up the tenant's roles with the M8 permissions.
+(the administrator) as HR, IT and admin owner, so My onboarding tasks has work in it. It tops up the organisation's roles with the M8 permissions.
 
 Since M9 it also:
 
@@ -193,7 +196,7 @@ Since M9 it also:
   approved promotions straight away when they are already effective.
 - assigns joiners the mandatory courses set for joiners.
 
-Every tenant gets four compliance courses. DevSeed's `talent` step adds a company goal, a department
+Every installation gets four compliance courses. DevSeed's `talent` step adds a company goal, a department
 goal and six aligned individual goals with check-ins; last half-year's review cycle released with
 ratings and this half-year's open (two self-reviews in, and 360 feedback asked of the administrator);
 learning assigned to everyone with a third completed and a security path; two career paths, two
@@ -224,7 +227,7 @@ Since M10 it also:
   last day; Sundays and the employee's holidays are not working days) to the HRBP, once each, daily
   at 04:00 (`separation-settlement-deadlines`).
 
-Every tenant gets default asset, expense, helpdesk categories, five knowledge articles, recognition
+Every installation gets default asset, expense, helpdesk categories, five knowledge articles, recognition
 types, reward rules and a catalogue. DevSeed's `experience` step registers twelve assets (eight
 assigned, one in repair, a request waiting); four expense claims (paid, approved, pending, draft)
 and two trips, one with an advance; five helpdesk tickets including a confidential grievance, with IT
@@ -299,22 +302,22 @@ a minute per person (`Gggs:RateLimiting:AssistantPerMinute`).
 ### Sign-in security
 
 - **Password only.** Two-step sign-in with an authenticator app was removed on 2026-10-29
-  ([ADR-13](../adr/0013-remove-two-step-sign-in.md)); signing in takes the organisation code, email
-  and password, or the organisation's single sign-on.
+  ([ADR-13](../adr/0013-remove-two-step-sign-in.md)); signing in takes an email and password, or
+  the organisation's single sign-on.
 - **Step-up:** sensitive actions need an authentication in the last 15 minutes in production
   (`Gggs:Security:EnforceStepUp`, off in development). When it has lapsed, a "Confirm it's you"
   dialog asks for the password again and the action then goes ahead.
 - **Single sign-on:** Administration > Single sign-on adds an OpenID Connect provider (Entra ID, Okta,
   Google Workspace, Keycloak). Register `https://<your host>/bff/sso/callback` as its redirect URI; set
   `Gggs:Sso:PublicOrigin` when the API is reached through a proxy under another address. The sign-in
-  page shows a "Sign in with ..." button once the organisation code is entered. People are matched to
+  page shows a "Sign in with ..." button for each enabled provider. People are matched to
   existing accounts by verified email (invite them first); the provider never creates accounts.
   DevSeed adds an example Entra ID provider, switched off, with placeholder IDs.
 - **Rate limits:** sign-in, the second step, step-up, the token endpoint, invitation completion and
   single sign-on allow 20 attempts a minute per address (`Gggs:RateLimiting:SignInPerMinute`), on
   top of the per-account lockout.
 
-Uploaded documents are stored under `.local/files` (one folder per tenant), configured by
+Uploaded documents are stored under `.local/files`, configured by
 `Gggs:Storage:FileSystem:RootPath` in both hosts' development settings.
 
 DevSeed links the administrator to the demo employee Priya Menon (HR), so My profile, My
@@ -338,13 +341,13 @@ employee, or make Priya the approver of someone else's request.
 # A session cookie, as the SPA gets one (the X-CSRF header is required on /bff and on any
 # state-changing request that carries the cookie)
 curl -c jar.txt -X POST -H "X-CSRF: 1" -H "Content-Type: application/json" \
-  -d '{"email":"admin@gggs.example","password":"Passw0rd!2026","tenantCode":"gggs"}' \
+  -d '{"email":"admin@gggs.example","password":"Passw0rd!2026"}' \
   http://localhost:5100/bff/login
 curl -b jar.txt http://localhost:5100/bff/user
 
 # Or a bearer token, as an integration would
 curl -X POST http://localhost:5100/connect/token \
-  -d "grant_type=password&username=admin@gggs.example&password=Passw0rd!2026&tenant_code=gggs" \
+  -d "grant_type=password&username=admin@gggs.example&password=Passw0rd!2026" \
   -d "client_id=peopleos-api&client_secret=development-only-gateway-secret&scope=gggs.api"
 ```
 

@@ -54,7 +54,7 @@ public sealed record Assignment(
 /// assignment. Records are never edited after the fact - a change closes the current record the day
 /// before and opens a new one - so the history answers "where did they sit on 3 March?" exactly.
 /// </summary>
-public sealed class EmploymentRecord : TenantAggregateRoot
+public sealed class EmploymentRecord : AuditedAggregateRoot
 {
     private EmploymentRecord()
     {
@@ -127,7 +127,7 @@ public sealed class EmploymentRecord : TenantAggregateRoot
 }
 
 /// <summary>Someone the employee supports or insures: a spouse, a child (benefits enrolment uses these).</summary>
-public sealed class EmployeeDependent : TenantAggregateRoot
+public sealed class EmployeeDependent : AuditedAggregateRoot
 {
     private EmployeeDependent()
     {
@@ -156,7 +156,7 @@ public sealed class EmployeeDependent : TenantAggregateRoot
 }
 
 /// <summary>Who to call when something happens to the employee at work.</summary>
-public sealed class EmergencyContact : TenantAggregateRoot
+public sealed class EmergencyContact : AuditedAggregateRoot
 {
     private EmergencyContact()
     {
@@ -205,7 +205,7 @@ public sealed class EmergencyContact : TenantAggregateRoot
 /// scheduled activation and arrive with the workflow engine in M3).
 /// </para>
 /// </summary>
-public sealed class Employee : TenantAggregateRoot
+public sealed class Employee : AuditedAggregateRoot
 {
     private readonly List<EmploymentRecord> _employmentRecords = [];
     private readonly List<EmployeeDependent> _dependents = [];
@@ -246,7 +246,7 @@ public sealed class Employee : TenantAggregateRoot
     public string? BloodGroupCode { get; private set; }
 
     /// <summary>
-    /// The current profile photo, a file in tenant storage under the employee (see
+    /// The current profile photo, a file in the installation's file storage under the employee (see
     /// <c>EmployeePhotoService</c>). A new photo gets a new id, so the id doubles as a cache version.
     /// </summary>
     public Guid? PhotoId { get; private set; }

@@ -21,8 +21,8 @@ internal sealed class NotificationModel : IModuleModel
             entity.Property(template => template.Subject).HasMaxLength(300).IsRequired();
             entity.Property(template => template.Body).HasMaxLength(4000).IsRequired();
             entity.Property(template => template.SenderKey).HasMaxLength(32);
-            entity.HasIndex(template => new { template.TenantId, template.Code })
-                .HasDatabaseName("UX_NotificationTemplate_TenantId_Code")
+            entity.HasIndex(template => template.Code)
+                .HasDatabaseName("UX_NotificationTemplate_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(template => template.DomainEvents);
@@ -37,10 +37,10 @@ internal sealed class NotificationModel : IModuleModel
             entity.Property(notification => notification.Link).HasMaxLength(300);
 
             // The inbox and its unread badge, for an employee or for a bare user.
-            entity.HasIndex(notification => new { notification.TenantId, notification.RecipientEmployeeId, notification.ReadDate, notification.CreatedDate })
-                .HasDatabaseName("IX_InAppNotification_TenantId_Employee");
-            entity.HasIndex(notification => new { notification.TenantId, notification.RecipientUserId, notification.ReadDate, notification.CreatedDate })
-                .HasDatabaseName("IX_InAppNotification_TenantId_User");
+            entity.HasIndex(notification => new { notification.RecipientEmployeeId, notification.ReadDate, notification.CreatedDate })
+                .HasDatabaseName("IX_InAppNotification_Employee");
+            entity.HasIndex(notification => new { notification.RecipientUserId, notification.ReadDate, notification.CreatedDate })
+                .HasDatabaseName("IX_InAppNotification_User");
             entity.Ignore(notification => notification.DomainEvents);
         });
 
@@ -48,12 +48,12 @@ internal sealed class NotificationModel : IModuleModel
         {
             entity.ToTable("NotificationPreference", Schema);
             entity.Property(preference => preference.EventCode).HasMaxLength(64).IsRequired();
-            entity.HasIndex(preference => new { preference.TenantId, preference.UserId, preference.EventCode })
-                .HasDatabaseName("UX_NotificationPreference_TenantId_User_Event")
+            entity.HasIndex(preference => new { preference.UserId, preference.EventCode })
+                .HasDatabaseName("UX_NotificationPreference_User_Event")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(preference => new { preference.TenantId, preference.EmployeeId, preference.EventCode })
-                .HasDatabaseName("IX_NotificationPreference_TenantId_Employee_Event");
+            entity.HasIndex(preference => new { preference.EmployeeId, preference.EventCode })
+                .HasDatabaseName("IX_NotificationPreference_Employee_Event");
             entity.Ignore(preference => preference.DomainEvents);
         });
 
@@ -65,7 +65,7 @@ internal sealed class NotificationModel : IModuleModel
             entity.Property(sms => sms.EventCode).HasMaxLength(64).IsRequired();
             entity.Property(sms => sms.Status).HasConversion<byte>();
             entity.Property(sms => sms.LastError).HasMaxLength(1000);
-            entity.HasIndex(sms => new { sms.TenantId, sms.CreatedDate }).HasDatabaseName("IX_SmsMessage_TenantId_Created");
+            entity.HasIndex(sms => sms.CreatedDate).HasDatabaseName("IX_SmsMessage_Created");
             entity.Ignore(sms => sms.DomainEvents);
         });
 
@@ -80,12 +80,12 @@ internal sealed class NotificationModel : IModuleModel
             entity.Property(email => email.LastError).HasMaxLength(1000);
             entity.Property(email => email.ModuleKey).HasMaxLength(32);
             entity.Property(email => email.SentAs).HasMaxLength(300);
-            entity.HasIndex(email => new { email.TenantId, email.Status, email.CreatedDate }).HasDatabaseName("IX_EmailMessage_TenantId_Status");
-            entity.HasIndex(email => new { email.TenantId, email.ModuleKey, email.CreatedDate }).HasDatabaseName("IX_EmailMessage_TenantId_Module");
+            entity.HasIndex(email => new { email.Status, email.CreatedDate }).HasDatabaseName("IX_EmailMessage_Status");
+            entity.HasIndex(email => new { email.ModuleKey, email.CreatedDate }).HasDatabaseName("IX_EmailMessage_Module");
 
             // The retry sweep's lookup: only the few emails waiting to be tried again.
-            entity.HasIndex(email => new { email.TenantId, email.NextAttemptAt })
-                .HasDatabaseName("IX_EmailMessage_TenantId_NextAttempt")
+            entity.HasIndex(email => email.NextAttemptAt)
+                .HasDatabaseName("IX_EmailMessage_NextAttempt")
                 .HasFilter("[NextAttemptAt] IS NOT NULL");
             entity.Ignore(email => email.CanResend);
             entity.Ignore(email => email.FailedForGood);
@@ -95,10 +95,6 @@ internal sealed class NotificationModel : IModuleModel
         modelBuilder.Entity<EmailLogSetting>(entity =>
         {
             entity.ToTable("EmailLogSetting", Schema);
-            entity.HasIndex(setting => setting.TenantId)
-                .HasDatabaseName("UX_EmailLogSetting_TenantId")
-                .IsUnique()
-                .HasFilter("[IsDeleted] = 0");
             entity.Ignore(setting => setting.DomainEvents);
         });
 
@@ -112,8 +108,8 @@ internal sealed class NotificationModel : IModuleModel
             entity.Property(sender => sender.Bcc).HasMaxLength(256);
             entity.Property(sender => sender.Signature).HasMaxLength(1000);
             entity.Property(sender => sender.BrandColor).HasMaxLength(7);
-            entity.HasIndex(sender => new { sender.TenantId, sender.ModuleKey })
-                .HasDatabaseName("UX_EmailSender_TenantId_Module")
+            entity.HasIndex(sender => sender.ModuleKey)
+                .HasDatabaseName("UX_EmailSender_Module")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(sender => sender.DomainEvents);

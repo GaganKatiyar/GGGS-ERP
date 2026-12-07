@@ -2,11 +2,11 @@
 
   <PropertyGroup>
     <RootNamespace>Gggs.BuildingBlocks.Caching</RootNamespace>
-    <Description>Tenant-scoped caching over HybridCache, with Redis as the shared second level.</Description>
+    <Description>Caching over HybridCache, with Redis as the shared second level.</Description>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Gggs.BuildingBlocks.MultiTenancy\Gggs.BuildingBlocks.MultiTenancy.csproj" />
+    <ProjectReference Include="..\Gggs.BuildingBlocks.Installation\Gggs.BuildingBlocks.Installation.csproj" />
   </ItemGroup>
 
   <ItemGroup>

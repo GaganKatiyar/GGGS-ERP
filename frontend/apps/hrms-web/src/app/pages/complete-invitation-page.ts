@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiError } from '@gggs/core/http';
@@ -25,7 +25,7 @@ import { SignedOutLayout } from './signed-out-layout';
       <form class="auth__form rise-in" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <h1 class="auth__title">Set your password</h1>
 
-        @if (!tenantCode() || !userId() || !token()) {
+        @if (!userId() || !token()) {
           <p class="auth__error" role="alert">
             This link is missing something it needs. Ask whoever invited you to send it again.
           </p>
@@ -73,7 +73,6 @@ export class CompleteInvitationPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
 
-  readonly tenantCode = input<string>();
   readonly userId = input<string>();
   readonly token = input<string>();
 
@@ -82,7 +81,7 @@ export class CompleteInvitationPage {
   protected readonly succeeded = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
 
-  /** The organisation's own rules (Studio > Password policy), fetched once the link's tenant is known. */
+  /** The organisation's own rules (Studio > Password policy). */
   protected readonly rules = signal<PasswordRules>(DEFAULT_PASSWORD_RULES);
   protected readonly hint = computed(() => passwordHint(this.rules()));
 
@@ -91,24 +90,18 @@ export class CompleteInvitationPage {
   });
 
   constructor() {
-    effect(() => {
-      const tenantCode = this.tenantCode();
-      if (tenantCode) {
-        void this.api.passwordRules(tenantCode).then((rules) => {
-          this.rules.set(rules);
-          this.form.controls.newPassword.setValidators([Validators.required, Validators.minLength(rules.minimumLength)]);
-          this.form.controls.newPassword.updateValueAndValidity();
-        });
-      }
+    void this.api.passwordRules().then((rules) => {
+      this.rules.set(rules);
+      this.form.controls.newPassword.setValidators([Validators.required, Validators.minLength(rules.minimumLength)]);
+      this.form.controls.newPassword.updateValueAndValidity();
     });
   }
 
   protected async submit(): Promise<void> {
-    const tenantCode = this.tenantCode();
     const userId = this.userId();
     const token = this.token();
 
-    if (this.form.invalid || this.isSaving() || !tenantCode || !userId || !token) {
+    if (this.form.invalid || this.isSaving() || !userId || !token) {
       this.form.markAllAsTouched();
       return;
     }
@@ -118,7 +111,6 @@ export class CompleteInvitationPage {
 
     try {
       await this.api.completeInvitation({
-        tenantCode,
         userId,
         token,
         newPassword: this.form.getRawValue().newPassword,

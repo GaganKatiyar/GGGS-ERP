@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -8,7 +8,6 @@ import {
   type SsoOption,
 } from '@gggs/core/auth';
 import { Button, FormField, momentTime } from '@gggs/shared/ui';
-import { rememberTenant, rememberedTenant } from './remembered-tenant';
 import { SignedOutLayout } from './signed-out-layout';
 
 /**
@@ -18,9 +17,8 @@ import { SignedOutLayout } from './signed-out-layout';
  * API and never sees a token: the API sets an httpOnly cookie, so nothing this page runs
  * could read or store one even if it tried.
  *
- * The tenant code is a hint about where to look, not an assertion about who the user is. It picks
- * which customer's directory is searched; which tenant the session actually belongs to comes from
- * the user record the server finds, so a wrong code cannot get anyone into someone else's data.
+ * Each organisation has its own site, so there is no organisation to choose: an email address and a
+ * password are all it asks for.
  *
  * The organisation's single sign-on providers are the other way in: they leave for the provider and
  * come back signed in (or with the reason they did not).
@@ -37,31 +35,7 @@ import { SignedOutLayout } from './signed-out-layout';
           (ngSubmit)="submit()"
           novalidate
         >
-          <h1 class="auth__title">{{ returning ? 'Welcome back' : 'Sign in' }}</h1>
-
-          @if (changingTenant()) {
-            <gggs-form-field
-              label="Organisation code"
-              hint="The short code your organisation was given, for example acme."
-              hintId="tenant-hint"
-            >
-              <input
-                #tenantInput
-                type="text"
-                formControlName="tenantCode"
-                autocomplete="organization"
-                autocapitalize="none"
-                spellcheck="false"
-                [attr.aria-describedby]="'tenant-hint'"
-                (blur)="loadSingleSignOn()"
-              />
-            </gggs-form-field>
-          } @else {
-            <div class="auth__org">
-              <span>Organisation: <strong>{{ form.controls.tenantCode.value }}</strong></span>
-              <button type="button" class="btn btn--link btn--sm" aria-label="Change organisation" (click)="changeTenant()">Change</button>
-            </div>
-          }
+          <h1 class="auth__title">Sign in</h1>
 
           <gggs-form-field label="Work email" required>
             <input
@@ -131,20 +105,13 @@ export class SignInPage {
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
   private readonly formBuilder = inject(FormBuilder);
-  private readonly injector = inject(Injector);
-  private readonly tenantInput = viewChild<ElementRef<HTMLInputElement>>('tenantInput');
 
   protected readonly isBusy = signal(false);
   protected readonly message = signal<string | null>(null);
   protected readonly ssoOptions = signal<readonly SsoOption[]>([]);
   protected readonly showPassword = signal(false);
 
-  /** Someone this device has seen before: their organisation is one line, with a way to change it. */
-  protected readonly returning = !!rememberedTenant();
-  protected readonly changingTenant = signal(!this.returning);
-
   protected readonly form = this.formBuilder.nonNullable.group({
-    tenantCode: [''],
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
   });
@@ -156,37 +123,19 @@ export class SignInPage {
       this.message.set(describeSso(ssoError));
     }
 
-    const remembered = rememberedTenant();
-    if (remembered) {
-      this.form.controls.tenantCode.setValue(remembered);
-      void this.loadSingleSignOn();
-    }
+    void this.loadSingleSignOn();
   }
 
-  protected changeTenant(): void {
-    this.changingTenant.set(true);
-    afterNextRender(() => this.tenantInput()?.nativeElement.focus(), { injector: this.injector });
-  }
-
-  protected async loadSingleSignOn(): Promise<void> {
-    const tenant = this.form.controls.tenantCode.value.trim();
-    if (!tenant) {
-      this.ssoOptions.set([]);
-      return;
-    }
-
+  private async loadSingleSignOn(): Promise<void> {
     try {
-      this.ssoOptions.set(await this.session.singleSignOnOptions(tenant));
+      this.ssoOptions.set(await this.session.singleSignOnOptions());
     } catch {
       this.ssoOptions.set([]);
     }
   }
 
   protected singleSignOn(option: SsoOption): void {
-    const tenant = this.form.controls.tenantCode.value.trim();
-    rememberTenant(tenant);
     this.session.startSingleSignOn(
-      tenant,
       option.key,
       safeReturnUrl(new URLSearchParams(window.location.search).get('returnUrl')),
     );
@@ -201,21 +150,15 @@ export class SignInPage {
     this.isBusy.set(true);
     this.message.set(null);
 
-    const { tenantCode, email, password } = this.form.getRawValue();
+    const { email, password } = this.form.getRawValue();
 
     try {
-      const result = await this.session.signInWithPassword({
-        email,
-        password,
-        tenantCode: tenantCode.trim() === '' ? undefined : tenantCode.trim(),
-      });
+      const result = await this.session.signInWithPassword({ email, password });
 
       if (!result.succeeded) {
         this.message.set(describe(result));
         return;
       }
-
-      rememberTenant(tenantCode.trim());
 
       // The URL the user was originally heading for, read here rather than kept in a store, so a
       // deep link survives the round trip.
@@ -257,8 +200,8 @@ function describe(result: PasswordSignInResult): string {
       return 'Sign-in is unavailable right now. Please try again.';
 
     default:
-      // One message for a wrong address, a wrong password and a tenant that does not exist. Being
-      // more helpful here would tell an attacker which of the three they got right.
+      // One message for a wrong address and a wrong password. Being more helpful here would tell an
+      // attacker which of the two they got right.
       return 'That email address and password do not match an account.';
   }
 }

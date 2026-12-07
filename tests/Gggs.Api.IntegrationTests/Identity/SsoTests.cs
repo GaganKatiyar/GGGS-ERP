@@ -47,7 +47,7 @@ public sealed class SsoTests(PeopleOsApiFactory factory)
 
     private static async Task<Uri> StartAsync(HttpClient browser, string key, string returnUrl = "/projects")
     {
-        HttpResponseMessage start = await browser.GetAsync($"/bff/sso/start?tenant={PeopleOsApiFactory.SeededTenantCode}&provider={key}&returnUrl={Uri.EscapeDataString(returnUrl)}", Ct);
+        HttpResponseMessage start = await browser.GetAsync($"/bff/sso/start?provider={key}&returnUrl={Uri.EscapeDataString(returnUrl)}", Ct);
         start.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         Uri location = start.Headers.Location!;
         location.GetLeftPart(UriPartial.Path).ShouldBe($"{FakeOidcProvider.Authority}/authorize");
@@ -75,9 +75,8 @@ public sealed class SsoTests(PeopleOsApiFactory factory)
         string email = await factory.SeedUserAsync(Email("sso"), "a long enough passphrase");
 
         using HttpClient anonymous = factory.CreateRawClient();
-        (await OkAsync(await anonymous.GetAsync($"/bff/sso/providers?tenant={PeopleOsApiFactory.SeededTenantCode}", Ct)))
+        (await OkAsync(await anonymous.GetAsync("/bff/sso/providers", Ct)))
             .EnumerateArray().ShouldContain(option => option.GetProperty("key").GetString() == key);
-        (await OkAsync(await anonymous.GetAsync("/bff/sso/providers?tenant=no-such-customer", Ct))).GetArrayLength().ShouldBe(0);
 
         using HttpClient browser = Browser();
         Uri authorize = await StartAsync(browser, key);
@@ -166,7 +165,7 @@ public sealed class SsoTests(PeopleOsApiFactory factory)
         Uri authorize = await StartAsync(browser, key, "//evil.example/steal");
         (await ReturnAsync(browser, StateOf(authorize), factory.Oidc.Grant(authorize, $"sub-{Guid.NewGuid():N}", email))).ShouldBe("/");
 
-        HttpResponseMessage unknown = await browser.GetAsync($"/bff/sso/start?tenant={PeopleOsApiFactory.SeededTenantCode}&provider=nope", Ct);
+        HttpResponseMessage unknown = await browser.GetAsync($"/bff/sso/start?provider=nope", Ct);
         unknown.StatusCode.ShouldBe(HttpStatusCode.Redirect);
         unknown.Headers.Location!.ToString().ShouldBe("/sign-in?ssoError=SSO_PROVIDER_UNKNOWN");
     }
@@ -187,7 +186,7 @@ public sealed class SsoTests(PeopleOsApiFactory factory)
         JsonElement updated = await OkAsync(await admin.PutAsJsonAsync($"/api/v1/admin/identity-providers/{id}", new { Key = key, DisplayName = "Renamed", Authority = FakeOidcProvider.Authority, ClientId = FakeOidcProvider.ClientId, Enabled = false }, Ct));
         updated.GetProperty("hasClientSecret").GetBoolean().ShouldBeTrue();
         using HttpClient anonymous = factory.CreateRawClient();
-        (await OkAsync(await anonymous.GetAsync($"/bff/sso/providers?tenant={PeopleOsApiFactory.SeededTenantCode}", Ct)))
+        (await OkAsync(await anonymous.GetAsync("/bff/sso/providers", Ct)))
             .EnumerateArray().ShouldNotContain(option => option.GetProperty("key").GetString() == key);
         (await admin.DeleteAsync($"/api/v1/admin/identity-providers/{id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }

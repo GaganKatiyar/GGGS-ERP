@@ -58,23 +58,16 @@ internal sealed class ReturnOfferOnSendBack(OfferService offers) : IIntegrationE
         => integrationEvent?.SubjectType == OfferService.SubjectType ? offers.DecideAsync(integrationEvent.SubjectId, approved: null, cancellationToken) : Task.CompletedTask;
 }
 
-/// <summary>Fans the daily referral-bonus check out to every tenant.</summary>
-[PlatformJob("Referral bonus sweep: fans out one bonus check per active tenant.")]
-internal sealed class ReferralBonusSweep(ITenantFanOutScheduler fanOut)
+internal sealed class ReferralBonusJob(OfferService offers, ILogger<ReferralBonusJob> logger)
 {
     public const string RecurringJobName = "referral-bonuses";
 
-    public Task RunAsync() => fanOut.FanOutAsync<ReferralBonusJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class ReferralBonusJob(OfferService offers, ILogger<ReferralBonusJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int awarded = await offers.AwardDueReferralBonusesAsync(CancellationToken.None);
         if (awarded > 0)
         {
-            logger.LogInformation("Referral bonuses for tenant {TenantId}: {Count} added to payroll.", tenantId, awarded);
+            logger.LogInformation("Referral bonuses: {Count} added to payroll.", awarded);
         }
     }
 }
@@ -83,7 +76,7 @@ internal sealed class RecruitmentJobRegistration(IRecurringJobManager recurringJ
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<ReferralBonusSweep>(ReferralBonusSweep.RecurringJobName, sweep => sweep.RunAsync(), "30 2 * * *");
+        recurringJobs.AddOrUpdate<ReferralBonusJob>(ReferralBonusJob.RecurringJobName, job => job.RunAsync(), "30 2 * * *");
         return Task.CompletedTask;
     }
 

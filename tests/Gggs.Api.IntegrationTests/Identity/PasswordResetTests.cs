@@ -34,7 +34,7 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
 
             // Too weak: refused, and the link still works.
             using HttpClient anonymous = factory.CreateRawClient();
-            HttpResponseMessage weak = await anonymous.PostAsJsonAsync("/api/v1/auth/reset-password", new { TenantCode = PeopleOsApiFactory.SeededTenantCode, UserId = userId, Token = token, NewPassword = "short" }, Ct);
+            HttpResponseMessage weak = await anonymous.PostAsJsonAsync("/api/v1/auth/reset-password", new { UserId = userId, Token = token, NewPassword = "short" }, Ct);
             (await CoreHrApi.ErrorCodeAsync(weak)).ShouldBe("PASSWORD_REJECTED");
 
             (await Reset(anonymous, userId, token)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -44,7 +44,7 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
             (await session.GetAsync("/api/v1/me/notification-preferences", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized, "signed out everywhere");
 
             // Only what came before the reset: signing in again works, and stays working.
-            using HttpClient fresh = await factory.CreateSignedInClientAsync(email, NewPassword, PeopleOsApiFactory.SeededTenantCode);
+            using HttpClient fresh = await factory.CreateSignedInClientAsync(email, NewPassword);
             (await fresh.GetAsync("/api/v1/me/notification-preferences", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
             // It works once.
@@ -89,7 +89,7 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
             using HttpClient session = await factory.CreateScopedUserClientAsync(email, null, (Permissions.Notification.InboxView, DataScope.Own));
             (_, string token) = await RequestLinkAsync(email);
 
-            await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+            await factory.RunAsWorkerAsync(async provider =>
             {
                 EmailMessage record = await provider.GetRequiredService<AppDbContext>().Set<EmailMessage>().AsNoTracking().SingleAsync(row => row.ToAddress == email, Ct);
                 record.Status.ShouldBe(EmailStatus.Sent);
@@ -110,11 +110,9 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
 
             foreach (object body in new object[]
             {
-                new { TenantCode = PeopleOsApiFactory.SeededTenantCode, Email = real },
-                new { TenantCode = PeopleOsApiFactory.SeededTenantCode, Email = Address() },
-                new { TenantCode = "no-such-organisation", Email = real },
-                new { TenantCode = PeopleOsApiFactory.OtherTenantCode, Email = real },
-                new { TenantCode = PeopleOsApiFactory.SeededTenantCode, Email = string.Empty },
+                new { Email = real },
+                new { Email = Address() },
+                new { Email = string.Empty },
             })
             {
                 HttpResponseMessage response = await anonymous.PostAsJsonAsync("/api/v1/auth/forgot-password", body, Ct);
@@ -137,7 +135,7 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
             await RequestLinkAsync(email);
 
             using HttpClient anonymous = factory.CreateRawClient();
-            (await anonymous.PostAsJsonAsync("/api/v1/auth/forgot-password", new { TenantCode = PeopleOsApiFactory.SeededTenantCode, Email = email }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await anonymous.PostAsJsonAsync("/api/v1/auth/forgot-password", new { Email = email }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             await factory.DeliverEventsAsync();
 
             factory.Recorder.Sent.Count(message => message.GetValueOrDefault("to") == email).ShouldBe(1);
@@ -158,7 +156,7 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
 
             using HttpClient anonymous = factory.CreateRawClient();
             (await CoreHrApi.ErrorCodeAsync(await Reset(anonymous, userId, token))).ShouldBe("PASSWORD_RESET_INVALID");
-            (await anonymous.PostAsJsonAsync("/api/v1/auth/forgot-password", new { TenantCode = PeopleOsApiFactory.SeededTenantCode, Email = email }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await anonymous.PostAsJsonAsync("/api/v1/auth/forgot-password", new { Email = email }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             await factory.DeliverEventsAsync();
             factory.Recorder.Sent.Count(message => message.GetValueOrDefault("to") == email).ShouldBe(1, "only the link from before it was disabled");
         });
@@ -181,7 +179,7 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
             }
 
             int before = factory.Recorder.Sent.Count(message => message.GetValueOrDefault("to") == invited && message.GetValueOrDefault("subject") == "Choose a new password");
-            await anonymous.PostAsJsonAsync("/api/v1/auth/forgot-password", new { TenantCode = PeopleOsApiFactory.SeededTenantCode, Email = invited }, Ct);
+            await anonymous.PostAsJsonAsync("/api/v1/auth/forgot-password", new { Email = invited }, Ct);
             await factory.DeliverEventsAsync();
             factory.Recorder.Sent.Count(message => message.GetValueOrDefault("to") == invited && message.GetValueOrDefault("subject") == "Choose a new password").ShouldBe(before);
 
@@ -189,7 +187,7 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
             string email = Address();
             using HttpClient session = await factory.CreateScopedUserClientAsync(email, null, (Permissions.Notification.InboxView, DataScope.Own));
             (string userId, string token) = await RequestLinkAsync(email);
-            HttpResponseMessage asInvitation = await anonymous.PostAsJsonAsync("/api/v1/auth/complete-invitation", new { TenantCode = PeopleOsApiFactory.SeededTenantCode, UserId = userId, Token = token, NewPassword }, Ct);
+            HttpResponseMessage asInvitation = await anonymous.PostAsJsonAsync("/api/v1/auth/complete-invitation", new { UserId = userId, Token = token, NewPassword }, Ct);
             asInvitation.IsSuccessStatusCode.ShouldBeFalse();
             (await SignInAsync(email, OldPassword)).ShouldBeTrue("the password did not change");
         });
@@ -200,7 +198,7 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
     private async Task<(string UserId, string Token)> RequestLinkAsync(string email)
     {
         using HttpClient anonymous = factory.CreateRawClient();
-        (await anonymous.PostAsJsonAsync("/api/v1/auth/forgot-password", new { TenantCode = PeopleOsApiFactory.SeededTenantCode, Email = email }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await anonymous.PostAsJsonAsync("/api/v1/auth/forgot-password", new { Email = email }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         await factory.DeliverEventsAsync();
 
         IReadOnlyDictionary<string, string> sent = factory.Recorder.Sent.Single(message => message.GetValueOrDefault("to") == email && message.GetValueOrDefault("subject") == "Choose a new password");
@@ -210,7 +208,7 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
     }
 
     private static Task<HttpResponseMessage> Reset(HttpClient client, string userId, string token)
-        => client.PostAsJsonAsync("/api/v1/auth/reset-password", new { TenantCode = PeopleOsApiFactory.SeededTenantCode, UserId = userId, Token = token, NewPassword }, Ct);
+        => client.PostAsJsonAsync("/api/v1/auth/reset-password", new { UserId = userId, Token = token, NewPassword }, Ct);
 
     private static async Task<string> RefreshTokenAsync(HttpClient client, string email, string password)
     {
@@ -219,7 +217,6 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
             ["grant_type"] = "password",
             ["username"] = email,
             ["password"] = password,
-            ["tenant_code"] = PeopleOsApiFactory.SeededTenantCode,
             ["scope"] = "gggs.api offline_access",
             ["client_id"] = PeopleOsApiFactory.ApiClientId,
             ["client_secret"] = DevelopmentSecrets.GatewayClientSecret,
@@ -244,7 +241,7 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
     private async Task<bool> SignInAsync(string email, string password)
     {
         using HttpClient browser = factory.CreateWebClient();
-        HttpResponseMessage response = await browser.PostAsJsonAsync("/bff/login", new { TenantCode = PeopleOsApiFactory.SeededTenantCode, Email = email, Password = password }, Ct);
+        HttpResponseMessage response = await browser.PostAsJsonAsync("/bff/login", new { Email = email, Password = password }, Ct);
         return response.IsSuccessStatusCode && (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("succeeded").GetBoolean();
     }
 
@@ -269,6 +266,6 @@ public sealed partial class PasswordResetTests(PeopleOsApiFactory factory)
         }
     }
 
-    [GeneratedRegex(@"/reset-password\?tenantCode=[^&]+&userId=(?<user>[0-9a-fA-F-]+)&token=(?<token>[^\s]+)")]
+    [GeneratedRegex(@"/reset-password\?userId=(?<user>[0-9a-fA-F-]+)&token=(?<token>[^\s]+)")]
     private static partial Regex ResetLink();
 }

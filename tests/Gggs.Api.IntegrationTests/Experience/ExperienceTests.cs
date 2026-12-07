@@ -637,7 +637,7 @@ public sealed class ExperienceTests(PeopleOsApiFactory factory)
             Guid caseId = started.GetProperty("case").GetProperty("id").GetGuid();
 
             int exited = 0;
-            await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => exited = await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
+            await factory.RunAsWorkerAsync(async services => exited = await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
             exited.ShouldBeGreaterThanOrEqualTo(1);
 
             (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/separation/cases/{caseId}", Ct)).GetProperty("case").GetProperty("status").GetString().ShouldBe("Completed");

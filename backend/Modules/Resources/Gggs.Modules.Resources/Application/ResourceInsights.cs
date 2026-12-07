@@ -1,4 +1,4 @@
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Organization.Contracts;
@@ -61,7 +61,7 @@ internal sealed class ResourceInsights(
     IOrgStructure orgStructure,
     IEmployeeDirectory employees,
     WorkingCalendar calendar,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     /// <summary>Someone counts towards supply when at least this share of them is free that month.</summary>
     public const decimal SupplyThreshold = 50;

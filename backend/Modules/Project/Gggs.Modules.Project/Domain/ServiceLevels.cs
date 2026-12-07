@@ -122,7 +122,7 @@ public static class SlaClock
 }
 
 /// <summary>A project's service levels: its calendar, its targets by priority, and the most credits a month can cost.</summary>
-public sealed class ProjectSlaPolicy : TenantAggregateRoot
+public sealed class ProjectSlaPolicy : AuditedAggregateRoot
 {
     private const int LongestTargetMinutes = 90 * 24 * 60;
 
@@ -214,7 +214,7 @@ public sealed class ProjectSlaPolicy : TenantAggregateRoot
 /// The clock on one ticket. It keeps the targets it was opened under, so changing a policy never moves the
 /// goalposts on work already in hand. A breach, once recorded, stays: only an exclusion takes it out of credits.
 /// </summary>
-public sealed class TicketSla : TenantAggregateRoot
+public sealed class TicketSla : AuditedAggregateRoot
 {
     private TicketSla()
     {

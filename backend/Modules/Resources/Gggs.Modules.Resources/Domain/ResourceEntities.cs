@@ -9,7 +9,7 @@ namespace Gggs.Modules.Resources.Domain;
 /// What resourcing knows about a person beyond Core HR (spec §58): what an hour costs and bills, how
 /// many hours a week they work, their notice period, and whether they are billable at all.
 /// </summary>
-public sealed class ResourceProfile : TenantAggregateRoot
+public sealed class ResourceProfile : AuditedAggregateRoot
 {
     private ResourceProfile()
     {
@@ -104,7 +104,7 @@ public sealed record RequestDetails(
 /// "Need 3 senior .NET developers from 1 December to 31 January at 100%" (spec §61): a project's ask
 /// for people, filled one allocation at a time.
 /// </summary>
-public sealed class ResourceRequest : TenantAggregateRoot
+public sealed class ResourceRequest : AuditedAggregateRoot
 {
     private ResourceRequest()
     {
@@ -248,7 +248,7 @@ public enum CandidateStatus
 }
 
 /// <summary>Someone shortlisted for a request (spec §123 ResourceCandidate), with the score they were matched at.</summary>
-public sealed class ResourceCandidate : TenantAggregateRoot
+public sealed class ResourceCandidate : AuditedAggregateRoot
 {
     private ResourceCandidate()
     {
@@ -314,9 +314,9 @@ public enum TransferStatus
 
 /// <summary>
 /// Moving someone from one project to another (spec §69): released here, allocated there, through
-/// approval when the tenant has one - with both ends of the move kept in the allocation history.
+/// approval when the organisation has one - with both ends of the move kept in the allocation history.
 /// </summary>
-public sealed class ResourceTransfer : TenantAggregateRoot
+public sealed class ResourceTransfer : AuditedAggregateRoot
 {
     private ResourceTransfer()
     {

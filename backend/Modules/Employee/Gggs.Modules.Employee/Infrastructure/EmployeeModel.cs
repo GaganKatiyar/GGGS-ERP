@@ -62,20 +62,20 @@ internal sealed class EmployeeModel : IModuleModel
             entity.Navigation(employee => employee.Dependents).UsePropertyAccessMode(PropertyAccessMode.Field);
             entity.Navigation(employee => employee.EmergencyContacts).UsePropertyAccessMode(PropertyAccessMode.Field);
 
-            entity.HasIndex(employee => new { employee.TenantId, employee.EmployeeCode })
-                .HasDatabaseName("UX_Employee_TenantId_EmployeeCode")
+            entity.HasIndex(employee => employee.EmployeeCode)
+                .HasDatabaseName("UX_Employee_EmployeeCode")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
 
-            entity.HasIndex(employee => new { employee.TenantId, employee.OfficialEmail })
-                .HasDatabaseName("UX_Employee_TenantId_OfficialEmail")
+            entity.HasIndex(employee => employee.OfficialEmail)
+                .HasDatabaseName("UX_Employee_OfficialEmail")
                 .IsUnique()
                 .HasFilter("[OfficialEmail] IS NOT NULL AND [IsDeleted] = 0");
 
             // The directory's filters: by department, by manager, by status.
-            entity.HasIndex(employee => new { employee.TenantId, employee.DepartmentId, employee.Status }).HasDatabaseName("IX_Employee_TenantId_DepartmentId");
-            entity.HasIndex(employee => new { employee.TenantId, employee.ManagerEmployeeId }).HasDatabaseName("IX_Employee_TenantId_ManagerEmployeeId");
-            entity.HasIndex(employee => new { employee.TenantId, employee.DisplayName }).HasDatabaseName("IX_Employee_TenantId_DisplayName");
+            entity.HasIndex(employee => new { employee.DepartmentId, employee.Status }).HasDatabaseName("IX_Employee_DepartmentId");
+            entity.HasIndex(employee => employee.ManagerEmployeeId).HasDatabaseName("IX_Employee_ManagerEmployeeId");
+            entity.HasIndex(employee => employee.DisplayName).HasDatabaseName("IX_Employee_DisplayName");
 
             entity.Ignore(employee => employee.CurrentRecord);
             entity.Ignore(employee => employee.IsConfirmed);
@@ -90,11 +90,11 @@ internal sealed class EmployeeModel : IModuleModel
             entity.Property(record => record.WorkModeCode).HasMaxLength(64).IsRequired();
             entity.Property(record => record.Designation).HasMaxLength(200);
             entity.Property(record => record.Reason).HasMaxLength(500);
-            entity.HasIndex(record => new { record.TenantId, record.EmployeeId, record.EffectiveFrom }).HasDatabaseName("IX_EmploymentRecord_TenantId_EmployeeId_EffectiveFrom");
+            entity.HasIndex(record => new { record.EmployeeId, record.EffectiveFrom }).HasDatabaseName("IX_EmploymentRecord_EmployeeId_EffectiveFrom");
 
             // One open record per employee: the current assignment is never ambiguous.
-            entity.HasIndex(record => new { record.TenantId, record.EmployeeId })
-                .HasDatabaseName("UX_EmploymentRecord_TenantId_EmployeeId_Open")
+            entity.HasIndex(record => record.EmployeeId)
+                .HasDatabaseName("UX_EmploymentRecord_EmployeeId_Open")
                 .IsUnique()
                 .HasFilter("[EffectiveTo] IS NULL AND [IsDeleted] = 0");
 
@@ -107,7 +107,7 @@ internal sealed class EmployeeModel : IModuleModel
             entity.Property(dependent => dependent.FullName).HasMaxLength(200).IsRequired();
             entity.Property(dependent => dependent.RelationshipCode).HasMaxLength(64).IsRequired();
             entity.Property(dependent => dependent.GenderCode).HasMaxLength(64);
-            entity.HasIndex(dependent => new { dependent.TenantId, dependent.EmployeeId }).HasDatabaseName("IX_EmployeeDependent_TenantId_EmployeeId");
+            entity.HasIndex(dependent => dependent.EmployeeId).HasDatabaseName("IX_EmployeeDependent_EmployeeId");
             entity.Ignore(dependent => dependent.DomainEvents);
         });
 
@@ -118,7 +118,7 @@ internal sealed class EmployeeModel : IModuleModel
             entity.Property(contact => contact.RelationshipCode).HasMaxLength(64).IsRequired();
             entity.Property(contact => contact.Phone).HasMaxLength(32).IsRequired();
             entity.Property(contact => contact.Email).HasMaxLength(256);
-            entity.HasIndex(contact => new { contact.TenantId, contact.EmployeeId }).HasDatabaseName("IX_EmergencyContact_TenantId_EmployeeId");
+            entity.HasIndex(contact => contact.EmployeeId).HasDatabaseName("IX_EmergencyContact_EmployeeId");
             entity.Ignore(contact => contact.DomainEvents);
         });
 
@@ -130,7 +130,7 @@ internal sealed class EmployeeModel : IModuleModel
             entity.Property(education => education.Institution).HasMaxLength(200).IsRequired();
             entity.Property(education => education.Grade).HasMaxLength(32);
             entity.HasOne<EmployeeEntity>().WithMany().HasForeignKey(education => education.EmployeeId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(education => new { education.TenantId, education.EmployeeId }).HasDatabaseName("IX_EmployeeEducation_TenantId_EmployeeId");
+            entity.HasIndex(education => education.EmployeeId).HasDatabaseName("IX_EmployeeEducation_EmployeeId");
             entity.Ignore(education => education.DomainEvents);
         });
 
@@ -142,7 +142,7 @@ internal sealed class EmployeeModel : IModuleModel
             entity.Property(experience => experience.Location).HasMaxLength(120);
             entity.Property(experience => experience.Summary).HasMaxLength(1000);
             entity.HasOne<EmployeeEntity>().WithMany().HasForeignKey(experience => experience.EmployeeId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(experience => new { experience.TenantId, experience.EmployeeId }).HasDatabaseName("IX_EmployeeWorkExperience_TenantId_EmployeeId");
+            entity.HasIndex(experience => experience.EmployeeId).HasDatabaseName("IX_EmployeeWorkExperience_EmployeeId");
             entity.Ignore(experience => experience.DomainEvents);
         });
 
@@ -152,7 +152,7 @@ internal sealed class EmployeeModel : IModuleModel
             entity.Property(draft => draft.DisplayName).HasMaxLength(200).IsRequired();
             entity.Property(draft => draft.PayloadCiphertext).IsRequired();
             entity.Property(draft => draft.FilesJson).HasMaxLength(4000).IsRequired();
-            entity.HasIndex(draft => new { draft.TenantId, draft.ModifiedDate }).HasDatabaseName("IX_HireDraft_TenantId_Modified");
+            entity.HasIndex(draft => draft.ModifiedDate).HasDatabaseName("IX_HireDraft_Modified");
             entity.Ignore(draft => draft.Files);
             entity.Ignore(draft => draft.DomainEvents);
         });

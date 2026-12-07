@@ -27,7 +27,7 @@ public sealed class AssetsModule : IModule
     }
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
-        => services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedAssetsOnTenantProvisioned>();
+        => services.AddScoped<IInstallationSeeder, SeedAssetsOnInstallation>();
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
@@ -104,8 +104,8 @@ public sealed class AssetsModule : IModule
     }
 }
 
-internal sealed class SeedAssetsOnTenantProvisioned(AssetSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedAssetsOnInstallation(AssetSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }

@@ -5,7 +5,7 @@ using System.Text.Json;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Domain.Primitives;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Identity.Domain.Sso;
@@ -39,14 +39,13 @@ public sealed record SsoCompletion(PasswordSignInOutcome Outcome, string ReturnU
 /// person matched to an existing account by verified email address.
 /// <para>
 /// Everything the browser carries between leaving and coming back - state, nonce, PKCE verifier,
-/// tenant, return address - travels sealed in a short-lived cookie, so nothing is kept server-side
+/// return address - travels sealed in a short-lived cookie, so nothing is kept server-side
 /// for a sign-in that is never finished.
 /// </para>
 /// </summary>
 public sealed class SsoService(
     AppDbContext db,
-    ITenantRegistry tenants,
-    ITenantContextSetter tenantSetter,
+    IOrganisation organisation,
     IUserRepository users,
     IUnitOfWork unitOfWork,
     ISensitiveDataProtector protector,
@@ -63,7 +62,7 @@ public sealed class SsoService(
 
     private ITimeLimitedDataProtector States => dataProtection.CreateProtector("Gggs.Identity.SsoState.v1").ToTimeLimitedDataProtector();
 
-    // ----- Administration (signed in, tenant set) ------------------------------------------------
+    // ----- Administration (signed in) --------------------------------------------------------
 
     public async Task<IReadOnlyList<SsoProviderView>> ListAsync(CancellationToken cancellationToken)
         => [.. (await db.SsoProviders.AsNoTracking().OrderBy(provider => provider.DisplayName).ToListAsync(cancellationToken)).Select(View)];
@@ -101,10 +100,10 @@ public sealed class SsoService(
 
     // ----- Sign-in (anonymous) -------------------------------------------------------------------
 
-    /// <summary>The buttons the sign-in page shows for an organisation; none for an unknown one.</summary>
-    public async Task<IReadOnlyList<SsoProviderOption>> OptionsAsync(string? tenantCode, CancellationToken cancellationToken)
+    /// <summary>The buttons the sign-in page shows; none while the licence is suspended.</summary>
+    public async Task<IReadOnlyList<SsoProviderOption>> OptionsAsync(CancellationToken cancellationToken)
     {
-        if (await EnterTenantAsync(tenantCode, cancellationToken) is null)
+        if (!await OperationalAsync(cancellationToken))
         {
             return [];
         }
@@ -116,14 +115,18 @@ public sealed class SsoService(
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<SsoStart> StartAsync(string? tenantCode, string? providerKey, string redirectUri, string? returnUrl, CancellationToken cancellationToken)
+    public async Task<SsoStart> StartAsync(string? providerKey, string redirectUri, string? returnUrl, CancellationToken cancellationToken)
     {
-        TenantInfo tenant = await EnterTenantAsync(tenantCode, cancellationToken) ?? throw Unknown();
+        if (!await OperationalAsync(cancellationToken))
+        {
+            throw Unknown();
+        }
+
         string key = (providerKey ?? string.Empty).Trim().ToLowerInvariant();
         SsoProvider provider = await db.SsoProviders.AsNoTracking().FirstOrDefaultAsync(candidate => candidate.Key == key && candidate.Enabled, cancellationToken) ?? throw Unknown();
         Discovery discovery = await DiscoverAsync(provider, cancellationToken);
 
-        var state = new SealedState(tenant.Id, provider.Id, Random(), Random(), Random(), SafeReturnUrl(returnUrl), redirectUri);
+        var state = new SealedState(provider.Id, Random(), Random(), Random(), SafeReturnUrl(returnUrl), redirectUri);
         string challenge = Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(state.Verifier)));
         string url = QueryHelpers.AddQueryString(discovery.AuthorizationEndpoint, new Dictionary<string, string?>
         {
@@ -156,12 +159,11 @@ public sealed class SsoService(
             return new SsoCompletion(PasswordSignInOutcome.Failed("SSO_CANCELLED"), returnUrl);
         }
 
-        if (await tenants.GetAsync(saved.TenantId, cancellationToken) is not { IsOperational: true } tenant)
+        if (!await OperationalAsync(cancellationToken))
         {
             return new SsoCompletion(PasswordSignInOutcome.Failed("SSO_STATE_INVALID"), returnUrl);
         }
 
-        tenantSetter.SetTenant(tenant);
         if (await db.SsoProviders.AsNoTracking().FirstOrDefaultAsync(candidate => candidate.Id == saved.ProviderId && candidate.Enabled, cancellationToken) is not { } provider)
         {
             return new SsoCompletion(PasswordSignInOutcome.Failed("SSO_PROVIDER_UNKNOWN"), returnUrl);
@@ -173,12 +175,12 @@ public sealed class SsoService(
             return new SsoCompletion(PasswordSignInOutcome.Failed("SSO_TOKEN_INVALID"), returnUrl);
         }
 
-        return new SsoCompletion(await SignInAsync(provider, tenant, identity, authenticationScheme, cancellationToken), returnUrl);
+        return new SsoCompletion(await SignInAsync(provider, identity, authenticationScheme, cancellationToken), returnUrl);
     }
 
     // ----- Internals ----------------------------------------------------------------------------
 
-    private async Task<PasswordSignInOutcome> SignInAsync(SsoProvider provider, TenantInfo tenant, ClaimsIdentity identity, string authenticationScheme, CancellationToken cancellationToken)
+    private async Task<PasswordSignInOutcome> SignInAsync(SsoProvider provider, ClaimsIdentity identity, string authenticationScheme, CancellationToken cancellationToken)
     {
         string? subject = identity.FindFirst("sub")?.Value;
         string? email = identity.FindFirst("email")?.Value ?? identity.FindFirst("preferred_username")?.Value ?? identity.FindFirst("upn")?.Value;
@@ -220,7 +222,7 @@ public sealed class SsoService(
         {
             Succeeded = true,
             SubjectId = user.Id,
-            Principal = UserPrincipalFactory.Create(user, tenant.Id, Guid.CreateVersion7(), timeProvider.GetUtcNow(), authenticationScheme, UserPrincipalFactory.AuthenticationMethods.ExternalProvider),
+            Principal = UserPrincipalFactory.Create(user, Guid.CreateVersion7(), timeProvider.GetUtcNow(), authenticationScheme, UserPrincipalFactory.AuthenticationMethods.ExternalProvider),
         };
     }
 
@@ -311,16 +313,8 @@ public sealed class SsoService(
         }
     }
 
-    private async Task<TenantInfo?> EnterTenantAsync(string? tenantCode, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(tenantCode) || await tenants.GetByCodeAsync(tenantCode.Trim(), cancellationToken) is not { IsOperational: true } tenant)
-        {
-            return null;
-        }
-
-        tenantSetter.SetTenant(tenant);
-        return tenant;
-    }
+    private async Task<bool> OperationalAsync(CancellationToken cancellationToken)
+        => (await organisation.GetAsync(cancellationToken)).IsOperational;
 
     private SealedState? Unseal(string? sealedState)
     {
@@ -365,5 +359,5 @@ public sealed class SsoService(
 
     private sealed record Discovery(string Issuer, string AuthorizationEndpoint, string TokenEndpoint, string JwksUri);
 
-    private sealed record SealedState(Guid TenantId, Guid ProviderId, string State, string Nonce, string Verifier, string ReturnUrl, string RedirectUri);
+    private sealed record SealedState(Guid ProviderId, string State, string Nonce, string Verifier, string ReturnUrl, string RedirectUri);
 }

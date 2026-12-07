@@ -19,8 +19,8 @@ internal sealed class LeaveModel : IModuleModel
             entity.Property(type => type.Code).HasMaxLength(16).IsRequired();
             entity.Property(type => type.Name).HasMaxLength(100).IsRequired();
             entity.Property(type => type.Color).HasMaxLength(9).IsRequired();
-            entity.HasIndex(type => new { type.TenantId, type.Code })
-                .HasDatabaseName("UX_LeaveType_TenantId_Code")
+            entity.HasIndex(type => type.Code)
+                .HasDatabaseName("UX_LeaveType_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(type => type.DomainEvents);
@@ -36,8 +36,8 @@ internal sealed class LeaveModel : IModuleModel
             entity.Property(policy => policy.MaxNegativeBalance).HasPrecision(6, 2);
             entity.Property(policy => policy.Accrual).HasConversion<byte>();
             entity.HasOne<LeaveType>().WithMany().HasForeignKey(policy => policy.LeaveTypeId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(policy => new { policy.TenantId, policy.LeaveTypeId, policy.EmploymentTypeCode })
-                .HasDatabaseName("IX_LeavePolicy_TenantId_Type");
+            entity.HasIndex(policy => new { policy.LeaveTypeId, policy.EmploymentTypeCode })
+                .HasDatabaseName("IX_LeavePolicy_Type");
             entity.Ignore(policy => policy.DomainEvents);
         });
 
@@ -49,8 +49,8 @@ internal sealed class LeaveModel : IModuleModel
             entity.Property(plan => plan.Description).HasMaxLength(500);
             entity.HasMany(plan => plan.Items).WithOne().HasForeignKey(item => item.PlanId).OnDelete(DeleteBehavior.Restrict);
             entity.Navigation(plan => plan.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
-            entity.HasIndex(plan => new { plan.TenantId, plan.Code })
-                .HasDatabaseName("UX_LeavePlan_TenantId_Code")
+            entity.HasIndex(plan => plan.Code)
+                .HasDatabaseName("UX_LeavePlan_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(plan => plan.DomainEvents);
@@ -72,8 +72,8 @@ internal sealed class LeaveModel : IModuleModel
             entity.Property(item => item.Accrual).HasConversion<byte>();
             entity.Property(item => item.EligibleGenderCodes).HasMaxLength(200).IsRequired();
             entity.HasOne<LeaveType>().WithMany().HasForeignKey(item => item.LeaveTypeId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(item => new { item.TenantId, item.PlanId, item.LeaveTypeId })
-                .HasDatabaseName("UX_LeavePlanItem_TenantId_Plan_Type")
+            entity.HasIndex(item => new { item.PlanId, item.LeaveTypeId })
+                .HasDatabaseName("UX_LeavePlanItem_Plan_Type")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(item => item.Genders);
@@ -86,8 +86,8 @@ internal sealed class LeaveModel : IModuleModel
             entity.ToTable("LeavePlanAssignment", Schema);
             entity.Property(assignment => assignment.EmploymentTypeCode).HasMaxLength(64).IsRequired();
             entity.HasOne<LeavePlan>().WithMany().HasForeignKey(assignment => assignment.PlanId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(assignment => new { assignment.TenantId, assignment.EmploymentTypeCode })
-                .HasDatabaseName("UX_LeavePlanAssignment_TenantId_EmploymentType")
+            entity.HasIndex(assignment => assignment.EmploymentTypeCode)
+                .HasDatabaseName("UX_LeavePlanAssignment_EmploymentType")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(assignment => assignment.DomainEvents);
@@ -101,8 +101,8 @@ internal sealed class LeaveModel : IModuleModel
             entity.HasOne<LeavePlan>().WithMany().HasForeignKey(assignment => assignment.PlanId).OnDelete(DeleteBehavior.Restrict);
 
             // One "everyone" row (a null type: SQL Server's unique index counts NULLs as equal) and one row per type.
-            entity.HasIndex(assignment => new { assignment.TenantId, assignment.CostCenterId, assignment.EmploymentTypeCode })
-                .HasDatabaseName("UX_LeaveCostCenterAssignment_TenantId_CostCenter_Type")
+            entity.HasIndex(assignment => new { assignment.CostCenterId, assignment.EmploymentTypeCode })
+                .HasDatabaseName("UX_LeaveCostCenterAssignment_CostCenter_Type")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(assignment => assignment.DomainEvents);
@@ -113,8 +113,8 @@ internal sealed class LeaveModel : IModuleModel
             entity.ToTable("EmployeeLeavePlan", Schema);
             entity.Property(exception => exception.Reason).HasMaxLength(300);
             entity.HasOne<LeavePlan>().WithMany().HasForeignKey(exception => exception.PlanId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(exception => new { exception.TenantId, exception.EmployeeId, exception.EffectiveFrom })
-                .HasDatabaseName("IX_EmployeeLeavePlan_TenantId_Employee_From");
+            entity.HasIndex(exception => new { exception.EmployeeId, exception.EffectiveFrom })
+                .HasDatabaseName("IX_EmployeeLeavePlan_Employee_From");
             entity.Ignore(exception => exception.DomainEvents);
         });
 
@@ -128,12 +128,12 @@ internal sealed class LeaveModel : IModuleModel
             entity.HasOne<LeaveType>().WithMany().HasForeignKey(entry => entry.LeaveTypeId).OnDelete(DeleteBehavior.Restrict);
 
             // A balance is the sum of these, read per person and type.
-            entity.HasIndex(entry => new { entry.TenantId, entry.EmployeeId, entry.LeaveTypeId, entry.EntryDate })
-                .HasDatabaseName("IX_LeaveLedgerEntry_TenantId_Employee_Type");
+            entity.HasIndex(entry => new { entry.EmployeeId, entry.LeaveTypeId, entry.EntryDate })
+                .HasDatabaseName("IX_LeaveLedgerEntry_Employee_Type");
 
             // Scheduled entries happen once: re-running accrual for a month adds nothing.
-            entity.HasIndex(entry => new { entry.TenantId, entry.EmployeeId, entry.LeaveTypeId, entry.PeriodKey })
-                .HasDatabaseName("UX_LeaveLedgerEntry_TenantId_Employee_Type_Period")
+            entity.HasIndex(entry => new { entry.EmployeeId, entry.LeaveTypeId, entry.PeriodKey })
+                .HasDatabaseName("UX_LeaveLedgerEntry_Employee_Type_Period")
                 .IsUnique()
                 .HasFilter("[PeriodKey] IS NOT NULL AND [IsDeleted] = 0");
             entity.Ignore(entry => entry.DomainEvents);
@@ -147,10 +147,10 @@ internal sealed class LeaveModel : IModuleModel
             entity.Property(request => request.CancellationReason).HasMaxLength(300);
             entity.Property(request => request.Status).HasConversion<byte>();
             entity.HasOne<LeaveType>().WithMany().HasForeignKey(request => request.LeaveTypeId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(request => new { request.TenantId, request.EmployeeId, request.StartDate })
-                .HasDatabaseName("IX_LeaveRequest_TenantId_Employee_Start");
-            entity.HasIndex(request => new { request.TenantId, request.Status, request.StartDate })
-                .HasDatabaseName("IX_LeaveRequest_TenantId_Status_Start");
+            entity.HasIndex(request => new { request.EmployeeId, request.StartDate })
+                .HasDatabaseName("IX_LeaveRequest_Employee_Start");
+            entity.HasIndex(request => new { request.Status, request.StartDate })
+                .HasDatabaseName("IX_LeaveRequest_Status_Start");
             entity.Ignore(request => request.DomainEvents);
         });
 
@@ -161,8 +161,8 @@ internal sealed class LeaveModel : IModuleModel
             entity.Property(attachment => attachment.ContentType).HasMaxLength(100).IsRequired();
             entity.Property(attachment => attachment.StorageKey).HasMaxLength(400).IsRequired();
             entity.HasOne<LeaveRequest>().WithMany().HasForeignKey(attachment => attachment.RequestId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(attachment => new { attachment.TenantId, attachment.RequestId })
-                .HasDatabaseName("IX_LeaveRequestAttachment_TenantId_Request");
+            entity.HasIndex(attachment => attachment.RequestId)
+                .HasDatabaseName("IX_LeaveRequestAttachment_Request");
             entity.Ignore(attachment => attachment.DomainEvents);
         });
 
@@ -172,8 +172,8 @@ internal sealed class LeaveModel : IModuleModel
             entity.Property(calendar => calendar.Code).HasMaxLength(32).IsRequired();
             entity.Property(calendar => calendar.Name).HasMaxLength(100).IsRequired();
             entity.Property(calendar => calendar.LocationIdsJson).IsRequired();
-            entity.HasIndex(calendar => new { calendar.TenantId, calendar.Code })
-                .HasDatabaseName("UX_HolidayCalendar_TenantId_Code")
+            entity.HasIndex(calendar => calendar.Code)
+                .HasDatabaseName("UX_HolidayCalendar_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(calendar => calendar.LocationIds);
@@ -185,8 +185,8 @@ internal sealed class LeaveModel : IModuleModel
             entity.ToTable("Holiday", Schema);
             entity.Property(holiday => holiday.Name).HasMaxLength(100).IsRequired();
             entity.HasOne<HolidayCalendar>().WithMany().HasForeignKey(holiday => holiday.CalendarId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(holiday => new { holiday.TenantId, holiday.CalendarId, holiday.Date })
-                .HasDatabaseName("UX_Holiday_TenantId_Calendar_Date")
+            entity.HasIndex(holiday => new { holiday.CalendarId, holiday.Date })
+                .HasDatabaseName("UX_Holiday_Calendar_Date")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(holiday => holiday.DomainEvents);

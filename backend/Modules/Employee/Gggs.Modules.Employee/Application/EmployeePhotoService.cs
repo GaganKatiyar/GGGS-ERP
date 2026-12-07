@@ -1,7 +1,7 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Files;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Infrastructure;
@@ -20,7 +20,7 @@ public sealed record PhotoInfo(Guid? PhotoId);
 public sealed record PhotoContent(Stream Content, string ContentType, Guid PhotoId);
 
 /// <summary>
-/// Profile photos. They live in tenant file storage under the employee rather than in Documents: a
+/// Profile photos. They live in the installation's file storage under the employee rather than in Documents: a
 /// photo has no type, versions, expiry or signature, and does not belong among a person's documents.
 /// <para>
 /// Only JPEG, PNG and WebP are accepted, judged by the file's first bytes, never by its name or the
@@ -32,7 +32,6 @@ public sealed class EmployeePhotoService(
     AppDbContext dbContext,
     IUnitOfWork unitOfWork,
     IFileStorage fileStorage,
-    ITenantContext tenantContext,
     EmployeeScope scope)
 {
     /// <summary>The browser scales a photo down to 512 px before sending it, so this is generous.</summary>
@@ -135,7 +134,7 @@ public sealed class EmployeePhotoService(
 
         // Photos are small: read the whole file so its type can be checked before anything is sent.
         MemoryStream buffer = new();
-        await using (Stream stored = await fileStorage.OpenReadAsync(StorageKey(employeeId, id), cancellationToken))
+        await using (Stream stored = await fileStorage.OpenReadAsync(KeyOf(employeeId, id), cancellationToken))
         {
             await stored.CopyToAsync(buffer, cancellationToken);
         }
@@ -178,15 +177,15 @@ public sealed class EmployeePhotoService(
     {
         try
         {
-            await fileStorage.DeleteAsync(StorageKey(employeeId, photoId), CancellationToken.None);
+            await fileStorage.DeleteAsync(KeyOf(employeeId, photoId), CancellationToken.None);
         }
         catch (IOException)
         {
-            // The database no longer points at it; a leftover file is harmless and the tenant purge removes it.
+            // The database no longer points at it; a leftover file is harmless and the offboarding purge removes it.
         }
     }
 
-    private string StorageKey(Guid employeeId, Guid photoId) => TenantStorageKey.Build(tenantContext, RelativeKey(employeeId, photoId));
+    private static string KeyOf(Guid employeeId, Guid photoId) => StorageKey.Sanitize(RelativeKey(employeeId, photoId));
 
     private static string RelativeKey(Guid employeeId, Guid photoId) => $"employee/{employeeId:N}/photo/{photoId:N}";
 }

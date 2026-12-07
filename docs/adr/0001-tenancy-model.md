@@ -1,6 +1,6 @@
 # ADR-01: Pooled database by default, dedicated database on demand
 
-- **Status:** Accepted (2026-09-23)
+- **Status:** Superseded by [ADR-14](0014-single-tenant-installations.md) (2026-12-06); accepted 2026-09-23
 - **Context:** Architecture §3
 
 ## Decision

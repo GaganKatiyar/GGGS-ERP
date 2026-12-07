@@ -1,5 +1,5 @@
 /**
- * The tenant audit trail, mirroring the DTOs in
+ * The organisation's audit trail, mirroring the DTOs in
  * `Gggs.Platform.Api.Endpoints.AuditEndpoints`.
  */
 

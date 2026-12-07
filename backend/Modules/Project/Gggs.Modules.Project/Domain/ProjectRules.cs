@@ -39,7 +39,7 @@ public sealed record HealthResult(
     IReadOnlyList<string> Reasons);
 
 /// <summary>
-/// Project health (spec §78): each dimension rated green, amber or red against the tenant's
+/// Project health (spec §78): each dimension rated green, amber or red against the organisation's
 /// thresholds, then combined into an overall verdict.
 /// <para>
 /// Overall is a weighted average, not the worst dimension: green counts 0, amber 1 and red 3, so

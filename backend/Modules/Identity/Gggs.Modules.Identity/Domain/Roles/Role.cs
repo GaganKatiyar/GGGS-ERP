@@ -5,15 +5,14 @@ using Gggs.BuildingBlocks.Security;
 namespace Gggs.Modules.Identity.Domain.Roles;
 
 /// <summary>
-/// A named set of permissions inside one tenant.
+/// A named set of permissions.
 /// <para>
-/// Roles are per tenant even when they come from a shared template. A customer who edits "HR
+/// Roles are the organisation's own even when they come from a template. A customer who edits "HR
 /// Manager" is editing their own copy, and our changing the template later never silently widens
-/// access inside a live customer - which is the failure mode that makes shared role definitions a
-/// bad idea in a multi-tenant system.
+/// access inside a live customer.
 /// </para>
 /// </summary>
-public sealed class Role : TenantAggregateRoot
+public sealed class Role : AuditedAggregateRoot
 {
     private readonly List<PermissionAssignment> _permissions = [];
 
@@ -30,8 +29,8 @@ public sealed class Role : TenantAggregateRoot
     public string? Description { get; private set; }
 
     /// <summary>
-    /// Seeded from a template at provisioning. System roles can be edited but not deleted: a
-    /// tenant that deletes "Employee" has no way to grant anyone self-service again.
+    /// Seeded from a template at setup. System roles can be edited but not deleted: an
+    /// organisation that deletes "Employee" has no way to grant anyone self-service again.
     /// </summary>
     public bool IsSystem { get; private set; }
 
@@ -80,11 +79,11 @@ public sealed class Role : TenantAggregateRoot
             "PERMISSION_UNKNOWN",
             $"'{permissionCode}' is not a permission this platform defines.");
 
-        // Platform permissions belong to our own staff and are never offered to tenant roles.
+        // Platform permissions belong to our own staff and are never offered to an organisation's roles.
         Guard.Against(
             PermissionCatalog.Find(permissionCode)!.IsPlatformOnly,
             "PERMISSION_PLATFORM_ONLY",
-            $"'{permissionCode}' is a platform permission and cannot be granted inside a tenant.");
+            $"'{permissionCode}' is a platform permission and cannot be granted to an organisation's role.");
 
         _permissions.RemoveAll(existing =>
             string.Equals(existing.PermissionCode, permissionCode, StringComparison.OrdinalIgnoreCase));

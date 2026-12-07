@@ -18,7 +18,6 @@ internal sealed class RewardModel : IModuleModel
             entity.ToTable("Settings", Schema);
             entity.Property(row => row.PointValue).HasPrecision(18, 4);
             entity.Property(row => row.Currency).HasMaxLength(3);
-            entity.HasIndex(row => row.TenantId).HasDatabaseName("UX_Settings_TenantId").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -35,7 +34,7 @@ internal sealed class RewardModel : IModuleModel
             entity.Property(row => row.Trophy).HasConversion<byte>();
             entity.Property(row => row.Metal).HasConversion<byte>();
             entity.Property(row => row.Period).HasConversion<byte>();
-            entity.HasIndex(row => new { row.TenantId, row.Code }).HasDatabaseName("UX_RecognitionType_TenantId_Code").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.Code).HasDatabaseName("UX_RecognitionType_Code").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.Look);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -60,12 +59,12 @@ internal sealed class RewardModel : IModuleModel
             entity.HasOne<RecognitionType>().WithMany().HasForeignKey(row => row.TypeId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<RewardRule>().WithMany().HasForeignKey(row => row.RuleId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<RewardBudget>().WithMany().HasForeignKey(row => row.BudgetId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.Status, row.GivenOn }).HasDatabaseName("IX_Recognition_TenantId_Status_GivenOn");
-            entity.HasIndex(row => new { row.TenantId, row.RecipientEmployeeId }).HasDatabaseName("IX_Recognition_TenantId_Recipient");
-            entity.HasIndex(row => new { row.TenantId, row.RecipientEmployeeId }, "IX_Recognition_TenantId_Recipient_Sealed").HasFilter("[UnboxedAt] IS NULL AND [IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.GiverEmployeeId, row.GivenOn }).HasDatabaseName("IX_Recognition_TenantId_Giver_GivenOn");
-            entity.HasIndex(row => new { row.TenantId, row.RuleId, row.RecipientEmployeeId, row.SourceKey })
-                .HasDatabaseName("UX_Recognition_TenantId_Rule_Recipient_Source").IsUnique().HasFilter("[RuleId] IS NOT NULL AND [IsDeleted] = 0");
+            entity.HasIndex(row => new { row.Status, row.GivenOn }).HasDatabaseName("IX_Recognition_Status_GivenOn");
+            entity.HasIndex(row => row.RecipientEmployeeId).HasDatabaseName("IX_Recognition_Recipient");
+            entity.HasIndex(row => row.RecipientEmployeeId, "IX_Recognition_Recipient_Sealed").HasFilter("[UnboxedAt] IS NULL AND [IsDeleted] = 0");
+            entity.HasIndex(row => new { row.GiverEmployeeId, row.GivenOn }).HasDatabaseName("IX_Recognition_Giver_GivenOn");
+            entity.HasIndex(row => new { row.RuleId, row.RecipientEmployeeId, row.SourceKey })
+                .HasDatabaseName("UX_Recognition_Rule_Recipient_Source").IsUnique().HasFilter("[RuleId] IS NOT NULL AND [IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -73,7 +72,7 @@ internal sealed class RewardModel : IModuleModel
         {
             entity.ToTable("RecognitionCheer", Schema);
             entity.HasOne<Recognition>().WithMany().HasForeignKey(row => row.RecognitionId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.RecognitionId, row.EmployeeId }).HasDatabaseName("UX_RecognitionCheer_TenantId_Recognition_Employee").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.RecognitionId, row.EmployeeId }).HasDatabaseName("UX_RecognitionCheer_Recognition_Employee").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -83,8 +82,8 @@ internal sealed class RewardModel : IModuleModel
             entity.Property(row => row.Kind).HasConversion<byte>();
             entity.Property(row => row.SourceType).HasMaxLength(40);
             entity.Property(row => row.Note).HasMaxLength(300);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId, row.OccurredOn }).HasDatabaseName("IX_PointEntry_TenantId_Employee_OccurredOn");
-            entity.HasIndex(row => new { row.TenantId, row.ExpiresOn }).HasDatabaseName("IX_PointEntry_TenantId_ExpiresOn").HasFilter("[RemainingPoints] > 0");
+            entity.HasIndex(row => new { row.EmployeeId, row.OccurredOn }).HasDatabaseName("IX_PointEntry_Employee_OccurredOn");
+            entity.HasIndex(row => row.ExpiresOn).HasDatabaseName("IX_PointEntry_ExpiresOn").HasFilter("[RemainingPoints] > 0");
             entity.Ignore(row => row.IsCredit);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -105,15 +104,15 @@ internal sealed class RewardModel : IModuleModel
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.Property(row => row.Note).HasMaxLength(500);
             entity.HasOne<CatalogItem>().WithMany().HasForeignKey(row => row.ItemId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.Status }).HasDatabaseName("IX_Redemption_TenantId_Status");
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("IX_Redemption_TenantId_Employee");
+            entity.HasIndex(row => row.Status).HasDatabaseName("IX_Redemption_Status");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("IX_Redemption_Employee");
             entity.Ignore(row => row.DomainEvents);
         });
 
         modelBuilder.Entity<RewardBudget>(entity =>
         {
             entity.ToTable("Budget", Schema);
-            entity.HasIndex(row => new { row.TenantId, row.Year, row.DepartmentId }).HasDatabaseName("UX_Budget_TenantId_Year_Department").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.Year, row.DepartmentId }).HasDatabaseName("UX_Budget_Year_Department").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
     }

@@ -9,8 +9,8 @@ namespace Gggs.BuildingBlocks.Jobs;
 public static class JobsExtensions
 {
     /// <summary>
-    /// Registers Hangfire with SQL Server storage, the tenant-aware activator and the client filter
-    /// that stamps the tenant onto every job.
+    /// Registers Hangfire with SQL Server storage. Each job runs in its own dependency-injection
+    /// scope (Hangfire.AspNetCore's activator), so it gets a fresh DbContext.
     /// <para>
     /// SQL Server storage rather than Redis: the schedule is operational data that has to survive a
     /// cache flush, and on-premise installs already have SQL Server but may not have Redis.
@@ -44,15 +44,11 @@ public static class JobsExtensions
                     UseRecommendedIsolationLevel = true,
                     DisableGlobalLocks = true,
                 })
-                .UseFilter(new TenantJobFilter())
                 // Retries are per job so a transient database blip does not lose a payroll run;
                 // after that it goes to the failed list for an operator to look at.
                 .UseFilter(new AutomaticRetryAttribute { Attempts = 5, DelaysInSeconds = [60, 300, 900, 3600, 7200] });
         });
 
-        services.AddSingleton<JobActivator, TenantAwareJobActivator>();
-        services.AddScoped<ITenantJobScheduler, HangfireTenantJobScheduler>();
-        services.AddScoped<ITenantFanOutScheduler, TenantFanOutScheduler>();
         services.AddSingleton<IJobMonitor>(provider => new HangfireJobMonitor(provider.GetRequiredService<JobStorage>(), provider.GetRequiredService<IBackgroundJobClient>()));
 
         return services;

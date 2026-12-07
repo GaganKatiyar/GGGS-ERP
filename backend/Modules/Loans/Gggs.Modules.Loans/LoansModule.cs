@@ -29,12 +29,11 @@ public sealed class LoansModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedLoansOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedLoansOnInstallation>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ApproveLoanOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, RejectLoanOnRejection>();
         services.AddGggsEventConsumer<WorkflowSentBackIntegrationEvent, RejectLoanOnSendBack>();
         services.AddGggsEventConsumer<PayrollRunFinalizedIntegrationEvent, RecordInstalmentsOnPayroll>();
-        services.AddScoped<LoanInstalments>();
         services.AddScoped<LoanInstalmentsJob>();
         services.AddHostedService<LoanJobRegistration>();
     }
@@ -79,10 +78,10 @@ public sealed class LoansModule : IModule
     }
 }
 
-internal sealed class SeedLoansOnTenantProvisioned(LoanSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedLoansOnInstallation(LoanSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
 internal sealed class ApproveLoanOnApproval(LoanService loans) : IIntegrationEventConsumer<WorkflowApprovedIntegrationEvent>
@@ -115,23 +114,16 @@ internal sealed class RecordInstalmentsOnPayroll(LoanService loans) : IIntegrati
     }
 }
 
-/// <summary>Fans the daily instalment pass out to every tenant.</summary>
-[PlatformJob("Loan instalments: fans out one pass per active tenant raising instalments due to payroll.")]
-internal sealed class LoanInstalments(ITenantFanOutScheduler fanOut)
+internal sealed class LoanInstalmentsJob(LoanService loans, ILogger<LoanInstalmentsJob> logger)
 {
     public const string RecurringJobName = "loans-instalments";
 
-    public Task RunAsync() => fanOut.FanOutAsync<LoanInstalmentsJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class LoanInstalmentsJob(LoanService loans, ILogger<LoanInstalmentsJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int raised = await loans.RaiseDueAsync(CancellationToken.None);
         if (raised > 0)
         {
-            logger.LogInformation("Loan instalments for tenant {TenantId}: {Raised} instalment(s) sent to payroll.", tenantId, raised);
+            logger.LogInformation("Loan instalments: {Raised} instalment(s) sent to payroll.", raised);
         }
     }
 }
@@ -140,7 +132,7 @@ internal sealed class LoanJobRegistration(IRecurringJobManager recurringJobs) : 
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<LoanInstalments>(LoanInstalments.RecurringJobName, job => job.RunAsync(), "15 1 * * *");
+        recurringJobs.AddOrUpdate<LoanInstalmentsJob>(LoanInstalmentsJob.RecurringJobName, job => job.RunAsync(), "15 1 * * *");
         return Task.CompletedTask;
     }
 

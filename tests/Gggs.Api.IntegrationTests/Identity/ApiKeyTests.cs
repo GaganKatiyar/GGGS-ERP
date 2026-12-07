@@ -17,7 +17,7 @@ public sealed class ApiKeyTests(PeopleOsApiFactory factory)
         using HttpClient admin = await factory.CreateAdminClientAsync();
         Guid role = await RoleAsync(admin, ("employee.profile.view", "Tenant"));
         (string value, Guid id) = await CreateKeyAsync(admin, "Directory sync", role);
-        value.ShouldStartWith($"pk_{PeopleOsApiFactory.SeededTenantCode}_");
+        value.ShouldStartWith($"pk_{PeopleOsApiFactory.CustomerCode}_");
 
         using HttpClient machine = KeyClient(value);
         (await machine.GetAsync("/api/v1/employees", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -63,7 +63,7 @@ public sealed class ApiKeyTests(PeopleOsApiFactory factory)
         (string value, _) = await CreateKeyAsync(admin, "Moved", role);
 
         // The same prefix and secret under another organisation's code finds nothing there.
-        string elsewhere = value.Replace($"pk_{PeopleOsApiFactory.SeededTenantCode}_", $"pk_{PeopleOsApiFactory.OtherTenantCode}_", StringComparison.Ordinal);
+        string elsewhere = value.Replace($"pk_{PeopleOsApiFactory.CustomerCode}_", $"pk_{"othertestco"}_", StringComparison.Ordinal);
         using HttpClient crossed = KeyClient(elsewhere);
         (await crossed.GetAsync("/api/v1/employees", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }

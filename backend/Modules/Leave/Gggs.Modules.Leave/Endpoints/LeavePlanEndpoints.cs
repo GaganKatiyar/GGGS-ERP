@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.BuildingBlocks.Web;
 using Gggs.Modules.Employee.Contracts;
@@ -58,7 +58,7 @@ internal static class LeavePlanEndpoints
             })
             .WithName("DeactivateLeavePlan").RequirePermission(Permissions.Leave.PolicyManage);
 
-        group.MapGet("/plans/resolve", async Task<Results<Ok<ResolvedLeavePolicy>, NoContent>> (Guid employeeId, DateOnly? on, LeavePlanService plans, IEmployeeDirectory employees, ITenantClock clock, CancellationToken ct) =>
+        group.MapGet("/plans/resolve", async Task<Results<Ok<ResolvedLeavePolicy>, NoContent>> (Guid employeeId, DateOnly? on, LeavePlanService plans, IEmployeeDirectory employees, IOrganisationClock clock, CancellationToken ct) =>
             {
                 if (!await employees.IsInScopeAsync(employeeId, Permissions.Leave.BalanceView, ct))
                 {
@@ -107,7 +107,7 @@ internal static class LeavePlanEndpoints
             })
             .WithName("RemoveEmployeeLeavePlan").RequirePermission(Permissions.Leave.PolicyManage);
 
-        me.MapGet("/leave/policy", async Task<Results<Ok<ResolvedLeavePolicy>, NoContent, NotFound>> (LeavePlanService plans, ICurrentUser user, ITenantClock clock, CancellationToken ct) =>
+        me.MapGet("/leave/policy", async Task<Results<Ok<ResolvedLeavePolicy>, NoContent, NotFound>> (LeavePlanService plans, ICurrentUser user, IOrganisationClock clock, CancellationToken ct) =>
             {
                 if (user.EmployeeId is not { } self)
                 {

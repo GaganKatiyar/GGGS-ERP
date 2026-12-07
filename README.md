@@ -1,9 +1,10 @@
 # Nuts and Bolts
 
-A multi-tenant, AI-ready HRMS, project management and resource management platform, aimed first
+An AI-ready HRMS, project management and resource management platform, aimed first
 at IT, software and consulting companies. It is an Angular front end over **one modular monolith**
-(an ASP.NET Core API host and a worker host) and **one SQL Server database**, deployable to Azure
-and to a customer's own servers (IIS or Docker).
+(an ASP.NET Core API host and a worker host) and **one SQL Server database**. Each customer gets
+its own installation - an IIS site, a worker service, a database and a file folder - on our servers
+([ADR-14](docs/adr/0014-single-tenant-installations.md)).
 
 Start with:
 
@@ -14,13 +15,13 @@ Start with:
 - [docs/architecture/existing-vs-target.md](docs/architecture/existing-vs-target.md): the audit of
   the earlier GGGS HRMS codebase this was rebuilt from.
 
-The tenancy, isolation and security design in
-[docs/architecture/architecture.md](docs/architecture/architecture.md) (§3, §6.2–6.3, §8, §9) still
-applies.
+The security design in [docs/architecture/architecture.md](docs/architecture/architecture.md) (§8)
+still applies; its multi-tenant sections (§3, §6.2–6.3, §9) were replaced by one installation per
+customer ([ADR-14](docs/adr/0014-single-tenant-installations.md)).
 
 **Status: M12 (AI assistants, MFA and single sign-on, hardening, critical-flow suites) complete - the roadmap is delivered.**
 
-- Platform (tenants, plans, subscriptions, settings, audit log) and Identity (users, roles,
+- Platform (the organisation's licence from the platform register, settings, audit log) and Identity (users, roles,
   permissions, browser sessions, the OIDC token server) run as modules in a single API host.
 - A single worker host delivers integration events in-process from the shared outbox and runs
   Hangfire jobs.
@@ -133,8 +134,8 @@ applies.
   temporary passwords sent only to the person's personal email and never stored or logged;
   automations that act on 16 business events through those connectors, with conditions,
   `{{field}}` templates, a test send, automatic retries and a delivery log; and API keys that act
-  as machine accounts holding the roles chosen for them. Addresses a tenant types can never reach
-  the hosting network.
+  as machine accounts holding the roles chosen for them. Addresses an administrator types can never
+  reach the hosting network.
 - AI and security: nine assistants (my assistant, HR command centre, workforce planner, resource
   manager, projects, career, recruitment, performance and rewards) on the Anthropic Messages API,
   using tools each module provides that run as the signed-in user within their own permissions;
@@ -149,8 +150,7 @@ applies.
 - The frontend has the Nuts and Bolts shell, a shared UI kit (KPI cards, charts, drawers, form dialogs,
   filter bar, timeline, tabs, an upgraded data table with column chooser and CSV export), and the
   Core HR and administration screens. Unbuilt modules stay hidden in the navigation.
-- 779 backend tests pass, including architecture rules for module boundaries, a tenant-isolation
-  suite against a real SQL Server, end-to-end flows that run the worker's event delivery, and
+- 779 backend tests pass, including architecture rules for module boundaries, end-to-end flows that run the worker's event delivery, and
   critical-flow suites that cross modules (hire to payslip, leave, project to invoice, exit).
 
 ## Prerequisites
@@ -168,7 +168,7 @@ applies.
 dotnet build backend/Gggs.slnx                      # build everything
 pwsh tools/run-tests.ps1                             # build and run every test project in the solution
 pwsh tools/run-tests.ps1 -SkipIntegration           # skip the suites that need SQL Server
-dotnet run --project tools/DevSeed                   # create the database and a demo tenant
+dotnet run --project tools/DevSeed                   # create the database and set the installation up
 dotnet run --project backend/Host/Gggs.Api           # the API on http://localhost:5100
 dotnet run --project backend/Host/Gggs.Worker        # background delivery and jobs
 ```
@@ -197,8 +197,8 @@ backend/
   Modules/<Name>/     one folder per business module: Gggs.Modules.<Name> (internals)
                       and Gggs.Modules.<Name>.Contracts (its only public surface)
 frontend/             Angular (Nx) workspace
-database/             RLS scripts, seed data, compliance packs, maintenance jobs
-tests/                API integration, architecture, tenant-isolation and unit suites
+database/             seed data, compliance packs, maintenance jobs
+tests/                API integration, architecture and unit suites
 infra/                Bicep, Docker, on-prem release bundle, operational scripts
 docs/                 architecture, ADRs, roadmap, runbooks
 tools/                DevSeed and the test runner
@@ -213,24 +213,24 @@ architecture tests fail the build otherwise. Adding a module is one line in `Mod
 
 | Module | Schema | Owns |
 |---|---|---|
-| Platform | `platform` | Tenants, plans, subscriptions, tenant settings, the audit log |
-| Identity | `iam`, `oidc` | Users, roles, permissions, platform staff, browser sessions, the token server |
+| Platform | `platform` | The licence (read from the platform register, with a local copy), organisation settings, the audit log, installation setup |
+| Identity | `iam`, `oidc` | Users, roles, permissions, browser sessions, the token server |
 
 ### Building blocks
 
 | Project | What it owns |
 |---|---|
 | `Domain` | Entity bases, sequential GUID keys, domain events, domain exceptions |
-| `MultiTenancy` | `ITenantContext`, tenant middleware, tenant registry, platform scope |
+| `Installation` | `IOrganisation` (profile and licence), `IOrganisationClock`, the licence check |
 | `Application` | `ICurrentUser`, `IUnitOfWork`, paging contracts |
 | `Security` | Permission and feature catalogs, `[RequirePermission]`, data scopes, step-up authentication |
-| `Persistence` | `GggsDbContext`, tenant/audit interceptors, model-driven RLS, Dapper factory |
+| `Persistence` | `GggsDbContext`, the audit interceptor, conventions, Dapper factory |
 | `Web` | Error envelope, correlation ids, deny-by-default endpoint validation, `IModule` |
-| `Caching` | Tenant-scoped cache over HybridCache; no raw-key API exists |
+| `Caching` | Area-scoped cache over HybridCache, keys prefixed with the customer code; no raw-key API exists |
 | `Files` | `IFileStorage`: Azure Blob (Cloud) and file share (OnPremise) |
 | `Secrets` | `ISecretStore`: Key Vault (Cloud) and an encrypted local file (OnPremise) |
 | `Observability` | Serilog, OpenTelemetry over OTLP, health checks |
-| `Jobs` | Hangfire with the tenant carried from enqueue to execution, plus per-tenant fan-out |
+| `Jobs` | Hangfire job server, dashboard data and job monitoring |
 | `Messaging` | Integration events, transactional outbox and inbox, the in-process dispatcher |
 
 ### Deployment profiles
@@ -258,7 +258,7 @@ npx nx run-many -t lint test build --all   # the full gate
 |---|---|
 | `@gggs/core/auth` | Session loaded from `/bff/user`, `authGuard` |
 | `@gggs/core/permissions` | `PermissionStore`, `*gggsHasPermission`, `permissionGuard` |
-| `@gggs/core/tenant` | Tenant context and contrast-checked branding |
+| `@gggs/core/tenant` | `OrganisationStore`: the organisation's name and contrast-checked branding |
 | `@gggs/core/http` | Credentials, CSRF, correlation-id and error interceptors (`ApiError`) |
 | `@gggs/core/layout` | Shell and the navigation manifest |
 | `@gggs/shared/ui` | Page header, empty state and other primitives |
@@ -280,37 +280,23 @@ what is worth showing; the API enforces the same permission on every call. A hid
 devtools click from being visible.
 
 The sidebar is generated from `NAVIGATION` in `@gggs/core/layout`, filtered by the user's
-permissions, the tenant's licensed features and whether the module is built yet. The manifest holds
+permissions, the organisation's licensed features and whether the module is built yet. The manifest holds
 the whole Nuts and Bolts tree, and unbuilt entries carry `planned` and their milestone. Shipping a screen
 means adding its route and deleting that flag; there is no separate menu to keep in step.
 
 ## The rules that matter
 
-**1. The tenant comes from the credential, never from the client.** No request DTO has a
-`TenantId`; an architecture test enforces it. Anything a caller sends that names a tenant is ignored
-and logged.
+**1. One installation, one customer.** Customers are separated by deployment: each has its own
+site, sign-in cookie, database and files ([ADR-14](docs/adr/0014-single-tenant-installations.md)).
+There is no `TenantId` anywhere, and an architecture test keeps it that way. What a customer may
+use comes from its licence in the platform register; a suspended licence ends every sign-in.
 
-**2. Isolation is layered, and each layer assumes the others may fail.**
+**2. New tables are auditable by default.** Derive from `AuditedAggregateRoot`, and the conventions
+add soft delete, audit columns and rowversion.
 
-| Layer | Mechanism |
-|---|---|
-| Credential | `tid` claim, from the user record, in the session or token |
-| Middleware | `TenantContextMiddleware` resolves and checks tenant status |
-| EF Core | Global query filters applied by convention to every `ITenantOwned` entity |
-| Interceptor | Stamps `TenantId` on insert; refuses cross-tenant reads and writes |
-| SQL Server | Row-level security filter **and** block predicates, via `SESSION_CONTEXT` |
-| Schema | Composite `(TenantId, Id)` keys |
-
-The database layers cover hand-written SQL, Dapper and any bug in the layers above. They are
-verified in `tests/Gggs.TenantIsolation.Tests` against a real SQL Server, including that raw SQL
-with no tenant predicate returns **zero** rows and that the policy covers exactly the tenant-owned
-tables.
-
-**3. New tables are isolated and auditable by default.** Derive from `TenantAggregateRoot`, and the
-conventions add the tenant filter, soft delete, audit columns, rowversion, the clustered
-`(TenantId, Id)` index and the row-level-security annotation. In the migration that adds the table,
-call `migrationBuilder.SyncTenantRowLevelSecurity(TargetModel)`: the policy's table list is derived
-from the model, so it cannot leave a table out.
+**3. The installation is set up by its seeders.** Defaults a new installation needs go in the
+module's `IInstallationSeeder`, which `Gggs.Worker --init` runs. Seeders must be idempotent: setup
+is run again to finish what failed.
 
 **4. Endpoints are deny-by-default.** Every endpoint declares `[RequirePermission(...)]` or
 `[AllowAnonymous]`. The host refuses to start otherwise.
@@ -333,7 +319,6 @@ and the architecture tests make it a build failure.
 
 ## Contributing
 
-Every pull request must pass: build, unit tests, architecture tests, the tenant-isolation suite,
-the API integration suite, `dotnet format --verify-no-changes`, the frontend gate, and the
-vulnerable-package check. A change that adds a tenant-owned table, an endpoint or a permission
-should also add the test that proves it is isolated.
+Every pull request must pass: build, unit tests, architecture tests, the API integration suite, `dotnet format --verify-no-changes`, the frontend gate, and the
+vulnerable-package check. A change that adds an endpoint or a permission should also add the test
+that proves it is refused without the permission.

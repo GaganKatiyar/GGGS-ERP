@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Compliance.Domain;
@@ -107,7 +107,7 @@ internal sealed class ComplianceCalendar(
     IEmployeeDirectory employees,
     INotifier notifier,
     ICurrentUser currentUser,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     /// <summary>How far ahead filings are generated.</summary>
     private const int HorizonDays = 60;

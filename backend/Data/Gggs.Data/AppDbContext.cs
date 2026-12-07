@@ -1,6 +1,5 @@
 using System.Reflection;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
 using Gggs.BuildingBlocks.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -45,14 +44,13 @@ public sealed class ModelAssemblies
 /// commit or roll back together. Each module still owns its own schema(s).
 /// </para>
 /// <para>
-/// Conventions from <see cref="GggsDbContext"/> apply to every entity from every module: tenant and
-/// soft-delete filters, the clustered (TenantId, Id) layout, rowversion and UTC columns.
+/// Conventions from <see cref="GggsDbContext"/> apply to every entity from every module: the
+/// soft-delete filter, rowversion and UTC columns.
 /// </para>
 /// </summary>
 public sealed class AppDbContext(
     DbContextOptions<AppDbContext> options,
-    ITenantContext tenantContext,
-    ModelAssemblies modelAssemblies) : GggsDbContext(options, tenantContext)
+    ModelAssemblies modelAssemblies) : GggsDbContext(options)
 {
     /// <summary>Where anything not given a schema would go. Nothing should; see <see cref="IModuleModel"/>.</summary>
     public const string FallbackSchema = "dbo";

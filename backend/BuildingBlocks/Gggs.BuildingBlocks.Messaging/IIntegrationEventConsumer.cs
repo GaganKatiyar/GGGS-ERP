@@ -8,10 +8,6 @@ namespace Gggs.BuildingBlocks.Messaging;
 /// The inbox rejects exact duplicates, but a handler that would double-post if it ran twice is
 /// still wrong: the inbox is a safety net, not the design.
 /// </para>
-/// <para>
-/// The tenant is already established when a handler runs. It does not need to read the envelope to
-/// find out who the message is about.
-/// </para>
 /// </summary>
 public interface IIntegrationEventConsumer<in TEvent>
     where TEvent : IntegrationEvent

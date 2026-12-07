@@ -2,17 +2,17 @@ using Gggs.Modules.MasterData.Contracts;
 
 namespace Gggs.Modules.MasterData.Application;
 
-/// <summary>A list the platform knows about, and whether a tenant may add to it.</summary>
+/// <summary>A list the platform knows about, and whether an organisation may add to it.</summary>
 public sealed record LookupListDefinition(string Code, string Name, string? ParentList, bool TenantExtensible);
 
-/// <summary>A value every new tenant starts with.</summary>
+/// <summary>A value every new installation starts with.</summary>
 public sealed record LookupSeed(string Code, string Label, string? Parent = null);
 
 /// <summary>
 /// The lookup lists and their starting values, in code so they are reviewable in a diff.
 /// <para>
-/// Seeded into each tenant at provisioning (and topped up when this list grows): missing values are
-/// added, existing ones - including a tenant's own edits to labels and order - are left alone.
+/// Seeded into the organisation at setup (and topped up when this list grows): missing values are
+/// added, existing ones - including an organisation's own edits to labels and order - are left alone.
 /// </para>
 /// </summary>
 public static class LookupCatalog

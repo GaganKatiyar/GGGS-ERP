@@ -27,8 +27,8 @@ internal sealed class BenefitsModel : IModuleModel
             entity.Property(plan => plan.EmployerContribution).HasPrecision(18, 2);
             entity.Property(plan => plan.DependentContribution).HasPrecision(18, 2);
             entity.Property(plan => plan.EligibleEmploymentTypes).HasMaxLength(500);
-            entity.HasIndex(plan => new { plan.TenantId, plan.Code })
-                .HasDatabaseName("UX_BenefitPlan_TenantId_Code")
+            entity.HasIndex(plan => plan.Code)
+                .HasDatabaseName("UX_BenefitPlan_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(plan => plan.EmploymentTypes);
@@ -44,8 +44,8 @@ internal sealed class BenefitsModel : IModuleModel
             entity.Property(enrollment => enrollment.EmployerMonthly).HasPrecision(18, 2);
             entity.Property(enrollment => enrollment.Notes).HasMaxLength(500);
             entity.HasOne<BenefitPlan>().WithMany().HasForeignKey(enrollment => enrollment.PlanId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(enrollment => new { enrollment.TenantId, enrollment.EmployeeId, enrollment.PlanId }).HasDatabaseName("IX_BenefitEnrollment_TenantId_Employee_Plan");
-            entity.HasIndex(enrollment => new { enrollment.TenantId, enrollment.PlanId, enrollment.Status }).HasDatabaseName("IX_BenefitEnrollment_TenantId_Plan_Status");
+            entity.HasIndex(enrollment => new { enrollment.EmployeeId, enrollment.PlanId }).HasDatabaseName("IX_BenefitEnrollment_Employee_Plan");
+            entity.HasIndex(enrollment => new { enrollment.PlanId, enrollment.Status }).HasDatabaseName("IX_BenefitEnrollment_Plan_Status");
             entity.Ignore(enrollment => enrollment.DependentIds);
             entity.Ignore(enrollment => enrollment.DomainEvents);
         });

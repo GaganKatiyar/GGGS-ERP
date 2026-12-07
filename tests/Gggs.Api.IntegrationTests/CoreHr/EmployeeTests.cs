@@ -42,7 +42,7 @@ public sealed class EmployeeTests(PeopleOsApiFactory factory)
         Guid hired = (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
 
         JsonElement assignment = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/employees/{hired}", Ct)).GetProperty("assignment");
-        assignment.GetProperty("job").GetProperty("id").GetGuid().ShouldBe(job);
+        assignment.GetProperty("role").GetProperty("id").GetGuid().ShouldBe(job);
         assignment.GetProperty("level").GetProperty("id").GetGuid().ShouldBe(level);
         assignment.GetProperty("designation").GetString().ShouldBe("Senior Software Engineer");
         assignment.GetProperty("costCenter").GetProperty("id").GetGuid().ShouldBe(costCenter);
@@ -81,7 +81,7 @@ public sealed class EmployeeTests(PeopleOsApiFactory factory)
         hired.StatusCode.ShouldBe(HttpStatusCode.Created, await hired.Content.ReadAsStringAsync(Ct));
         Guid id = (await hired.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("id").GetGuid();
         JsonElement assignment = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/employees/{id}", Ct)).GetProperty("assignment");
-        assignment.GetProperty("job").GetProperty("id").GetGuid().ShouldBe(role);
+        assignment.GetProperty("role").GetProperty("id").GetGuid().ShouldBe(role);
         assignment.GetProperty("level").GetProperty("id").GetGuid().ShouldBe(level);
     }
 
@@ -220,7 +220,7 @@ public sealed class EmployeeTests(PeopleOsApiFactory factory)
         JsonElement revealed = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/employees/{employee}/statutory", Ct))!;
         revealed.GetProperty("pan").GetString().ShouldBe("ABCDE1234F");
 
-        using HttpClient hr = factory.CreateClientFor(PeopleOsApiFactory.SeededTenantId, Permissions.Employee.View);
+        using HttpClient hr = factory.CreateClientFor(Permissions.Employee.View);
         (await hr.GetAsync($"/api/v1/employees/{employee}/statutory", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
@@ -326,16 +326,6 @@ public sealed class EmployeeTests(PeopleOsApiFactory factory)
 
         visible.ShouldBe([manager, report], ignoreOrder: true);
         (await managerClient.GetAsync($"/api/v1/employees/{stranger}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
-    }
-
-    [Fact]
-    public async Task AnotherTenantsEmployee_IsNotFound()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        Guid employee = await CoreHrApi.HireAsync(admin, await CoreHrApi.DepartmentAsync(admin));
-
-        using HttpClient other = factory.CreateClientFor(PeopleOsApiFactory.OtherTenantId, Permissions.Employee.View);
-        (await other.GetAsync($"/api/v1/employees/{employee}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]

@@ -30,7 +30,6 @@ public sealed class CareerModule : IModule
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ApprovePromotionOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, RejectPromotionOnRejection>();
         services.AddGggsEventConsumer<WorkflowSentBackIntegrationEvent, ReturnPromotionOnSendBack>();
-        services.AddScoped<PromotionSweep>();
         services.AddScoped<PromotionJob>();
         services.AddHostedService<CareerJobRegistration>();
     }
@@ -93,23 +92,16 @@ internal sealed class ReturnPromotionOnSendBack(CareerService career) : IIntegra
         => integrationEvent?.SubjectType == CareerService.SubjectType ? career.DecideAsync(integrationEvent.SubjectId, approved: null, cancellationToken) : Task.CompletedTask;
 }
 
-/// <summary>Fans the daily promotion pass (approved promotions whose date has come) out to every tenant.</summary>
-[PlatformJob("Promotion sweep: fans out one promotion check per active tenant.")]
-internal sealed class PromotionSweep(ITenantFanOutScheduler fanOut)
+internal sealed class PromotionJob(CareerService career, ILogger<PromotionJob> logger)
 {
     public const string RecurringJobName = "career-promotions";
 
-    public Task RunAsync() => fanOut.FanOutAsync<PromotionJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class PromotionJob(CareerService career, ILogger<PromotionJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int applied = await career.ApplyDueAsync(CancellationToken.None);
         if (applied > 0)
         {
-            logger.LogInformation("Promotions for tenant {TenantId}: {Count} applied.", tenantId, applied);
+            logger.LogInformation("Promotions: {Count} applied.", applied);
         }
     }
 }
@@ -118,7 +110,7 @@ internal sealed class CareerJobRegistration(IRecurringJobManager recurringJobs) 
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<PromotionSweep>(PromotionSweep.RecurringJobName, sweep => sweep.RunAsync(), "5 0 * * *");
+        recurringJobs.AddOrUpdate<PromotionJob>(PromotionJob.RecurringJobName, job => job.RunAsync(), "5 0 * * *");
         return Task.CompletedTask;
     }
 

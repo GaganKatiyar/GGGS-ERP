@@ -1,4 +1,4 @@
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Attendance.Contracts;
 using Gggs.Modules.Attendance.Domain;
@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Gggs.Modules.Attendance.Application;
 
 /// <summary>Absences from the judged days, for loss-of-pay in payroll and absconding checks in separation.</summary>
-internal sealed class AttendanceLedger(AppDbContext dbContext, AttendanceService attendance, ITenantClock clock) : IAttendanceLedger
+internal sealed class AttendanceLedger(AppDbContext dbContext, AttendanceService attendance, IOrganisationClock clock) : IAttendanceLedger
 {
     public async Task<IReadOnlyList<AbsenceStreak>> AbsenceStreaksAsync(IEnumerable<Guid> employeeIds, int minimumDays, CancellationToken cancellationToken = default)
     {

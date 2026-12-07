@@ -43,7 +43,6 @@ public static class MessagingExtensions
         services.AddScoped<IIntegrationEventPublisher>(serviceProvider =>
             new OutboxIntegrationEventPublisher(
                 serviceProvider.GetRequiredService<TDbContext>(),
-                serviceProvider.GetRequiredService<MultiTenancy.ITenantContext>(),
                 serviceProvider.GetRequiredService<Application.ICurrentUser>(),
                 serviceProvider.GetRequiredService<TimeProvider>()));
 

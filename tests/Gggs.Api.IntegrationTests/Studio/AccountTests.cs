@@ -66,7 +66,7 @@ public sealed class AccountTests(PeopleOsApiFactory factory)
             (profile.TryGetProperty("profile", out JsonElement inner) ? inner : profile).GetProperty("officialEmail").GetString().ShouldBe(login);
 
             // Nothing kept anywhere holds the password: not the email record, not the run log, not the account.
-            await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+            await factory.RunAsWorkerAsync(async provider =>
             {
                 AppDbContext database = provider.GetRequiredService<AppDbContext>();
                 EmailMessage record = await database.Set<EmailMessage>().AsNoTracking().SingleAsync(row => row.ToAddress == personal, Ct);
@@ -243,20 +243,6 @@ public sealed class AccountTests(PeopleOsApiFactory factory)
         (await admin.GetFromJsonAsync<JsonElement[]>("/api/v1/studio/connections", Ct))!.ShouldNotContain(row => row.GetProperty("id").GetGuid() == directory);
     }
 
-    [Fact]
-    public async Task AnAccount_BelongsToItsTenant()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        Guid connection = await ConnectionAsync(admin);
-        Guid person = await CoreHrApi.HireAsync(admin, await CoreHrApi.DepartmentAsync(admin));
-        JsonElement asked = await OkAsync(await admin.PostAsJsonAsync("/api/v1/studio/accounts", new { EmployeeId = person, ConnectionId = connection }, Ct));
-        Guid id = asked.GetProperty("id").GetGuid();
-
-        using HttpClient other = factory.CreateClientFor(PeopleOsApiFactory.OtherTenantId, Permissions.DataHub.IntegrationView, Permissions.DataHub.IntegrationManage);
-        (await other.GetFromJsonAsync<JsonElement[]>("/api/v1/studio/accounts", Ct))!.ShouldNotContain(row => row.GetProperty("id").GetGuid() == id);
-        (await other.PostAsync($"/api/v1/studio/accounts/{id}/disable", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
-    }
-
     private static async Task<Guid> HireAsync(HttpClient admin, string? personalEmail)
     {
         HttpResponseMessage hired = await admin.PostAsJsonAsync("/api/v1/employees", new
@@ -272,7 +258,7 @@ public sealed class AccountTests(PeopleOsApiFactory factory)
         return JsonDocument.Parse(text).RootElement.GetProperty("id").GetGuid();
     }
 
-    private Task RetryPassAsync(TimeSpan later) => factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, provider =>
+    private Task RetryPassAsync(TimeSpan later) => factory.RunAsWorkerAsync(provider =>
         ActivatorUtilities.CreateInstance<AccountEngine>(provider, new LaterClock(later)).RetryDueAsync(Ct));
 
     private sealed class LaterClock(TimeSpan later) : TimeProvider

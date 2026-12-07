@@ -298,7 +298,7 @@ internal sealed class WorkflowQueries(
             row.IsActive && today >= row.StartsOn && today <= row.EndsOn))];
     }
 
-    /// <summary>Whether the caller holds workflow.instance.view-all for the whole tenant.</summary>
+    /// <summary>Whether the caller holds workflow.instance.view-all for the whole organisation.</summary>
     public async Task<bool> SeesAllAsync(CancellationToken cancellationToken)
     {
         PermissionSet held = await permissions.GetCurrentAsync(cancellationToken);

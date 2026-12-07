@@ -4,11 +4,11 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Notification.Domain;
 
 /// <summary>
-/// The wording of one kind of notification, per tenant. Seeded from the catalog; the tenant may
+/// The wording of one kind of notification, per organisation. Seeded from the catalog; the organisation may
 /// reword it and choose its channels, but not invent codes - a template only matters if some
 /// module sends it.
 /// </summary>
-public sealed class NotificationTemplate : TenantAggregateRoot
+public sealed class NotificationTemplate : AuditedAggregateRoot
 {
     private NotificationTemplate()
     {
@@ -64,7 +64,7 @@ public sealed class NotificationTemplate : TenantAggregateRoot
 }
 
 /// <summary>One notification in someone's in-app inbox.</summary>
-public sealed class InAppNotification : TenantAggregateRoot
+public sealed class InAppNotification : AuditedAggregateRoot
 {
     private InAppNotification()
     {
@@ -125,7 +125,7 @@ public enum EmailStatus
 /// An email on its way out, kept as a record of what was sent to whom. Queued in the same
 /// transaction as the change that caused it; delivered by the worker.
 /// </summary>
-public sealed class EmailMessage : TenantAggregateRoot
+public sealed class EmailMessage : AuditedAggregateRoot
 {
     private EmailMessage()
     {
@@ -249,7 +249,7 @@ public sealed class EmailMessage : TenantAggregateRoot
 /// none meaning the defaults. Sent emails are the bulk of the log and can go as soon as the night after;
 /// failed, logged-only and paused ones are what someone needs to see, so they are always kept a while.
 /// </summary>
-public sealed class EmailLogSetting : TenantAggregateRoot
+public sealed class EmailLogSetting : AuditedAggregateRoot
 {
     public const int DefaultKeepSentDays = 30;
     public const int DefaultKeepProblemDays = 30;
@@ -299,7 +299,7 @@ public sealed class EmailLogSetting : TenantAggregateRoot
 /// organisation's default sender; a module without a row uses it. A blank field takes the default
 /// sender's value, and in the end the connection's own.
 /// </summary>
-public sealed class EmailSender : TenantAggregateRoot
+public sealed class EmailSender : AuditedAggregateRoot
 {
     private EmailSender()
     {
@@ -353,7 +353,7 @@ public enum SmsStatus
 }
 
 /// <summary>A text message on its way out, kept as a record like <see cref="EmailMessage"/> and delivered by the worker.</summary>
-public sealed class SmsMessage : TenantAggregateRoot
+public sealed class SmsMessage : AuditedAggregateRoot
 {
     private SmsMessage()
     {
@@ -405,7 +405,7 @@ public sealed class SmsMessage : TenantAggregateRoot
 /// One person's choice for one kind of notification: which channels it reaches them on. No row means
 /// all, as the template sends. Mandatory notifications ignore it.
 /// </summary>
-public sealed class NotificationPreference : TenantAggregateRoot
+public sealed class NotificationPreference : AuditedAggregateRoot
 {
     private NotificationPreference()
     {

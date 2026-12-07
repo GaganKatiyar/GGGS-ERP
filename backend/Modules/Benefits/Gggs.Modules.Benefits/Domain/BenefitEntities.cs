@@ -23,7 +23,7 @@ public enum BenefitType
 /// A benefit plan (spec §24): who provides it, what it covers, what the employee and the employer pay
 /// each month, whether dependents can be added, who is eligible, and how people join.
 /// </summary>
-public sealed class BenefitPlan : TenantAggregateRoot
+public sealed class BenefitPlan : AuditedAggregateRoot
 {
     private BenefitPlan()
     {
@@ -189,7 +189,7 @@ public enum EnrollmentStatus
 /// One person's place in a plan (spec §24): from when, with which dependents, and what it costs each
 /// month - the shares are fixed when they join, so a later price change starts with re-enrollment.
 /// </summary>
-public sealed class BenefitEnrollment : TenantAggregateRoot
+public sealed class BenefitEnrollment : AuditedAggregateRoot
 {
     private BenefitEnrollment()
     {
@@ -314,7 +314,7 @@ public sealed class BenefitEnrollment : TenantAggregateRoot
     }
 }
 
-/// <summary>The plans a tenant starts with - typical Indian employer cover, all editable.</summary>
+/// <summary>The plans an organisation starts with - typical Indian employer cover, all editable.</summary>
 public static class BenefitDefaults
 {
     public static IReadOnlyList<(string Code, PlanDetails Details)> Plans { get; } =

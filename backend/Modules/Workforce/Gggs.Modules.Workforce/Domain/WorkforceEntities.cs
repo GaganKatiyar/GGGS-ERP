@@ -18,7 +18,7 @@ public enum PlanStatus
 /// A workforce plan for a year (spec §11): how many people each department, location and role should
 /// have, and the salary and hiring budget behind that - approved before hiring against it.
 /// </summary>
-public sealed class WorkforcePlan : TenantAggregateRoot
+public sealed class WorkforcePlan : AuditedAggregateRoot
 {
     private WorkforcePlan()
     {
@@ -111,7 +111,7 @@ public sealed class WorkforcePlan : TenantAggregateRoot
 }
 
 /// <summary>One line of a plan: a department (optionally a location and role), its headcount today and planned, and the budgets.</summary>
-public sealed class WorkforcePlanLine : TenantAggregateRoot
+public sealed class WorkforcePlanLine : AuditedAggregateRoot
 {
     private WorkforcePlanLine()
     {
@@ -198,7 +198,7 @@ public enum ManpowerRequestStatus
 /// A manpower request (spec §11): a manager asks for people - how many, with what skills and
 /// experience, at what cost and by when - approved through the workflow before recruitment starts.
 /// </summary>
-public sealed class ManpowerRequest : TenantAggregateRoot
+public sealed class ManpowerRequest : AuditedAggregateRoot
 {
     private ManpowerRequest()
     {

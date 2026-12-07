@@ -17,14 +17,6 @@ public enum OutboxStatus
 /// the row behind, and the relay picks it up. The alternative - publishing inside the handler -
 /// loses the message on a crash, or publishes one for a transaction that then rolls back.
 /// </para>
-/// <para>
-/// It carries a <see cref="TenantId"/> but is deliberately <b>not</b> <c>ITenantOwned</c>. The
-/// outbox is infrastructure that the relay reads across tenants; marking it tenant-owned would
-/// apply the query filter and the row-level security policy to it, and the relay - which runs in a
-/// platform scope with no session context - would then see an empty table and silently publish
-/// nothing. The tenant still travels with every message, in the envelope, which is where consumers
-/// need it.
-/// </para>
 /// </summary>
 public sealed class OutboxMessage
 {
@@ -35,8 +27,6 @@ public sealed class OutboxMessage
     }
 
     public Guid Id { get; private set; }
-
-    public Guid TenantId { get; private set; }
 
     public string MessageType { get; private set; }
 
@@ -67,7 +57,6 @@ public sealed class OutboxMessage
     public static OutboxMessage Create(MessageEnvelope envelope, DateTime now) => new()
     {
         Id = envelope.MessageId,
-        TenantId = envelope.TenantId,
         MessageType = envelope.MessageType,
         SchemaVersion = envelope.SchemaVersion,
         Payload = envelope.Payload,
@@ -82,7 +71,6 @@ public sealed class OutboxMessage
     public MessageEnvelope ToEnvelope() => new()
     {
         MessageId = Id,
-        TenantId = TenantId,
         MessageType = MessageType,
         SchemaVersion = SchemaVersion,
         Payload = Payload,
@@ -145,15 +133,12 @@ public sealed class InboxMessage
 
     public string ConsumerName { get; private set; }
 
-    public Guid TenantId { get; private set; }
-
     public DateTime ProcessedDate { get; private set; }
 
-    public static InboxMessage Create(Guid messageId, string consumerName, Guid tenantId, DateTime now) => new()
+    public static InboxMessage Create(Guid messageId, string consumerName, DateTime now) => new()
     {
         MessageId = messageId,
         ConsumerName = consumerName,
-        TenantId = tenantId,
         ProcessedDate = now,
     };
 }

@@ -34,10 +34,10 @@ internal static class ExperienceDemo
     public static async Task SeedAsync(IServiceProvider scope)
     {
         await TopUpRolesAsync(scope);
-        int assets = await scope.GetRequiredService<AssetSeeder>().SeedCurrentTenantAsync();
-        int expenses = await scope.GetRequiredService<ExpenseSeeder>().SeedCurrentTenantAsync();
-        int helpdesk = await scope.GetRequiredService<Gggs.Modules.Helpdesk.Application.HelpdeskSeeder>().SeedCurrentTenantAsync();
-        int rewards = await scope.GetRequiredService<RewardSeeder>().SeedCurrentTenantAsync();
+        int assets = await scope.GetRequiredService<AssetSeeder>().SeedDefaultsAsync();
+        int expenses = await scope.GetRequiredService<ExpenseSeeder>().SeedDefaultsAsync();
+        int helpdesk = await scope.GetRequiredService<Gggs.Modules.Helpdesk.Application.HelpdeskSeeder>().SeedDefaultsAsync();
+        int rewards = await scope.GetRequiredService<RewardSeeder>().SeedDefaultsAsync();
         Console.WriteLine($"Experience catalogues: {assets} asset, {expenses} expense, {helpdesk} helpdesk and {rewards} reward default(s) added.");
 
         AppDbContext db = scope.GetRequiredService<AppDbContext>();

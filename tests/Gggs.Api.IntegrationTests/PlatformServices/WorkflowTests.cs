@@ -237,7 +237,7 @@ public sealed class WorkflowTests(PeopleOsApiFactory factory)
         Guid instance = (await StartAsync(factory, org.Requester)).InstanceId!.Value;
 
         int escalated = 0;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+        await factory.RunAsWorkerAsync(async services =>
         {
             AppDbContext database = services.GetRequiredService<AppDbContext>();
             await database.Set<WorkflowTask>()

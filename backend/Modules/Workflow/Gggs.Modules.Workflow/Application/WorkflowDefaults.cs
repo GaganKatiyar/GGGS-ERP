@@ -16,7 +16,7 @@ namespace Gggs.Modules.Workflow.Application;
 /// </summary>
 internal sealed class WorkflowDefaultsSeeder(AppDbContext dbContext, IEnumerable<WorkflowSubject> subjects)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         List<WorkflowSubject> wanted = [.. subjects.Where(subject => subject.OwnerApprovesByDefault)];
         if (wanted.Count == 0)
@@ -60,24 +60,16 @@ internal sealed class WorkflowDefaultsSeeder(AppDbContext dbContext, IEnumerable
     }
 }
 
-internal sealed class SeedWorkflowDefaultsOnTenantProvisioned(WorkflowDefaultsSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedWorkflowDefaultsOnInstallation(WorkflowDefaultsSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
-}
-
-/// <summary>At start-up: gives existing organisations the default approvals they lack.</summary>
-[PlatformJob("Workflow defaults: fans out one check per active tenant, adding only approvals never set up.")]
-internal sealed class WorkflowDefaultsSweep(ITenantFanOutScheduler fanOut)
-{
-    public Task RunAsync() => fanOut.FanOutAsync<WorkflowDefaultsJob>((job, tenantId) => job.RunAsync(tenantId));
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
 internal sealed class WorkflowDefaultsJob(WorkflowDefaultsSeeder seeder)
 {
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
-        _ = tenantId;
-        await seeder.SeedCurrentTenantAsync(CancellationToken.None);
+        await seeder.SeedDefaultsAsync(CancellationToken.None);
     }
 }

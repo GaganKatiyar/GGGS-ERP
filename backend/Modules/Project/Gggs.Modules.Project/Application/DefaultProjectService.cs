@@ -1,4 +1,4 @@
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Persistence;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -22,7 +22,7 @@ public sealed record DefaultProjectRow(
     string? ManagerName);
 
 /// <summary>Creates default projects, and works out which one each person books to on a given day.</summary>
-public sealed class DefaultProjectService(AppDbContext dbContext, IOrgStructure org, IEmployeeDirectory employees, ITenantClock clock, TimeProvider timeProvider)
+public sealed class DefaultProjectService(AppDbContext dbContext, IOrgStructure org, IEmployeeDirectory employees, IOrganisationClock clock, TimeProvider timeProvider)
 {
     /// <summary>The default projects the employee could book to in the window: more than one only if they changed department in it.</summary>
     public async Task<IReadOnlyCollection<Guid>> ForEmployeeAsync(Guid employeeId, DateOnly firstDay, DateOnly lastDay, CancellationToken cancellationToken = default)

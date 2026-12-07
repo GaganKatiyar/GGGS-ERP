@@ -29,7 +29,6 @@ public sealed class PerformanceModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddScoped<ReviewReminderSweep>();
         services.AddScoped<ReviewReminderJob>();
         services.AddHostedService<PerformanceJobRegistration>();
     }
@@ -130,23 +129,16 @@ public sealed class PerformanceModule : IModule
     }
 }
 
-/// <summary>Fans the daily review reminder out to every tenant.</summary>
-[PlatformJob("Review reminders: fans out one reminder pass per active tenant.")]
-internal sealed class ReviewReminderSweep(ITenantFanOutScheduler fanOut)
+internal sealed class ReviewReminderJob(ReviewService reviews, ILogger<ReviewReminderJob> logger)
 {
     public const string RecurringJobName = "performance-reminders";
 
-    public Task RunAsync() => fanOut.FanOutAsync<ReviewReminderJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class ReviewReminderJob(ReviewService reviews, ILogger<ReviewReminderJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int sent = await reviews.RemindAsync(CancellationToken.None);
         if (sent > 0)
         {
-            logger.LogInformation("Review reminders for tenant {TenantId}: {Count} sent.", tenantId, sent);
+            logger.LogInformation("Review reminders: {Count} sent.", sent);
         }
     }
 }
@@ -155,7 +147,7 @@ internal sealed class PerformanceJobRegistration(IRecurringJobManager recurringJ
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<ReviewReminderSweep>(ReviewReminderSweep.RecurringJobName, sweep => sweep.RunAsync(), "15 3 * * *");
+        recurringJobs.AddOrUpdate<ReviewReminderJob>(ReviewReminderJob.RecurringJobName, job => job.RunAsync(), "15 3 * * *");
         return Task.CompletedTask;
     }
 

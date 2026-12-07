@@ -479,7 +479,7 @@ public sealed class MoneyTests(PeopleOsApiFactory factory)
         JsonElement portfolio = (await admin.GetFromJsonAsync<JsonElement>("/api/v1/project-financials", Ct))!;
         portfolio.GetProperty("projects").EnumerateArray().ShouldContain(row => row.GetProperty("projectId").GetGuid() == project);
 
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => await services.GetRequiredService<FinanceService>().SnapshotAsync(Ct));
+        await factory.RunAsWorkerAsync(async services => await services.GetRequiredService<FinanceService>().SnapshotAsync(Ct));
         JsonElement after = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/project-financials/{project}", Ct))!;
         after.GetProperty("trend").GetArrayLength().ShouldBe(1);
 

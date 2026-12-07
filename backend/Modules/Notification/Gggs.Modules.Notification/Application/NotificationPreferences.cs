@@ -23,10 +23,10 @@ public sealed record NotificationPreferenceItem(
 public sealed record NotificationPreferenceChoice(string Code, bool EmailEnabled, bool InAppEnabled, bool SmsEnabled = true);
 
 /// <summary>
-/// The signed-in person's notification choices. The list is the tenant's active templates, so it
-/// shows exactly the notifications Nuts and Bolts can send them, in the tenant's own names.
+/// The signed-in person's notification choices. The list is the organisation's active templates, so it
+/// shows exactly the notifications Nuts and Bolts can send them, in the organisation's own names.
 /// </summary>
-public sealed class NotificationPreferences(AppDbContext dbContext, ICurrentUser currentUser, ITenantMessageSender sender)
+public sealed class NotificationPreferences(AppDbContext dbContext, ICurrentUser currentUser, IOrganisationMessageSender sender)
 {
     public async Task<IReadOnlyList<NotificationPreferenceItem>> MineAsync(CancellationToken cancellationToken = default)
     {

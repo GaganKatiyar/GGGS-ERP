@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Attendance.Contracts;
@@ -88,7 +88,7 @@ internal sealed class InvoluntaryService(
     ILetterGenerator letters,
     INotifier notifier,
     ICurrentUser currentUser,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     /// <summary>Notice the Industrial Relations Code asks for before retrenchment (s.70(a)): one month.</summary>
     public const int RetrenchmentNoticeDays = 30;

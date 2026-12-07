@@ -1,7 +1,7 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Shift.Contracts;
@@ -67,7 +67,7 @@ public sealed record SwapRequestBody(Guid CounterpartEmployeeId, DateOnly Date, 
 
 /// <summary>
 /// Shifts and rosters (spec §19): the patterns, who works which and when, one-day changes, and
-/// swaps between colleagues - approved through Workflow when the tenant has a definition for them.
+/// swaps between colleagues - approved through Workflow when the organisation has a definition for them.
 /// </summary>
 internal sealed class ShiftService(
     AppDbContext dbContext,
@@ -75,13 +75,13 @@ internal sealed class ShiftService(
     IWorkflowStarter workflow,
     IIntegrationEventPublisher publisher,
     ICurrentUser currentUser,
-    ITenantClock clock) : IShiftSchedule
+    IOrganisationClock clock) : IShiftSchedule
 {
     public const string SwapSubjectType = "shift.swap";
 
     public static WorkflowSubject SwapSubject { get; } = new(SwapSubjectType, "Swap a shift", "shift", []);
 
-    /// <summary>Used when a tenant has defined no shift at all: a plain office day, weekends off.</summary>
+    /// <summary>Used when an organisation has defined no shift at all: a plain office day, weekends off.</summary>
     private static readonly WorkShift Standard = WorkShift.Create(
         "STANDARD", "Standard day", new TimeOnly(9, 0), new TimeOnly(18, 0), 60, 15, 240, 480, [DayOfWeek.Saturday, DayOfWeek.Sunday]);
 
@@ -198,7 +198,7 @@ internal sealed class ShiftService(
         bool first = !await dbContext.Shifts.AnyAsync(cancellationToken);
         if (first)
         {
-            // The first shift a tenant defines becomes everyone's until they say otherwise.
+            // The first shift an organisation defines becomes everyone's until they say otherwise.
             shift.MakeDefault();
         }
 

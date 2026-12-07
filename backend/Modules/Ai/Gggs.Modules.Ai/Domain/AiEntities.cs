@@ -5,7 +5,7 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Ai.Domain;
 
 /// <summary>One conversation with an assistant, owned by the person who started it.</summary>
-public sealed class AiConversation : TenantAggregateRoot
+public sealed class AiConversation : AuditedAggregateRoot
 {
     private AiConversation()
     {
@@ -57,7 +57,7 @@ public sealed class AiConversation : TenantAggregateRoot
 /// One message in a conversation, stored as the blocks the model saw (text, tool calls and results,
 /// and its thinking with signatures) so the next turn replays the history exactly.
 /// </summary>
-public sealed class AiMessage : TenantAggregateRoot
+public sealed class AiMessage : AuditedAggregateRoot
 {
     private AiMessage()
     {
@@ -86,7 +86,7 @@ public sealed class AiMessage : TenantAggregateRoot
 }
 
 /// <summary>A log line for each tool the model used: which, whether it worked and how long it took - not what it returned.</summary>
-public sealed class AiToolCall : TenantAggregateRoot
+public sealed class AiToolCall : AuditedAggregateRoot
 {
     private AiToolCall()
     {
@@ -123,7 +123,7 @@ public enum AiActionStatus
 /// Something an assistant proposed doing (spec §89 AIAction / AIActionApproval): nothing happens until
 /// the person approves it, and then it runs as them, through the module's own rules.
 /// </summary>
-public sealed class AiAction : TenantAggregateRoot
+public sealed class AiAction : AuditedAggregateRoot
 {
     /// <summary>Proposals not decided within this many hours lapse rather than run on stale context.</summary>
     public const int ExpiryHours = 24;

@@ -1,7 +1,7 @@
 namespace Gggs.BuildingBlocks.Security;
 
 /// <summary>
-/// Supplies the effective permission set for a user in a tenant.
+/// Supplies the effective permission set for a user in an organisation.
 /// <para>
 /// Permissions are deliberately kept out of the access token: a full HR role can hold hundreds of
 /// codes, and a token minted at login would keep working for its lifetime after an admin revoked a
@@ -12,7 +12,7 @@ namespace Gggs.BuildingBlocks.Security;
 public interface IPermissionProvider
 {
     /// <summary>
-    /// The permissions held by the current user in the current tenant. Implementations must treat a
+    /// The permissions held by the current user in the organisation. Implementations must treat a
     /// permission-version mismatch as a cache miss and reload.
     /// </summary>
     Task<PermissionSet> GetCurrentAsync(CancellationToken cancellationToken = default);

@@ -27,11 +27,9 @@ public sealed class WorkflowModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddScoped<WorkflowSlaSweep>();
         services.AddScoped<WorkflowSlaJob>();
-        services.AddScoped<WorkflowDefaultsSweep>();
         services.AddScoped<WorkflowDefaultsJob>();
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedWorkflowDefaultsOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedWorkflowDefaultsOnInstallation>();
         services.AddHostedService<WorkflowJobRegistration>();
     }
 

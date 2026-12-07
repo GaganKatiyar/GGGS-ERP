@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -49,7 +49,7 @@ internal sealed class PipService(
     IPermissionProvider permissions,
     ICurrentUser currentUser,
     INotifier notifier,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public async Task<IReadOnlyList<PipItem>> PlansAsync(PipStatus? status, CancellationToken cancellationToken)
     {

@@ -81,7 +81,7 @@ public sealed class ServiceLevelTests(PeopleOsApiFactory factory)
     private async Task<int> MissTargetsAsync(Guid task, DateTime opened)
     {
         int swept = 0;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+        await factory.RunAsWorkerAsync(async services =>
         {
             AppDbContext db = services.GetRequiredService<AppDbContext>();
             await db.TicketSlas.Where(row => row.TaskId == task).ExecuteUpdateAsync(

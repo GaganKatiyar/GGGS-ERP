@@ -13,7 +13,7 @@ namespace Gggs.Modules.Identity.Domain.Users;
 /// the audit log, and nothing here needs answering for.
 /// </para>
 /// </summary>
-public sealed partial class RecentPage : AggregateRoot, ITenantOwned
+public sealed partial class RecentPage : AggregateRoot
 {
     public const int MaxRouteLength = 200;
 
@@ -33,8 +33,6 @@ public sealed partial class RecentPage : AggregateRoot, ITenantOwned
         Route = route;
         LastVisitedAt = visitedAt;
     }
-
-    public Guid TenantId { get; private set; }
 
     public Guid UserId { get; private set; }
 

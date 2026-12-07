@@ -28,7 +28,7 @@ public enum DataScope
     /// <summary>Everyone in the business unit.</summary>
     BusinessUnit = 7,
 
-    /// <summary>Every employee in the tenant.</summary>
+    /// <summary>Every employee in the organisation.</summary>
     Tenant = 8,
 }
 
@@ -46,7 +46,7 @@ public sealed record PermissionGrant
     public Guid? ScopeId { get; init; }
 }
 
-/// <summary>The permission set a user holds in the current tenant, cached per permission version.</summary>
+/// <summary>The permission set a user holds in the organisation, cached per permission version.</summary>
 public sealed class PermissionSet
 {
     private readonly Dictionary<string, PermissionGrant> _permissions;

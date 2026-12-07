@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Client.Contracts;
@@ -65,7 +65,7 @@ internal sealed class InvoiceCollectionService(
     IEmployeeDirectory employees,
     INotifier notifier,
     ICurrentUser currentUser,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public async Task<InvoiceCollectionView> CollectionAsync(Guid invoiceId, CancellationToken cancellationToken)
     {

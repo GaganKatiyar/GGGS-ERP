@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Crm.Domain;
 using Gggs.Modules.Crm.Infrastructure;
@@ -103,8 +103,7 @@ internal sealed class AudienceResolver(AppDbContext dbContext)
 internal sealed class MarketingContext(
     AppDbContext dbContext,
     IConfiguration configuration,
-    ITenantContext tenantContext,
-    ITenantRegistry tenants,
+    IOrganisation organisation,
     IOrgStructure organization)
 {
     private CrmMarketingSettings? settings;
@@ -112,10 +111,8 @@ internal sealed class MarketingContext(
     /// <summary>The app's public address (the API is served under it at /api), for links followed from a mail client.</summary>
     public string BaseUrl => (configuration["Gggs:Notifications:AppBaseUrl"] ?? "http://localhost:4200").TrimEnd('/');
 
-    public async Task<string> TenantCodeAsync(CancellationToken cancellationToken)
-        => tenantContext.Tenant?.Code
-            ?? (await tenants.GetAsync(tenantContext.TenantId, cancellationToken))?.Code
-            ?? throw new TenantNotResolvedException();
+    public async Task<string> OrganisationCodeAsync(CancellationToken cancellationToken)
+        => (await organisation.GetAsync(cancellationToken)).Code;
 
     /// <summary>The organisation's settings; defaults are added (not saved) the first time.</summary>
     public async Task<CrmMarketingSettings> SettingsAsync(CancellationToken cancellationToken)
@@ -145,8 +142,8 @@ internal sealed class MarketingContext(
             return string.Join(", ", new[] { company.DisplayName, company.Address }.Where(part => !string.IsNullOrWhiteSpace(part)));
         }
 
-        // A background pass knows only the organisation's id: its name comes from the registry.
-        return tenantContext.Tenant?.Name ?? (await tenants.GetAsync(tenantContext.TenantId, cancellationToken))?.Name ?? string.Empty;
+        // No company set up yet: the organisation's name from the licence.
+        return (await organisation.GetAsync(cancellationToken)).Name;
     }
 
     public async Task<RenderContext> RenderContextAsync(MarketingSender sender, CancellationToken cancellationToken)
@@ -154,11 +151,11 @@ internal sealed class MarketingContext(
         ArgumentNullException.ThrowIfNull(sender);
         CrmMarketingSettings current = await SettingsAsync(cancellationToken);
         string footer = current.FooterAddress ?? await DefaultFooterAsync(cancellationToken);
-        return new RenderContext(BaseUrl, await TenantCodeAsync(cancellationToken), footer, sender.FromName);
+        return new RenderContext(BaseUrl, await OrganisationCodeAsync(cancellationToken), footer, sender.FromName);
     }
 }
 
-internal sealed record RenderContext(string BaseUrl, string TenantCode, string Footer, string? SenderName);
+internal sealed record RenderContext(string BaseUrl, string OrganisationCode, string Footer, string? SenderName);
 
 /// <summary>
 /// Turns a campaign email into the message one person gets: their details filled in, each link sent
@@ -191,7 +188,7 @@ internal static partial class CampaignEmailRenderer
         ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(context);
-        string Tracked(string kind) => $"{context.BaseUrl}/api/v1/m/{kind}/{Uri.EscapeDataString(context.TenantCode)}/{recipient.Token}";
+        string Tracked(string kind) => $"{context.BaseUrl}/api/v1/m/{kind}/{Uri.EscapeDataString(context.OrganisationCode)}/{recipient.Token}";
         return Render(
             message.Subject ?? string.Empty,
             message.PreviewText,
@@ -215,7 +212,7 @@ internal static partial class CampaignEmailRenderer
             field => Field(field, person?.Email ?? to, person?.FirstName, person?.LastName, person?.Company, person?.City, context.SenderName),
             to,
             null,
-            $"{context.BaseUrl}/api/v1/m/u/{Uri.EscapeDataString(context.TenantCode)}/test",
+            $"{context.BaseUrl}/api/v1/m/u/{Uri.EscapeDataString(context.OrganisationCode)}/test",
             null,
             context.Footer);
     }

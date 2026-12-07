@@ -1,17 +1,23 @@
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Modules.Platform.Domain.Subscriptions;
-using Gggs.Modules.Platform.Domain.Tenants;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Gggs.Modules.Platform.Infrastructure;
 
 /// <summary>
-/// The platform console's database, NaBPlatform, as the HR application sees it.
+/// The platform console's database, NaBPlatform: the register of customers and their licences, as
+/// this installation sees it.
 /// <para>
-/// The platform console (repository GGGS-ERP-PLATFORM) owns this database and its schema; the HR app
-/// reads organisations, plans and subscriptions from it, carries out the console's requests and
-/// reports usage and job health back into the <c>hr</c> schema. Nothing here has migrations in this
-/// repository: the shape is the contract in docs/nabplatform-contract.md, kept identical in both repos.
+/// The platform console (repository GGGS-ERP-PLATFORM) owns this database and its schema. An
+/// installation reads only its own customer's row, plan and subscription (by the customer code in its
+/// settings), carries out the console's requests for that customer, and reports its usage and job
+/// health back into the <c>hr</c> schema. Nothing here has migrations in this repository: the shape is
+/// the contract in docs/nabplatform-contract.md, kept identical in both repos.
+/// </para>
+/// <para>
+/// The register still keeps every customer, so its tables keep their customer column, named
+/// <c>TenantId</c> there. It is mapped to <c>CustomerId</c> here.
 /// </para>
 /// </summary>
 public sealed class PlatformCatalogDbContext(DbContextOptions<PlatformCatalogDbContext> options) : DbContext(options)
@@ -22,7 +28,9 @@ public sealed class PlatformCatalogDbContext(DbContextOptions<PlatformCatalogDbC
 
     private const string HrSchema = "hr";
 
-    public DbSet<Tenant> Tenants => Set<Tenant>();
+    private const string CustomerColumn = "TenantId";
+
+    public DbSet<CustomerRow> Customers => Set<CustomerRow>();
 
     public DbSet<Plan> Plans => Set<Plan>();
 
@@ -30,11 +38,9 @@ public sealed class PlatformCatalogDbContext(DbContextOptions<PlatformCatalogDbC
 
     public DbSet<ProvisioningRequestRow> ProvisioningRequests => Set<ProvisioningRequestRow>();
 
-    public DbSet<TenantSeedStateRow> TenantSeedStates => Set<TenantSeedStateRow>();
+    public DbSet<UsageRow> Usages => Set<UsageRow>();
 
-    public DbSet<TenantUsageRow> TenantUsages => Set<TenantUsageRow>();
-
-    public DbSet<TenantAdministratorRow> TenantAdministrators => Set<TenantAdministratorRow>();
+    public DbSet<AdministratorRow> Administrators => Set<AdministratorRow>();
 
     public DbSet<JobHealthRow> JobHealth => Set<JobHealthRow>();
 
@@ -42,16 +48,14 @@ public sealed class PlatformCatalogDbContext(DbContextOptions<PlatformCatalogDbC
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
-        modelBuilder.Entity<Tenant>(entity =>
+        modelBuilder.Entity<CustomerRow>(entity =>
         {
             entity.ToTable("Tenant", Schema);
-            entity.Property(tenant => tenant.Code).HasMaxLength(32);
-            entity.Property(tenant => tenant.Name).HasMaxLength(200);
-            entity.Property(tenant => tenant.Status).HasConversion<byte>();
-            entity.Property(tenant => tenant.IsolationTier).HasConversion<byte>();
-            entity.Property(tenant => tenant.CountryCode).HasMaxLength(2).IsFixedLength();
-            entity.Property(tenant => tenant.DefaultCurrency).HasMaxLength(3).IsFixedLength();
-            entity.Ignore(tenant => tenant.DomainEvents);
+            entity.Property(customer => customer.Code).HasMaxLength(32);
+            entity.Property(customer => customer.Name).HasMaxLength(200);
+            entity.Property(customer => customer.Status).HasConversion<byte>();
+            entity.Property(customer => customer.CountryCode).HasMaxLength(2).IsFixedLength();
+            entity.Property(customer => customer.DefaultCurrency).HasMaxLength(3).IsFixedLength();
         });
 
         modelBuilder.Entity<Plan>(entity =>
@@ -65,10 +69,8 @@ public sealed class PlatformCatalogDbContext(DbContextOptions<PlatformCatalogDbC
         modelBuilder.Entity<Subscription>(entity =>
         {
             entity.ToTable("Subscription", Schema);
+            entity.Property(subscription => subscription.CustomerId).HasColumnName(CustomerColumn);
             entity.Property(subscription => subscription.Status).HasConversion<byte>();
-
-            // Declared so a new organisation and its subscription are inserted in the right order.
-            entity.HasOne<Tenant>().WithMany().HasForeignKey(subscription => subscription.TenantId);
             entity.HasOne<Plan>().WithMany().HasForeignKey(subscription => subscription.PlanId);
             entity.OwnsMany(subscription => subscription.FeatureOverrides, overrides => overrides.ToJson("FeatureOverrides"));
             entity.Navigation(subscription => subscription.FeatureOverrides).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -78,28 +80,31 @@ public sealed class PlatformCatalogDbContext(DbContextOptions<PlatformCatalogDbC
         modelBuilder.Entity<ProvisioningRequestRow>(entity =>
         {
             entity.ToTable("ProvisioningRequest", Schema);
+            entity.Property(request => request.CustomerId).HasColumnName(CustomerColumn);
             entity.Property(request => request.Kind).HasConversion<byte>();
             entity.Property(request => request.Status).HasConversion<byte>();
         });
 
-        modelBuilder.Entity<TenantSeedStateRow>(entity =>
+        modelBuilder.Entity<UsageRow>(entity =>
         {
-            entity.ToTable("TenantSeedState", HrSchema);
-            entity.HasKey(state => state.TenantId);
+            entity.ToTable("TenantUsage", HrSchema);
+            entity.Property(usage => usage.CustomerId).HasColumnName(CustomerColumn);
         });
 
-        modelBuilder.Entity<TenantUsageRow>(entity => entity.ToTable("TenantUsage", HrSchema));
-
-        modelBuilder.Entity<TenantAdministratorRow>(entity =>
+        modelBuilder.Entity<AdministratorRow>(entity =>
         {
             entity.ToTable("TenantAdministrator", HrSchema);
-            entity.HasKey(admin => new { admin.TenantId, admin.UserId });
+            entity.HasKey(admin => admin.UserId);
+            entity.Property(admin => admin.CustomerId).HasColumnName(CustomerColumn);
         });
 
         modelBuilder.Entity<JobHealthRow>(entity =>
         {
+            // One row per installation (contract v2): keyed by the customer.
             entity.ToTable("JobHealth", HrSchema);
-            entity.Property(health => health.Id).ValueGeneratedNever();
+            entity.HasKey(health => health.CustomerId);
+            entity.Property(health => health.CustomerId).HasColumnName(CustomerColumn).ValueGeneratedNever();
+            entity.Property(health => health.Version).HasMaxLength(64);
         });
 
         foreach (IMutableEntityType entityType in modelBuilder.Model.GetEntityTypes())
@@ -119,11 +124,36 @@ public sealed class PlatformCatalogDbContext(DbContextOptions<PlatformCatalogDbC
     }
 }
 
+/// <summary>A customer in the register: the organisation's profile and its standing.</summary>
+public sealed class CustomerRow
+{
+    public Guid Id { get; set; }
+
+    public string Code { get; set; } = string.Empty;
+
+    public string Name { get; set; } = string.Empty;
+
+    public CustomerStatus Status { get; set; }
+
+    public string CountryCode { get; set; } = string.Empty;
+
+    public string DefaultTimeZone { get; set; } = string.Empty;
+
+    public string DefaultCurrency { get; set; } = string.Empty;
+
+    public string DefaultLocale { get; set; } = string.Empty;
+}
+
 public enum ProvisioningRequestKind
 {
     AddAdministrator = 1,
     ResendAdministratorInvitation = 2,
     RetryJob = 3,
+
+    /// <summary>
+    /// No longer carried out: an installation is set up by <c>Gggs.Worker --init</c>. Kept so older
+    /// requests still read.
+    /// </summary>
     SeedOrganisation = 4,
 }
 
@@ -134,12 +164,12 @@ public enum ProvisioningRequestStatus
     Failed = 3,
 }
 
-/// <summary>Something platform staff asked the HR application to do. The HR worker carries it out.</summary>
+/// <summary>Something platform staff asked a customer's installation to do. Its worker carries it out.</summary>
 public sealed class ProvisioningRequestRow
 {
     public Guid Id { get; set; }
 
-    public Guid? TenantId { get; set; }
+    public Guid? CustomerId { get; set; }
 
     public ProvisioningRequestKind Kind { get; set; }
 
@@ -167,18 +197,11 @@ public sealed class ProvisioningRequestRow
     }
 }
 
-public sealed class TenantSeedStateRow
-{
-    public Guid TenantId { get; set; }
-
-    public DateTime SeededDate { get; set; }
-}
-
-public sealed class TenantUsageRow
+public sealed class UsageRow
 {
     public Guid Id { get; set; }
 
-    public Guid TenantId { get; set; }
+    public Guid CustomerId { get; set; }
 
     public DateTime MeasuredDate { get; set; }
 
@@ -201,9 +224,9 @@ public sealed class TenantUsageRow
     public string? SignIn { get; set; }
 }
 
-public sealed class TenantAdministratorRow
+public sealed class AdministratorRow
 {
-    public Guid TenantId { get; set; }
+    public Guid CustomerId { get; set; }
 
     public Guid UserId { get; set; }
 
@@ -222,9 +245,11 @@ public sealed class TenantAdministratorRow
 
 public sealed class JobHealthRow
 {
-    public int Id { get; set; }
+    public Guid CustomerId { get; set; }
 
     public DateTime MeasuredDate { get; set; }
+
+    public string? Version { get; set; }
 
     public string ServersJson { get; set; } = "[]";
 

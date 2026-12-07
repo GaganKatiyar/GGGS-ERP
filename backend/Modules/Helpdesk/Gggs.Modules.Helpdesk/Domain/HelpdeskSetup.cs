@@ -39,7 +39,7 @@ public sealed record TicketFieldValue(string Label, string Value);
 /// who approves it first, its own service targets when the desk's do not fit, and the extra fields
 /// the raise form asks.
 /// </summary>
-public sealed class HelpdeskRequestType : TenantAggregateRoot
+public sealed class HelpdeskRequestType : AuditedAggregateRoot
 {
     public const int MaxFields = 10;
 
@@ -191,7 +191,7 @@ public sealed class HelpdeskRequestType : TenantAggregateRoot
 /// The people who work a kind of ticket (Desktop support, DevOps, Payroll): a lead who hears about
 /// missed targets, the members, and how new tickets are handed out.
 /// </summary>
-public sealed class HelpdeskTeam : TenantAggregateRoot
+public sealed class HelpdeskTeam : AuditedAggregateRoot
 {
     public const int MaxMembers = 50;
 
@@ -296,8 +296,8 @@ public sealed record TicketRouting
     public IReadOnlyList<Guid> Cc { get; init; } = [];
 }
 
-/// <summary>A file on a ticket (a screenshot or a document), stored in the tenant's file storage.</summary>
-public sealed class TicketAttachment : TenantAggregateRoot
+/// <summary>A file on a ticket (a screenshot or a document), stored in the organisation's file storage.</summary>
+public sealed class TicketAttachment : AuditedAggregateRoot
 {
     private TicketAttachment()
     {

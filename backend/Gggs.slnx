@@ -6,7 +6,7 @@
     <Project Path="BuildingBlocks/Gggs.BuildingBlocks.Files/Gggs.BuildingBlocks.Files.csproj" />
     <Project Path="BuildingBlocks/Gggs.BuildingBlocks.Jobs/Gggs.BuildingBlocks.Jobs.csproj" />
     <Project Path="BuildingBlocks/Gggs.BuildingBlocks.Messaging/Gggs.BuildingBlocks.Messaging.csproj" />
-    <Project Path="BuildingBlocks/Gggs.BuildingBlocks.MultiTenancy/Gggs.BuildingBlocks.MultiTenancy.csproj" />
+    <Project Path="BuildingBlocks/Gggs.BuildingBlocks.Installation/Gggs.BuildingBlocks.Installation.csproj" />
     <Project Path="BuildingBlocks/Gggs.BuildingBlocks.Observability/Gggs.BuildingBlocks.Observability.csproj" />
     <Project Path="BuildingBlocks/Gggs.BuildingBlocks.Persistence/Gggs.BuildingBlocks.Persistence.csproj" />
     <Project Path="BuildingBlocks/Gggs.BuildingBlocks.Secrets/Gggs.BuildingBlocks.Secrets.csproj" />
@@ -109,7 +109,6 @@
   <Folder Name="/Tests/">
     <Project Path="../tests/Gggs.Api.IntegrationTests/Gggs.Api.IntegrationTests.csproj" />
     <Project Path="../tests/Gggs.Architecture.Tests/Gggs.Architecture.Tests.csproj" />
-    <Project Path="../tests/Gggs.TenantIsolation.Tests/Gggs.TenantIsolation.Tests.csproj" />
     <Project Path="../tests/unit/Gggs.BuildingBlocks.UnitTests/Gggs.BuildingBlocks.UnitTests.csproj" />
     <Project Path="../tests/unit/Gggs.Employee.UnitTests/Gggs.Employee.UnitTests.csproj" />
     <Project Path="../tests/unit/Gggs.Workflow.UnitTests/Gggs.Workflow.UnitTests.csproj" />

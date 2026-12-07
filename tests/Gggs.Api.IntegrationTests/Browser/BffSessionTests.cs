@@ -79,7 +79,7 @@ public sealed class BffSessionTests(PeopleOsApiFactory factory)
             TestContext.Current.CancellationToken);
 
         session.GetProperty("email").GetString().ShouldBe(PeopleOsApiFactory.AdminEmail);
-        session.GetProperty("tenant").GetProperty("code").GetString().ShouldBe(PeopleOsApiFactory.SeededTenantCode);
+        session.GetProperty("organisation").GetProperty("code").GetString().ShouldBe(PeopleOsApiFactory.CustomerCode);
 
         // Permissions come from real role grants in the database, which is what the shell filters
         // its navigation with.
@@ -98,8 +98,7 @@ public sealed class BffSessionTests(PeopleOsApiFactory factory)
         HttpResponseMessage response = await PostLoginAsync(
             client,
             PeopleOsApiFactory.AdminEmail,
-            "not the password",
-            PeopleOsApiFactory.SeededTenantCode);
+            "not the password");
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
 
@@ -111,25 +110,6 @@ public sealed class BffSessionTests(PeopleOsApiFactory factory)
 
         response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies).ShouldBeFalse();
         cookies.ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task Login_ForAnUnknownTenant_LooksExactlyLikeAWrongPassword()
-    {
-        using HttpClient client = factory.CreateRawClient();
-
-        HttpResponseMessage response = await PostLoginAsync(
-            client,
-            PeopleOsApiFactory.AdminEmail,
-            PeopleOsApiFactory.AdminPassword,
-            "no-such-customer");
-
-        JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>(
-            TestContext.Current.CancellationToken);
-
-        // Distinguishable answers here would let anyone enumerate which companies are on the
-        // platform, and which are suspended.
-        body.GetProperty("errorCode").GetString().ShouldBe("INVALID_CREDENTIALS");
     }
 
     [Fact]
@@ -171,7 +151,6 @@ public sealed class BffSessionTests(PeopleOsApiFactory factory)
             {
                 Email = PeopleOsApiFactory.AdminEmail,
                 Password = PeopleOsApiFactory.AdminPassword,
-                TenantCode = PeopleOsApiFactory.SeededTenantCode,
             }),
         };
 
@@ -198,8 +177,7 @@ public sealed class BffSessionTests(PeopleOsApiFactory factory)
     private static Task<HttpResponseMessage> LoginAsync(HttpClient client) => PostLoginAsync(
         client,
         PeopleOsApiFactory.AdminEmail,
-        PeopleOsApiFactory.AdminPassword,
-        PeopleOsApiFactory.SeededTenantCode);
+        PeopleOsApiFactory.AdminPassword);
 
     /// <summary>
     /// Posts to the login endpoint with the CSRF header the SPA sends.
@@ -211,12 +189,11 @@ public sealed class BffSessionTests(PeopleOsApiFactory factory)
     private static async Task<HttpResponseMessage> PostLoginAsync(
         HttpClient client,
         string email,
-        string password,
-        string tenantCode)
+        string password)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/bff/login")
         {
-            Content = JsonContent.Create(new { Email = email, Password = password, TenantCode = tenantCode }),
+            Content = JsonContent.Create(new { Email = email, Password = password }),
         };
 
         request.Headers.Add("X-CSRF", "1");

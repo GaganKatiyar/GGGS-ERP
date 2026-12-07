@@ -19,7 +19,7 @@ internal sealed class AttendanceModel : IModuleModel
             entity.Property(punch => punch.Source).HasConversion<byte>();
             entity.Property(punch => punch.IpAddress).HasMaxLength(64);
             entity.Property(punch => punch.Note).HasMaxLength(200);
-            entity.HasIndex(punch => new { punch.TenantId, punch.EmployeeId, punch.PunchedAt }).HasDatabaseName("IX_AttendancePunch_TenantId_Employee_At");
+            entity.HasIndex(punch => new { punch.EmployeeId, punch.PunchedAt }).HasDatabaseName("IX_AttendancePunch_Employee_At");
             entity.Ignore(punch => punch.DomainEvents);
         });
 
@@ -29,11 +29,11 @@ internal sealed class AttendanceModel : IModuleModel
             entity.Property(day => day.ShiftName).HasMaxLength(100).IsRequired();
             entity.Property(day => day.Status).HasConversion<byte>();
             entity.Property(day => day.Note).HasMaxLength(200);
-            entity.HasIndex(day => new { day.TenantId, day.EmployeeId, day.Date })
-                .HasDatabaseName("UX_AttendanceDay_TenantId_Employee_Date")
+            entity.HasIndex(day => new { day.EmployeeId, day.Date })
+                .HasDatabaseName("UX_AttendanceDay_Employee_Date")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(day => new { day.TenantId, day.Date, day.Status }).HasDatabaseName("IX_AttendanceDay_TenantId_Date_Status");
+            entity.HasIndex(day => new { day.Date, day.Status }).HasDatabaseName("IX_AttendanceDay_Date_Status");
             entity.Ignore(day => day.DomainEvents);
         });
 
@@ -42,8 +42,8 @@ internal sealed class AttendanceModel : IModuleModel
             entity.ToTable("RegularizationRequest", Schema);
             entity.Property(request => request.Reason).HasMaxLength(300).IsRequired();
             entity.Property(request => request.Status).HasConversion<byte>();
-            entity.HasIndex(request => new { request.TenantId, request.EmployeeId, request.Date }).HasDatabaseName("IX_RegularizationRequest_TenantId_Employee_Date");
-            entity.HasIndex(request => new { request.TenantId, request.Status }).HasDatabaseName("IX_RegularizationRequest_TenantId_Status");
+            entity.HasIndex(request => new { request.EmployeeId, request.Date }).HasDatabaseName("IX_RegularizationRequest_Employee_Date");
+            entity.HasIndex(request => request.Status).HasDatabaseName("IX_RegularizationRequest_Status");
             entity.Ignore(request => request.DomainEvents);
         });
 
@@ -52,8 +52,8 @@ internal sealed class AttendanceModel : IModuleModel
             entity.ToTable("AttendanceDevice", Schema);
             entity.Property(device => device.Code).HasMaxLength(32).IsRequired();
             entity.Property(device => device.Name).HasMaxLength(100).IsRequired();
-            entity.HasIndex(device => new { device.TenantId, device.Code })
-                .HasDatabaseName("UX_AttendanceDevice_TenantId_Code")
+            entity.HasIndex(device => device.Code)
+                .HasDatabaseName("UX_AttendanceDevice_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(device => device.DomainEvents);
@@ -63,8 +63,8 @@ internal sealed class AttendanceModel : IModuleModel
         {
             entity.ToTable("AttendanceProfile", Schema);
             entity.Property(profile => profile.Modes).HasConversion<byte>();
-            entity.HasIndex(profile => new { profile.TenantId, profile.EmployeeId })
-                .HasDatabaseName("UX_AttendanceProfile_TenantId_Employee")
+            entity.HasIndex(profile => profile.EmployeeId)
+                .HasDatabaseName("UX_AttendanceProfile_Employee")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(profile => profile.DomainEvents);

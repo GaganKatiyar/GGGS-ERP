@@ -38,7 +38,7 @@ public sealed record RequisitionDetails(
 /// A requisition (spec §12): openings recruitment is working to fill, usually raised by an approved
 /// manpower request. Each hire counts against its openings; when they are all filled it closes.
 /// </summary>
-public sealed class Requisition : TenantAggregateRoot
+public sealed class Requisition : AuditedAggregateRoot
 {
     private Requisition()
     {
@@ -225,7 +225,7 @@ public enum PostingStatus
 }
 
 /// <summary>A job posting (spec §12): a requisition advertised on the internal job board, the careers page or both.</summary>
-public sealed class JobPosting : TenantAggregateRoot
+public sealed class JobPosting : AuditedAggregateRoot
 {
     private JobPosting()
     {
@@ -316,7 +316,7 @@ public sealed record CandidateDetails(
     string? Notes);
 
 /// <summary>A candidate (spec §12). One profile per person, found again by email or mobile.</summary>
-public sealed class Candidate : TenantAggregateRoot
+public sealed class Candidate : AuditedAggregateRoot
 {
     private Candidate()
     {
@@ -365,7 +365,7 @@ public sealed class Candidate : TenantAggregateRoot
     /// <summary>The employee record the candidate became, once hired.</summary>
     public Guid? EmployeeId { get; private set; }
 
-    /// <summary>Where the candidate's CV is stored (the tenant's file storage), when one was attached.</summary>
+    /// <summary>Where the candidate's CV is stored (the organisation's file storage), when one was attached.</summary>
     public string? CvStorageKey { get; private set; }
 
     /// <summary>The CV's file name as uploaded, for the download.</summary>
@@ -525,7 +525,7 @@ public sealed record StageChange(ApplicationStage Stage, DateTime At, Guid? ByEm
 /// A candidate's application to a requisition (spec §12), moving through the pipeline. The match score is
 /// a rule-based aid for recruiters; people make every decision (spec: AI must not decide hiring alone).
 /// </summary>
-public sealed class JobApplication : TenantAggregateRoot
+public sealed class JobApplication : AuditedAggregateRoot
 {
     private JobApplication()
     {
@@ -708,7 +708,7 @@ public enum InterviewStatus
 }
 
 /// <summary>An interview round (spec §12) with its panel.</summary>
-public sealed class Interview : TenantAggregateRoot
+public sealed class Interview : AuditedAggregateRoot
 {
     private Interview()
     {
@@ -793,7 +793,7 @@ public enum Recommendation
 }
 
 /// <summary>A panel member's feedback on an interview (spec §12): a 1-5 rating per criterion and a recommendation.</summary>
-public sealed class Scorecard : TenantAggregateRoot
+public sealed class Scorecard : AuditedAggregateRoot
 {
     private Scorecard()
     {
@@ -863,7 +863,7 @@ public enum OfferStatus
 public sealed record OfferTerms(decimal AnnualCtc, string Currency, DateOnly JoiningDate, string Designation, Guid? LevelId, DateOnly? ExpiresOn, string? Notes);
 
 /// <summary>An offer (spec §12): approved through the workflow, sent, then accepted or declined by the candidate.</summary>
-public sealed class Offer : TenantAggregateRoot
+public sealed class Offer : AuditedAggregateRoot
 {
     private Offer()
     {
@@ -1016,7 +1016,7 @@ public sealed class Offer : TenantAggregateRoot
 }
 
 /// <summary>A recruitment agency (spec §12) and the fee it charges on a hire's CTC.</summary>
-public sealed class Agency : TenantAggregateRoot
+public sealed class Agency : AuditedAggregateRoot
 {
     private Agency()
     {
@@ -1092,7 +1092,7 @@ public enum BgvHireRule
 /// reports. The overall status follows the checks: any failed check fails it; when every check is done it is
 /// clear, or discrepancy if any check found one; otherwise it is in progress once any check has started.
 /// </summary>
-public sealed class BackgroundCheck : TenantAggregateRoot
+public sealed class BackgroundCheck : AuditedAggregateRoot
 {
     public const int MaxReports = 20;
 
@@ -1257,7 +1257,7 @@ public enum ReferralStatus
 }
 
 /// <summary>An employee referral (spec §12), and the bonus it earns once the hire has stayed long enough.</summary>
-public sealed class Referral : TenantAggregateRoot
+public sealed class Referral : AuditedAggregateRoot
 {
     private Referral()
     {
@@ -1303,8 +1303,8 @@ public sealed class Referral : TenantAggregateRoot
     public void BonusAwarded() => Status = ReferralStatus.BonusAwarded;
 }
 
-/// <summary>The tenant's recruitment rules. One row per tenant, created with the defaults the first time it is saved.</summary>
-public sealed class RecruitmentSettings : TenantAggregateRoot
+/// <summary>The organisation's recruitment rules. One row per organisation, created with the defaults the first time it is saved.</summary>
+public sealed class RecruitmentSettings : AuditedAggregateRoot
 {
     private RecruitmentSettings()
     {

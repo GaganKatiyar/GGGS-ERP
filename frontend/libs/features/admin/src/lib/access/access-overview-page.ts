@@ -243,7 +243,7 @@ export class AccessOverviewPage {
     return rows;
   });
 
-  /** Every page the tenant's plan offers, against each role on its own. */
+  /** Every page the organisation's licence offers, against each role on its own. */
   protected readonly menuRows = computed<readonly MatrixRow[]>(() => {
     const everything = navigationFor({ hasPermission: () => true, hasFeature: this.hasFeature, hasEmployee: true });
     const byRole = this.roles().map((role) => {

@@ -20,7 +20,7 @@ public class DomainRuleException(string errorCode, string message)
 }
 
 /// <summary>
-/// The entity does not exist, or sits outside the caller's tenant or data scope. All three map to
+/// The entity does not exist, or sits outside the caller's data scope. Both map to
 /// HTTP 404 so the API never reveals that someone else's record exists.
 /// </summary>
 public sealed class NotFoundException(string entityType, object key)

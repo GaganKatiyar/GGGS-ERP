@@ -22,7 +22,7 @@ internal sealed class AssetModel : IModuleModel
             entity.Property(row => row.Tracking).HasConversion<byte>();
             entity.Property(row => row.TagPrefix).HasMaxLength(12);
             entity.Property(row => row.AssignableTo).HasConversion<int>();
-            entity.HasIndex(row => new { row.TenantId, row.Code }).HasDatabaseName("UX_Category_TenantId_Code").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.Code).HasDatabaseName("UX_Category_Code").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.EffectiveTagPrefix);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -34,7 +34,7 @@ internal sealed class AssetModel : IModuleModel
             entity.Property(row => row.Notes).HasMaxLength(500);
             entity.Property(row => row.Kind).HasConversion<byte>();
             entity.HasOne<InventoryPlace>().WithMany().HasForeignKey(row => row.ParentId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.ParentId }).HasDatabaseName("IX_Place_TenantId_Parent");
+            entity.HasIndex(row => row.ParentId).HasDatabaseName("IX_Place_Parent");
             entity.Ignore(row => row.TakesAssignments);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -48,7 +48,7 @@ internal sealed class AssetModel : IModuleModel
             entity.Property(row => row.ReorderLevel).HasPrecision(18, 2);
             entity.HasOne<AssetCategory>().WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<InventoryPlace>().WithMany().HasForeignKey(row => row.StorePlaceId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.StorePlaceId, row.Name }).HasDatabaseName("UX_StockItem_TenantId_Store_Name").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.StorePlaceId, row.Name }).HasDatabaseName("UX_StockItem_Store_Name").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.IsLow);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -65,7 +65,7 @@ internal sealed class AssetModel : IModuleModel
             entity.Property(row => row.InvoiceNumber).HasMaxLength(50);
             entity.Property(row => row.Note).HasMaxLength(500);
             entity.HasOne<StockItem>().WithMany().HasForeignKey(row => row.StockItemId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.StockItemId }).HasDatabaseName("IX_StockMovement_TenantId_Item");
+            entity.HasIndex(row => row.StockItemId).HasDatabaseName("IX_StockMovement_Item");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -89,11 +89,11 @@ internal sealed class AssetModel : IModuleModel
             entity.HasOne<AssetCategory>().WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<InventoryPlace>().WithMany().HasForeignKey(row => row.PlaceId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<InventoryPlace>().WithMany().HasForeignKey(row => row.StorePlaceId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.PlaceId }).HasDatabaseName("IX_Asset_TenantId_Place");
-            entity.HasIndex(row => new { row.TenantId, row.ClientId }).HasDatabaseName("IX_Asset_TenantId_Client");
-            entity.HasIndex(row => new { row.TenantId, row.Tag }).HasDatabaseName("UX_Asset_TenantId_Tag").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.AssignedEmployeeId }).HasDatabaseName("IX_Asset_TenantId_AssignedEmployee");
-            entity.HasIndex(row => new { row.TenantId, row.Status }).HasDatabaseName("IX_Asset_TenantId_Status");
+            entity.HasIndex(row => row.PlaceId).HasDatabaseName("IX_Asset_Place");
+            entity.HasIndex(row => row.ClientId).HasDatabaseName("IX_Asset_Client");
+            entity.HasIndex(row => row.Tag).HasDatabaseName("UX_Asset_Tag").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.AssignedEmployeeId).HasDatabaseName("IX_Asset_AssignedEmployee");
+            entity.HasIndex(row => row.Status).HasDatabaseName("IX_Asset_Status");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -104,7 +104,7 @@ internal sealed class AssetModel : IModuleModel
             entity.Property(row => row.Cost).HasPrecision(18, 2);
             entity.Property(row => row.Note).HasMaxLength(1000);
             entity.HasOne<Asset>().WithMany().HasForeignKey(row => row.AssetId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.AssetId }).HasDatabaseName("IX_AssetEvent_TenantId_Asset");
+            entity.HasIndex(row => row.AssetId).HasDatabaseName("IX_AssetEvent_Asset");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -115,7 +115,7 @@ internal sealed class AssetModel : IModuleModel
             entity.Property(row => row.Response).HasMaxLength(1000);
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.HasOne<AssetCategory>().WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("IX_Request_TenantId_Employee");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("IX_Request_Employee");
             entity.Ignore(row => row.DomainEvents);
         });
     }

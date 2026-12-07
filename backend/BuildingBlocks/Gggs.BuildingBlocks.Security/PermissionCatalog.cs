@@ -20,10 +20,10 @@ public sealed record PermissionDefinition
     /// </summary>
     public bool IsSensitive { get; init; }
 
-    /// <summary>Platform-only permissions are never offered to tenant roles.</summary>
+    /// <summary>Platform-only permissions are never offered to the organisation's roles.</summary>
     public bool IsPlatformOnly { get; init; }
 
-    /// <summary>When set, the permission is hidden unless the tenant's plan includes this feature.</summary>
+    /// <summary>When set, the permission is hidden unless the organisation's plan includes this feature.</summary>
     public string? FeatureCode { get; init; }
 }
 

@@ -26,7 +26,7 @@ public enum SignInFailureReason
     /// <summary>Correct, but the policy says it is too old.</summary>
     PasswordExpired = 5,
 
-    /// <summary>The tenant is suspended, provisioning or leaving.</summary>
+    /// <summary>The organisation is suspended, provisioning or leaving.</summary>
     TenantUnavailable = 7,
 }
 
@@ -177,7 +177,7 @@ public interface IUserRepository
     void Add(User user);
 }
 
-/// <summary>The current tenant's password policy, created on first use if they have never set one.</summary>
+/// <summary>The organisation's password policy, created on first use if they have never set one.</summary>
 public interface IPasswordPolicyRepository
 {
     Task<PasswordPolicy> GetAsync(CancellationToken cancellationToken = default);

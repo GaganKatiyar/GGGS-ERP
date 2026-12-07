@@ -17,7 +17,7 @@ public sealed record NotificationRequest(
     string? Link = null);
 
 /// <summary>
-/// Sends notifications through the tenant's templates (spec §108). Writes into the caller's unit of
+/// Sends notifications through the organisation's templates (spec §108). Writes into the caller's unit of
 /// work: the in-app rows and queued emails commit with whatever the caller saves next, so a
 /// notification never goes out for a change that was rolled back.
 /// </summary>
@@ -56,7 +56,7 @@ public sealed record EmailSendResult(bool Succeeded, string Message, string Conn
 /// The organisation's own way of sending, if it has set one up in Studio. A null result means none
 /// is set: email then goes through the system's sender, and text messages do not go at all.
 /// </summary>
-public interface ITenantMessageSender
+public interface IOrganisationMessageSender
 {
     Task<bool> SendsSmsAsync(CancellationToken cancellationToken = default);
 

@@ -5,7 +5,7 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Assets.Domain;
 
 /// <summary>A kind of asset (laptop, monitor, phone, access card) and how long it depreciates over.</summary>
-public sealed class AssetCategory : TenantAggregateRoot
+public sealed class AssetCategory : AuditedAggregateRoot
 {
     private AssetCategory()
     {
@@ -131,7 +131,7 @@ public sealed record AssetDetails(
 /// A company asset through its whole life (spec: assets): bought into stock, assigned and returned,
 /// sent for repair, and retired or written off - with straight-line book value along the way.
 /// </summary>
-public sealed class Asset : TenantAggregateRoot
+public sealed class Asset : AuditedAggregateRoot
 {
     private Asset()
     {
@@ -409,7 +409,7 @@ public enum AssetEventKind
 }
 
 /// <summary>One thing that happened to an asset - its history.</summary>
-public sealed class AssetEvent : TenantAggregateRoot
+public sealed class AssetEvent : AuditedAggregateRoot
 {
     private AssetEvent()
     {
@@ -450,7 +450,7 @@ public enum AssetRequestStatus
 }
 
 /// <summary>An employee asking for equipment: fulfilled by assigning an asset from stock.</summary>
-public sealed class AssetRequest : TenantAggregateRoot
+public sealed class AssetRequest : AuditedAggregateRoot
 {
     private AssetRequest()
     {
@@ -509,7 +509,7 @@ public sealed class AssetRequest : TenantAggregateRoot
     }
 }
 
-/// <summary>The categories every tenant starts with.</summary>
+/// <summary>The categories every installation starts with.</summary>
 public static class AssetDefaults
 {
     public static IReadOnlyList<(string Code, string Name, int Years, bool Serial)> Categories { get; } =

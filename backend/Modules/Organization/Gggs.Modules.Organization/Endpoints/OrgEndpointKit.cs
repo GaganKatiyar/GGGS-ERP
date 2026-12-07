@@ -152,7 +152,7 @@ internal static class OrgEndpointKit
         unit.ChangeCode(code);
     }
 
-    /// <summary>Refuses a reference to a record that does not exist in this tenant or is inactive.</summary>
+    /// <summary>Refuses a reference to a record that does not exist in this organisation or is inactive.</summary>
     public static async Task EnsureActiveAsync<T>(IQueryable<T> set, Guid? id, string field, CancellationToken cancellationToken)
         where T : OrgUnit
     {
@@ -161,7 +161,7 @@ internal static class OrgEndpointKit
             return;
         }
 
-        // The tenant filter applies here, so another tenant's id is simply "not found".
+        // An id that is not a unit here is simply "not found".
         if (!await set.AnyAsync(unit => unit.Id == id && unit.IsActive, cancellationToken))
         {
             throw new DomainRuleException("ORG_REFERENCE_INVALID", $"The selected {field} does not exist or is inactive.") { Context = new Dictionary<string, object?> { ["field"] = field } };

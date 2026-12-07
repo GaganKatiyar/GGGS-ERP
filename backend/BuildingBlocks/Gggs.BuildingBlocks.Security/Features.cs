@@ -1,11 +1,11 @@
 namespace Gggs.BuildingBlocks.Security;
 
 /// <summary>
-/// Licensable features: what a tenant's plan switches on (spec §114).
+/// Licensable features: what an organisation's plan switches on (spec §114).
 /// <para>
-/// One code per module group. A feature decides whether a module is <em>available</em> to a tenant
-/// at all; a permission then decides who inside the tenant may use it. The navigation hides what a
-/// tenant has not licensed, and the module's endpoints refuse it - the same pairing as permissions,
+/// One code per module group. A feature decides whether a module is <em>available</em> to an organisation
+/// at all; a permission then decides who inside the organisation may use it. The navigation hides what a
+/// organisation has not licensed, and the module's endpoints refuse it - the same pairing as permissions,
 /// for the same reason.
 /// </para>
 /// <para>

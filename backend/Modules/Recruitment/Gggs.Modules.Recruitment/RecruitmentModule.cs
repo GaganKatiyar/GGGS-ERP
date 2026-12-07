@@ -36,7 +36,6 @@ public sealed class RecruitmentModule : IModule
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ApproveOfferOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, RejectOfferOnRejection>();
         services.AddGggsEventConsumer<WorkflowSentBackIntegrationEvent, ReturnOfferOnSendBack>();
-        services.AddScoped<ReferralBonusSweep>();
         services.AddScoped<ReferralBonusJob>();
         services.AddHostedService<RecruitmentJobRegistration>();
     }

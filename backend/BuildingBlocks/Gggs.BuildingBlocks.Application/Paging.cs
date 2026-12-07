@@ -6,7 +6,7 @@ namespace Gggs.BuildingBlocks.Application;
 /// </summary>
 public record PageRequest
 {
-    /// <summary>Hard ceiling, so no caller can ask for a whole tenant in one response.</summary>
+    /// <summary>Hard ceiling, so no caller can ask for a whole table in one response.</summary>
     public const int MaxPageSize = 200;
 
     public const int DefaultPageSize = 25;

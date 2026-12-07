@@ -12,7 +12,7 @@ namespace Gggs.Modules.Identity.Domain.Sso;
 /// made here, not in the provider's directory.
 /// </para>
 /// </summary>
-public sealed class SsoProvider : TenantAggregateRoot
+public sealed class SsoProvider : AuditedAggregateRoot
 {
     private SsoProvider()
     {

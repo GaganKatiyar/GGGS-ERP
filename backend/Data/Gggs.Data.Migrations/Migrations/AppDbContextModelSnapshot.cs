@@ -35,9 +35,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateTime>("ProcessedDate")
                         .HasColumnType("datetime2(3)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("MessageId", "ConsumerName");
 
                     b.HasIndex("ProcessedDate")
@@ -93,20 +90,17 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
                     SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+
+                    b.HasIndex("PublishedDate")
+                        .HasDatabaseName("IX_OutboxMessage_PublishedDate");
 
                     b.HasIndex("OccurredDate", "Id")
                         .HasDatabaseName("CIX_OutboxMessage_OccurredDate");
 
                     SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("OccurredDate", "Id"));
-
-                    b.HasIndex("TenantId", "PublishedDate")
-                        .HasDatabaseName("IX_OutboxMessage_TenantId_PublishedDate");
 
                     b.HasIndex("Status", "NextAttemptDate", "OccurredDate")
                         .HasDatabaseName("IX_OutboxMessage_Pending")
@@ -175,9 +169,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("ToolName")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -188,22 +179,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("ConversationId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Action_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "UserId", "Status")
-                        .HasDatabaseName("IX_Action_TenantId_User_Status");
+                    b.HasIndex("UserId", "Status")
+                        .HasDatabaseName("IX_Action_User_Status");
 
                     b.ToTable("Action", "ai");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Ai.Domain.AiConversation", b =>
@@ -258,9 +239,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -274,20 +252,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Conversation_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "UserId", "LastActivityAt")
-                        .HasDatabaseName("IX_Conversation_TenantId_User_Activity");
+                    b.HasIndex("UserId", "LastActivityAt")
+                        .HasDatabaseName("IX_Conversation_User_Activity");
 
                     b.ToTable("Conversation", "ai");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Ai.Domain.AiMessage", b =>
@@ -340,29 +308,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int>("Sequence")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("ConversationId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ConversationId", "Sequence")
                         .IsUnique()
-                        .HasDatabaseName("UX_Message_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ConversationId", "Sequence")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Message_TenantId_Conversation_Sequence")
+                        .HasDatabaseName("UX_Message_Conversation_Sequence")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Message", "ai");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Ai.Domain.AiToolCall", b =>
@@ -409,9 +362,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<bool>("Succeeded")
                         .HasColumnType("bit");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("ToolName")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -419,22 +369,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("ConversationId");
-
-                    b.HasIndex("TenantId", "ConversationId")
-                        .HasDatabaseName("IX_ToolCall_TenantId_Conversation");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ToolCall_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("ConversationId")
+                        .HasDatabaseName("IX_ToolCall_Conversation");
 
                     b.ToTable("ToolCall", "ai");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Assets.Domain.Asset", b =>
@@ -559,9 +497,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Vendor")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -571,40 +506,28 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("AssignedEmployeeId")
+                        .HasDatabaseName("IX_Asset_AssignedEmployee");
 
                     b.HasIndex("CategoryId");
 
-                    b.HasIndex("PlaceId");
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("IX_Asset_Client");
+
+                    b.HasIndex("PlaceId")
+                        .HasDatabaseName("IX_Asset_Place");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Asset_Status");
 
                     b.HasIndex("StorePlaceId");
 
-                    b.HasIndex("TenantId", "AssignedEmployeeId")
-                        .HasDatabaseName("IX_Asset_TenantId_AssignedEmployee");
-
-                    b.HasIndex("TenantId", "ClientId")
-                        .HasDatabaseName("IX_Asset_TenantId_Client");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Tag")
                         .IsUnique()
-                        .HasDatabaseName("UX_Asset_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "PlaceId")
-                        .HasDatabaseName("IX_Asset_TenantId_Place");
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_Asset_TenantId_Status");
-
-                    b.HasIndex("TenantId", "Tag")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Asset_TenantId_Tag")
+                        .HasDatabaseName("UX_Asset_Tag")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Asset", "ast");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Assets.Domain.AssetCategory", b =>
@@ -671,30 +594,17 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(12)
                         .HasColumnType("nvarchar(12)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Tracking")
                         .HasColumnType("tinyint");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Category_TenantId_Code")
+                        .HasDatabaseName("UX_Category_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Category_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Category", "ast");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Assets.Domain.AssetEvent", b =>
@@ -755,27 +665,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("AssetId");
-
-                    b.HasIndex("TenantId", "AssetId")
-                        .HasDatabaseName("IX_AssetEvent_TenantId_Asset");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AssetEvent_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("AssetId")
+                        .HasDatabaseName("IX_AssetEvent_Asset");
 
                     b.ToTable("AssetEvent", "ast");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Assets.Domain.AssetRequest", b =>
@@ -837,27 +732,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("CategoryId");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_Request_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Request_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_Request_Employee");
 
                     b.ToTable("Request", "ast");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Assets.Domain.InventoryPlace", b =>
@@ -919,27 +801,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("ParentId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Place_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ParentId")
-                        .HasDatabaseName("IX_Place_TenantId_Parent");
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("IX_Place_Parent");
 
                     b.ToTable("Place", "ast");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Assets.Domain.StockItem", b =>
@@ -996,9 +863,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("StorePlaceId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -1006,26 +870,14 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("CategoryId");
 
-                    b.HasIndex("StorePlaceId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("StorePlaceId", "Name")
                         .IsUnique()
-                        .HasDatabaseName("UX_StockItem_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "StorePlaceId", "Name")
-                        .IsUnique()
-                        .HasDatabaseName("UX_StockItem_TenantId_Store_Name")
+                        .HasDatabaseName("UX_StockItem_Store_Name")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("StockItem", "ast");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Assets.Domain.StockMovement", b =>
@@ -1103,9 +955,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Target")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<decimal?>("UnitCost")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -1116,22 +965,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("StockItemId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_StockMovement_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "StockItemId")
-                        .HasDatabaseName("IX_StockMovement_TenantId_Item");
+                    b.HasIndex("StockItemId")
+                        .HasDatabaseName("IX_StockMovement_Item");
 
                     b.ToTable("StockMovement", "ast");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Attendance.Domain.AttendanceDay", b =>
@@ -1205,9 +1042,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("WorkedMinutes")
                         .HasColumnType("int");
 
@@ -1216,25 +1050,15 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Date", "Status")
+                        .HasDatabaseName("IX_AttendanceDay_Date_Status");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("EmployeeId", "Date")
                         .IsUnique()
-                        .HasDatabaseName("UX_AttendanceDay_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Date", "Status")
-                        .HasDatabaseName("IX_AttendanceDay_TenantId_Date_Status");
-
-                    b.HasIndex("TenantId", "EmployeeId", "Date")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AttendanceDay_TenantId_Employee_Date")
+                        .HasDatabaseName("UX_AttendanceDay_Employee_Date")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("AttendanceDay", "att");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Attendance.Domain.AttendanceDevice", b =>
@@ -1288,27 +1112,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_AttendanceDevice_TenantId_Code")
+                        .HasDatabaseName("UX_AttendanceDevice_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AttendanceDevice_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("AttendanceDevice", "att");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Attendance.Domain.AttendanceProfile", b =>
@@ -1352,27 +1163,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "EmployeeId")
+                    b.HasIndex("EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_AttendanceProfile_TenantId_Employee")
+                        .HasDatabaseName("UX_AttendanceProfile_Employee")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AttendanceProfile_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("AttendanceProfile", "att");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Attendance.Domain.AttendancePunch", b =>
@@ -1430,25 +1228,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Source")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AttendancePunch_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "PunchedAt")
-                        .HasDatabaseName("IX_AttendancePunch_TenantId_Employee_At");
+                    b.HasIndex("EmployeeId", "PunchedAt")
+                        .HasDatabaseName("IX_AttendancePunch_Employee_At");
 
                     b.ToTable("AttendancePunch", "att");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Attendance.Domain.RegularizationRequest", b =>
@@ -1506,31 +1291,18 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("WorkflowInstanceId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_RegularizationRequest_Status");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_RegularizationRequest_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_RegularizationRequest_TenantId_Status");
-
-                    b.HasIndex("TenantId", "EmployeeId", "Date")
-                        .HasDatabaseName("IX_RegularizationRequest_TenantId_Employee_Date");
+                    b.HasIndex("EmployeeId", "Date")
+                        .HasDatabaseName("IX_RegularizationRequest_Employee_Date");
 
                     b.ToTable("RegularizationRequest", "att");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Benefits.Domain.BenefitEnrollment", b =>
@@ -1602,33 +1374,18 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("WorkflowInstanceId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId", "PlanId")
+                        .HasDatabaseName("IX_BenefitEnrollment_Employee_Plan");
 
-                    b.HasIndex("PlanId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_BenefitEnrollment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "PlanId")
-                        .HasDatabaseName("IX_BenefitEnrollment_TenantId_Employee_Plan");
-
-                    b.HasIndex("TenantId", "PlanId", "Status")
-                        .HasDatabaseName("IX_BenefitEnrollment_TenantId_Plan_Status");
+                    b.HasIndex("PlanId", "Status")
+                        .HasDatabaseName("IX_BenefitEnrollment_Plan_Status");
 
                     b.ToTable("BenefitEnrollment", "ben");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Benefits.Domain.BenefitPlan", b =>
@@ -1734,30 +1491,17 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Type")
                         .HasColumnType("tinyint");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_BenefitPlan_TenantId_Code")
+                        .HasDatabaseName("UX_BenefitPlan_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_BenefitPlan_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("BenefitPlan", "ben");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Career.Domain.CareerPath", b =>
@@ -1811,25 +1555,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Track")
                         .HasColumnType("tinyint");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Path_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Path", "car");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Career.Domain.PromotionNomination", b =>
@@ -1919,31 +1650,18 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("WorkflowInstanceId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_Promotion_Employee");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_Promotion_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Promotion_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_Promotion_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Promotion_Status");
 
                     b.ToTable("Promotion", "car");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Career.Domain.SuccessionPlan", b =>
@@ -2003,25 +1721,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("VacancyRisk")
                         .HasColumnType("tinyint");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_SuccessionPlan_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("SuccessionPlan", "car");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Career.Domain.TalentAssessment", b =>
@@ -2078,25 +1783,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TalentAssessment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "AssessedOn")
-                        .HasDatabaseName("IX_TalentAssessment_TenantId_Employee_On");
+                    b.HasIndex("EmployeeId", "AssessedOn")
+                        .HasDatabaseName("IX_TalentAssessment_Employee_On");
 
                     b.ToTable("TalentAssessment", "car");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Client.Domain.Client", b =>
@@ -2234,39 +1926,24 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Website")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("PartnerId");
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Client_TenantId_Code")
+                        .HasDatabaseName("UX_Client_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Client_TenantId_Id");
+                    b.HasIndex("Name")
+                        .HasDatabaseName("IX_Client_Name");
 
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Name")
-                        .HasDatabaseName("IX_Client_TenantId_Name");
-
-                    b.HasIndex("TenantId", "PartnerId")
-                        .HasDatabaseName("IX_Client_TenantId_Partner");
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("IX_Client_Partner");
 
                     b.ToTable("Client", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Client.Domain.ClientContact", b =>
@@ -2351,31 +2028,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("IX_ClientContact_Client");
 
-                    b.HasIndex("ClientId");
-
-                    b.HasIndex("TenantId", "ClientId")
-                        .HasDatabaseName("IX_ClientContact_TenantId_Client");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ClientContact_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex(new[] { "TenantId", "ClientId" }, "UX_ClientContact_TenantId_Client_Primary")
+                    b.HasIndex(new[] { "ClientId" }, "UX_ClientContact_Client_Primary")
                         .IsUnique()
                         .HasFilter("[IsPrimary] = 1 AND [IsDeleted] = 0");
 
                     b.ToTable("ClientContact", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Client.Domain.Partner", b =>
@@ -2462,27 +2124,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Partner_TenantId_Code")
+                        .HasDatabaseName("UX_Partner_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Partner_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Partner", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Compensation.Domain.CompensationCycle", b =>
@@ -2539,22 +2188,9 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CompensationCycle_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("CompensationCycle", "comp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Compensation.Domain.CompensationRevision", b =>
@@ -2652,9 +2288,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Type")
                         .HasColumnType("tinyint");
 
@@ -2663,25 +2296,13 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CycleId")
+                        .HasDatabaseName("IX_CompensationRevision_Cycle");
 
-                    b.HasIndex("CycleId");
-
-                    b.HasIndex("TenantId", "CycleId")
-                        .HasDatabaseName("IX_CompensationRevision_TenantId_Cycle");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CompensationRevision_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "EffectiveDate")
-                        .HasDatabaseName("IX_CompensationRevision_TenantId_Employee_Date");
+                    b.HasIndex("EmployeeId", "EffectiveDate")
+                        .HasDatabaseName("IX_CompensationRevision_Employee_Date");
 
                     b.ToTable("CompensationRevision", "comp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Compensation.Domain.EquityGrant", b =>
@@ -2760,9 +2381,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<decimal>("Units")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -2778,20 +2396,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_EquityGrant_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EquityGrant_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_EquityGrant_Employee");
 
                     b.ToTable("EquityGrant", "comp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Compensation.Domain.SalaryBand", b =>
@@ -2856,27 +2464,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("LevelId", "Currency", "EffectiveFrom")
                         .IsUnique()
-                        .HasDatabaseName("UX_SalaryBand_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "LevelId", "Currency", "EffectiveFrom")
-                        .IsUnique()
-                        .HasDatabaseName("UX_SalaryBand_TenantId_Level_Currency_From")
+                        .HasDatabaseName("UX_SalaryBand_Level_Currency_From")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("SalaryBand", "comp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Compensation.Domain.VariablePayAward", b =>
@@ -2949,9 +2544,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Type")
                         .HasColumnType("tinyint");
 
@@ -2960,20 +2552,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_VariablePayAward_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "PayoutMonth")
-                        .HasDatabaseName("IX_VariablePayAward_TenantId_Employee_Month");
+                    b.HasIndex("EmployeeId", "PayoutMonth")
+                        .HasDatabaseName("IX_VariablePayAward_Employee_Month");
 
                     b.ToTable("VariablePayAward", "comp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Compliance.Domain.ComplianceFiling", b =>
@@ -3063,32 +2645,17 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("ObligationId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ObligationId", "PeriodStart")
                         .IsUnique()
-                        .HasDatabaseName("UX_ComplianceFiling_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ObligationId", "PeriodStart")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ComplianceFiling_TenantId_Obligation_Period")
+                        .HasDatabaseName("UX_ComplianceFiling_Obligation_Period")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Status", "DueDate")
-                        .HasDatabaseName("IX_ComplianceFiling_TenantId_Status_Due");
+                    b.HasIndex("Status", "DueDate")
+                        .HasDatabaseName("IX_ComplianceFiling_Status_Due");
 
                     b.ToTable("ComplianceFiling", "cmp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Compliance.Domain.ComplianceObligation", b =>
@@ -3162,27 +2729,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_ComplianceObligation_TenantId_Code")
+                        .HasDatabaseName("UX_ComplianceObligation_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ComplianceObligation_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ComplianceObligation", "cmp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Compliance.Domain.ComplianceRegistration", b =>
@@ -3265,25 +2819,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("nvarchar(16)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "ExpiresOn")
-                        .HasDatabaseName("IX_ComplianceRegistration_TenantId_Expires");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ComplianceRegistration_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("ExpiresOn")
+                        .HasDatabaseName("IX_ComplianceRegistration_Expires");
 
                     b.ToTable("ComplianceRegistration", "cmp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Compliance.Domain.StatutoryRule", b =>
@@ -3364,9 +2905,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Type")
                         .HasColumnType("tinyint");
 
@@ -3375,25 +2913,15 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Code", "Version")
                         .IsUnique()
-                        .HasDatabaseName("UX_StatutoryRule_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Code", "Version")
-                        .IsUnique()
-                        .HasDatabaseName("UX_StatutoryRule_TenantId_Code_Version")
+                        .HasDatabaseName("UX_StatutoryRule_Code_Version")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Type", "StateCode", "EffectiveFrom")
-                        .HasDatabaseName("IX_StatutoryRule_TenantId_Type_State");
+                    b.HasIndex("Type", "StateCode", "EffectiveFrom")
+                        .HasDatabaseName("IX_StatutoryRule_Type_State");
 
                     b.ToTable("StatutoryRule", "cmp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Contract.Domain.Contract", b =>
@@ -3492,9 +3020,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<DateOnly?>("TerminatedOn")
                         .HasColumnType("date");
 
@@ -3519,30 +3044,20 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("IX_Contract_Client");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Contract_Number")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("ParentContractId");
 
-                    b.HasIndex("TenantId", "ClientId")
-                        .HasDatabaseName("IX_Contract_TenantId_Client");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Contract_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Contract_TenantId_Number")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Status", "EndDate")
-                        .HasDatabaseName("IX_Contract_TenantId_Status_EndDate");
+                    b.HasIndex("Status", "EndDate")
+                        .HasDatabaseName("IX_Contract_Status_EndDate");
 
                     b.ToTable("Contract", "ctr");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmActivity", b =>
@@ -3610,9 +3125,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(2000)
@@ -3620,29 +3132,19 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CompanyId")
+                        .HasDatabaseName("IX_Activity_Company");
 
-                    b.HasIndex("TenantId", "CompanyId")
-                        .HasDatabaseName("IX_Activity_TenantId_Company");
+                    b.HasIndex("LeadId")
+                        .HasDatabaseName("IX_Activity_Lead");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Activity_TenantId_Id");
+                    b.HasIndex("AssigneeEmployeeId", "Done")
+                        .HasDatabaseName("IX_Activity_Assignee");
 
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "LeadId")
-                        .HasDatabaseName("IX_Activity_TenantId_Lead");
-
-                    b.HasIndex("TenantId", "AssigneeEmployeeId", "Done")
-                        .HasDatabaseName("IX_Activity_TenantId_Assignee");
-
-                    b.HasIndex("TenantId", "DealId", "At")
-                        .HasDatabaseName("IX_Activity_TenantId_Deal");
+                    b.HasIndex("DealId", "At")
+                        .HasDatabaseName("IX_Activity_Deal");
 
                     b.ToTable("Activity", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmAudience", b =>
@@ -3694,22 +3196,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Audience_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Audience", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmAudiencePerson", b =>
@@ -3774,27 +3263,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Source")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("AudienceId", "Email")
                         .IsUnique()
-                        .HasDatabaseName("UX_AudiencePerson_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "AudienceId", "Email")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AudiencePerson_TenantId_Audience_Email")
+                        .HasDatabaseName("UX_AudiencePerson_Audience_Email")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("AudiencePerson", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmCampaign", b =>
@@ -3866,25 +3342,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Type")
                         .HasColumnType("tinyint");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Campaign_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Campaign", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmCampaignMessage", b =>
@@ -3967,33 +3430,20 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid?>("TemplateId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Timing")
                         .HasColumnType("tinyint");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "CampaignId")
+                    b.HasIndex("CampaignId")
                         .IsUnique()
-                        .HasDatabaseName("UX_CampaignMessage_TenantId_Campaign")
+                        .HasDatabaseName("UX_CampaignMessage_Campaign")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CampaignMessage_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "State")
-                        .HasDatabaseName("IX_CampaignMessage_TenantId_State");
+                    b.HasIndex("State")
+                        .HasDatabaseName("IX_CampaignMessage_State");
 
                     b.ToTable("CampaignMessage", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmCampaignRecipient", b =>
@@ -4092,9 +3542,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Token")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -4105,31 +3552,21 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("SentAt")
+                        .HasDatabaseName("IX_CampaignRecipient_SentAt");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Token")
+                        .HasDatabaseName("IX_CampaignRecipient_Token");
+
+                    b.HasIndex("CampaignId", "Email")
                         .IsUnique()
-                        .HasDatabaseName("UX_CampaignRecipient_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "SentAt")
-                        .HasDatabaseName("IX_CampaignRecipient_TenantId_SentAt");
-
-                    b.HasIndex("TenantId", "Token")
-                        .HasDatabaseName("IX_CampaignRecipient_TenantId_Token");
-
-                    b.HasIndex("TenantId", "CampaignId", "Email")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CampaignRecipient_TenantId_Campaign_Email")
+                        .HasDatabaseName("UX_CampaignRecipient_Campaign_Email")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "CampaignId", "Status")
-                        .HasDatabaseName("IX_CampaignRecipient_TenantId_Campaign_Status");
+                    b.HasIndex("CampaignId", "Status")
+                        .HasDatabaseName("IX_CampaignRecipient_Campaign_Status");
 
                     b.ToTable("CampaignRecipient", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmCompany", b =>
@@ -4224,34 +3661,21 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("IX_Company_Client");
 
-                    b.HasIndex("TenantId", "ClientId")
-                        .HasDatabaseName("IX_Company_TenantId_Client");
+                    b.HasIndex("Domain")
+                        .HasDatabaseName("IX_Company_Domain");
 
-                    b.HasIndex("TenantId", "Domain")
-                        .HasDatabaseName("IX_Company_TenantId_Domain");
+                    b.HasIndex("NameKey")
+                        .HasDatabaseName("IX_Company_NameKey");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Company_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "NameKey")
-                        .HasDatabaseName("IX_Company_TenantId_NameKey");
-
-                    b.HasIndex("TenantId", "OwnerEmployeeId")
-                        .HasDatabaseName("IX_Company_TenantId_Owner");
+                    b.HasIndex("OwnerEmployeeId")
+                        .HasDatabaseName("IX_Company_Owner");
 
                     b.ToTable("Company", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmContact", b =>
@@ -4309,32 +3733,19 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CompanyId")
+                        .HasDatabaseName("IX_Contact_Company");
 
-                    b.HasIndex("TenantId", "CompanyId")
-                        .HasDatabaseName("IX_Contact_TenantId_Company");
-
-                    b.HasIndex("TenantId", "Email")
-                        .HasDatabaseName("IX_Contact_TenantId_Email");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Contact_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("Email")
+                        .HasDatabaseName("IX_Contact_Email");
 
                     b.ToTable("Contact", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmDeal", b =>
@@ -4442,34 +3853,21 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("StageId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("BookingId")
+                        .HasDatabaseName("IX_Deal_Booking");
 
-                    b.HasIndex("TenantId", "BookingId")
-                        .HasDatabaseName("IX_Deal_TenantId_Booking");
+                    b.HasIndex("CompanyId")
+                        .HasDatabaseName("IX_Deal_Company");
 
-                    b.HasIndex("TenantId", "CompanyId")
-                        .HasDatabaseName("IX_Deal_TenantId_Company");
+                    b.HasIndex("OwnerEmployeeId")
+                        .HasDatabaseName("IX_Deal_Owner");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Deal_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "OwnerEmployeeId")
-                        .HasDatabaseName("IX_Deal_TenantId_Owner");
-
-                    b.HasIndex("TenantId", "StageId")
-                        .HasDatabaseName("IX_Deal_TenantId_Stage");
+                    b.HasIndex("StageId")
+                        .HasDatabaseName("IX_Deal_Stage");
 
                     b.ToTable("Deal", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmEmailTemplate", b =>
@@ -4530,22 +3928,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmailTemplate_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("EmailTemplate", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmEstimate", b =>
@@ -4605,9 +3990,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Version")
                         .HasColumnType("int");
 
@@ -4616,22 +3998,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("DealId", "Version")
                         .IsUnique()
-                        .HasDatabaseName("UX_Estimate_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "DealId", "Version")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Estimate_TenantId_Deal_Version")
+                        .HasDatabaseName("UX_Estimate_Deal_Version")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Estimate", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmHandover", b =>
@@ -4693,27 +4065,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "DealId")
+                    b.HasIndex("DealId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Handover_TenantId_Deal")
+                        .HasDatabaseName("UX_Handover_Deal")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Handover_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Handover", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmLead", b =>
@@ -4800,35 +4159,22 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CampaignId")
+                        .HasDatabaseName("IX_Lead_Campaign");
 
-                    b.HasIndex("TenantId", "CampaignId")
-                        .HasDatabaseName("IX_Lead_TenantId_Campaign");
+                    b.HasIndex("CompanyId")
+                        .HasDatabaseName("IX_Lead_Company");
 
-                    b.HasIndex("TenantId", "CompanyId")
-                        .HasDatabaseName("IX_Lead_TenantId_Company");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Lead_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status", "OwnerEmployeeId")
-                        .HasDatabaseName("IX_Lead_TenantId_Status_Owner");
+                    b.HasIndex("Status", "OwnerEmployeeId")
+                        .HasDatabaseName("IX_Lead_Status_Owner");
 
                     b.ToTable("Lead", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmMarketingSettings", b =>
@@ -4873,27 +4219,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_MarketingSettings_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_MarketingSettings_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("MarketingSettings", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmPresalesRequest", b =>
@@ -4953,9 +4281,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -4963,20 +4288,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "DealId")
-                        .HasDatabaseName("IX_PresalesRequest_TenantId_Deal");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_PresalesRequest_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("DealId")
+                        .HasDatabaseName("IX_PresalesRequest_Deal");
 
                     b.ToTable("PresalesRequest", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmProposal", b =>
@@ -5043,9 +4358,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Terms")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -5066,22 +4378,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("DealId", "Version")
                         .IsUnique()
-                        .HasDatabaseName("UX_Proposal_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "DealId", "Version")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Proposal_TenantId_Deal_Version")
+                        .HasDatabaseName("UX_Proposal_Deal_Version")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Proposal", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmScoringRule", b =>
@@ -5136,9 +4438,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Value")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -5146,20 +4445,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ScoringRule_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "SortOrder")
-                        .HasDatabaseName("IX_ScoringRule_TenantId_SortOrder");
+                    b.HasIndex("SortOrder")
+                        .HasDatabaseName("IX_ScoringRule_SortOrder");
 
                     b.ToTable("ScoringRule", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmSequence", b =>
@@ -5211,22 +4500,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(12000)
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Sequence_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Sequence", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmSequenceEnrollment", b =>
@@ -5279,28 +4555,15 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("LeadId")
+                        .HasDatabaseName("IX_SequenceEnrollment_Lead");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_SequenceEnrollment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "LeadId")
-                        .HasDatabaseName("IX_SequenceEnrollment_TenantId_Lead");
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_SequenceEnrollment_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_SequenceEnrollment_Status");
 
                     b.ToTable("SequenceEnrollment", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmSettings", b =>
@@ -5353,27 +4616,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CrmSettings_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Settings_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Settings", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmStage", b =>
@@ -5430,25 +4675,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Stage_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "SortOrder")
-                        .HasDatabaseName("IX_Stage_TenantId_SortOrder");
+                    b.HasIndex("SortOrder")
+                        .HasDatabaseName("IX_Stage_SortOrder");
 
                     b.ToTable("Stage", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmSuppression", b =>
@@ -5495,9 +4727,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Value")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -5505,22 +4734,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Value")
                         .IsUnique()
-                        .HasDatabaseName("UX_Suppression_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Value")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Suppression_TenantId_Value")
+                        .HasDatabaseName("UX_Suppression_Value")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Suppression", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Crm.Domain.CrmTarget", b =>
@@ -5568,30 +4787,17 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Year")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Year", "Quarter", "OwnerEmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Target_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Year", "Quarter", "OwnerEmployeeId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Target_TenantId_Quarter_Owner")
+                        .HasDatabaseName("UX_Target_Quarter_Owner")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Target", "crm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Documents.Domain.Document", b =>
@@ -5650,9 +4856,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Source")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -5660,26 +4863,16 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("DocumentTypeId");
 
-                    b.HasIndex("TenantId", "ExpiresOn")
-                        .HasDatabaseName("IX_Document_TenantId_ExpiresOn")
+                    b.HasIndex("ExpiresOn")
+                        .HasDatabaseName("IX_Document_ExpiresOn")
                         .HasFilter("[ExpiresOn] IS NOT NULL");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Document_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "OwnerType", "OwnerId", "IsActive")
-                        .HasDatabaseName("IX_Document_TenantId_Owner");
+                    b.HasIndex("OwnerType", "OwnerId", "IsActive")
+                        .HasDatabaseName("IX_Document_Owner");
 
                     b.ToTable("Document", "doc");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Documents.Domain.DocumentSignature", b =>
@@ -5749,33 +4942,18 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("VersionNumber")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("DocumentId")
+                        .HasDatabaseName("IX_DocumentSignature_DocumentId");
 
-                    b.HasIndex("DocumentId");
-
-                    b.HasIndex("TenantId", "DocumentId")
-                        .HasDatabaseName("IX_DocumentSignature_TenantId_DocumentId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_DocumentSignature_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "SignerEmployeeId", "Status")
-                        .HasDatabaseName("IX_DocumentSignature_TenantId_Signer");
+                    b.HasIndex("SignerEmployeeId", "Status")
+                        .HasDatabaseName("IX_DocumentSignature_Signer");
 
                     b.ToTable("DocumentSignature", "doc");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Documents.Domain.DocumentTemplate", b =>
@@ -5834,29 +5012,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_DocumentTemplate_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("DocumentTypeId");
 
-                    b.HasIndex("TenantId", "Code")
-                        .IsUnique()
-                        .HasDatabaseName("UX_DocumentTemplate_TenantId_Code")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_DocumentTemplate_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("DocumentTemplate", "doc");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Documents.Domain.DocumentType", b =>
@@ -5916,27 +5081,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_DocumentType_TenantId_Code")
+                        .HasDatabaseName("UX_DocumentType_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_DocumentType_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("DocumentType", "doc");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Documents.Domain.DocumentVersion", b =>
@@ -6007,29 +5159,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("DocumentId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("DocumentId", "Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_DocumentVersion_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "DocumentId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_DocumentVersion_TenantId_Document_Number")
+                        .HasDatabaseName("UX_DocumentVersion_Document_Number")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("DocumentVersion", "doc");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Employee.Domain.EmergencyContact", b =>
@@ -6092,27 +5229,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("EmployeeId");
-
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_EmergencyContact_TenantId_EmployeeId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmergencyContact_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_EmergencyContact_EmployeeId");
 
                     b.ToTable("EmergencyContact", "emp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Employee.Domain.Employee", b =>
@@ -6302,9 +5424,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -6315,36 +5434,26 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("DisplayName")
+                        .HasDatabaseName("IX_Employee_DisplayName");
 
-                    b.HasIndex("TenantId", "DisplayName")
-                        .HasDatabaseName("IX_Employee_TenantId_DisplayName");
-
-                    b.HasIndex("TenantId", "EmployeeCode")
+                    b.HasIndex("EmployeeCode")
                         .IsUnique()
-                        .HasDatabaseName("UX_Employee_TenantId_EmployeeCode")
+                        .HasDatabaseName("UX_Employee_EmployeeCode")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ManagerEmployeeId")
+                        .HasDatabaseName("IX_Employee_ManagerEmployeeId");
+
+                    b.HasIndex("OfficialEmail")
                         .IsUnique()
-                        .HasDatabaseName("UX_Employee_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ManagerEmployeeId")
-                        .HasDatabaseName("IX_Employee_TenantId_ManagerEmployeeId");
-
-                    b.HasIndex("TenantId", "OfficialEmail")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Employee_TenantId_OfficialEmail")
+                        .HasDatabaseName("UX_Employee_OfficialEmail")
                         .HasFilter("[OfficialEmail] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "DepartmentId", "Status")
-                        .HasDatabaseName("IX_Employee_TenantId_DepartmentId");
+                    b.HasIndex("DepartmentId", "Status")
+                        .HasDatabaseName("IX_Employee_DepartmentId");
 
                     b.ToTable("Employee", "emp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Employee.Domain.EmployeeDependent", b =>
@@ -6402,27 +5511,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("EmployeeId");
-
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_EmployeeDependent_TenantId_EmployeeId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmployeeDependent_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_EmployeeDependent_EmployeeId");
 
                     b.ToTable("EmployeeDependent", "emp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Employee.Domain.EmployeeEducation", b =>
@@ -6487,27 +5581,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int?>("StartYear")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("EmployeeId");
-
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_EmployeeEducation_TenantId_EmployeeId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmployeeEducation_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_EmployeeEducation_EmployeeId");
 
                     b.ToTable("EmployeeEducation", "emp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Employee.Domain.EmployeeWorkExperience", b =>
@@ -6564,9 +5643,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -6577,22 +5653,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("EmployeeId");
-
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_EmployeeWorkExperience_TenantId_EmployeeId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmployeeWorkExperience_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_EmployeeWorkExperience_EmployeeId");
 
                     b.ToTable("EmployeeWorkExperience", "emp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Employee.Domain.EmploymentRecord", b =>
@@ -6685,9 +5749,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("WorkModeCode")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -6695,27 +5756,15 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("EmployeeId");
-
-                    b.HasIndex("TenantId", "EmployeeId")
+                    b.HasIndex("EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_EmploymentRecord_TenantId_EmployeeId_Open")
+                        .HasDatabaseName("UX_EmploymentRecord_EmployeeId_Open")
                         .HasFilter("[EffectiveTo] IS NULL AND [IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmploymentRecord_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "EffectiveFrom")
-                        .HasDatabaseName("IX_EmploymentRecord_TenantId_EmployeeId_EffectiveFrom");
+                    b.HasIndex("EmployeeId", "EffectiveFrom")
+                        .HasDatabaseName("IX_EmploymentRecord_EmployeeId_EffectiveFrom");
 
                     b.ToTable("EmploymentRecord", "emp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Employee.Domain.HireDraft", b =>
@@ -6773,25 +5822,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int>("Step")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_HireDraft_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ModifiedDate")
-                        .HasDatabaseName("IX_HireDraft_TenantId_Modified");
+                    b.HasIndex("ModifiedDate")
+                        .HasDatabaseName("IX_HireDraft_Modified");
 
                     b.ToTable("HireDraft", "emp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Engagement.Domain.CelebrationWish", b =>
@@ -6853,33 +5889,20 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("SentByUserId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Years")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Kind", "OccurredOn")
+                        .HasDatabaseName("IX_CelebrationWish_Kind_Day");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("EmployeeId", "Kind", "OccurredOn")
                         .IsUnique()
-                        .HasDatabaseName("UX_CelebrationWish_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Kind", "OccurredOn")
-                        .HasDatabaseName("IX_CelebrationWish_TenantId_Kind_Day");
-
-                    b.HasIndex("TenantId", "EmployeeId", "Kind", "OccurredOn")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CelebrationWish_TenantId_Employee_Kind_Day")
+                        .HasDatabaseName("UX_CelebrationWish_Employee_Kind_Day")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("CelebrationWish", "eng");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Engagement.Domain.FeatureBanner", b =>
@@ -6966,9 +5989,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateOnly>("StartsOn")
                         .HasColumnType("date");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -6976,20 +5996,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_FeatureBanner_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "IsPublished", "StartsOn")
-                        .HasDatabaseName("IX_FeatureBanner_TenantId_Published_StartsOn");
+                    b.HasIndex("IsPublished", "StartsOn")
+                        .HasDatabaseName("IX_FeatureBanner_Published_StartsOn");
 
                     b.ToTable("FeatureBanner", "eng");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Engagement.Domain.Survey", b =>
@@ -7057,9 +6067,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -7067,20 +6074,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Survey_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_Survey_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Survey_Status");
 
                     b.ToTable("Survey", "eng");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Engagement.Domain.SurveyInvitation", b =>
@@ -7130,32 +6127,17 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("SurveyId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_SurveyInvitation_Employee");
 
-                    b.HasIndex("SurveyId");
-
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_SurveyInvitation_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("SurveyId", "EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_SurveyInvitation_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "SurveyId", "EmployeeId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_SurveyInvitation_TenantId_Survey_Employee")
+                        .HasDatabaseName("UX_SurveyInvitation_Survey_Employee")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("SurveyInvitation", "eng");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Engagement.Domain.SurveyResponse", b =>
@@ -7206,27 +6188,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("SurveyId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("SurveyId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_SurveyResponse_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "SurveyId")
-                        .HasDatabaseName("IX_SurveyResponse_TenantId_Survey");
+                    b.HasIndex("SurveyId")
+                        .HasDatabaseName("IX_SurveyResponse_Survey");
 
                     b.ToTable("SurveyResponse", "eng");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Expense.Domain.ExpenseCategory", b =>
@@ -7282,27 +6249,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Category_TenantId_Code")
+                        .HasDatabaseName("UX_Category_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Category_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Category", "exp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Expense.Domain.ExpenseClaim", b =>
@@ -7375,9 +6329,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateTime?>("SubmittedDate")
                         .HasColumnType("datetime2(3)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -7395,28 +6346,18 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_Claim_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Claim_TenantId_Number")
+                        .HasDatabaseName("UX_Claim_Number")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "TravelRequestId")
-                        .HasDatabaseName("IX_Claim_TenantId_TravelRequest");
+                    b.HasIndex("TravelRequestId")
+                        .HasDatabaseName("IX_Claim_TravelRequest");
 
-                    b.HasIndex("TenantId", "EmployeeId", "Status")
-                        .HasDatabaseName("IX_Claim_TenantId_Employee_Status");
+                    b.HasIndex("EmployeeId", "Status")
+                        .HasDatabaseName("IX_Claim_Employee_Status");
 
                     b.ToTable("Claim", "exp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Expense.Domain.ExpenseLine", b =>
@@ -7490,29 +6431,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("CategoryId");
 
-                    b.HasIndex("ClaimId");
-
-                    b.HasIndex("TenantId", "ClaimId")
-                        .HasDatabaseName("IX_Line_TenantId_Claim");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Line_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("ClaimId")
+                        .HasDatabaseName("IX_Line_Claim");
 
                     b.ToTable("Line", "exp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Expense.Domain.TravelRequest", b =>
@@ -7605,9 +6531,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("ToCity")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -7618,25 +6541,15 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_TravelRequest_Employee");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_TravelRequest_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_TravelRequest_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TravelRequest_TenantId_Number")
+                        .HasDatabaseName("UX_TravelRequest_Number")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("TravelRequest", "exp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Helpdesk.Domain.HelpdeskCategory", b =>
@@ -7711,29 +6624,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Category_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("DefaultTeamId");
 
-                    b.HasIndex("TenantId", "Code")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Category_TenantId_Code")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Category_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Category", "hd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Helpdesk.Domain.HelpdeskRequestType", b =>
@@ -7803,31 +6703,16 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid?>("TeamId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("CategoryId");
 
                     b.HasIndex("TeamId");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("CategoryId", "Name")
                         .IsUnique()
-                        .HasDatabaseName("UX_RequestType_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "CategoryId", "Name")
-                        .IsUnique()
-                        .HasDatabaseName("UX_RequestType_TenantId_Category_Name")
+                        .HasDatabaseName("UX_RequestType_Category_Name")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("RequestType", "hd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Helpdesk.Domain.HelpdeskTeam", b =>
@@ -7884,27 +6769,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Name")
                         .IsUnique()
-                        .HasDatabaseName("UX_Team_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Name")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Team_TenantId_Name")
+                        .HasDatabaseName("UX_Team_Name")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Team", "hd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Helpdesk.Domain.KnowledgeArticle", b =>
@@ -7960,9 +6832,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -7976,22 +6845,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("CategoryId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_KnowledgeArticle_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "IsPublished")
-                        .HasDatabaseName("IX_KnowledgeArticle_TenantId_Published");
+                    b.HasIndex("IsPublished")
+                        .HasDatabaseName("IX_KnowledgeArticle_Published");
 
                     b.ToTable("KnowledgeArticle", "hd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Helpdesk.Domain.Ticket", b =>
@@ -8137,45 +6996,32 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid?>("TeamId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("ApproverEmployeeId")
+                        .HasDatabaseName("IX_Ticket_Approver");
+
+                    b.HasIndex("AssigneeEmployeeId")
+                        .HasDatabaseName("IX_Ticket_Assignee");
 
                     b.HasIndex("CategoryId");
 
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Ticket_Number")
+                        .HasFilter("[IsDeleted] = 0");
+
                     b.HasIndex("RequestTypeId");
+
+                    b.HasIndex("RequesterEmployeeId")
+                        .HasDatabaseName("IX_Ticket_Requester");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Ticket_Status");
 
                     b.HasIndex("TeamId");
 
-                    b.HasIndex("TenantId", "ApproverEmployeeId")
-                        .HasDatabaseName("IX_Ticket_TenantId_Approver");
-
-                    b.HasIndex("TenantId", "AssigneeEmployeeId")
-                        .HasDatabaseName("IX_Ticket_TenantId_Assignee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Ticket_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Ticket_TenantId_Number")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "RequesterEmployeeId")
-                        .HasDatabaseName("IX_Ticket_TenantId_Requester");
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_Ticket_TenantId_Status");
-
                     b.ToTable("Ticket", "hd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Helpdesk.Domain.TicketAttachment", b =>
@@ -8231,9 +7077,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid>("TicketId")
                         .HasColumnType("uniqueidentifier");
 
@@ -8242,22 +7085,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TicketId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TicketAttachment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "TicketId")
-                        .HasDatabaseName("IX_TicketAttachment_TenantId_Ticket");
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("IX_TicketAttachment_Ticket");
 
                     b.ToTable("TicketAttachment", "hd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Helpdesk.Domain.TicketComment", b =>
@@ -8306,30 +7137,15 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid>("TicketId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TicketId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TicketComment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "TicketId")
-                        .HasDatabaseName("IX_TicketComment_TenantId_Ticket");
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("IX_TicketComment_Ticket");
 
                     b.ToTable("TicketComment", "hd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Identity.Domain.ApiKeys.ApiKey", b =>
@@ -8397,29 +7213,16 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("ServiceUserId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Prefix")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ApiKey_Prefix")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("ServiceUserId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ApiKey_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Prefix")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ApiKey_TenantId_Prefix")
-                        .HasFilter("[IsDeleted] = 0");
-
                     b.ToTable("ApiKey", "iam");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Identity.Domain.Roles.Role", b =>
@@ -8484,27 +7287,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("NormalizedName")
                         .IsUnique()
-                        .HasDatabaseName("UX_Role_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "NormalizedName")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Role_TenantId_NormalizedName")
+                        .HasDatabaseName("UX_Role_NormalizedName")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Role", "iam");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Identity.Domain.Roles.UserRole", b =>
@@ -8558,9 +7348,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte?>("ScopeType")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -8572,28 +7359,18 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("IX_UserRole_RoleId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_UserRole_TenantId_Id");
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_UserRole_UserId");
 
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "RoleId")
-                        .HasDatabaseName("IX_UserRole_TenantId_RoleId");
-
-                    b.HasIndex("TenantId", "UserId")
-                        .HasDatabaseName("IX_UserRole_TenantId_UserId");
-
-                    b.HasIndex("TenantId", "UserId", "RoleId", "ScopeType", "ScopeId")
+                    b.HasIndex("UserId", "RoleId", "ScopeType", "ScopeId")
                         .IsUnique()
                         .HasDatabaseName("UX_UserRole_Assignment")
                         .HasFilter("[IsDeleted] = 0 AND [ValidTo] IS NULL");
 
                     b.ToTable("UserRole", "iam");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Identity.Domain.Sso.SsoProvider", b =>
@@ -8667,27 +7444,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_SsoProvider_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Key")
+                    b.HasIndex("Key")
                         .IsUnique()
                         .HasDatabaseName("UX_SsoProvider_Key")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("SsoProvider", "iam");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Identity.Domain.Users.PasswordPolicy", b =>
@@ -8755,27 +7519,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_PasswordPolicy_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_PasswordPolicy_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("PasswordPolicy", "iam");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Identity.Domain.Users.RecentPage", b =>
@@ -8792,29 +7538,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("UserId", "Route")
                         .IsUnique()
-                        .HasDatabaseName("UX_RecentPage_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "UserId", "Route")
-                        .IsUnique()
-                        .HasDatabaseName("UX_RecentPage_TenantId_UserId_Route");
+                        .HasDatabaseName("UX_RecentPage_UserId_Route");
 
                     b.ToTable("RecentPage", "iam");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Identity.Domain.Users.User", b =>
@@ -8906,9 +7639,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("TimeZone")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
@@ -8918,27 +7648,17 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "EmployeeId")
+                    b.HasIndex("EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_User_TenantId_EmployeeId")
+                        .HasDatabaseName("UX_User_EmployeeId")
                         .HasFilter("[EmployeeId] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("NormalizedEmail")
                         .IsUnique()
-                        .HasDatabaseName("UX_User_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "NormalizedEmail")
-                        .IsUnique()
-                        .HasDatabaseName("UX_User_TenantId_NormalizedEmail")
+                        .HasDatabaseName("UX_User_NormalizedEmail")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("User", "iam");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Insight.Domain.ImportRun", b =>
@@ -8998,28 +7718,15 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int>("Rows")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Valid")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "CreatedDate")
-                        .HasDatabaseName("IX_ImportRun_TenantId_Created");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ImportRun_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("CreatedDate")
+                        .HasDatabaseName("IX_ImportRun_Created");
 
                     b.ToTable("ImportRun", "ins");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Insight.Domain.IntegrationConnection", b =>
@@ -9081,27 +7788,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Name")
                         .IsUnique()
-                        .HasDatabaseName("UX_IntegrationConnection_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Name")
-                        .IsUnique()
-                        .HasDatabaseName("UX_IntegrationConnection_TenantId_Name")
+                        .HasDatabaseName("UX_IntegrationConnection_Name")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("IntegrationConnection", "ins");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Insight.Domain.IntegrationRun", b =>
@@ -9165,27 +7859,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<bool>("Succeeded")
                         .HasColumnType("bit");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("ConnectionId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_IntegrationRun_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ConnectionId", "CreatedDate")
-                        .HasDatabaseName("IX_IntegrationRun_TenantId_Connection_Created");
+                    b.HasIndex("ConnectionId", "CreatedDate")
+                        .HasDatabaseName("IX_IntegrationRun_Connection_Created");
 
                     b.ToTable("IntegrationRun", "ins");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Insight.Domain.ReportSubscription", b =>
@@ -9237,30 +7916,17 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("UserId", "Area")
                         .IsUnique()
-                        .HasDatabaseName("UX_ReportSubscription_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "UserId", "Area")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ReportSubscription_TenantId_User_Area")
+                        .HasDatabaseName("UX_ReportSubscription_User_Area")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("ReportSubscription", "ins");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Learning.Domain.Course", b =>
@@ -9342,9 +8008,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -9352,22 +8015,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Course_TenantId_Code")
+                        .HasDatabaseName("UX_Course_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Course_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Course", "lms");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Learning.Domain.Enrollment", b =>
@@ -9456,33 +8109,18 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CertificateExpiresOn")
+                        .HasDatabaseName("IX_Enrollment_CertificateExpiresOn");
 
-                    b.HasIndex("CourseId");
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("IX_Enrollment_Course");
 
-                    b.HasIndex("TenantId", "CertificateExpiresOn")
-                        .HasDatabaseName("IX_Enrollment_TenantId_CertificateExpiresOn");
-
-                    b.HasIndex("TenantId", "CourseId")
-                        .HasDatabaseName("IX_Enrollment_TenantId_Course");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Enrollment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "Status")
-                        .HasDatabaseName("IX_Enrollment_TenantId_Employee_Status");
+                    b.HasIndex("EmployeeId", "Status")
+                        .HasDatabaseName("IX_Enrollment_Employee_Status");
 
                     b.ToTable("Enrollment", "lms");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Learning.Domain.LearningPath", b =>
@@ -9533,9 +8171,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -9543,22 +8178,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Path_TenantId_Code")
+                        .HasDatabaseName("UX_Path_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Path_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Path", "lms");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.EmployeeLeavePlan", b =>
@@ -9612,27 +8237,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("PlanId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmployeeLeavePlan_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "EffectiveFrom")
-                        .HasDatabaseName("IX_EmployeeLeavePlan_TenantId_Employee_From");
+                    b.HasIndex("EmployeeId", "EffectiveFrom")
+                        .HasDatabaseName("IX_EmployeeLeavePlan_Employee_From");
 
                     b.ToTable("EmployeeLeavePlan", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.Holiday", b =>
@@ -9684,29 +8296,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("CalendarId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("CalendarId", "Date")
                         .IsUnique()
-                        .HasDatabaseName("UX_Holiday_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "CalendarId", "Date")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Holiday_TenantId_Calendar_Date")
+                        .HasDatabaseName("UX_Holiday_Calendar_Date")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Holiday", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.HolidayCalendar", b =>
@@ -9761,27 +8358,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_HolidayCalendar_TenantId_Code")
+                        .HasDatabaseName("UX_HolidayCalendar_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_HolidayCalendar_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("HolidayCalendar", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.LeaveCostCenterAssignment", b =>
@@ -9829,29 +8413,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("PlanId");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("CostCenterId", "EmploymentTypeCode")
                         .IsUnique()
-                        .HasDatabaseName("UX_LeaveCostCenterAssignment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "CostCenterId", "EmploymentTypeCode")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LeaveCostCenterAssignment_TenantId_CostCenter_Type")
+                        .HasDatabaseName("UX_LeaveCostCenterAssignment_CostCenter_Type")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("LeaveCostCenterAssignment", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.LeaveLedgerEntry", b =>
@@ -9916,32 +8487,19 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("LeaveTypeId");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("EmployeeId", "LeaveTypeId", "EntryDate")
+                        .HasDatabaseName("IX_LeaveLedgerEntry_Employee_Type");
+
+                    b.HasIndex("EmployeeId", "LeaveTypeId", "PeriodKey")
                         .IsUnique()
-                        .HasDatabaseName("UX_LeaveLedgerEntry_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "LeaveTypeId", "EntryDate")
-                        .HasDatabaseName("IX_LeaveLedgerEntry_TenantId_Employee_Type");
-
-                    b.HasIndex("TenantId", "EmployeeId", "LeaveTypeId", "PeriodKey")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LeaveLedgerEntry_TenantId_Employee_Type_Period")
+                        .HasDatabaseName("UX_LeaveLedgerEntry_Employee_Type_Period")
                         .HasFilter("[PeriodKey] IS NOT NULL AND [IsDeleted] = 0");
 
                     b.ToTable("LeaveLedgerEntry", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.LeavePlan", b =>
@@ -9996,27 +8554,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_LeavePlan_TenantId_Code")
+                        .HasDatabaseName("UX_LeavePlan_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LeavePlan_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("LeavePlan", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.LeavePlanAssignment", b =>
@@ -10062,29 +8607,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmploymentTypeCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_LeavePlanAssignment_EmploymentType")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("PlanId");
 
-                    b.HasIndex("TenantId", "EmploymentTypeCode")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LeavePlanAssignment_TenantId_EmploymentType")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LeavePlanAssignment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("LeavePlanAssignment", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.LeavePlanItem", b =>
@@ -10215,31 +8747,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("LeaveTypeId");
 
-                    b.HasIndex("PlanId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("PlanId", "LeaveTypeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_LeavePlanItem_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "PlanId", "LeaveTypeId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LeavePlanItem_TenantId_Plan_Type")
+                        .HasDatabaseName("UX_LeavePlanItem_Plan_Type")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("LeavePlanItem", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.LeavePolicy", b =>
@@ -10311,27 +8828,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("LeaveTypeId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LeavePolicy_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "LeaveTypeId", "EmploymentTypeCode")
-                        .HasDatabaseName("IX_LeavePolicy_TenantId_Type");
+                    b.HasIndex("LeaveTypeId", "EmploymentTypeCode")
+                        .HasDatabaseName("IX_LeavePolicy_Type");
 
                     b.ToTable("LeavePolicy", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.LeaveRequest", b =>
@@ -10411,33 +8913,20 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("WorkflowInstanceId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("LeaveTypeId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LeaveRequest_TenantId_Id");
+                    b.HasIndex("EmployeeId", "StartDate")
+                        .HasDatabaseName("IX_LeaveRequest_Employee_Start");
 
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "StartDate")
-                        .HasDatabaseName("IX_LeaveRequest_TenantId_Employee_Start");
-
-                    b.HasIndex("TenantId", "Status", "StartDate")
-                        .HasDatabaseName("IX_LeaveRequest_TenantId_Status_Start");
+                    b.HasIndex("Status", "StartDate")
+                        .HasDatabaseName("IX_LeaveRequest_Status_Start");
 
                     b.ToTable("LeaveRequest", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.LeaveRequestAttachment", b =>
@@ -10496,27 +8985,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("RequestId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LeaveRequestAttachment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "RequestId")
-                        .HasDatabaseName("IX_LeaveRequestAttachment_TenantId_Request");
+                    b.HasIndex("RequestId")
+                        .HasDatabaseName("IX_LeaveRequestAttachment_Request");
 
                     b.ToTable("LeaveRequestAttachment", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Leave.Domain.LeaveType", b =>
@@ -10578,27 +9052,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_LeaveType_TenantId_Code")
+                        .HasDatabaseName("UX_LeaveType_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LeaveType_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("LeaveType", "lv");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Loans.Domain.Loan", b =>
@@ -10707,9 +9168,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("TenureMonths")
                         .HasColumnType("int");
 
@@ -10718,30 +9176,20 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("LoanTypeId");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_Loan_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Loan_TenantId_Number")
+                        .HasDatabaseName("UX_Loan_Number")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "SettlementId")
-                        .HasDatabaseName("IX_Loan_TenantId_Settlement");
+                    b.HasIndex("SettlementId")
+                        .HasDatabaseName("IX_Loan_Settlement");
 
-                    b.HasIndex("TenantId", "EmployeeId", "Status")
-                        .HasDatabaseName("IX_Loan_TenantId_Employee_Status");
+                    b.HasIndex("EmployeeId", "Status")
+                        .HasDatabaseName("IX_Loan_Employee_Status");
 
                     b.ToTable("Loan", "loan");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Loans.Domain.LoanInstalment", b =>
@@ -10812,30 +9260,15 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("LoanId", "Sequence")
+                        .HasDatabaseName("IX_Instalment_Loan_Sequence");
 
-                    b.HasIndex("LoanId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Instalment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "LoanId", "Sequence")
-                        .HasDatabaseName("IX_Instalment_TenantId_Loan_Sequence");
-
-                    b.HasIndex("TenantId", "Status", "Month")
-                        .HasDatabaseName("IX_Instalment_TenantId_Status_Month");
+                    b.HasIndex("Status", "Month")
+                        .HasDatabaseName("IX_Instalment_Status_Month");
 
                     b.ToTable("Instalment", "loan");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Loans.Domain.LoanPerquisite", b =>
@@ -10891,27 +9324,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("EmployeeId", "Month")
                         .IsUnique()
-                        .HasDatabaseName("UX_Perquisite_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "Month")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Perquisite_TenantId_Employee_Month")
+                        .HasDatabaseName("UX_Perquisite_Employee_Month")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Perquisite", "loan");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Loans.Domain.LoanRepayment", b =>
@@ -10970,27 +9390,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("LoanId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Repayment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "LoanId")
-                        .HasDatabaseName("IX_Repayment_TenantId_Loan");
+                    b.HasIndex("LoanId")
+                        .HasDatabaseName("IX_Repayment_Loan");
 
                     b.ToTable("Repayment", "loan");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Loans.Domain.LoanType", b =>
@@ -11070,27 +9475,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_LoanType_TenantId_Code")
+                        .HasDatabaseName("UX_LoanType_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LoanType_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("LoanType", "loan");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.MasterData.Domain.CurrencyRate", b =>
@@ -11140,9 +9532,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("ToCurrency")
                         .IsRequired()
                         .HasMaxLength(3)
@@ -11150,22 +9539,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("FromCurrency", "ToCurrency", "Month")
                         .IsUnique()
-                        .HasDatabaseName("UX_CurrencyRate_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "FromCurrency", "ToCurrency", "Month")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CurrencyRate_TenantId_Pair_Month")
+                        .HasDatabaseName("UX_CurrencyRate_Pair_Month")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("CurrencyRate", "mdm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.MasterData.Domain.LookupValue", b =>
@@ -11228,30 +9607,17 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ListCode", "Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_LookupValue_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ListCode", "Code")
-                        .IsUnique()
-                        .HasDatabaseName("UX_LookupValue_TenantId_ListCode_Code")
+                        .HasDatabaseName("UX_LookupValue_ListCode_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "ListCode", "ParentCode", "SortOrder")
-                        .HasDatabaseName("IX_LookupValue_TenantId_ListCode_Parent");
+                    b.HasIndex("ListCode", "ParentCode", "SortOrder")
+                        .HasDatabaseName("IX_LookupValue_ListCode_Parent");
 
                     b.ToTable("LookupValue", "mdm");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Notification.Domain.EmailLogSetting", b =>
@@ -11301,27 +9667,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmailLogSetting_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmailLogSetting_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("EmailLogSetting", "ntf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Notification.Domain.EmailMessage", b =>
@@ -11401,9 +9749,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("ToAddress")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -11411,27 +9756,17 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmailMessage_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "NextAttemptAt")
-                        .HasDatabaseName("IX_EmailMessage_TenantId_NextAttempt")
+                    b.HasIndex("NextAttemptAt")
+                        .HasDatabaseName("IX_EmailMessage_NextAttempt")
                         .HasFilter("[NextAttemptAt] IS NOT NULL");
 
-                    b.HasIndex("TenantId", "ModuleKey", "CreatedDate")
-                        .HasDatabaseName("IX_EmailMessage_TenantId_Module");
+                    b.HasIndex("ModuleKey", "CreatedDate")
+                        .HasDatabaseName("IX_EmailMessage_Module");
 
-                    b.HasIndex("TenantId", "Status", "CreatedDate")
-                        .HasDatabaseName("IX_EmailMessage_TenantId_Status");
+                    b.HasIndex("Status", "CreatedDate")
+                        .HasDatabaseName("IX_EmailMessage_Status");
 
                     b.ToTable("EmailMessage", "ntf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Notification.Domain.EmailSender", b =>
@@ -11504,27 +9839,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ModuleKey")
                         .IsUnique()
-                        .HasDatabaseName("UX_EmailSender_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ModuleKey")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmailSender_TenantId_Module")
+                        .HasDatabaseName("UX_EmailSender_Module")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("EmailSender", "ntf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Notification.Domain.InAppNotification", b =>
@@ -11585,9 +9907,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -11595,23 +9914,13 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("RecipientEmployeeId", "ReadDate", "CreatedDate")
+                        .HasDatabaseName("IX_InAppNotification_Employee");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_InAppNotification_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "RecipientEmployeeId", "ReadDate", "CreatedDate")
-                        .HasDatabaseName("IX_InAppNotification_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "RecipientUserId", "ReadDate", "CreatedDate")
-                        .HasDatabaseName("IX_InAppNotification_TenantId_User");
+                    b.HasIndex("RecipientUserId", "ReadDate", "CreatedDate")
+                        .HasDatabaseName("IX_InAppNotification_User");
 
                     b.ToTable("InAppNotification", "ntf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Notification.Domain.NotificationPreference", b =>
@@ -11666,33 +9975,20 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<bool>("SmsEnabled")
                         .HasColumnType("bit");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId", "EventCode")
+                        .HasDatabaseName("IX_NotificationPreference_Employee_Event");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("UserId", "EventCode")
                         .IsUnique()
-                        .HasDatabaseName("UX_NotificationPreference_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "EventCode")
-                        .HasDatabaseName("IX_NotificationPreference_TenantId_Employee_Event");
-
-                    b.HasIndex("TenantId", "UserId", "EventCode")
-                        .IsUnique()
-                        .HasDatabaseName("UX_NotificationPreference_TenantId_User_Event")
+                        .HasDatabaseName("UX_NotificationPreference_User_Event")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("NotificationPreference", "ntf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Notification.Domain.NotificationTemplate", b =>
@@ -11763,27 +10059,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_NotificationTemplate_TenantId_Code")
+                        .HasDatabaseName("UX_NotificationTemplate_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_NotificationTemplate_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("NotificationTemplate", "ntf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Notification.Domain.SmsMessage", b =>
@@ -11844,9 +10127,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("ToNumber")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -11854,20 +10134,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "CreatedDate")
-                        .HasDatabaseName("IX_SmsMessage_TenantId_Created");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_SmsMessage_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("CreatedDate")
+                        .HasDatabaseName("IX_SmsMessage_Created");
 
                     b.ToTable("SmsMessage", "ntf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Onboarding.Domain.OnboardingCase", b =>
@@ -11931,28 +10201,15 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_Case_Employee");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_Case_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Case_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_Case_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Case_Status");
 
                     b.ToTable("Case", "onb");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Onboarding.Domain.OnboardingSettings", b =>
@@ -11999,27 +10256,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Settings_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Settings_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Settings", "onb");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Onboarding.Domain.OnboardingTask", b =>
@@ -12098,9 +10337,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -12108,25 +10344,13 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CaseId")
+                        .HasDatabaseName("IX_Task_Case");
 
-                    b.HasIndex("CaseId");
-
-                    b.HasIndex("TenantId", "CaseId")
-                        .HasDatabaseName("IX_Task_TenantId_Case");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Task_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "AssigneeEmployeeId", "Status")
-                        .HasDatabaseName("IX_Task_TenantId_Assignee_Status");
+                    b.HasIndex("AssigneeEmployeeId", "Status")
+                        .HasDatabaseName("IX_Task_Assignee_Status");
 
                     b.ToTable("Task", "onb");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Onboarding.Domain.OnboardingTemplate", b =>
@@ -12190,22 +10414,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Template_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Template", "onb");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Organization.Domain.BusinessUnit", b =>
@@ -12259,29 +10470,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_BusinessUnit_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("CompanyId");
 
-                    b.HasIndex("TenantId", "Code")
-                        .IsUnique()
-                        .HasDatabaseName("UX_BusinessUnit_TenantId_Code")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_BusinessUnit_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("BusinessUnit", "org");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Organization.Domain.Company", b =>
@@ -12360,27 +10558,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Company_TenantId_Code")
+                        .HasDatabaseName("UX_Company_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Company_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Company", "org");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Organization.Domain.CostCenter", b =>
@@ -12445,29 +10630,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CostCenter_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("CompanyId");
 
-                    b.HasIndex("TenantId", "Code")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CostCenter_TenantId_Code")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CostCenter_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("CostCenter", "org");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Organization.Domain.Department", b =>
@@ -12536,38 +10708,23 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("BusinessUnitId");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Department_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("CostCenterId");
 
                     b.HasIndex("LocationId");
 
-                    b.HasIndex("ParentDepartmentId");
-
-                    b.HasIndex("TenantId", "Code")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Department_TenantId_Code")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Department_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ParentDepartmentId")
-                        .HasDatabaseName("IX_Department_TenantId_Parent");
+                    b.HasIndex("ParentDepartmentId")
+                        .HasDatabaseName("IX_Department_Parent");
 
                     b.ToTable("Department", "org");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Organization.Domain.Designation", b =>
@@ -12621,31 +10778,18 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Designation_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("LevelId");
 
                     b.HasIndex("RoleId");
 
-                    b.HasIndex("TenantId", "Code")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Designation_TenantId_Code")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Designation_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Designation", "org");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Organization.Domain.Level", b =>
@@ -12696,30 +10840,17 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Level_TenantId_Code")
+                        .HasDatabaseName("UX_Level_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Level_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Rank")
-                        .HasDatabaseName("IX_Level_TenantId_Rank");
+                    b.HasIndex("Rank")
+                        .HasDatabaseName("IX_Level_Rank");
 
                     b.ToTable("Level", "org");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Organization.Domain.Location", b =>
@@ -12773,35 +10904,22 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("TimeZone")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Location_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("CompanyId");
 
                     b.HasIndex("CostCenterId");
 
-                    b.HasIndex("TenantId", "Code")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Location_TenantId_Code")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Location_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Location", "org");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Organization.Domain.Role", b =>
@@ -12876,31 +10994,18 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Role_Code")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("DepartmentId");
 
                     b.HasIndex("LevelId");
 
-                    b.HasIndex("TenantId", "Code")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Role_TenantId_Code")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Role_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Role", "org");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Payroll.Domain.EmployeeSalary", b =>
@@ -12977,27 +11082,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("StructureId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("StructureId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmployeeSalary_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "EffectiveFrom")
-                        .HasDatabaseName("IX_EmployeeSalary_TenantId_Employee_From");
+                    b.HasIndex("EmployeeId", "EffectiveFrom")
+                        .HasDatabaseName("IX_EmployeeSalary_Employee_From");
 
                     b.ToTable("EmployeeSalary", "pay");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Payroll.Domain.PayrollInput", b =>
@@ -13074,30 +11166,17 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("ComponentId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_PayrollInput_TenantId_Id");
+                    b.HasIndex("Period", "EmployeeId")
+                        .HasDatabaseName("IX_PayrollInput_Period_Employee");
 
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Period", "EmployeeId")
-                        .HasDatabaseName("IX_PayrollInput_TenantId_Period_Employee");
-
-                    b.HasIndex("TenantId", "Source", "SourceId")
-                        .HasDatabaseName("IX_PayrollInput_TenantId_Source");
+                    b.HasIndex("Source", "SourceId")
+                        .HasDatabaseName("IX_PayrollInput_Source");
 
                     b.ToTable("PayrollInput", "pay");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Payroll.Domain.PayrollRun", b =>
@@ -13215,9 +11294,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Warnings")
                         .HasColumnType("int");
 
@@ -13226,23 +11302,13 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("Period")
+                        .HasDatabaseName("IX_PayrollRun_Period");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_PayrollRun_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Period")
-                        .HasDatabaseName("IX_PayrollRun_TenantId_Period");
-
-                    b.HasIndex("TenantId", "SourceId")
-                        .HasDatabaseName("IX_PayrollRun_TenantId_Source");
+                    b.HasIndex("SourceId")
+                        .HasDatabaseName("IX_PayrollRun_Source");
 
                     b.ToTable("PayrollRun", "pay");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Payroll.Domain.PayrollRunItem", b =>
@@ -13378,30 +11444,15 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_PayrollRunItem_Employee");
 
-                    b.HasIndex("RunId");
-
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_PayrollRunItem_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_PayrollRunItem_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "RunId", "EmployeeId")
-                        .HasDatabaseName("IX_PayrollRunItem_TenantId_Run_Employee");
+                    b.HasIndex("RunId", "EmployeeId")
+                        .HasDatabaseName("IX_PayrollRunItem_Run_Employee");
 
                     b.ToTable("PayrollRunItem", "pay");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Payroll.Domain.PayrollSettings", b =>
@@ -13488,27 +11539,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_PayrollSettings_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_PayrollSettings_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("PayrollSettings", "pay");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Payroll.Domain.Payslip", b =>
@@ -13585,30 +11618,15 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("RunItemId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("RunId")
+                        .HasDatabaseName("IX_Payslip_Run");
 
-                    b.HasIndex("RunId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Payslip_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "RunId")
-                        .HasDatabaseName("IX_Payslip_TenantId_Run");
-
-                    b.HasIndex("TenantId", "EmployeeId", "Period")
-                        .HasDatabaseName("IX_Payslip_TenantId_Employee_Period");
+                    b.HasIndex("EmployeeId", "Period")
+                        .HasDatabaseName("IX_Payslip_Employee_Period");
 
                     b.ToTable("Payslip", "pay");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Payroll.Domain.SalaryComponent", b =>
@@ -13701,31 +11719,18 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<bool>("ShowOnPayslip")
                         .HasColumnType("bit");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<decimal?>("Value")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_SalaryComponent_TenantId_Code")
+                        .HasDatabaseName("UX_SalaryComponent_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_SalaryComponent_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("SalaryComponent", "pay");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Payroll.Domain.SalaryStructure", b =>
@@ -13781,27 +11786,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_SalaryStructure_TenantId_Code")
+                        .HasDatabaseName("UX_SalaryStructure_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_SalaryStructure_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("SalaryStructure", "pay");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Payroll.Domain.TaxDeclaration", b =>
@@ -13881,9 +11873,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateTime?>("SubmittedDate")
                         .HasColumnType("datetime2(3)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("VerifiedByEmployeeId")
                         .HasColumnType("uniqueidentifier");
 
@@ -13896,22 +11885,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("EmployeeId", "FinancialYear")
                         .IsUnique()
-                        .HasDatabaseName("UX_TaxDeclaration_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "FinancialYear")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TaxDeclaration_TenantId_Employee_Year")
+                        .HasDatabaseName("UX_TaxDeclaration_Employee_Year")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("TaxDeclaration", "pay");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Performance.Domain.FeedbackRequest", b =>
@@ -13982,32 +11961,17 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("ReviewId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ReviewId", "ReviewerEmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Feedback_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ReviewId", "ReviewerEmployeeId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Feedback_TenantId_Review_Reviewer")
+                        .HasDatabaseName("UX_Feedback_Review_Reviewer")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "ReviewerEmployeeId", "Status")
-                        .HasDatabaseName("IX_Feedback_TenantId_Reviewer_Status");
+                    b.HasIndex("ReviewerEmployeeId", "Status")
+                        .HasDatabaseName("IX_Feedback_Reviewer_Status");
 
                     b.ToTable("Feedback", "perf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Performance.Domain.Goal", b =>
@@ -14086,9 +12050,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -14103,28 +12064,16 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CycleId")
+                        .HasDatabaseName("IX_Goal_Cycle");
 
-                    b.HasIndex("ParentGoalId");
+                    b.HasIndex("OwnerEmployeeId")
+                        .HasDatabaseName("IX_Goal_Owner");
 
-                    b.HasIndex("TenantId", "CycleId")
-                        .HasDatabaseName("IX_Goal_TenantId_Cycle");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Goal_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "OwnerEmployeeId")
-                        .HasDatabaseName("IX_Goal_TenantId_Owner");
-
-                    b.HasIndex("TenantId", "ParentGoalId")
-                        .HasDatabaseName("IX_Goal_TenantId_Parent");
+                    b.HasIndex("ParentGoalId")
+                        .HasDatabaseName("IX_Goal_Parent");
 
                     b.ToTable("Goal", "goal");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Performance.Domain.GoalCheckIn", b =>
@@ -14182,31 +12131,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("ValuesJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("GoalId");
-
-                    b.HasIndex("TenantId", "GoalId")
-                        .HasDatabaseName("IX_CheckIn_TenantId_Goal");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CheckIn_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("GoalId")
+                        .HasDatabaseName("IX_CheckIn_Goal");
 
                     b.ToTable("CheckIn", "goal");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Performance.Domain.ImprovementPlan", b =>
@@ -14285,25 +12219,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_ImprovementPlan_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ImprovementPlan_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_ImprovementPlan_Employee");
 
                     b.ToTable("ImprovementPlan", "perf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Performance.Domain.KeyResult", b =>
@@ -14362,9 +12283,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -14380,22 +12298,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("GoalId");
-
-                    b.HasIndex("TenantId", "GoalId")
-                        .HasDatabaseName("IX_KeyResult_TenantId_Goal");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_KeyResult_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("GoalId")
+                        .HasDatabaseName("IX_KeyResult_Goal");
 
                     b.ToTable("KeyResult", "goal");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Performance.Domain.Review", b =>
@@ -14490,35 +12396,20 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_Review_Employee");
 
-                    b.HasIndex("CycleId");
+                    b.HasIndex("ManagerEmployeeId")
+                        .HasDatabaseName("IX_Review_Manager");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_Review_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("CycleId", "EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Review_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ManagerEmployeeId")
-                        .HasDatabaseName("IX_Review_TenantId_Manager");
-
-                    b.HasIndex("TenantId", "CycleId", "EmployeeId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Review_TenantId_Cycle_Employee")
+                        .HasDatabaseName("UX_Review_Cycle_Employee")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Review", "perf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Performance.Domain.ReviewCycle", b =>
@@ -14597,25 +12488,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Type")
                         .HasColumnType("tinyint");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Cycle_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Cycle", "perf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Platform.Domain.Audit.AuditLog", b =>
@@ -14660,37 +12538,24 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("OccurredDate")
+                        .HasDatabaseName("IX_AuditLog_OccurredDate");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AuditLog_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "OccurredDate")
-                        .HasDatabaseName("IX_AuditLog_TenantId_OccurredDate");
-
-                    b.HasIndex("TenantId", "EntityType", "EntityId", "OccurredDate")
-                        .HasDatabaseName("IX_AuditLog_TenantId_EntityType_EntityId_OccurredDate");
+                    b.HasIndex("EntityType", "EntityId", "OccurredDate")
+                        .HasDatabaseName("IX_AuditLog_EntityType_EntityId_OccurredDate");
 
                     b.ToTable("AuditLog", "platform", t =>
                         {
                             t.HasComment("Append-only. Fed exclusively by AuditEntryConsumer; nothing else writes here.");
                         });
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
-            modelBuilder.Entity("Gggs.Modules.Platform.Domain.Tenants.TenantSetting", b =>
+            modelBuilder.Entity("Gggs.Modules.Platform.Domain.Settings.OrganisationSetting", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -14735,31 +12600,43 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("ValueJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Module", "Key")
                         .IsUnique()
-                        .HasDatabaseName("UX_TenantSetting_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Module", "Key")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TenantSetting_TenantId_Module_Key")
+                        .HasDatabaseName("UX_OrganisationSetting_Module_Key")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.ToTable("TenantSetting", "platform");
+                    b.ToTable("OrganisationSetting", "platform");
+                });
 
-                    b.HasAnnotation("Gggs:TenantOwned", true);
+            modelBuilder.Entity("Gggs.Modules.Platform.Infrastructure.LicenceCopy", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CustomerCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ReadDate")
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("LicenceCopy", "platform", t =>
+                        {
+                            t.HasComment("One row: the organisation's profile and licence as last read from the register, used while the register cannot be reached.");
+                        });
                 });
 
             modelBuilder.Entity("Gggs.Modules.Policies.Domain.Policy", b =>
@@ -14820,9 +12697,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -14830,22 +12704,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Policy_TenantId_Code")
+                        .HasDatabaseName("UX_Policy_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Policy_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Policy", "pol");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Policies.Domain.PolicyAcknowledgement", b =>
@@ -14899,32 +12763,17 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_PolicyAcknowledgement_Employee");
 
-                    b.HasIndex("PolicyVersionId");
-
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_PolicyAcknowledgement_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("PolicyVersionId", "EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_PolicyAcknowledgement_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "PolicyVersionId", "EmployeeId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_PolicyAcknowledgement_TenantId_Version_Employee")
+                        .HasDatabaseName("UX_PolicyAcknowledgement_Version_Employee")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("PolicyAcknowledgement", "pol");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Policies.Domain.PolicyVersion", b =>
@@ -14985,40 +12834,25 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("WorkflowInstanceId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("PolicyId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("PolicyId")
                         .IsUnique()
-                        .HasDatabaseName("UX_PolicyVersion_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "PolicyId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_PolicyVersion_TenantId_Policy_Open")
+                        .HasDatabaseName("UX_PolicyVersion_Policy_Open")
                         .HasFilter("[Status] IN (1, 2) AND [IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "PolicyId", "Number")
+                    b.HasIndex("PolicyId", "Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_PolicyVersion_TenantId_Policy_Number")
+                        .HasDatabaseName("UX_PolicyVersion_Policy_Number")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Status", "PolicyId")
-                        .HasDatabaseName("IX_PolicyVersion_TenantId_Status");
+                    b.HasIndex("Status", "PolicyId")
+                        .HasDatabaseName("IX_PolicyVersion_Status");
 
                     b.ToTable("PolicyVersion", "pol");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.BoardColumn", b =>
@@ -15070,28 +12904,15 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int?>("WipLimit")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_BoardColumn_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_BoardColumn_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("BoardColumn", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ChangeRequest", b =>
@@ -15193,9 +13014,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -15206,20 +13024,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_ChangeRequest_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ChangeRequest_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ChangeRequest", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.CheckInSettings", b =>
@@ -15302,30 +13110,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("WeeklyDueDay")
                         .HasColumnType("tinyint");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CheckInSettings_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CheckInSettings_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("CheckInSettings", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.MeetingAction", b =>
@@ -15386,27 +13176,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("MeetingId");
 
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_MeetingAction_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_MeetingAction_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("MeetingAction", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.MilestoneActivity", b =>
@@ -15470,32 +13247,17 @@ namespace Gggs.Data.Migrations.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("MilestoneId");
 
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_MilestoneActivity_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("MilestoneId", "EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_MilestoneActivity_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "MilestoneId", "EmployeeId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_MilestoneActivity_TenantId_Milestone_Employee")
+                        .HasDatabaseName("UX_MilestoneActivity_Milestone_Employee")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("MilestoneActivity", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.Project", b =>
@@ -15688,9 +13450,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Type")
                         .HasColumnType("tinyint");
 
@@ -15700,36 +13459,26 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("IX_Project_Client");
 
-                    b.HasIndex("TenantId", "ClientId")
-                        .HasDatabaseName("IX_Project_TenantId_Client");
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Project_TenantId_Code")
+                        .HasDatabaseName("UX_Project_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "DepartmentId")
+                    b.HasIndex("DepartmentId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Project_TenantId_DefaultDepartment")
+                        .HasDatabaseName("UX_Project_DefaultDepartment")
                         .HasFilter("[Type] = 10 AND [Status] IN (1, 2) AND [IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Project_TenantId_Id");
+                    b.HasIndex("ProjectManagerEmployeeId")
+                        .HasDatabaseName("IX_Project_Manager");
 
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectManagerEmployeeId")
-                        .HasDatabaseName("IX_Project_TenantId_Manager");
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_Project_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Project_Status");
 
                     b.ToTable("Project", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectCheckIn", b =>
@@ -15842,39 +13591,26 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<bool>("SubmittedLate")
                         .HasColumnType("bit");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte?>("Workload")
                         .HasColumnType("tinyint");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_ProjectCheckIn_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_ProjectCheckIn_Status");
+
+                    b.HasIndex("EmployeeId", "PeriodStart")
+                        .HasDatabaseName("IX_ProjectCheckIn_Employee");
+
+                    b.HasIndex("ProjectId", "EmployeeId", "Cadence", "PeriodStart")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectCheckIn_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_ProjectCheckIn_TenantId_Status");
-
-                    b.HasIndex("TenantId", "EmployeeId", "PeriodStart")
-                        .HasDatabaseName("IX_ProjectCheckIn_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "ProjectId", "EmployeeId", "Cadence", "PeriodStart")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectCheckIn_TenantId_Period")
+                        .HasDatabaseName("UX_ProjectCheckIn_Period")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("ProjectCheckIn", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectHealthSettings", b =>
@@ -15956,27 +13692,9 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int>("ScopeRedScheduleImpactDays")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectHealthSettings_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectHealthSettings_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ProjectHealthSettings", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectHealthSnapshot", b =>
@@ -16060,29 +13778,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("ProjectId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ProjectId", "AssessedOn")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectHealthSnapshot_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId", "AssessedOn")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectHealthSnapshot_TenantId_Project_Date")
+                        .HasDatabaseName("UX_ProjectHealthSnapshot_Project_Date")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("ProjectHealthSnapshot", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectMeeting", b =>
@@ -16157,9 +13860,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -16170,20 +13870,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_ProjectMeeting_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectMeeting_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ProjectMeeting", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectMilestone", b =>
@@ -16268,30 +13958,17 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("PhaseId");
 
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_ProjectMilestone_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectMilestone_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status", "PlannedDate")
-                        .HasDatabaseName("IX_ProjectMilestone_TenantId_Status_Date");
+                    b.HasIndex("Status", "PlannedDate")
+                        .HasDatabaseName("IX_ProjectMilestone_Status_Date");
 
                     b.ToTable("ProjectMilestone", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectPhase", b =>
@@ -16359,25 +14036,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_ProjectPhase_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectPhase_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ProjectPhase", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectRole", b =>
@@ -16439,27 +14103,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectRole_TenantId_Code")
+                        .HasDatabaseName("UX_ProjectRole_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectRole_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ProjectRole", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectSlaPolicy", b =>
@@ -16521,31 +14172,18 @@ namespace Gggs.Data.Migrations.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("WorkingDaysJson")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ProjectId")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectSlaPolicy_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectSlaPolicy_TenantId_Project")
+                        .HasDatabaseName("UX_ProjectSlaPolicy_Project")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("ProjectSlaPolicy", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectStatusHistory", b =>
@@ -16606,9 +14244,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("ToValue")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -16616,20 +14251,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_ProjectStatusHistory_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectStatusHistory_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ProjectStatusHistory", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectTask", b =>
@@ -16751,9 +14376,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int?>("StoryPoints")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -16764,7 +14386,8 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("AssigneeEmployeeId")
+                        .HasDatabaseName("IX_ProjectTask_Assignee");
 
                     b.HasIndex("ColumnId");
 
@@ -16774,40 +14397,25 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasIndex("PhaseId");
 
-                    b.HasIndex("ProjectId");
-
                     b.HasIndex("RequirementId");
 
-                    b.HasIndex("SprintId");
+                    b.HasIndex("SprintId")
+                        .HasDatabaseName("IX_ProjectTask_Sprint");
 
-                    b.HasIndex("TenantId", "AssigneeEmployeeId")
-                        .HasDatabaseName("IX_ProjectTask_TenantId_Assignee");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ProjectId", "ExternalKey")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectTask_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "SprintId")
-                        .HasDatabaseName("IX_ProjectTask_TenantId_Sprint");
-
-                    b.HasIndex("TenantId", "ProjectId", "ExternalKey")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectTask_TenantId_Project_ExternalKey")
+                        .HasDatabaseName("UX_ProjectTask_Project_ExternalKey")
                         .HasFilter("[ExternalKey] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "ProjectId", "Number")
+                    b.HasIndex("ProjectId", "Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectTask_TenantId_Project_Number")
+                        .HasDatabaseName("UX_ProjectTask_Project_Number")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "ProjectId", "ColumnId", "Rank")
-                        .HasDatabaseName("IX_ProjectTask_TenantId_Board");
+                    b.HasIndex("ProjectId", "ColumnId", "Rank")
+                        .HasDatabaseName("IX_ProjectTask_Board");
 
                     b.ToTable("ProjectTask", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectTeamMember", b =>
@@ -16889,35 +14497,22 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_ProjectTeamMember_ProjectId");
 
                     b.HasIndex("ProjectRoleId");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("EmployeeId", "Status")
+                        .HasDatabaseName("IX_ProjectTeamMember_Employee");
+
+                    b.HasIndex("ProjectId", "EmployeeId", "ProjectRoleId")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectTeamMember_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "Status")
-                        .HasDatabaseName("IX_ProjectTeamMember_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "ProjectId", "EmployeeId", "ProjectRoleId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectTeamMember_TenantId_Project_Employee_Role")
+                        .HasDatabaseName("UX_ProjectTeamMember_Project_Employee_Role")
                         .HasFilter("[Status] = 1 AND [IsDeleted] = 0");
 
                     b.ToTable("ProjectTeamMember", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.ProjectTemplate", b =>
@@ -16972,27 +14567,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectTemplate_TenantId_Code")
+                        .HasDatabaseName("UX_ProjectTemplate_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectTemplate_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ProjectTemplate", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.RaidItem", b =>
@@ -17098,9 +14680,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -17108,23 +14687,13 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_RaidItem_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_RaidItem_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Kind", "Status")
-                        .HasDatabaseName("IX_RaidItem_TenantId_Kind_Status");
+                    b.HasIndex("Kind", "Status")
+                        .HasDatabaseName("IX_RaidItem_Kind_Status");
 
                     b.ToTable("RaidItem", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.Requirement", b =>
@@ -17194,9 +14763,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -17207,20 +14773,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_Requirement_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Requirement_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Requirement", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.Sprint", b =>
@@ -17305,29 +14861,16 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_Sprint_ProjectId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Sprint_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex(new[] { "TenantId", "ProjectId" }, "UX_Sprint_TenantId_Project_Active")
+                    b.HasIndex(new[] { "ProjectId" }, "UX_Sprint_Project_Active")
                         .IsUnique()
                         .HasFilter("[Status] = 2 AND [IsDeleted] = 0");
 
                     b.ToTable("Sprint", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.TaskActivity", b =>
@@ -17390,25 +14933,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("TaskId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TaskActivity_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "TaskId", "At")
-                        .HasDatabaseName("IX_TaskActivity_TenantId_Task_At");
+                    b.HasIndex("TaskId", "At")
+                        .HasDatabaseName("IX_TaskActivity_Task_At");
 
                     b.ToTable("TaskActivity", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.TaskCodeLink", b =>
@@ -17476,9 +15006,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("TaskId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -17490,22 +15017,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("TaskId", "Provider", "Kind", "ExternalId")
                         .IsUnique()
-                        .HasDatabaseName("UX_TaskCodeLink_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "TaskId", "Provider", "Kind", "ExternalId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TaskCodeLink_TenantId_Task_External")
+                        .HasDatabaseName("UX_TaskCodeLink_Task_External")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("TaskCodeLink", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.TaskComment", b =>
@@ -17563,25 +15080,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("TaskId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TaskComment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "TaskId")
-                        .HasDatabaseName("IX_TaskComment_TenantId_Task");
+                    b.HasIndex("TaskId")
+                        .HasDatabaseName("IX_TaskComment_Task");
 
                     b.ToTable("TaskComment", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.TaskDependency", b =>
@@ -17631,37 +15135,22 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("SuccessorTaskId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Type")
                         .HasColumnType("tinyint");
 
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("PredecessorTaskId");
 
                     b.HasIndex("ProjectId")
                         .HasDatabaseName("IX_TaskDependency_ProjectId");
 
                     b.HasIndex("SuccessorTaskId");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("PredecessorTaskId", "SuccessorTaskId")
                         .IsUnique()
-                        .HasDatabaseName("UX_TaskDependency_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "PredecessorTaskId", "SuccessorTaskId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TaskDependency_TenantId_Pair")
+                        .HasDatabaseName("UX_TaskDependency_Pair")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("TaskDependency", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.TaskSavedView", b =>
@@ -17714,25 +15203,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TaskSavedView_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId", "OwnerEmployeeId")
-                        .HasDatabaseName("IX_TaskSavedView_TenantId_Project_Owner");
+                    b.HasIndex("ProjectId", "OwnerEmployeeId")
+                        .HasDatabaseName("IX_TaskSavedView_Project_Owner");
 
                     b.ToTable("TaskSavedView", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.TaskWatcher", b =>
@@ -17779,27 +15255,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("TaskId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("TaskId", "EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_TaskWatcher_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "TaskId", "EmployeeId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TaskWatcher_TenantId_Task_Employee")
+                        .HasDatabaseName("UX_TaskWatcher_Task_Employee")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("TaskWatcher", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Project.Domain.TicketSla", b =>
@@ -17890,33 +15353,20 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("TaskId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("IX_TicketSla_Project");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("TaskId")
                         .IsUnique()
-                        .HasDatabaseName("UX_TicketSla_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId")
-                        .HasDatabaseName("IX_TicketSla_TenantId_Project");
-
-                    b.HasIndex("TenantId", "TaskId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TicketSla_TenantId_Task")
+                        .HasDatabaseName("UX_TicketSla_Task")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "ResolvedAt", "ResolutionDueAt")
-                        .HasDatabaseName("IX_TicketSla_TenantId_Sweep");
+                    b.HasIndex("ResolvedAt", "ResolutionDueAt")
+                        .HasDatabaseName("IX_TicketSla_Sweep");
 
                     b.ToTable("TicketSla", "prj");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.AccumulatedHours", b =>
@@ -17975,28 +15425,15 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("BillingRequestId")
+                        .HasDatabaseName("IX_AccumulatedHours_Request");
 
-                    b.HasIndex("TenantId", "BillingRequestId")
-                        .HasDatabaseName("IX_AccumulatedHours_TenantId_Request");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AccumulatedHours_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId", "EmployeeId")
-                        .HasDatabaseName("IX_AccumulatedHours_TenantId_Project_Employee");
+                    b.HasIndex("ProjectId", "EmployeeId")
+                        .HasDatabaseName("IX_AccumulatedHours_Project_Employee");
 
                     b.ToTable("AccumulatedHours", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.BillingAttachment", b =>
@@ -18058,28 +15495,15 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("UploadedByEmployeeId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_BillingAttachment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "MilestoneId")
-                        .HasDatabaseName("IX_BillingAttachment_TenantId_Milestone");
+                    b.HasIndex("MilestoneId")
+                        .HasDatabaseName("IX_BillingAttachment_Milestone");
 
                     b.ToTable("BillingAttachment", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.BillingRequest", b =>
@@ -18181,9 +15605,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -18191,31 +15612,21 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("InvoiceId")
+                        .HasDatabaseName("IX_BillingRequest_Invoice");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("MilestoneId")
                         .IsUnique()
-                        .HasDatabaseName("UX_BillingRequest_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "InvoiceId")
-                        .HasDatabaseName("IX_BillingRequest_TenantId_Invoice");
-
-                    b.HasIndex("TenantId", "MilestoneId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_BillingRequest_TenantId_Milestone_Live")
+                        .HasDatabaseName("UX_BillingRequest_Milestone_Live")
                         .HasFilter("[IsDeleted] = 0 AND [Status] <> 4");
 
-                    b.HasIndex("TenantId", "ProjectId")
-                        .HasDatabaseName("IX_BillingRequest_TenantId_Project");
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("IX_BillingRequest_Project");
 
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_BillingRequest_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_BillingRequest_Status");
 
                     b.ToTable("BillingRequest", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.InvoiceDispute", b =>
@@ -18292,27 +15703,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("InvoiceId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_InvoiceDispute_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "InvoiceId")
-                        .HasDatabaseName("IX_InvoiceDispute_TenantId_Invoice");
+                    b.HasIndex("InvoiceId")
+                        .HasDatabaseName("IX_InvoiceDispute_Invoice");
 
                     b.ToTable("InvoiceDispute", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.InvoicePayment", b =>
@@ -18391,27 +15787,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("InvoiceId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_InvoicePayment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "InvoiceId")
-                        .HasDatabaseName("IX_InvoicePayment_TenantId_Invoice");
+                    b.HasIndex("InvoiceId")
+                        .HasDatabaseName("IX_InvoicePayment_Invoice");
 
                     b.ToTable("InvoicePayment", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.InvoiceWriteOff", b =>
@@ -18471,30 +15852,15 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("WrittenOffByEmployeeId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("InvoiceId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_InvoiceWriteOff_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "InvoiceId")
-                        .HasDatabaseName("IX_InvoiceWriteOff_TenantId_Invoice");
+                    b.HasIndex("InvoiceId")
+                        .HasDatabaseName("IX_InvoiceWriteOff_Invoice");
 
                     b.ToTable("InvoiceWriteOff", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.ProjectBudgetLine", b =>
@@ -18546,27 +15912,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ProjectId", "Category")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectBudgetLine_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId", "Category")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectBudgetLine_TenantId_Project_Category")
+                        .HasDatabaseName("UX_ProjectBudgetLine_Project_Category")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("ProjectBudgetLine", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.ProjectCost", b =>
@@ -18629,29 +15982,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Vendor")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectCost_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId", "Date")
-                        .HasDatabaseName("IX_ProjectCost_TenantId_Project_Date");
+                    b.HasIndex("ProjectId", "Date")
+                        .HasDatabaseName("IX_ProjectCost_Project_Date");
 
                     b.ToTable("ProjectCost", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.ProjectCreditNote", b =>
@@ -18716,29 +16056,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("InvoiceId");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectCreditNote_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectCreditNote_TenantId_Number")
+                        .HasDatabaseName("UX_ProjectCreditNote_Number")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("ProjectCreditNote", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.ProjectFinanceProfile", b =>
@@ -18824,9 +16151,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("UnitName")
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");
@@ -18837,22 +16161,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ProjectId")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectFinanceProfile_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectFinanceProfile_TenantId_Project")
+                        .HasDatabaseName("UX_ProjectFinanceProfile_Project")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("ProjectFinanceProfile", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.ProjectFinancialSnapshot", b =>
@@ -18920,27 +16234,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ProjectId", "Month")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectFinancialSnapshot_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId", "Month")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectFinancialSnapshot_TenantId_Project_Month")
+                        .HasDatabaseName("UX_ProjectFinancialSnapshot_Project_Month")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("ProjectFinancialSnapshot", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.ProjectInvoice", b =>
@@ -19054,9 +16355,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("TaxMode")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
@@ -19070,25 +16368,15 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProjectInvoice_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectInvoice_TenantId_Number")
+                        .HasDatabaseName("UX_ProjectInvoice_Number")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "ProjectId")
-                        .HasDatabaseName("IX_ProjectInvoice_TenantId_Project");
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("IX_ProjectInvoice_Project");
 
                     b.ToTable("ProjectInvoice", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.ProjectInvoiceLine", b =>
@@ -19161,31 +16449,18 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Unit")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("InvoiceId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectInvoiceLine_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId", "Kind", "Month")
-                        .HasDatabaseName("IX_ProjectInvoiceLine_TenantId_Project_Kind_Month");
+                    b.HasIndex("ProjectId", "Kind", "Month")
+                        .HasDatabaseName("IX_ProjectInvoiceLine_Project_Kind_Month");
 
                     b.ToTable("ProjectInvoiceLine", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.ProjectOutcomeUnits", b =>
@@ -19247,29 +16522,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectOutcomeUnits_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId", "AcceptedOn")
-                        .HasDatabaseName("IX_ProjectOutcomeUnits_TenantId_Project_Date");
+                    b.HasIndex("ProjectId", "AcceptedOn")
+                        .HasDatabaseName("IX_ProjectOutcomeUnits_Project_Date");
 
                     b.ToTable("ProjectOutcomeUnits", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.ProjectRate", b =>
@@ -19327,25 +16589,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProjectRate_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId")
-                        .HasDatabaseName("IX_ProjectRate_TenantId_Project");
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("IX_ProjectRate_Project");
 
                     b.ToTable("ProjectRate", "pfin");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Recruitment.Domain.Agency", b =>
@@ -19404,22 +16653,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Agency_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Agency", "rec");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Recruitment.Domain.BackgroundCheck", b =>
@@ -19487,31 +16723,16 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Vendor")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("CandidateId");
-
-                    b.HasIndex("TenantId", "CandidateId")
-                        .HasDatabaseName("IX_BackgroundCheck_TenantId_Candidate");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_BackgroundCheck_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("CandidateId")
+                        .HasDatabaseName("IX_BackgroundCheck_Candidate");
 
                     b.ToTable("BackgroundCheck", "rec");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Recruitment.Domain.Candidate", b =>
@@ -19631,35 +16852,22 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Source")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("AgencyId");
 
-                    b.HasIndex("TenantId", "Email")
-                        .HasDatabaseName("IX_Candidate_TenantId_Email");
+                    b.HasIndex("Email")
+                        .HasDatabaseName("IX_Candidate_Email");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Mobile")
+                        .HasDatabaseName("IX_Candidate_Mobile");
+
+                    b.HasIndex("Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_Candidate_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Mobile")
-                        .HasDatabaseName("IX_Candidate_TenantId_Mobile");
-
-                    b.HasIndex("TenantId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Candidate_TenantId_Number")
+                        .HasDatabaseName("UX_Candidate_Number")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Candidate", "rec");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Recruitment.Domain.Interview", b =>
@@ -19729,30 +16937,15 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("ApplicationId")
+                        .HasDatabaseName("IX_Interview_Application");
 
-                    b.HasIndex("ApplicationId");
-
-                    b.HasIndex("TenantId", "ApplicationId")
-                        .HasDatabaseName("IX_Interview_TenantId_Application");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Interview_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ScheduledAt")
-                        .HasDatabaseName("IX_Interview_TenantId_ScheduledAt");
+                    b.HasIndex("ScheduledAt")
+                        .HasDatabaseName("IX_Interview_ScheduledAt");
 
                     b.ToTable("Interview", "rec");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Recruitment.Domain.JobApplication", b =>
@@ -19823,34 +17016,17 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateTime>("StageChangedDate")
                         .HasColumnType("datetime2(3)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CandidateId")
+                        .HasDatabaseName("IX_Application_Candidate");
 
-                    b.HasIndex("CandidateId");
-
-                    b.HasIndex("RequisitionId");
-
-                    b.HasIndex("TenantId", "CandidateId")
-                        .HasDatabaseName("IX_Application_TenantId_Candidate");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("RequisitionId", "CandidateId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Application_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "RequisitionId", "CandidateId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Application_TenantId_Requisition_Candidate")
+                        .HasDatabaseName("UX_Application_Requisition_Candidate")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Application", "rec");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Recruitment.Domain.JobPosting", b =>
@@ -19911,9 +17087,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -19921,22 +17094,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("RequisitionId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_JobPosting_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_JobPosting_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_JobPosting_Status");
 
                     b.ToTable("JobPosting", "rec");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Recruitment.Domain.Offer", b =>
@@ -20028,35 +17191,20 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("WorkflowInstanceId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("ApplicationId")
+                        .HasDatabaseName("IX_Offer_Application");
 
-                    b.HasIndex("ApplicationId");
-
-                    b.HasIndex("TenantId", "ApplicationId")
-                        .HasDatabaseName("IX_Offer_TenantId_Application");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_Offer_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Offer_TenantId_Number")
+                        .HasDatabaseName("UX_Offer_Number")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Offer", "rec");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Recruitment.Domain.RecruitmentSettings", b =>
@@ -20122,27 +17270,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_RecruitmentSettings_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_RecruitmentSettings_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("RecruitmentSettings", "rec");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Recruitment.Domain.Referral", b =>
@@ -20206,30 +17336,15 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CandidateId")
+                        .HasDatabaseName("IX_Referral_Candidate");
 
-                    b.HasIndex("CandidateId");
-
-                    b.HasIndex("TenantId", "CandidateId")
-                        .HasDatabaseName("IX_Referral_TenantId_Candidate");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Referral_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ReferrerEmployeeId")
-                        .HasDatabaseName("IX_Referral_TenantId_Referrer");
+                    b.HasIndex("ReferrerEmployeeId")
+                        .HasDatabaseName("IX_Referral_Referrer");
 
                     b.ToTable("Referral", "rec");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Recruitment.Domain.Requisition", b =>
@@ -20341,9 +17456,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateOnly?>("TargetDate")
                         .HasColumnType("date");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -20356,28 +17468,18 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("ManpowerRequestId")
+                        .HasDatabaseName("IX_Requisition_ManpowerRequest");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_Requisition_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ManpowerRequestId")
-                        .HasDatabaseName("IX_Requisition_TenantId_ManpowerRequest");
-
-                    b.HasIndex("TenantId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Requisition_TenantId_Number")
+                        .HasDatabaseName("UX_Requisition_Number")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_Requisition_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Requisition_Status");
 
                     b.ToTable("Requisition", "rec");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Recruitment.Domain.Scorecard", b =>
@@ -20442,32 +17544,17 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateTime>("SubmittedDate")
                         .HasColumnType("datetime2(3)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("ApplicationId")
+                        .HasDatabaseName("IX_Scorecard_Application");
 
-                    b.HasIndex("InterviewId");
-
-                    b.HasIndex("TenantId", "ApplicationId")
-                        .HasDatabaseName("IX_Scorecard_TenantId_Application");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("InterviewId", "InterviewerEmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Scorecard_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "InterviewId", "InterviewerEmployeeId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Scorecard_TenantId_Interview_Interviewer")
+                        .HasDatabaseName("UX_Scorecard_Interview_Interviewer")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Scorecard", "rec");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Resources.Domain.ResourceCandidate", b =>
@@ -20529,29 +17616,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("RequestId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("RequestId", "EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_ResourceCandidate_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "RequestId", "EmployeeId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ResourceCandidate_TenantId_Request_Employee")
+                        .HasDatabaseName("UX_ResourceCandidate_Request_Employee")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("ResourceCandidate", "res");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Resources.Domain.ResourceProfile", b =>
@@ -20619,27 +17691,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "EmployeeId")
+                    b.HasIndex("EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_ResourceProfile_TenantId_Employee")
+                        .HasDatabaseName("UX_ResourceProfile_Employee")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ResourceProfile_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ResourceProfile", "res");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Resources.Domain.ResourceRequest", b =>
@@ -20729,9 +17788,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -20743,23 +17799,13 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("IX_ResourceRequest_Project");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ResourceRequest_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "ProjectId")
-                        .HasDatabaseName("IX_ResourceRequest_TenantId_Project");
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_ResourceRequest_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_ResourceRequest_Status");
 
                     b.ToTable("ResourceRequest", "res");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Resources.Domain.ResourceTransfer", b =>
@@ -20835,9 +17881,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid>("ToProjectId")
                         .HasColumnType("uniqueidentifier");
 
@@ -20846,24 +17889,14 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_ResourceTransfer_Employee");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_ResourceTransfer_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ResourceTransfer_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex(new[] { "TenantId", "FromMemberId" }, "UX_ResourceTransfer_TenantId_FromMember_Pending")
+                    b.HasIndex(new[] { "FromMemberId" }, "UX_ResourceTransfer_FromMember_Pending")
                         .IsUnique()
                         .HasFilter("[Status] = 1 AND [IsDeleted] = 0");
 
                     b.ToTable("ResourceTransfer", "res");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Rewards.Domain.CatalogItem", b =>
@@ -20921,22 +17954,9 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int?>("Stock")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CatalogItem_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("CatalogItem", "rwd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Rewards.Domain.PointEntry", b =>
@@ -21007,29 +18027,16 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "ExpiresOn")
-                        .HasDatabaseName("IX_PointEntry_TenantId_ExpiresOn")
+                    b.HasIndex("ExpiresOn")
+                        .HasDatabaseName("IX_PointEntry_ExpiresOn")
                         .HasFilter("[RemainingPoints] > 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_PointEntry_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "OccurredOn")
-                        .HasDatabaseName("IX_PointEntry_TenantId_Employee_OccurredOn");
+                    b.HasIndex("EmployeeId", "OccurredOn")
+                        .HasDatabaseName("IX_PointEntry_Employee_OccurredOn");
 
                     b.ToTable("PointEntry", "rwd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Rewards.Domain.Recognition", b =>
@@ -21110,9 +18117,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("TypeId")
                         .HasColumnType("uniqueidentifier");
 
@@ -21124,40 +18128,28 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
                     b.HasIndex("BudgetId");
 
-                    b.HasIndex("RuleId");
+                    b.HasIndex("RecipientEmployeeId")
+                        .HasDatabaseName("IX_Recognition_Recipient");
 
                     b.HasIndex("TypeId");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("GiverEmployeeId", "GivenOn")
+                        .HasDatabaseName("IX_Recognition_Giver_GivenOn");
+
+                    b.HasIndex("Status", "GivenOn")
+                        .HasDatabaseName("IX_Recognition_Status_GivenOn");
+
+                    b.HasIndex("RuleId", "RecipientEmployeeId", "SourceKey")
                         .IsUnique()
-                        .HasDatabaseName("UX_Recognition_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "RecipientEmployeeId")
-                        .HasDatabaseName("IX_Recognition_TenantId_Recipient");
-
-                    b.HasIndex("TenantId", "GiverEmployeeId", "GivenOn")
-                        .HasDatabaseName("IX_Recognition_TenantId_Giver_GivenOn");
-
-                    b.HasIndex("TenantId", "Status", "GivenOn")
-                        .HasDatabaseName("IX_Recognition_TenantId_Status_GivenOn");
-
-                    b.HasIndex("TenantId", "RuleId", "RecipientEmployeeId", "SourceKey")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Recognition_TenantId_Rule_Recipient_Source")
+                        .HasDatabaseName("UX_Recognition_Rule_Recipient_Source")
                         .HasFilter("[RuleId] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.HasIndex(new[] { "TenantId", "RecipientEmployeeId" }, "IX_Recognition_TenantId_Recipient_Sealed")
+                    b.HasIndex(new[] { "RecipientEmployeeId" }, "IX_Recognition_Recipient_Sealed")
                         .HasFilter("[UnboxedAt] IS NULL AND [IsDeleted] = 0");
 
                     b.ToTable("Recognition", "rwd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Rewards.Domain.RecognitionCheer", b =>
@@ -21201,29 +18193,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("RecognitionId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("RecognitionId", "EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_RecognitionCheer_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "RecognitionId", "EmployeeId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_RecognitionCheer_TenantId_Recognition_Employee")
+                        .HasDatabaseName("UX_RecognitionCheer_Recognition_Employee")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("RecognitionCheer", "rwd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Rewards.Domain.RecognitionType", b =>
@@ -21297,9 +18274,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Tier")
                         .HasColumnType("tinyint");
 
@@ -21308,22 +18282,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_RecognitionType_TenantId_Code")
+                        .HasDatabaseName("UX_RecognitionType_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_RecognitionType_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("RecognitionType", "rwd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Rewards.Domain.Redemption", b =>
@@ -21388,30 +18352,17 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_Redemption_Employee");
 
                     b.HasIndex("ItemId");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_Redemption_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Redemption_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_Redemption_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Redemption_Status");
 
                     b.ToTable("Redemption", "rwd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Rewards.Domain.RewardBudget", b =>
@@ -21455,30 +18406,17 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Year")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Year", "DepartmentId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Budget_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Year", "DepartmentId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Budget_TenantId_Year_Department")
+                        .HasDatabaseName("UX_Budget_Year_Department")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Budget", "rwd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Rewards.Domain.RewardRule", b =>
@@ -21532,9 +18470,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Threshold")
                         .HasColumnType("int");
 
@@ -21543,17 +18478,7 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Rule_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Rule", "rwd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Rewards.Domain.RewardSettings", b =>
@@ -21606,27 +18531,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Settings_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Settings_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Settings", "rwd");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Sales.Domain.BookingAttachment", b =>
@@ -21692,30 +18599,15 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("UploadedByEmployeeId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("BookingId");
-
-                    b.HasIndex("TenantId", "BookingId")
-                        .HasDatabaseName("IX_BookingAttachment_TenantId_Booking");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_BookingAttachment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("BookingId")
+                        .HasDatabaseName("IX_BookingAttachment_Booking");
 
                     b.ToTable("BookingAttachment", "sales");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Sales.Domain.FormField", b =>
@@ -21797,9 +18689,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Type")
                         .HasColumnType("tinyint");
 
@@ -21808,22 +18697,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Form", "Key")
                         .IsUnique()
-                        .HasDatabaseName("UX_FormField_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Form", "Key")
-                        .IsUnique()
-                        .HasDatabaseName("UX_FormField_TenantId_Form_Key")
+                        .HasDatabaseName("UX_FormField_Form_Key")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("FormField", "sales");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Sales.Domain.SalesBooking", b =>
@@ -22005,9 +18884,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid?>("SupportingOwnerEmployeeId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("TypeCode")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -22023,31 +18899,21 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("OwnerEmployeeId")
+                        .HasDatabaseName("IX_Booking_Owner");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("IX_Booking_Project");
+
+                    b.HasIndex("Reference")
                         .IsUnique()
-                        .HasDatabaseName("UX_Booking_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "OwnerEmployeeId")
-                        .HasDatabaseName("IX_Booking_TenantId_Owner");
-
-                    b.HasIndex("TenantId", "ProjectId")
-                        .HasDatabaseName("IX_Booking_TenantId_Project");
-
-                    b.HasIndex("TenantId", "Reference")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Booking_TenantId_Reference")
+                        .HasDatabaseName("UX_Booking_Reference")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "FiscalYear", "Status")
-                        .HasDatabaseName("IX_Booking_TenantId_Year_Status");
+                    b.HasIndex("FiscalYear", "Status")
+                        .HasDatabaseName("IX_Booking_Year_Status");
 
                     b.ToTable("Booking", "sales");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.AbsenceAlert", b =>
@@ -22119,31 +18985,18 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("WorkingDaysAbsent")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_AbsenceAlert_Employee");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_AbsenceAlert_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AbsenceAlert_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_AbsenceAlert_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_AbsenceAlert_Status");
 
                     b.ToTable("AbsenceAlert", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.AlumniProfile", b =>
@@ -22220,27 +19073,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("SeparationType")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "EmployeeId")
+                    b.HasIndex("EmployeeId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Alumni_TenantId_Employee")
+                        .HasDatabaseName("UX_Alumni_Employee")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Alumni_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Alumni", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.CaseEvent", b =>
@@ -22296,9 +19136,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -22306,22 +19143,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("CaseId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_CaseEvent_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "CaseId", "OccurredAt")
-                        .HasDatabaseName("IX_CaseEvent_TenantId_Case");
+                    b.HasIndex("CaseId", "OccurredAt")
+                        .HasDatabaseName("IX_CaseEvent_Case");
 
                     b.ToTable("CaseEvent", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.ClearanceItem", b =>
@@ -22392,9 +19217,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -22402,25 +19224,13 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CaseId")
+                        .HasDatabaseName("IX_ClearanceItem_Case");
 
-                    b.HasIndex("CaseId");
-
-                    b.HasIndex("TenantId", "CaseId")
-                        .HasDatabaseName("IX_ClearanceItem_TenantId_Case");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ClearanceItem_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "OwnerEmployeeId", "Status")
-                        .HasDatabaseName("IX_ClearanceItem_TenantId_Owner_Status");
+                    b.HasIndex("OwnerEmployeeId", "Status")
+                        .HasDatabaseName("IX_ClearanceItem_Owner_Status");
 
                     b.ToTable("ClearanceItem", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.ExitInterview", b =>
@@ -22475,9 +19285,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("WhatToImprove")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -22494,24 +19301,12 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("CaseId");
-
-                    b.HasIndex("TenantId", "CaseId")
+                    b.HasIndex("CaseId")
                         .IsUnique()
-                        .HasDatabaseName("UX_ExitInterview_TenantId_Case")
+                        .HasDatabaseName("UX_ExitInterview_Case")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ExitInterview_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ExitInterview", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.ExitSurvey", b =>
@@ -22558,9 +19353,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -22568,22 +19360,7 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ExitSurvey_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ExitSurvey_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ExitSurvey", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.ExitSurveyResponse", b =>
@@ -22635,29 +19412,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateOnly>("SubmittedOn")
                         .HasColumnType("date");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("CaseId");
-
-                    b.HasIndex("TenantId", "CaseId")
+                    b.HasIndex("CaseId")
                         .IsUnique()
-                        .HasDatabaseName("UX_ExitSurveyResponse_TenantId_Case")
+                        .HasDatabaseName("UX_ExitSurveyResponse_Case")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ExitSurveyResponse_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ExitSurveyResponse", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.HandoverItem", b =>
@@ -22721,9 +19483,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -22734,22 +19493,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("CaseId");
-
-                    b.HasIndex("TenantId", "CaseId")
-                        .HasDatabaseName("IX_HandoverItem_TenantId_Case");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_HandoverItem_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
+                    b.HasIndex("CaseId")
+                        .HasDatabaseName("IX_HandoverItem_Case");
 
                     b.ToTable("HandoverItem", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.NoticeRule", b =>
@@ -22800,25 +19547,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .HasDatabaseName("IX_NoticeRule_TenantId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_NoticeRule_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("NoticeRule", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.OffboardingTask", b =>
@@ -22897,9 +19628,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -22907,25 +19635,13 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CaseId")
+                        .HasDatabaseName("IX_OffboardingTask_Case");
 
-                    b.HasIndex("CaseId");
-
-                    b.HasIndex("TenantId", "CaseId")
-                        .HasDatabaseName("IX_OffboardingTask_TenantId_Case");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_OffboardingTask_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "AssigneeEmployeeId", "Status")
-                        .HasDatabaseName("IX_OffboardingTask_TenantId_Assignee_Status");
+                    b.HasIndex("AssigneeEmployeeId", "Status")
+                        .HasDatabaseName("IX_OffboardingTask_Assignee_Status");
 
                     b.ToTable("OffboardingTask", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.OffboardingTemplate", b =>
@@ -22990,25 +19706,9 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("Steps");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .HasDatabaseName("IX_OffboardingTemplate_TenantId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_OffboardingTemplate_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("OffboardingTemplate", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.SeparationCase", b =>
@@ -23139,9 +19839,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid?>("SuccessorEmployeeId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<byte>("Type")
                         .HasColumnType("tinyint");
 
@@ -23150,23 +19847,13 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_Case_Employee");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_Case_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Case_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status", "LastWorkingDay")
-                        .HasDatabaseName("IX_Case_TenantId_Status_LastDay");
+                    b.HasIndex("Status", "LastWorkingDay")
+                        .HasDatabaseName("IX_Case_Status_LastDay");
 
                     b.ToTable("Case", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.SeparationPolicy", b =>
@@ -23247,27 +19934,9 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int>("ShowCauseReplyDays")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Policy_TenantId")
-                        .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Policy_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Policy", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.Settlement", b =>
@@ -23333,29 +20002,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("CaseId");
-
-                    b.HasIndex("TenantId", "CaseId")
+                    b.HasIndex("CaseId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Settlement_TenantId_Case")
+                        .HasDatabaseName("UX_Settlement_Case")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Settlement_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Settlement", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.SettlementLine", b =>
@@ -23420,27 +20074,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("SettlementId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("SettlementId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_SettlementLine_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "SettlementId")
-                        .HasDatabaseName("IX_SettlementLine_TenantId_Settlement");
+                    b.HasIndex("SettlementId")
+                        .HasDatabaseName("IX_SettlementLine_Settlement");
 
                     b.ToTable("SettlementLine", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Separation.Domain.ShowCause", b =>
@@ -23531,28 +20170,15 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_ShowCause_Employee");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_ShowCause_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ShowCause_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Status")
-                        .HasDatabaseName("IX_ShowCause_TenantId_Status");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_ShowCause_Status");
 
                     b.ToTable("ShowCause", "sep");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Shift.Domain.RosterOverride", b =>
@@ -23603,29 +20229,16 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid?>("ShiftId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("ShiftId");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("EmployeeId", "Date")
                         .IsUnique()
-                        .HasDatabaseName("UX_RosterOverride_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "Date")
-                        .IsUnique()
-                        .HasDatabaseName("UX_RosterOverride_TenantId_Employee_Date")
+                        .HasDatabaseName("UX_RosterOverride_Employee_Date")
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("RosterOverride", "shf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Shift.Domain.ShiftAssignment", b =>
@@ -23675,27 +20288,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid>("ShiftId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
                     b.HasIndex("ShiftId");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ShiftAssignment_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "EffectiveFrom")
-                        .HasDatabaseName("IX_ShiftAssignment_TenantId_Employee");
+                    b.HasIndex("EmployeeId", "EffectiveFrom")
+                        .HasDatabaseName("IX_ShiftAssignment_Employee");
 
                     b.ToTable("ShiftAssignment", "shf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Shift.Domain.ShiftSwapRequest", b =>
@@ -23749,28 +20349,15 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("WorkflowInstanceId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ShiftSwapRequest_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "RequesterEmployeeId", "Date")
-                        .HasDatabaseName("IX_ShiftSwapRequest_TenantId_Requester");
+                    b.HasIndex("RequesterEmployeeId", "Date")
+                        .HasDatabaseName("IX_ShiftSwapRequest_Requester");
 
                     b.ToTable("ShiftSwapRequest", "shf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Shift.Domain.WorkShift", b =>
@@ -23842,35 +20429,22 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<TimeOnly>("StartTime")
                         .HasColumnType("time");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("WeeklyOffMask")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Shift_TenantId_Code")
+                        .HasDatabaseName("UX_Shift_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("IsDefault")
                         .IsUnique()
-                        .HasDatabaseName("UX_Shift_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "IsDefault")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Shift_TenantId_Default")
+                        .HasDatabaseName("UX_Shift_Default")
                         .HasFilter("[IsDefault] = 1 AND [IsDeleted] = 0");
 
                     b.ToTable("Shift", "shf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Skills.Domain.EmployeeCertification", b =>
@@ -23933,27 +20507,14 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid?>("SkillId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("EmployeeId")
+                        .HasDatabaseName("IX_EmployeeCertification_Employee");
 
                     b.HasIndex("SkillId");
 
-                    b.HasIndex("TenantId", "EmployeeId")
-                        .HasDatabaseName("IX_EmployeeCertification_TenantId_Employee");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmployeeCertification_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("EmployeeCertification", "skl");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Skills.Domain.EmployeeSkill", b =>
@@ -24015,36 +20576,21 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<int?>("TargetLevel")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<decimal?>("YearsExperience")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("SkillId");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("EmployeeId", "SkillId")
                         .IsUnique()
-                        .HasDatabaseName("UX_EmployeeSkill_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "SkillId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_EmployeeSkill_TenantId_Employee_Skill")
+                        .HasDatabaseName("UX_EmployeeSkill_Employee_Skill")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "SkillId", "CurrentLevel")
-                        .HasDatabaseName("IX_EmployeeSkill_TenantId_Skill_Level");
+                    b.HasIndex("SkillId", "CurrentLevel")
+                        .HasDatabaseName("IX_EmployeeSkill_Skill_Level");
 
                     b.ToTable("EmployeeSkill", "skl");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Skills.Domain.Skill", b =>
@@ -24101,27 +20647,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_Skill_TenantId_Code")
+                        .HasDatabaseName("UX_Skill_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Skill_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("Skill", "skl");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Studio.Domain.Automation", b =>
@@ -24182,9 +20715,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("TriggerCode")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -24192,20 +20722,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Automation_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "TriggerCode")
-                        .HasDatabaseName("IX_Automation_TenantId_Trigger");
+                    b.HasIndex("TriggerCode")
+                        .HasDatabaseName("IX_Automation_Trigger");
 
                     b.ToTable("Automation", "stu");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Studio.Domain.AutomationDelivery", b =>
@@ -24269,9 +20789,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("TriggerCode")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -24279,27 +20796,17 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("CreatedDate")
+                        .HasDatabaseName("IX_AutomationDelivery_Created");
 
-                    b.HasIndex("TenantId", "CreatedDate")
-                        .HasDatabaseName("IX_AutomationDelivery_TenantId_Created");
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("AutomationId", "EventId")
                         .IsUnique()
-                        .HasDatabaseName("UX_AutomationDelivery_TenantId_Id");
+                        .HasDatabaseName("UX_AutomationDelivery_Automation_Event");
 
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "AutomationId", "EventId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AutomationDelivery_TenantId_Automation_Event");
-
-                    b.HasIndex("TenantId", "Status", "NextAttemptAt")
-                        .HasDatabaseName("IX_AutomationDelivery_TenantId_Status_Next");
+                    b.HasIndex("Status", "NextAttemptAt")
+                        .HasDatabaseName("IX_AutomationDelivery_Status_Next");
 
                     b.ToTable("AutomationDelivery", "stu");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Studio.Domain.ChannelRoute", b =>
@@ -24345,27 +20852,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Channel")
+                    b.HasIndex("Channel")
                         .IsUnique()
-                        .HasDatabaseName("UX_ChannelRoute_TenantId_Channel")
+                        .HasDatabaseName("UX_ChannelRoute_Channel")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ChannelRoute_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ChannelRoute", "stu");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Studio.Domain.ProvisionedAccount", b =>
@@ -24433,30 +20927,17 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("EmployeeId", "ConnectionId")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProvisionedAccount_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "EmployeeId", "ConnectionId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProvisionedAccount_TenantId_Employee_Connection")
+                        .HasDatabaseName("UX_ProvisionedAccount_Employee_Connection")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Status", "NextAttemptAt")
-                        .HasDatabaseName("IX_ProvisionedAccount_TenantId_Status_Next");
+                    b.HasIndex("Status", "NextAttemptAt")
+                        .HasDatabaseName("IX_ProvisionedAccount_Status_Next");
 
                     b.ToTable("ProvisionedAccount", "stu");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Studio.Domain.ProvisioningSetting", b =>
@@ -24503,27 +20984,14 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "ConnectionId")
+                    b.HasIndex("ConnectionId")
                         .IsUnique()
-                        .HasDatabaseName("UX_ProvisioningSetting_TenantId_Connection")
+                        .HasDatabaseName("UX_ProvisioningSetting_Connection")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ProvisioningSetting_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
                     b.ToTable("ProvisioningSetting", "stu");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Workflow.Domain.Delegation", b =>
@@ -24581,25 +21049,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Delegation_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "DelegatorEmployeeId", "StartsOn")
-                        .HasDatabaseName("IX_Delegation_TenantId_Delegator");
+                    b.HasIndex("DelegatorEmployeeId", "StartsOn")
+                        .HasDatabaseName("IX_Delegation_Delegator");
 
                     b.ToTable("Delegation", "wf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Workflow.Domain.WorkflowAction", b =>
@@ -24659,27 +21114,12 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid?>("TaskId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("InstanceId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_WorkflowAction_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "InstanceId", "OccurredDate")
-                        .HasDatabaseName("IX_WorkflowAction_TenantId_InstanceId");
+                    b.HasIndex("InstanceId", "OccurredDate")
+                        .HasDatabaseName("IX_WorkflowAction_InstanceId");
 
                     b.ToTable("WorkflowAction", "wf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Workflow.Domain.WorkflowDefinition", b =>
@@ -24743,35 +21183,22 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<int>("Version")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Code")
+                    b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("UX_WorkflowDefinition_TenantId_Code")
+                        .HasDatabaseName("UX_WorkflowDefinition_Code")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("SubjectType")
                         .IsUnique()
-                        .HasDatabaseName("UX_WorkflowDefinition_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "SubjectType")
-                        .IsUnique()
-                        .HasDatabaseName("UX_WorkflowDefinition_TenantId_SubjectType_Active")
+                        .HasDatabaseName("UX_WorkflowDefinition_SubjectType_Active")
                         .HasFilter("[IsActive] = 1 AND [IsDeleted] = 0");
 
                     b.ToTable("WorkflowDefinition", "wf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Workflow.Domain.WorkflowInstance", b =>
@@ -24865,9 +21292,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateTime>("SubmittedDate")
                         .HasColumnType("datetime2(3)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -24875,28 +21299,18 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("RequesterEmployeeId", "SubmittedDate")
+                        .HasDatabaseName("IX_WorkflowInstance_Requester");
 
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Status", "SubmittedDate")
+                        .HasDatabaseName("IX_WorkflowInstance_Status");
+
+                    b.HasIndex("SubjectType", "SubjectId")
                         .IsUnique()
-                        .HasDatabaseName("UX_WorkflowInstance_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "RequesterEmployeeId", "SubmittedDate")
-                        .HasDatabaseName("IX_WorkflowInstance_TenantId_Requester");
-
-                    b.HasIndex("TenantId", "Status", "SubmittedDate")
-                        .HasDatabaseName("IX_WorkflowInstance_TenantId_Status");
-
-                    b.HasIndex("TenantId", "SubjectType", "SubjectId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_WorkflowInstance_TenantId_Subject_Open")
+                        .HasDatabaseName("UX_WorkflowInstance_Subject_Open")
                         .HasFilter("[Status] IN (1, 4) AND [IsDeleted] = 0");
 
                     b.ToTable("WorkflowInstance", "wf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Workflow.Domain.WorkflowTask", b =>
@@ -24973,33 +21387,18 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
+                    b.HasIndex("InstanceId")
+                        .HasDatabaseName("IX_WorkflowTask_InstanceId");
 
-                    b.HasIndex("InstanceId");
+                    b.HasIndex("Status", "DueDate")
+                        .HasDatabaseName("IX_WorkflowTask_Status_DueDate");
 
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_WorkflowTask_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "InstanceId")
-                        .HasDatabaseName("IX_WorkflowTask_TenantId_InstanceId");
-
-                    b.HasIndex("TenantId", "Status", "DueDate")
-                        .HasDatabaseName("IX_WorkflowTask_TenantId_Status_DueDate");
-
-                    b.HasIndex("TenantId", "AssigneeEmployeeId", "Status", "DueDate")
-                        .HasDatabaseName("IX_WorkflowTask_TenantId_Assignee_Status");
+                    b.HasIndex("AssigneeEmployeeId", "Status", "DueDate")
+                        .HasDatabaseName("IX_WorkflowTask_Assignee_Status");
 
                     b.ToTable("WorkflowTask", "wf");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Workforce.Domain.ManpowerRequest", b =>
@@ -25108,9 +21507,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -25126,25 +21522,15 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
+                    b.HasIndex("Number")
                         .IsUnique()
-                        .HasDatabaseName("UX_ManpowerRequest_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Number")
-                        .IsUnique()
-                        .HasDatabaseName("UX_ManpowerRequest_TenantId_Number")
+                        .HasDatabaseName("UX_ManpowerRequest_Number")
                         .HasFilter("[IsDeleted] = 0");
 
-                    b.HasIndex("TenantId", "DepartmentId", "Status")
-                        .HasDatabaseName("IX_ManpowerRequest_TenantId_Department_Status");
+                    b.HasIndex("DepartmentId", "Status")
+                        .HasDatabaseName("IX_ManpowerRequest_Department_Status");
 
                     b.ToTable("ManpowerRequest", "wfp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Workforce.Domain.WorkforcePlan", b =>
@@ -25203,9 +21589,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid?>("WorkflowInstanceId")
                         .HasColumnType("uniqueidentifier");
 
@@ -25214,20 +21597,10 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_WorkforcePlan_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "Year")
-                        .HasDatabaseName("IX_WorkforcePlan_TenantId_Year");
+                    b.HasIndex("Year")
+                        .HasDatabaseName("IX_WorkforcePlan_Year");
 
                     b.ToTable("WorkforcePlan", "wfp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("Gggs.Modules.Workforce.Domain.WorkforcePlanLine", b =>
@@ -25295,27 +21668,12 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
-
-                    b.HasIndex("PlanId");
-
-                    b.HasIndex("TenantId", "Id")
-                        .IsUnique()
-                        .HasDatabaseName("UX_WorkforcePlanLine_TenantId_Id");
-
-                    SqlServerIndexBuilderExtensions.IsClustered(b.HasIndex("TenantId", "Id"));
-
-                    b.HasIndex("TenantId", "PlanId")
-                        .HasDatabaseName("IX_WorkforcePlanLine_TenantId_Plan");
+                    b.HasIndex("PlanId")
+                        .HasDatabaseName("IX_WorkforcePlanLine_Plan");
 
                     b.ToTable("WorkforcePlanLine", "wfp");
-
-                    b.HasAnnotation("Gggs:TenantOwned", true);
                 });
 
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication", b =>

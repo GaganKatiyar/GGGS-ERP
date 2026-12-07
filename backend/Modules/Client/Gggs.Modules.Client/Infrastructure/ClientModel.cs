@@ -39,12 +39,12 @@ internal sealed class ClientModel : IModuleModel
             entity.Property(client => client.Billing).HasConversion<byte>().HasDefaultValue(CustomerBilling.Direct).HasSentinel((CustomerBilling)0);
             entity.Property(client => client.Currency).HasMaxLength(3);
             entity.HasOne<Partner>().WithMany().HasForeignKey(client => client.PartnerId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(client => new { client.TenantId, client.PartnerId }).HasDatabaseName("IX_Client_TenantId_Partner");
-            entity.HasIndex(client => new { client.TenantId, client.Code })
-                .HasDatabaseName("UX_Client_TenantId_Code")
+            entity.HasIndex(client => client.PartnerId).HasDatabaseName("IX_Client_Partner");
+            entity.HasIndex(client => client.Code)
+                .HasDatabaseName("UX_Client_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(client => new { client.TenantId, client.Name }).HasDatabaseName("IX_Client_TenantId_Name");
+            entity.HasIndex(client => client.Name).HasDatabaseName("IX_Client_Name");
             entity.Ignore(client => client.CanTakeWork);
             entity.Ignore(client => client.DomainEvents);
         });
@@ -63,8 +63,8 @@ internal sealed class ClientModel : IModuleModel
             entity.Property(contact => contact.StakeholderRoleCode).HasMaxLength(64);
             entity.Property(contact => contact.LinkedIn).HasMaxLength(300);
             entity.HasOne<ClientEntity>().WithMany().HasForeignKey(contact => contact.ClientId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(contact => new { contact.TenantId, contact.ClientId }).HasDatabaseName("IX_ClientContact_TenantId_Client");
-            entity.HasIndex(contact => new { contact.TenantId, contact.ClientId }, "UX_ClientContact_TenantId_Client_Primary")
+            entity.HasIndex(contact => contact.ClientId).HasDatabaseName("IX_ClientContact_Client");
+            entity.HasIndex(contact => contact.ClientId, "UX_ClientContact_Client_Primary")
                 .IsUnique()
                 .HasFilter("[IsPrimary] = 1 AND [IsDeleted] = 0");
             entity.Ignore(contact => contact.DomainEvents);
@@ -83,8 +83,8 @@ internal sealed class ClientModel : IModuleModel
             entity.Property(partner => partner.ContactName).HasMaxLength(200);
             entity.Property(partner => partner.ContactEmail).HasMaxLength(256);
             entity.Property(partner => partner.ContactPhone).HasMaxLength(32);
-            entity.HasIndex(partner => new { partner.TenantId, partner.Code })
-                .HasDatabaseName("UX_Partner_TenantId_Code")
+            entity.HasIndex(partner => partner.Code)
+                .HasDatabaseName("UX_Partner_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(partner => partner.DomainEvents);

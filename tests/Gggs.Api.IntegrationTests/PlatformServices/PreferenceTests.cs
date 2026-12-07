@@ -41,7 +41,7 @@ public sealed class PreferenceTests(PeopleOsApiFactory factory)
         inbox.GetProperty("items").EnumerateArray().ShouldContain(item => item.GetProperty("eventCode").GetString() == TaskAssigned);
 
         string managerEmail = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/employees/{org.Manager}", Ct)).GetProperty("officialEmail").GetString()!;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+        await factory.RunAsWorkerAsync(async services =>
         {
             bool emailed = await services.GetRequiredService<AppDbContext>().Set<EmailMessage>()
                 .AnyAsync(message => message.ToAddress == managerEmail && message.EventCode == TaskAssigned, Ct);

@@ -13,7 +13,7 @@ public sealed record HireDraftFile(string Slot, Guid FileId, string FileName, st
 /// kept encrypted as one block, because it holds Aadhaar, PAN, passport and bank details; the server never
 /// reads inside it. Only the name and the step are in the clear, for the list.
 /// </summary>
-public sealed class HireDraft : TenantAggregateRoot
+public sealed class HireDraft : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

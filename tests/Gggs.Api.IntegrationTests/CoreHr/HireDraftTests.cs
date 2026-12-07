@@ -46,7 +46,7 @@ public sealed class HireDraftTests(PeopleOsApiFactory factory)
 
             (await admin.GetFromJsonAsync<JsonElement[]>("/api/v1/employees/hire-drafts", Ct))!.ShouldContain(row => row.GetProperty("id").GetGuid() == id && row.GetProperty("displayName").GetString() == name);
 
-            await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+            await factory.RunAsWorkerAsync(async provider =>
             {
                 HireDraft row = await provider.GetRequiredService<AppDbContext>().Set<HireDraft>().AsNoTracking().SingleAsync(draft => draft.Id == id, Ct);
                 row.PayloadCiphertext.ShouldNotContain(Aadhaar);

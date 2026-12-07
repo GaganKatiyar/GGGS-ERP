@@ -22,10 +22,10 @@ public enum ExitQuestionType
 public sealed record ExitQuestion(string Key, string Text, ExitQuestionType Type, IReadOnlyList<string>? Options, bool Required);
 
 /// <summary>
-/// The organisation's exit survey: the questions a leaver answers before going. One per tenant,
+/// The organisation's exit survey: the questions a leaver answers before going. One per organisation,
 /// created with sensible questions the first time it is read; HR edits it.
 /// </summary>
-public sealed class ExitSurvey : TenantAggregateRoot
+public sealed class ExitSurvey : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -129,7 +129,7 @@ public sealed class ExitSurvey : TenantAggregateRoot
 }
 
 /// <summary>A leaver's answers to the exit survey, one per separation.</summary>
-public sealed class ExitSurveyResponse : TenantAggregateRoot
+public sealed class ExitSurveyResponse : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

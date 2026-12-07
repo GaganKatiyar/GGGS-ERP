@@ -1,5 +1,5 @@
 using System.Net;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Crm.Domain;
 using Gggs.Modules.Crm.Infrastructure;
@@ -10,27 +10,21 @@ namespace Gggs.Modules.Crm.Application;
 /// <summary>
 /// What a mail client follows from a campaign email: the open pixel, a link, the unsubscribe page.
 /// Nobody is signed in, so the link carries the organisation's code and a random per-email token;
+/// the code is checked against this installation's own, and
 /// a token that matches nothing changes nothing and gives nothing away.
 /// </summary>
 internal sealed class CampaignTracking(
     AppDbContext dbContext,
-    ITenantRegistry tenants,
-    ITenantContextSetter tenantSetter,
+    IOrganisation organisation,
     TimeProvider timeProvider)
 {
     public static readonly byte[] Pixel = Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
 
-    /// <summary>Signs the request in to the organisation; false when the code is unknown or the organisation is not active.</summary>
-    public async Task<TenantInfo?> EnterAsync(string tenantCode, CancellationToken cancellationToken)
+    /// <summary>The organisation, or null when the link's code is not this installation's or its licence is suspended.</summary>
+    public async Task<OrganisationInfo?> EnterAsync(string organisationCode, CancellationToken cancellationToken)
     {
-        TenantInfo? tenant = await tenants.GetByCodeAsync(tenantCode, cancellationToken);
-        if (tenant is null || !tenant.IsOperational)
-        {
-            return null;
-        }
-
-        tenantSetter.SetTenant(tenant);
-        return tenant;
+        OrganisationInfo info = await organisation.GetAsync(cancellationToken);
+        return info.IsOperational && string.Equals(info.Code, organisationCode, StringComparison.OrdinalIgnoreCase) ? info : null;
     }
 
     public async Task OpenedAsync(string token, CancellationToken cancellationToken)

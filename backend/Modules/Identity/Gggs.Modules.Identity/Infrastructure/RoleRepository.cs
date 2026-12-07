@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gggs.Modules.Identity.Infrastructure;
 
-/// <summary>Role and grant persistence, scoped to the current tenant by the query filter.</summary>
+/// <summary>Role and grant persistence.</summary>
 public sealed class RoleRepository(AppDbContext dbContext, TimeProvider timeProvider) : IRoleRepository
 {
     public async Task<Role?> GetAsync(Guid roleId, CancellationToken cancellationToken = default)

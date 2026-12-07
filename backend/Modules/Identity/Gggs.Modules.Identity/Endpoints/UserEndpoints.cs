@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.BuildingBlocks.Web;
 using Gggs.Data;
@@ -40,19 +40,12 @@ public sealed record InviteUserBody
 /// </summary>
 public sealed record InviteUserResponse(Guid UserId, string InvitationToken, DateTime ExpiresDate);
 
-/// <summary>
-/// Completing an invitation.
-/// <para>
-/// Carries the tenant because it runs anonymously, and users are tenant-owned: without it the
-/// lookup is filtered to no tenant and finds nothing. The invitation link already points at the
-/// customer's own address, so the code is there to put in it.
-/// </para>
-/// </summary>
-public sealed record CompleteInvitationBody(string TenantCode, Guid UserId, string Token, string NewPassword);
+/// <summary>Completing an invitation.</summary>
+public sealed record CompleteInvitationBody(Guid UserId, string Token, string NewPassword);
 
-public sealed record ForgotPasswordBody(string? TenantCode, string Email);
+public sealed record ForgotPasswordBody(string Email);
 
-public sealed record ResetPasswordBody(string TenantCode, Guid UserId, string Token, string NewPassword);
+public sealed record ResetPasswordBody(Guid UserId, string Token, string NewPassword);
 
 public sealed record ChangePasswordBody(string CurrentPassword, string NewPassword);
 
@@ -173,7 +166,6 @@ public static class UserEndpoints
             body.Email,
             body.DisplayName,
 
-            // Platform accounts are never created through a tenant's own console.
             UserType.TenantUser,
             body.EmployeeId,
             body.RoleIds,
@@ -194,36 +186,26 @@ public static class UserEndpoints
     private static async Task<NoContent> CompleteInvitationAsync(
         CompleteInvitationBody body,
         UserManagementService users,
-        TenantDiscoveryService discovery,
-        ITenantContextSetter tenantSetter,
+        IOrganisation organisation,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
 
-        // Same shape as sign-in: any anonymous endpoint in a tenant-owned world has to establish
-        // the tenant before it can look anything up.
-        TenantDiscoveryResult? discovered = await discovery.DiscoverAsync(
-            body.TenantCode, email: string.Empty, cancellationToken);
-
-        if (discovered is null || !discovered.Tenant.IsOperational)
+        if (!(await organisation.GetAsync(cancellationToken)).IsOperational)
         {
-            // Indistinguishable from a bad token, so this cannot be used to probe which customers
-            // exist.
+            // Indistinguishable from a bad token.
             throw new DomainRuleException("INVITATION_INVALID", "That invitation is no longer valid.");
         }
-
-        tenantSetter.SetTenant(discovered.Tenant);
 
         await users.CompleteInvitationAsync(body.UserId, body.Token, body.NewPassword, cancellationToken);
         return TypedResults.NoContent();
     }
 
-    /// <summary>Always the same answer, so it cannot be used to find out which customers or people exist.</summary>
+    /// <summary>Always the same answer, so it cannot be used to find out who has an account.</summary>
     private static async Task<NoContent> ForgotPasswordAsync(
         ForgotPasswordBody body,
         UserManagementService users,
-        TenantDiscoveryService discovery,
-        ITenantContextSetter tenantSetter,
+        IOrganisation organisation,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
@@ -233,10 +215,8 @@ public static class UserEndpoints
             return TypedResults.NoContent();
         }
 
-        TenantDiscoveryResult? discovered = await discovery.DiscoverAsync(body.TenantCode, email, cancellationToken);
-        if (discovered is { Tenant.IsOperational: true })
+        if ((await organisation.GetAsync(cancellationToken)).IsOperational)
         {
-            tenantSetter.SetTenant(discovered.Tenant);
             await users.RequestPasswordResetAsync(email, cancellationToken);
         }
 
@@ -246,19 +226,16 @@ public static class UserEndpoints
     private static async Task<NoContent> ResetPasswordAsync(
         ResetPasswordBody body,
         UserManagementService users,
-        TenantDiscoveryService discovery,
-        ITenantContextSetter tenantSetter,
+        IOrganisation organisation,
         BffSessionStore sessions,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
-        TenantDiscoveryResult? discovered = await discovery.DiscoverAsync(body.TenantCode, email: string.Empty, cancellationToken);
-        if (discovered is null || !discovered.Tenant.IsOperational)
+        if (!(await organisation.GetAsync(cancellationToken)).IsOperational)
         {
             throw new DomainRuleException("PASSWORD_RESET_INVALID", "That link has expired or has already been used.");
         }
 
-        tenantSetter.SetTenant(discovered.Tenant);
         await users.CompletePasswordResetAsync(body.UserId, body.Token, body.NewPassword, cancellationToken);
 
         // Someone resetting a password may be shutting out whoever took the account, so nobody stays signed in.

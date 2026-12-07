@@ -22,14 +22,14 @@ internal sealed class WorkflowModel : IModuleModel
             entity.Property(definition => definition.SubjectType).HasMaxLength(64).IsRequired();
             entity.Property(definition => definition.StagesJson).IsRequired();
 
-            entity.HasIndex(definition => new { definition.TenantId, definition.Code })
-                .HasDatabaseName("UX_WorkflowDefinition_TenantId_Code")
+            entity.HasIndex(definition => definition.Code)
+                .HasDatabaseName("UX_WorkflowDefinition_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
 
             // One active definition per subject: which approval applies is never ambiguous.
-            entity.HasIndex(definition => new { definition.TenantId, definition.SubjectType })
-                .HasDatabaseName("UX_WorkflowDefinition_TenantId_SubjectType_Active")
+            entity.HasIndex(definition => definition.SubjectType)
+                .HasDatabaseName("UX_WorkflowDefinition_SubjectType_Active")
                 .IsUnique()
                 .HasFilter("[IsActive] = 1 AND [IsDeleted] = 0");
 
@@ -48,16 +48,16 @@ internal sealed class WorkflowModel : IModuleModel
             entity.Property(instance => instance.Status).HasConversion<byte>();
 
             // One open request per subject: a record is never being approved twice at once.
-            entity.HasIndex(instance => new { instance.TenantId, instance.SubjectType, instance.SubjectId })
-                .HasDatabaseName("UX_WorkflowInstance_TenantId_Subject_Open")
+            entity.HasIndex(instance => new { instance.SubjectType, instance.SubjectId })
+                .HasDatabaseName("UX_WorkflowInstance_Subject_Open")
                 .IsUnique()
                 .HasFilter("[Status] IN (1, 4) AND [IsDeleted] = 0");
 
-            entity.HasIndex(instance => new { instance.TenantId, instance.RequesterEmployeeId, instance.SubmittedDate })
-                .HasDatabaseName("IX_WorkflowInstance_TenantId_Requester");
+            entity.HasIndex(instance => new { instance.RequesterEmployeeId, instance.SubmittedDate })
+                .HasDatabaseName("IX_WorkflowInstance_Requester");
 
-            entity.HasIndex(instance => new { instance.TenantId, instance.Status, instance.SubmittedDate })
-                .HasDatabaseName("IX_WorkflowInstance_TenantId_Status");
+            entity.HasIndex(instance => new { instance.Status, instance.SubmittedDate })
+                .HasDatabaseName("IX_WorkflowInstance_Status");
 
             entity.Ignore(instance => instance.Stages);
             entity.Ignore(instance => instance.Fields);
@@ -75,14 +75,14 @@ internal sealed class WorkflowModel : IModuleModel
             entity.HasOne<WorkflowInstance>().WithMany().HasForeignKey(task => task.InstanceId).OnDelete(DeleteBehavior.Restrict);
 
             // The inbox: my pending tasks, oldest first.
-            entity.HasIndex(task => new { task.TenantId, task.AssigneeEmployeeId, task.Status, task.DueDate })
-                .HasDatabaseName("IX_WorkflowTask_TenantId_Assignee_Status");
+            entity.HasIndex(task => new { task.AssigneeEmployeeId, task.Status, task.DueDate })
+                .HasDatabaseName("IX_WorkflowTask_Assignee_Status");
 
             // The SLA sweep: pending tasks past their due date.
-            entity.HasIndex(task => new { task.TenantId, task.Status, task.DueDate })
-                .HasDatabaseName("IX_WorkflowTask_TenantId_Status_DueDate");
+            entity.HasIndex(task => new { task.Status, task.DueDate })
+                .HasDatabaseName("IX_WorkflowTask_Status_DueDate");
 
-            entity.HasIndex(task => new { task.TenantId, task.InstanceId }).HasDatabaseName("IX_WorkflowTask_TenantId_InstanceId");
+            entity.HasIndex(task => task.InstanceId).HasDatabaseName("IX_WorkflowTask_InstanceId");
 
             entity.Ignore(task => task.IsPending);
             entity.Ignore(task => task.DomainEvents);
@@ -94,7 +94,7 @@ internal sealed class WorkflowModel : IModuleModel
             entity.Property(action => action.Kind).HasConversion<byte>();
             entity.Property(action => action.Comment).HasMaxLength(1000);
             entity.HasOne<WorkflowInstance>().WithMany().HasForeignKey(action => action.InstanceId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(action => new { action.TenantId, action.InstanceId, action.OccurredDate }).HasDatabaseName("IX_WorkflowAction_TenantId_InstanceId");
+            entity.HasIndex(action => new { action.InstanceId, action.OccurredDate }).HasDatabaseName("IX_WorkflowAction_InstanceId");
             entity.Ignore(action => action.DomainEvents);
         });
 
@@ -103,8 +103,8 @@ internal sealed class WorkflowModel : IModuleModel
             entity.ToTable("Delegation", Schema);
             entity.Property(delegation => delegation.SubjectType).HasMaxLength(64);
             entity.Property(delegation => delegation.Reason).HasMaxLength(300);
-            entity.HasIndex(delegation => new { delegation.TenantId, delegation.DelegatorEmployeeId, delegation.StartsOn })
-                .HasDatabaseName("IX_Delegation_TenantId_Delegator");
+            entity.HasIndex(delegation => new { delegation.DelegatorEmployeeId, delegation.StartsOn })
+                .HasDatabaseName("IX_Delegation_Delegator");
             entity.Ignore(delegation => delegation.DomainEvents);
         });
     }

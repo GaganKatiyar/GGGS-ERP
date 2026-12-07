@@ -113,7 +113,7 @@ public sealed class FinalSettlementPayrollTests(PeopleOsApiFactory factory)
         (await CoreHrApi.ErrorCodeAsync(await admin.PostAsync($"/api/v1/separation/cases/{caseId}/settlement/reopen", null, Ct))).ShouldBe("SETTLEMENT_PAYROLL_FINAL", "a finalized payroll run cannot be taken back");
 
         // Once the exit takes effect, the month's EPF exit list names the member (C: cessation).
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
+        await factory.RunAsWorkerAsync(async services => await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
         HttpResponseMessage exits = await admin.GetAsync($"/api/v1/payroll/runs/{runId}/reports/epf-exits", Ct);
         exits.EnsureSuccessStatusCode();
         string csv = Encoding.UTF8.GetString(await exits.Content.ReadAsByteArrayAsync(Ct));

@@ -1,5 +1,5 @@
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -122,7 +122,7 @@ internal sealed class TaskViewsService(
     ServiceLevelService serviceLevels,
     TaskActivityLog activity,
     IEmployeeDirectory employees,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     private const int MostOnAGantt = 1000;

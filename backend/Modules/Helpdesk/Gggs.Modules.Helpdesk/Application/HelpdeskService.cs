@@ -2,7 +2,7 @@ using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Files;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Persistence;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
@@ -177,7 +177,7 @@ internal sealed class HelpdeskService(
     ICurrentUser currentUser,
     IFileStorage fileStorage,
     TimeProvider timeProvider,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     /// <summary>A screenshot, photo or PDF, up to 5 MB, judged by its first bytes.</summary>
     public const long MaxAttachmentBytes = 5 * 1024 * 1024;
@@ -1151,10 +1151,10 @@ internal sealed class HelpdeskService(
     }
 }
 
-/// <summary>Seeds a tenant's default desks, their starter request types, and starter knowledge articles.</summary>
+/// <summary>Seeds an organisation's default desks, their starter request types, and starter knowledge articles.</summary>
 public sealed class HelpdeskSeeder(AppDbContext dbContext)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         Dictionary<string, Guid> codes = await dbContext.HelpdeskCategories.IgnoreQueryFilters([QueryFilters.SoftDelete]).ToDictionaryAsync(row => row.Code, row => row.Id, cancellationToken);
         int added = 0;

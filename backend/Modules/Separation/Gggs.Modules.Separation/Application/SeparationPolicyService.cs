@@ -1,5 +1,5 @@
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Leave.Contracts;
@@ -46,10 +46,10 @@ public sealed record NoticeRuleBody(Guid? LevelId, string? EmploymentTypeCode, b
 public sealed record ReasonView(string Code, string Label, bool Voluntary);
 
 /// <summary>
-/// The tenant's separation policy and notice rules, and the notice period that applies to a given
+/// The organisation's separation policy and notice rules, and the notice period that applies to a given
 /// employee: the most specific matching rule, else the probation or default period.
 /// </summary>
-internal sealed class SeparationPolicyService(AppDbContext dbContext, IEmployeeDirectory employees, ITenantClock clock)
+internal sealed class SeparationPolicyService(AppDbContext dbContext, IEmployeeDirectory employees, IOrganisationClock clock)
 {
     public static IReadOnlyList<ReasonView> Reasons { get; } = [.. SeparationReasons.All.Select(reason => new ReasonView(reason.Code, reason.Label, reason.Voluntary))];
 

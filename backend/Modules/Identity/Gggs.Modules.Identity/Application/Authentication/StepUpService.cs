@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Modules.Identity.Domain.Users;
 
 namespace Gggs.Modules.Identity.Application.Authentication;
@@ -21,7 +21,6 @@ public sealed class StepUpService(
     IPasswordHasher passwordHasher,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
-    ITenantContext tenantContext,
     TimeProvider timeProvider)
 {
     public const string InvalidPassword = "STEP_UP_INVALID_PASSWORD";
@@ -29,7 +28,6 @@ public sealed class StepUpService(
     /// <summary>Checks the signed-in user's password; throws when it is wrong or the account is locked.</summary>
     public async Task ConfirmAsync(string? password, CancellationToken cancellationToken)
     {
-        _ = tenantContext.TenantId;
         User user = await users.GetAsync(currentUser.UserId, cancellationToken) ?? throw new NotFoundException(nameof(User), currentUser.UserId);
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
         if (user.IsLockedOut(now))

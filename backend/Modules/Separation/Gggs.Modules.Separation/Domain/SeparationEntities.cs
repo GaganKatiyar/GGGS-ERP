@@ -32,7 +32,7 @@ public enum CaseStatus
 /// HR starts; notice served to an agreed last working day, clearance, exit interview, full and
 /// final settlement and letters, then the exit itself on the last day.
 /// </summary>
-public sealed class SeparationCase : TenantAggregateRoot
+public sealed class SeparationCase : AuditedAggregateRoot
 {
     private SeparationCase()
     {
@@ -391,7 +391,7 @@ public enum ClearanceStatus
 }
 
 /// <summary>One sign-off before someone leaves - a handover, an asset back, an advance settled - with anything to recover.</summary>
-public sealed class ClearanceItem : TenantAggregateRoot
+public sealed class ClearanceItem : AuditedAggregateRoot
 {
     private ClearanceItem()
     {
@@ -459,7 +459,7 @@ public sealed class ClearanceItem : TenantAggregateRoot
 }
 
 /// <summary>The exit interview: why they are leaving and what would have kept them.</summary>
-public sealed class ExitInterview : TenantAggregateRoot
+public sealed class ExitInterview : AuditedAggregateRoot
 {
     private ExitInterview()
     {
@@ -518,7 +518,7 @@ public enum SettlementStatus
 }
 
 /// <summary>The full and final settlement: what is paid out and recovered when someone leaves.</summary>
-public sealed class Settlement : TenantAggregateRoot
+public sealed class Settlement : AuditedAggregateRoot
 {
     public Guid CaseId { get; private set; }
 
@@ -597,7 +597,7 @@ public sealed class Settlement : TenantAggregateRoot
 }
 
 /// <summary>One line of a settlement; calculated lines are rebuilt on recalculation, manual lines kept.</summary>
-public sealed class SettlementLine : TenantAggregateRoot
+public sealed class SettlementLine : AuditedAggregateRoot
 {
     private SettlementLine()
     {
@@ -641,7 +641,7 @@ public sealed class SettlementLine : TenantAggregateRoot
 }
 
 /// <summary>A former employee in the alumni network, for rehire and referrals.</summary>
-public sealed class AlumniProfile : TenantAggregateRoot
+public sealed class AlumniProfile : AuditedAggregateRoot
 {
     private AlumniProfile()
     {

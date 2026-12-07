@@ -58,7 +58,7 @@ internal sealed class OrganizationModel : IModuleModel
         modelBuilder.Entity<Level>(entity =>
         {
             ConfigureUnit(entity, "Level");
-            entity.HasIndex(unit => new { unit.TenantId, unit.Rank }).HasDatabaseName("IX_Level_TenantId_Rank");
+            entity.HasIndex(unit => unit.Rank).HasDatabaseName("IX_Level_Rank");
         });
 
         modelBuilder.Entity<Designation>(entity =>
@@ -76,7 +76,7 @@ internal sealed class OrganizationModel : IModuleModel
             entity.HasOne<BusinessUnit>().WithMany().HasForeignKey(unit => unit.BusinessUnitId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<CostCenter>().WithMany().HasForeignKey(unit => unit.CostCenterId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<Location>().WithMany().HasForeignKey(unit => unit.LocationId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(unit => new { unit.TenantId, unit.ParentDepartmentId }).HasDatabaseName("IX_Department_TenantId_Parent");
+            entity.HasIndex(unit => unit.ParentDepartmentId).HasDatabaseName("IX_Department_Parent");
         });
 
         modelBuilder.Entity<Role>(entity =>
@@ -104,9 +104,9 @@ internal sealed class OrganizationModel : IModuleModel
         entity.Property(unit => unit.Code).HasMaxLength(32).IsRequired();
         entity.Property(unit => unit.Name).HasMaxLength(200).IsRequired();
 
-        // Unique per tenant among live rows; a deleted code can be reused.
-        entity.HasIndex(unit => new { unit.TenantId, unit.Code })
-            .HasDatabaseName($"UX_{table}_TenantId_Code")
+        // Unique per organisation among live rows; a deleted code can be reused.
+        entity.HasIndex(unit => unit.Code)
+            .HasDatabaseName($"UX_{table}_Code")
             .IsUnique()
             .HasFilter("[IsDeleted] = 0");
 

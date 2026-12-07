@@ -11,12 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Gggs.Modules.Platform.Endpoints;
 
 /// <summary>
-/// Read access to a tenant's own audit trail.
-/// <para>
-/// Like <see cref="TenantSettingEndpoints"/>, nothing here names a tenant: the global query filter
-/// and row-level security both apply to <see cref="AppDbContext.AuditLogs"/>, so a caller only
-/// ever sees their own tenant's rows regardless of what this code does or forgets to do.
-/// </para>
+/// Read access to the organisation's audit trail.
 /// <para>
 /// No write endpoints exist here on purpose - see <see cref="AuditLog"/>'s own remarks on why the
 /// only writer is the consumer, not this API.

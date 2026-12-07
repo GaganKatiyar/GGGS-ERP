@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TenantStore } from '@gggs/core/tenant';
+import { OrganisationStore } from '@gggs/core/tenant';
 import { PermissionStore } from '@gggs/core/permissions';
 import { Skeleton } from '@gggs/shared/ui';
 import { CrmApi } from './crm-api';
@@ -199,7 +199,7 @@ export class CrmProposalPage {
   private readonly api = inject(CrmApi);
   private readonly router = inject(Router);
   readonly id = input.required<string>();
-  protected readonly company = inject(TenantStore).name;
+  protected readonly company = inject(OrganisationStore).name;
   protected readonly canManage = inject(PermissionStore).has('crm.proposal.manage');
   protected readonly labels = PROPOSAL_LABEL;
   protected readonly tones = PROPOSAL_TONE;

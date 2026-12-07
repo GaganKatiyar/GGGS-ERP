@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Jobs;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Client.Contracts;
@@ -68,7 +68,7 @@ internal sealed class ServiceLevelService(
     IEmployeeDirectory employees,
     IClientDirectory clients,
     INotifier notifier,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     private DateTime Now => timeProvider.GetUtcNow().UtcDateTime;
@@ -417,23 +417,16 @@ internal sealed class ServiceLevelService(
     }
 }
 
-/// <summary>Fans the half-hourly SLA sweep out to every tenant.</summary>
-[PlatformJob("Project SLA sweep: fans out one breach check per active tenant.")]
-internal sealed class ProjectSlaSweep(ITenantFanOutScheduler fanOut)
+internal sealed class ProjectSlaJob(ServiceLevelService levels, TimeProvider timeProvider, ILogger<ProjectSlaJob> logger)
 {
     public const string RecurringJobName = "project-sla-sweep";
 
-    public Task RunAsync() => fanOut.FanOutAsync<ProjectSlaJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class ProjectSlaJob(ServiceLevelService levels, TimeProvider timeProvider, ILogger<ProjectSlaJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int breached = await levels.SweepAsync(timeProvider.GetUtcNow().UtcDateTime, CancellationToken.None);
         if (breached > 0)
         {
-            logger.LogInformation("Project SLA sweep for tenant {TenantId}: {Breached} breach(es).", tenantId, breached);
+            logger.LogInformation("Project SLA sweep: {Breached} breach(es).", breached);
         }
     }
 }

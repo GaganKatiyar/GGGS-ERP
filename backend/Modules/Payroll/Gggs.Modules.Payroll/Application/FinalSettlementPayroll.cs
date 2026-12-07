@@ -1,5 +1,5 @@
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Payroll.Contracts;
@@ -21,7 +21,7 @@ internal sealed class FinalSettlementPayroll(
     PayrollCatalog catalog,
     PayrollSeeder seeder,
     IEmployeeDirectory employees,
-    ITenantClock clock) : IFinalSettlementPayroll
+    IOrganisationClock clock) : IFinalSettlementPayroll
 {
     /// <summary>The input source of a settlement's lines.</summary>
     public const string Source = "separation.settlement";
@@ -30,8 +30,8 @@ internal sealed class FinalSettlementPayroll(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        // Tenants set up before full and final runs existed get the terminal-benefit components now.
-        await seeder.SeedCurrentTenantAsync(cancellationToken);
+        // Organisations set up before full and final runs existed get the terminal-benefit components now.
+        await seeder.SeedDefaultsAsync(cancellationToken);
         if (await OpenRunAsync(request.SettlementId, cancellationToken) is { } previous)
         {
             if (previous.IsLocked)

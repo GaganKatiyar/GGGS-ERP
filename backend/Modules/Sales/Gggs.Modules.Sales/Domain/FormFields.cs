@@ -31,7 +31,7 @@ public enum FormFieldType
 }
 
 /// <summary>One field of a configurable form (today the booking form): where it sits, whether it is asked, and for custom fields what it holds.</summary>
-public sealed class FormField : TenantAggregateRoot
+public sealed class FormField : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

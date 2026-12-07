@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Security;
 using Gggs.BuildingBlocks.Web;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Modules.Crm.Application;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -68,14 +68,14 @@ internal static class CampaignEndpoints
             .WithName("CrmEmailClicked");
         links.MapGet("/u/{tenant}/{token}", async (string tenant, string token, CampaignTracking tracking, CancellationToken ct) =>
             {
-                TenantInfo? organisation = await tracking.EnterAsync(tenant, ct);
+                OrganisationInfo? organisation = await tracking.EnterAsync(tenant, ct);
                 string? email = organisation is null ? null : await tracking.EmailOfAsync(token, ct);
                 return Results.Content(CampaignTracking.Page(organisation?.Name ?? "This sender", email, done: false, known: email is not null), "text/html");
             }).WithName("CrmUnsubscribePage");
         // The page's button, and the one-click unsubscribe mail clients send (RFC 8058).
         links.MapPost("/u/{tenant}/{token}", async (string tenant, string token, CampaignTracking tracking, CancellationToken ct) =>
             {
-                TenantInfo? organisation = await tracking.EnterAsync(tenant, ct);
+                OrganisationInfo? organisation = await tracking.EnterAsync(tenant, ct);
                 string? email = organisation is null ? null : await tracking.EmailOfAsync(token, ct);
                 bool done = email is not null && await tracking.UnsubscribeAsync(token, ct);
                 return Results.Content(CampaignTracking.Page(organisation?.Name ?? "This sender", email, done, known: email is not null), "text/html");

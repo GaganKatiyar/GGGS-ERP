@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Linq.Expressions;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Client.Contracts;
 using Gggs.Modules.Contract.Contracts;
@@ -95,7 +95,7 @@ public sealed record TerminateContractBody(DateOnly On, string Reason);
 public sealed record ActivationResult(ContractStatus Status, Guid? WorkflowInstanceId);
 
 /// <summary>
-/// Contracts (spec §38): drafting, activation - through approval when the tenant has a workflow
+/// Contracts (spec §38): drafting, activation - through approval when the organisation has a workflow
 /// for <see cref="SubjectType"/> - amendment, renewal, termination and expiry.
 /// </summary>
 internal sealed class ContractService(
@@ -106,7 +106,7 @@ internal sealed class ContractService(
     IWorkflowStarter workflow,
     INotifier notifier,
     ICurrentUser currentUser,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     public const string SubjectType = "contract.activation";
@@ -227,7 +227,7 @@ internal sealed class ContractService(
         return await GetAsync(id, cancellationToken);
     }
 
-    /// <summary>Activates a draft, or sends it for approval when the tenant has a workflow for activating contracts.</summary>
+    /// <summary>Activates a draft, or sends it for approval when the organisation has a workflow for activating contracts.</summary>
     public async Task<ActivationResult> ActivateAsync(Guid id, CancellationToken cancellationToken)
     {
         ContractEntity contract = await FindAsync(id, track: true, cancellationToken);
@@ -298,7 +298,7 @@ internal sealed class ContractService(
     }
 
     /// <summary>
-    /// The daily sweep for the current tenant: expires (or rolls on) contracts past their end date and
+    /// The daily sweep for the organisation: expires (or rolls on) contracts past their end date and
     /// reminds owners of renewals coming up.
     /// </summary>
     public async Task<(int Expired, int Reminded)> SweepAsync(CancellationToken cancellationToken)

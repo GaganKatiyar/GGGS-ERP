@@ -147,7 +147,6 @@ public sealed class RabbitMqTransport(
 
     private static Dictionary<string, object?> BuildHeaders(MessageEnvelope envelope) => new()
     {
-        [MessageHeaders.TenantId] = envelope.TenantId.ToString(),
         [MessageHeaders.MessageType] = envelope.MessageType,
         [MessageHeaders.SchemaVersion] = envelope.SchemaVersion.ToString(CultureInfo.InvariantCulture),
         [MessageHeaders.OccurredDate] = envelope.OccurredDate.ToString("O", CultureInfo.InvariantCulture),
@@ -158,18 +157,9 @@ public sealed class RabbitMqTransport(
 
     private static MessageEnvelope ToEnvelope(BasicDeliverEventArgs args)
     {
-        string? tenantHeader = ReadHeader(args, MessageHeaders.TenantId);
-
-        if (!Guid.TryParse(tenantHeader, out Guid tenantId) || tenantId == Guid.Empty)
-        {
-            throw new InvalidOperationException(
-                $"Message {args.BasicProperties.MessageId} carries no usable tenant header and cannot be processed.");
-        }
-
         return new MessageEnvelope
         {
             MessageId = Guid.TryParse(args.BasicProperties.MessageId, out Guid id) ? id : Guid.CreateVersion7(),
-            TenantId = tenantId,
             MessageType = args.BasicProperties.Type ?? args.RoutingKey,
             SchemaVersion = int.TryParse(ReadHeader(args, MessageHeaders.SchemaVersion), out int version) ? version : 1,
             OccurredDate = DateTime.TryParse(

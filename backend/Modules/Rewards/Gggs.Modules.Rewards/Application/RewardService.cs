@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Persistence;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
@@ -127,7 +127,7 @@ internal sealed class RewardService(
     INotifier notifier,
     IPermissionProvider permissions,
     ICurrentUser currentUser,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public const string SubjectType = "rewards.recognition";
     public const string Source = "rewards.recognition";
@@ -969,10 +969,10 @@ internal sealed class RewardService(
     }
 }
 
-/// <summary>Seeds a tenant's reward settings, starter recognition types, rules and catalogue.</summary>
+/// <summary>Seeds an organisation's reward settings, starter recognition types, rules and catalogue.</summary>
 public sealed class RewardSeeder(AppDbContext dbContext)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         int added = 0;
         if (!await dbContext.RewardSettings.IgnoreQueryFilters([QueryFilters.SoftDelete]).AnyAsync(cancellationToken))

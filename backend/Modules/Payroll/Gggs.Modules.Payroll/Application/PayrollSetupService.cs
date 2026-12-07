@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Compliance.Contracts;
 using Gggs.Modules.Payroll.Contracts;
@@ -78,7 +78,7 @@ public sealed record SalaryPreview(
     IReadOnlyList<string> Issues);
 
 /// <summary>Payroll set-up (spec §21): components, structures, the CTC preview, and the payroll rules.</summary>
-internal sealed class PayrollSetupService(AppDbContext dbContext, PayrollCatalog catalog, ITenantClock clock)
+internal sealed class PayrollSetupService(AppDbContext dbContext, PayrollCatalog catalog, IOrganisationClock clock)
 {
     private static readonly string[] FormulaVariables = ["CTC"];
 
@@ -295,10 +295,10 @@ internal sealed class PayrollSetupService(AppDbContext dbContext, PayrollCatalog
             employees);
 }
 
-/// <summary>Seeds a tenant's payroll: the default components, the standard structure and the payroll rules.</summary>
+/// <summary>Seeds an organisation's payroll: the default components, the standard structure and the payroll rules.</summary>
 public sealed class PayrollSeeder(AppDbContext dbContext)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         List<SalaryComponent> components = await dbContext.SalaryComponents
             .IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete])
@@ -333,8 +333,8 @@ public sealed class PayrollSeeder(AppDbContext dbContext)
     }
 }
 
-internal sealed class SeedPayrollOnTenantProvisioned(PayrollSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedPayrollOnInstallation(PayrollSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }

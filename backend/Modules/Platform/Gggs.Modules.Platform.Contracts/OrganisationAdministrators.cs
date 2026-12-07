@@ -10,9 +10,8 @@ public sealed record OrganisationAdministratorInfo(
     DateTime? InvitationExpiresDate);
 
 /// <summary>
-/// The administrators of the current organisation, for the platform console's requests. Implemented by
-/// Identity; called by the Platform module's sync job inside the organisation (the tenant is set by the
-/// caller), so every lookup is filtered and row-level-secured as usual.
+/// The organisation's administrators, for the platform console's requests. Implemented by Identity;
+/// called by the Platform module's sync job.
 /// <para>
 /// The invitation itself is always emailed to the person. Platform staff never see a token.
 /// </para>

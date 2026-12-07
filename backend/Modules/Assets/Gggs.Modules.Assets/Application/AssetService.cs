@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Assets.Contracts;
 using Gggs.Modules.Assets.Domain;
@@ -177,7 +177,7 @@ internal sealed class AssetService(
     IClientDirectory clients,
     INotifier notifier,
     ICurrentUser currentUser,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     // ----- Categories ---------------------------------------------------------------------------
 
@@ -732,7 +732,7 @@ internal sealed class AssetService(
 }
 
 /// <summary>Assets people hold, for other modules.</summary>
-internal sealed class AssetLedger(AppDbContext dbContext, ITenantClock clock) : IAssetLedger
+internal sealed class AssetLedger(AppDbContext dbContext, IOrganisationClock clock) : IAssetLedger
 {
     public async Task<IReadOnlyList<HeldAsset>> HeldByAsync(Guid employeeId, CancellationToken cancellationToken = default)
     {
@@ -743,10 +743,10 @@ internal sealed class AssetLedger(AppDbContext dbContext, ITenantClock clock) : 
     }
 }
 
-/// <summary>Seeds a tenant's default asset categories, split between IT equipment and Admin inventory.</summary>
+/// <summary>Seeds an organisation's default asset categories, split between IT equipment and Admin inventory.</summary>
 public sealed class AssetSeeder(AppDbContext dbContext)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         HashSet<string> codes = [.. await dbContext.AssetCategories.IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete]).Select(row => row.Code).ToListAsync(cancellationToken)];
         int added = 0;

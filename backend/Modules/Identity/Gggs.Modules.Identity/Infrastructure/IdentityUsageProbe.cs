@@ -8,11 +8,11 @@ namespace Gggs.Modules.Identity.Infrastructure;
 
 /// <summary>
 /// The organisation's accounts and how its people sign in, for the platform console. Counts only:
-/// no names or addresses leave the tenant.
+/// no names or addresses leave the installation.
 /// </summary>
-internal sealed class IdentityUsageProbe(AppDbContext dbContext) : ITenantUsageProbe
+internal sealed class IdentityUsageProbe(AppDbContext dbContext) : IUsageProbe
 {
-    public async Task ReadAsync(TenantUsageReading reading, DateTime todayStartUtc, CancellationToken cancellationToken = default)
+    public async Task ReadAsync(UsageReading reading, DateTime todayStartUtc, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(reading);
 

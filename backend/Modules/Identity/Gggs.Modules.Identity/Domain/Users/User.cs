@@ -4,14 +4,14 @@ using Gggs.Modules.Identity.Domain.Users.Events;
 
 namespace Gggs.Modules.Identity.Domain.Users;
 
-/// <summary>What kind of account this is. Decides which boundary the user lives inside.</summary>
+/// <summary>What kind of account this is.</summary>
 public enum UserType
 {
-    /// <summary>Belongs to one customer. The overwhelming majority of accounts.</summary>
+    /// <summary>
+    /// A person in the organisation. The name is kept from the multi-tenant days because it is stored
+    /// and carried in sign-in claims. (2 was platform staff, who now use the platform console only.)
+    /// </summary>
     TenantUser = 1,
-
-    /// <summary>Our own staff. Belongs to no tenant and cannot hold tenant permissions.</summary>
-    PlatformUser = 2,
 
     /// <summary>A machine account for the public API. Authenticates with client credentials.</summary>
     ApiClient = 3,
@@ -43,7 +43,7 @@ public enum AuthenticationMethod
 {
     LocalPassword = 1,
 
-    /// <summary>Entra ID, Okta, Google or any OIDC provider the tenant configures.</summary>
+    /// <summary>Entra ID, Okta, Google or any OIDC provider the organisation configures.</summary>
     ExternalIdentityProvider = 2,
 }
 
@@ -60,7 +60,7 @@ public enum AuthenticationMethod
 /// addition rather than a migration.
 /// </para>
 /// </summary>
-public sealed class User : TenantAggregateRoot
+public sealed class User : AuditedAggregateRoot
 {
     private readonly List<ExternalLogin> _externalLogins = [];
     private readonly List<PasswordHistoryEntry> _passwordHistory = [];
@@ -130,7 +130,7 @@ public sealed class User : TenantAggregateRoot
     /// <para>
     /// The token itself is never stored. It goes to the user's inbox and nowhere else, so a copy of
     /// this database does not let anyone take over the accounts that have not signed in yet -
-    /// which, just after a tenant is provisioned, is all of them.
+    /// which, just after an organisation is provisioned, is all of them.
     /// </para>
     /// </summary>
     public string? InvitationTokenHash { get; private set; }

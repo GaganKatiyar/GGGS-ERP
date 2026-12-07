@@ -1,5 +1,4 @@
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
 using Gggs.Modules.Platform.Domain.Audit;
 using Microsoft.Extensions.Logging;
 
@@ -22,14 +21,13 @@ public interface IAuditLogRepository
 /// in <c>audit.AuditLog</c>.
 /// <para>
 /// This is the one and only writer of that table (see <see cref="AuditLog"/>'s own remarks), and it
-/// runs inside <c>Gggs.Platform.Worker</c> - a process with no signed-in user of its own - which is
+/// runs in the worker - a process with no signed-in user of its own - which is
 /// exactly why the actor has to travel on the event rather than come from <c>ICurrentUser</c> here:
 /// this handler's caller is the message bus, not the person who made the original change.
 /// </para>
 /// </summary>
 public sealed class AuditEntryConsumer(
     IAuditLogRepository auditLogs,
-    ITenantContext tenantContext,
     ILogger<AuditEntryConsumer> logger) : IIntegrationEventConsumer<AuditEntryIntegrationEvent>
 {
     public async Task HandleAsync(
@@ -47,7 +45,6 @@ public sealed class AuditEntryConsumer(
         }
 
         auditLogs.Add(AuditLog.Record(
-            tenantContext.TenantId,
             integrationEvent.MessageId,
             integrationEvent.OccurredDate,
             integrationEvent.ActorUserId,

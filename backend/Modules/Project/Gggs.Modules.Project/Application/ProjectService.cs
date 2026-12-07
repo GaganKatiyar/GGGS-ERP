@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Client.Contracts;
@@ -228,7 +228,7 @@ public sealed record RoleBody(string Code, string Name, string? Description, IRe
 
 /// <summary>
 /// Projects (spec §39-43, §45): the master record and its lifecycle, the team, phases, the board's
-/// columns, and the tenant-wide project roles and health thresholds.
+/// columns, and the organisation-wide project roles and health thresholds.
 /// </summary>
 internal sealed class ProjectService(
     AppDbContext dbContext,
@@ -240,7 +240,7 @@ internal sealed class ProjectService(
     IMasterDataLookup masterData,
     INotifier notifier,
     IIntegrationEventPublisher publisher,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider,
     ProjectTemplateService templates,
     ServiceLevelService serviceLevels)

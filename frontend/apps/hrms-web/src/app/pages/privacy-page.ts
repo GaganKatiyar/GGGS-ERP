@@ -68,7 +68,7 @@ const SECTIONS: readonly LegalSection[] = [
     items: [
       'A session cookie keeps you signed in. It cannot be read by scripts on the page, and it stops working after 30 minutes without activity or 12 hours at most, unless your employer has set other limits.',
       'A short-lived cookie is used while you sign in through single sign-on.',
-      'Your browser stores your own preferences on your device: light or dark theme, colours, menu style and your organisation code.',
+      'Your browser stores your own preferences on your device: light or dark theme, colours and menu style.',
     ],
   },
   {

@@ -39,13 +39,13 @@ internal sealed class SalesModel : IModuleModel
             entity.Property(booking => booking.MilestonesJson).IsRequired();
             entity.Property(booking => booking.RatesJson).IsRequired();
             entity.Property(booking => booking.CustomValuesJson).IsRequired();
-            entity.HasIndex(booking => new { booking.TenantId, booking.Reference })
-                .HasDatabaseName("UX_Booking_TenantId_Reference")
+            entity.HasIndex(booking => booking.Reference)
+                .HasDatabaseName("UX_Booking_Reference")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(booking => new { booking.TenantId, booking.FiscalYear, booking.Status }).HasDatabaseName("IX_Booking_TenantId_Year_Status");
-            entity.HasIndex(booking => new { booking.TenantId, booking.OwnerEmployeeId }).HasDatabaseName("IX_Booking_TenantId_Owner");
-            entity.HasIndex(booking => new { booking.TenantId, booking.ProjectId }).HasDatabaseName("IX_Booking_TenantId_Project");
+            entity.HasIndex(booking => new { booking.FiscalYear, booking.Status }).HasDatabaseName("IX_Booking_Year_Status");
+            entity.HasIndex(booking => booking.OwnerEmployeeId).HasDatabaseName("IX_Booking_Owner");
+            entity.HasIndex(booking => booking.ProjectId).HasDatabaseName("IX_Booking_Project");
             entity.Ignore(booking => booking.Category);
             entity.Ignore(booking => booking.Customer);
             entity.Ignore(booking => booking.Contacts);
@@ -67,7 +67,7 @@ internal sealed class SalesModel : IModuleModel
             entity.Property(file => file.ContentType).HasMaxLength(100).IsRequired();
             entity.Property(file => file.StorageKey).HasMaxLength(400).IsRequired();
             entity.HasOne<SalesBooking>().WithMany().HasForeignKey(file => file.BookingId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(file => new { file.TenantId, file.BookingId }).HasDatabaseName("IX_BookingAttachment_TenantId_Booking");
+            entity.HasIndex(file => file.BookingId).HasDatabaseName("IX_BookingAttachment_Booking");
             entity.Ignore(file => file.DomainEvents);
         });
 
@@ -83,8 +83,8 @@ internal sealed class SalesModel : IModuleModel
             entity.Property(field => field.Help).HasMaxLength(300);
             entity.Property(field => field.ListCode).HasMaxLength(32);
             entity.Property(field => field.OptionsJson).IsRequired();
-            entity.HasIndex(field => new { field.TenantId, field.Form, field.Key })
-                .HasDatabaseName("UX_FormField_TenantId_Form_Key")
+            entity.HasIndex(field => new { field.Form, field.Key })
+                .HasDatabaseName("UX_FormField_Form_Key")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(field => field.Options);

@@ -1,7 +1,7 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Files;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -51,16 +51,15 @@ public sealed record BannerImage(Stream Content, string ContentType, Guid ImageI
 
 /// <summary>
 /// The slides of the home dashboard's banner: managed by HR, shown by date and audience. Pictures live
-/// in tenant file storage. Only JPEG, PNG and WebP are accepted, judged by the file's first bytes and
+/// in the installation's file storage. Only JPEG, PNG and WebP are accepted, judged by the file's first bytes and
 /// judged again on the way out, so a changed file cannot be served as anything but an image.
 /// </summary>
 internal sealed class FeatureBannerService(
     AppDbContext dbContext,
     IEmployeeDirectory employees,
     ICurrentUser currentUser,
-    ITenantClock clock,
-    IFileStorage fileStorage,
-    ITenantContext tenantContext)
+    IOrganisationClock clock,
+    IFileStorage fileStorage)
 {
     /// <summary>More slides than this and nobody reaches the last ones.</summary>
     public const int MostShown = 8;
@@ -243,7 +242,7 @@ internal sealed class FeatureBannerService(
     {
         // Small files: read the whole picture so its type can be checked before anything is sent.
         MemoryStream buffer = new();
-        await using (Stream stored = await fileStorage.OpenReadAsync(StorageKey(id, imageId), cancellationToken))
+        await using (Stream stored = await fileStorage.OpenReadAsync(KeyOf(id, imageId), cancellationToken))
         {
             await stored.CopyToAsync(buffer, cancellationToken);
         }
@@ -263,15 +262,15 @@ internal sealed class FeatureBannerService(
     {
         try
         {
-            await fileStorage.DeleteAsync(StorageKey(id, imageId), CancellationToken.None);
+            await fileStorage.DeleteAsync(KeyOf(id, imageId), CancellationToken.None);
         }
         catch (IOException)
         {
-            // The database no longer points at it; a leftover file is harmless and the tenant purge removes it.
+            // The database no longer points at it; a leftover file is harmless and the offboarding purge removes it.
         }
     }
 
-    private string StorageKey(Guid id, Guid imageId) => TenantStorageKey.Build(tenantContext, RelativeKey(id, imageId));
+    private static string KeyOf(Guid id, Guid imageId) => StorageKey.Sanitize(RelativeKey(id, imageId));
 
     private static string RelativeKey(Guid id, Guid imageId) => $"engagement/banner/{id:N}/{imageId:N}";
 }

@@ -27,7 +27,7 @@ public sealed record OffboardingTemplateDetails(string Name, string? Description
 /// knowledge transfer), alongside clearance which records "no dues". The most specific active
 /// template for the leaver's department, location and employment type is used; otherwise the default.
 /// </summary>
-public sealed class OffboardingTemplate : TenantAggregateRoot
+public sealed class OffboardingTemplate : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -60,7 +60,7 @@ public sealed class OffboardingTemplate : TenantAggregateRoot
         return template;
     }
 
-    /// <summary>The checklist a tenant starts with: the usual Indian offboarding steps.</summary>
+    /// <summary>The checklist an organisation starts with: the usual Indian offboarding steps.</summary>
     public static OffboardingTemplate Standard() => Create(new OffboardingTemplateDetails(
         "Standard offboarding",
         "Handover, access, assets and exit formalities for every leaver.",
@@ -137,7 +137,7 @@ public enum OffboardingTaskStatus
 }
 
 /// <summary>One step of a leaver's offboarding, owned by a person or a team, due relative to the last day.</summary>
-public sealed class OffboardingTask : TenantAggregateRoot
+public sealed class OffboardingTask : AuditedAggregateRoot
 {
     private OffboardingTask()
     {
@@ -256,7 +256,7 @@ public enum HandoverStatus
 /// One thing to hand over, found by looking across modules when the separation is approved (and
 /// again on refresh). HR carries it out in one click; the change is made in the owning module.
 /// </summary>
-public sealed class HandoverItem : TenantAggregateRoot
+public sealed class HandoverItem : AuditedAggregateRoot
 {
     private HandoverItem()
     {

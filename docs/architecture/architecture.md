@@ -1,6 +1,6 @@
 # GGGS HRMS — Multi-Tenant SaaS HRMS ERP: Architecture & Implementation Plan
 
-> **Superseded in part (2026-10-07).** The product is being rebuilt as Nuts and Bolts, a single modular monolith with one database. See [ADR-12](../adr/0012-modular-monolith.md) and [peopleos-target.md](peopleos-target.md). The tenancy, security, isolation, audit and compliance-pack sections below still apply; the microservice boundaries (§5), per-service databases (§6.1) and roadmap (§22) do not.
+> **Superseded in part (2026-10-07).** The product is being rebuilt as Nuts and Bolts, a single modular monolith with one database. See [ADR-12](../adr/0012-modular-monolith.md) and [peopleos-target.md](peopleos-target.md). The security, audit and compliance-pack sections below still apply. **Tenancy changed again on 2026-12-06: each customer has its own installation (site, worker, database), see [ADR-14](../adr/0014-single-tenant-installations.md); the multi-tenant sections (§3, §6.2–6.3, §9) are history.** the microservice boundaries (§5), per-service databases (§6.1) and roadmap (§22) do not.
 
 ## Context
 
@@ -10,14 +10,14 @@
 
 | # | Decision | Choice | Main alternative rejected |
 |---|---|---|---|
-| ADR-01 | Tenancy model | **Hybrid: pooled shared DB + shared schema (TenantId + SQL RLS) by default, with dedicated DB per tenant for Enterprise/regulated tenants** | Schema-per-tenant (migration and ops pain) |
+| ADR-01 | Tenancy model *(superseded by [ADR-14](../adr/0014-single-tenant-installations.md): one installation and database per customer)* | **Hybrid: pooled shared DB + shared schema (TenantId + SQL RLS) by default, with dedicated DB per tenant for Enterprise/regulated tenants** | Schema-per-tenant (migration and ops pain) |
 | ADR-02 | Service granularity *(superseded by [ADR-12](../adr/0012-modular-monolith.md): one modular monolith)* | **Ten domain/support services plus a BFF gateway**, grouped by business capability, not one per module | 15+ micro-services (too much distributed overhead) |
 | ADR-03 | Data ownership *(superseded by [ADR-12](../adr/0012-modular-monolith.md): one database, schema per module)* | Database per service. Modules inside a service get their own SQL schema | Shared HR database (creates coupling) |
 | ADR-04 | Identity | **Platform OIDC server (OpenIddict)** that federates to each tenant's Entra ID / OIDC / SAML. Built: token endpoint with the password and refresh-token grants; the authorization-code flow lands with federation | Using Entra ID directly as the only IdP |
 | ADR-05 | Browser auth | **BFF pattern**: httpOnly cookie in the browser, tokens kept server-side | Tokens stored in the SPA |
 | ADR-06 | Messaging | Azure Service Bus (prod) / RabbitMQ (dev) through **MassTransit + transactional outbox/inbox** | Kafka (not needed at this scale) |
 | ADR-07 | Workflow | **Custom declarative approval engine** (JsonLogic conditions) + Hangfire timers | Elsa / Camunda / Temporal |
-| ADR-08 | Keys | `UNIQUEIDENTIFIER` sequential (COMB) PK, **clustered index on (TenantId, Id)**, composite same-tenant FKs | `bigint IDENTITY` (conflicts when moving a tenant to another DB) |
+| ADR-08 | Keys | `UNIQUEIDENTIFIER` sequential (COMB) PK, **clustered index on (TenantId, Id)**, composite same-tenant FKs *(since ADR-14: clustered on Id, no TenantId)* | `bigint IDENTITY` (conflicts when moving a tenant to another DB) |
 | ADR-09 | Compliance | **Versioned, effective-dated country "Compliance Packs"** (data + formulas), not hard-coded logic | Country logic written in code |
 | ADR-10 | Frontend | Angular (latest LTS, standalone + signals) in an **Nx monorepo**, **PrimeNG**, NgRx SignalStore | Angular Material + AG Grid; headless + Tailwind |
 | ADR-11 | Hosting | **Dual deployment profile**: Azure Container Apps for SaaS *and* a supported on-prem profile (IIS/Docker Compose, SQL Server, RabbitMQ, file storage). Every infrastructure dependency sits behind a port with two adapters | Azure-only PaaS |
@@ -63,6 +63,8 @@ Licensing to check in Phase 0: MediatR, AutoMapper and MassTransit v9+ now need 
 | ESS / MSS | **Not services**: UI compositions + BFF aggregation endpoints | 2 | |
 
 ## 3. Multi-tenant architecture
+
+> **Now ([ADR-14](../adr/0014-single-tenant-installations.md), 2026-12-06):** One installation per customer: its own IIS site, worker service, SQL database and file root. There is no `TenantId`, no tenant context and no row-level security. The installation knows its customer by `Gggs:Installation:CustomerCode` and reads its licence (status, plan, modules, seat limit) from the platform register, NaBPlatform. A new installation is set up with `Gggs.Worker --init <administrator email>`, which runs every module's `IInstallationSeeder`. What follows is the earlier multi-tenant design, kept for history.
 
 ### 3.1 Comparison
 
@@ -217,6 +219,8 @@ Every database also has a `security` schema (RLS predicate + policy) and Hangfir
 
 ### 6.2 Table conventions (apply to every tenant-owned table)
 
+> **Now ([ADR-14](../adr/0014-single-tenant-installations.md), 2026-12-06):** Tables have no `TenantId` and are clustered on `Id`; the audit and soft-delete columns below still apply to every business table.
+
 ```sql
 Id            UNIQUEIDENTIFIER NOT NULL,              -- app-generated SQL-Server-ordered COMB GUID
 TenantId      UNIQUEIDENTIFIER NOT NULL,
@@ -246,6 +250,8 @@ CONSTRAINT UX_<T>_TenantId_Id UNIQUE CLUSTERED (TenantId, Id)   -- tenant data p
 - **Sensitive columns** (national ID, tax ID, bank account, passport): encrypted at the application level with a **per-tenant data key** (envelope encryption; key held in Key Vault) + an HMAC **blind index** column for exact-match lookup/uniqueness. See §17.
 
 ### 6.3 Row-Level Security (backstop layer)
+
+> **Now ([ADR-14](../adr/0014-single-tenant-installations.md), 2026-12-06):** Removed by migration `RemoveMultiTenancy`: with one customer per database there is nothing for a policy to separate.
 
 ```sql
 CREATE SCHEMA security;
@@ -796,6 +802,8 @@ session and asking a browser to forget one.
 
 #### Platform staff: a second identity, not a tenant with no tenant
 
+> **Now ([ADR-14](../adr/0014-single-tenant-installations.md), 2026-12-06):** Platform staff no longer sign in to the HR application at all, and impersonation was removed: they work in the platform console.
+
 Closed, and closed by a separate model rather than by relaxing the one above. `User` is a
 `TenantAggregateRoot`: the save interceptor stamps its `TenantId` from `ITenantContext.TenantId` on
 every insert, which throws when unresolved, platform scope or not. There is no code path in which a
@@ -981,6 +989,8 @@ harness.
 ---
 
 ## 9. Tenant isolation strategy (defence in depth)
+
+> **Now ([ADR-14](../adr/0014-single-tenant-installations.md), 2026-12-06):** Customers are separated by deployment, not by code: each has its own site, cookie, database and files. The layers below were removed.
 
 | Layer | Control |
 |---|---|

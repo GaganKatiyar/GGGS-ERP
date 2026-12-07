@@ -13,10 +13,9 @@ namespace Gggs.Api.Browser;
 /// it carries the session cookie or targets <c>/bff</c>.
 /// </para>
 /// <para>
-/// <b>Headers are stripped.</b> Anything downstream treats as trusted context - the tenant above
-/// all - is removed on the way in, so a request cannot arrive claiming to be for another customer.
-/// The tenant is established downstream from the authenticated principal and nowhere else; this
-/// makes sure a header cannot even be in the running.
+/// <b>Headers are stripped.</b> Headers that once carried trusted context (the organisation,
+/// impersonation) are removed on the way in, so nothing added later can come to believe one. Who the
+/// caller is comes from the authenticated principal and nowhere else.
 /// </para>
 /// <para>
 /// <b>Unsafe browser methods need a header the browser cannot add cross-site.</b> The session cookie

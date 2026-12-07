@@ -184,20 +184,12 @@ internal sealed class AutomationTriggers(AutomationEngine engine) :
     public Task HandleAsync(CourseCompletedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default) => engine.HandleAsync(integrationEvent, cancellationToken);
 }
 
-/// <summary>Every minute, queues one retry pass per active tenant for deliveries and directory accounts whose next attempt is due.</summary>
-[PlatformJob("Automations: fans out one retry pass per active tenant for failed deliveries and directory accounts that are due again.")]
-internal sealed class AutomationRetrySweep(ITenantFanOutScheduler fanOut)
+internal sealed class AutomationRetryJob(AutomationEngine engine, AccountEngine accounts)
 {
     public const string RecurringJobName = "studio-automation-retry";
 
-    public Task RunAsync() => fanOut.FanOutAsync<AutomationRetryJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class AutomationRetryJob(AutomationEngine engine, AccountEngine accounts)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
-        _ = tenantId;
         await engine.RetryDueAsync(CancellationToken.None);
         await accounts.RetryDueAsync(CancellationToken.None);
     }
@@ -207,7 +199,7 @@ internal sealed class StudioJobRegistration(IRecurringJobManager recurringJobs) 
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<AutomationRetrySweep>(AutomationRetrySweep.RecurringJobName, sweep => sweep.RunAsync(), "* * * * *");
+        recurringJobs.AddOrUpdate<AutomationRetryJob>(AutomationRetryJob.RecurringJobName, job => job.RunAsync(), "* * * * *");
         return Task.CompletedTask;
     }
 

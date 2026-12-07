@@ -194,7 +194,7 @@ public sealed class AttendanceTests(PeopleOsApiFactory factory)
         assigned.StatusCode.ShouldBe(HttpStatusCode.OK, await assigned.Content.ReadAsStringAsync(Ct));
 
         await PunchAtAsync(factory, org.Requester, (yesterday, new TimeOnly(9, 40)));
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, services =>
+        await factory.RunAsWorkerAsync(services =>
             services.GetRequiredService<AttendanceService>().PersistAsync([org.Requester], yesterday, yesterday, Ct));
         (await RecordedAsync(org.Requester, yesterday)).Status.ShouldBe(AttendanceStatus.MissingPunch);
 
@@ -211,7 +211,7 @@ public sealed class AttendanceTests(PeopleOsApiFactory factory)
     private async Task<AttendanceDay> RecordedAsync(Guid employeeId, DateOnly date)
     {
         AttendanceDay? day = null;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+        await factory.RunAsWorkerAsync(async services =>
             day = await services.GetRequiredService<AppDbContext>().Set<AttendanceDay>().AsNoTracking()
                 .SingleAsync(row => row.EmployeeId == employeeId && row.Date == date, Ct));
         return day!;

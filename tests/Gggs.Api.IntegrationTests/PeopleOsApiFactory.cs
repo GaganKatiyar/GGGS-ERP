@@ -7,8 +7,7 @@ using Gggs.BuildingBlocks.Caching;
 using Gggs.BuildingBlocks.Domain.Abstractions;
 using Gggs.BuildingBlocks.Files;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
-using Gggs.BuildingBlocks.Persistence.Interceptors;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Secrets;
 using Gggs.BuildingBlocks.Security;
 using Gggs.BuildingBlocks.Web.Modules;
@@ -26,7 +25,6 @@ using Gggs.Modules.Insight.Contracts;
 using Gggs.Modules.MasterData.Infrastructure;
 using Gggs.Modules.Notification.Application;
 using Gggs.Modules.Platform.Domain.Subscriptions;
-using Gggs.Modules.Platform.Domain.Tenants;
 using Gggs.Modules.Platform.Infrastructure;
 using Gggs.Modules.Workflow.Contracts;
 using Microsoft.AspNetCore.Authentication;
@@ -48,14 +46,14 @@ namespace Gggs.Api.IntegrationTests;
 /// <para>
 /// Nothing about authentication is faked by default: the browser clients sign in through
 /// <c>/bff/login</c> with real password hashing, a real session cookie and real permission
-/// resolution from role grants. Two real tenants exist, so a test can prove that a credential for
-/// one does not open the other.
+/// resolution from role grants, in one installation whose customer is registered in this run's copy
+/// of the platform register.
 /// </para>
 /// <para>
 /// One opt-in shortcut remains for endpoint authorization tests: a request carrying the
 /// <see cref="TestAuthHandler"/> headers is authenticated as a caller holding exactly the
 /// permissions it names. Only the identity is faked; the permission policy, the handler and the
-/// tenant middleware are the production ones.
+/// licence check are the production ones.
 /// </para>
 /// </summary>
 public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
@@ -63,8 +61,8 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
     private const string LocalSqlServer =
         "Server=localhost;Integrated Security=True;TrustServerCertificate=True;Encrypt=False;Connect Timeout=3";
 
-    public const string SeededTenantCode = "testco";
-    public const string OtherTenantCode = "othertestco";
+    /// <summary>The installation's customer code, as its settings name it in the register.</summary>
+    public const string CustomerCode = "testco";
     public const string SeededUserEmail = "priya@testco.example";
     public const string SeededPassword = "correct horse battery staple";
     public const string AdminEmail = "admin@testco.example";
@@ -76,9 +74,8 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
     /// <summary>The header every state-changing browser request sends, as the SPA does.</summary>
     public const string CsrfHeader = "X-CSRF";
 
-    public static Guid SeededTenantId { get; } = Guid.Parse("11111111-1111-1111-1111-111111111111");
-
-    public static Guid OtherTenantId { get; } = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    /// <summary>The installation's customer id in the register.</summary>
+    public static Guid CustomerId { get; } = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
     /// <summary>The administrator these tests act as.</summary>
     public static Guid AdminUserId { get; private set; }
@@ -89,8 +86,8 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
     public string ConnectionString { get; private set; } = string.Empty;
 
     /// <summary>
-    /// This run's copy of the platform console's database (NaBPlatform), where organisations, plans and
-    /// subscriptions live. Built from the contract script <c>nabplatform-schema.sql</c>.
+    /// This run's copy of the platform console's database (NaBPlatform), the register holding the
+    /// customer, its plan and its subscription. Built from the contract script <c>nabplatform-schema.sql</c>.
     /// </summary>
     public string PlatformDatabaseName => $"{DatabaseName}_nab";
 
@@ -125,31 +122,29 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
         // Migrated and seeded through a standalone context before the host starts, because the host
         // registers the OAuth client at startup and that needs the tables. In deployment migrations
         // are a pre-deployment step for the same reason.
-        await MigrateAndSeedTenantsAsync();
+        await MigrateAndRegisterAsync();
 
         await SeedUserAsync(SeededUserEmail, SeededPassword);
         await SeedAdministratorAsync();
 
-        // Every tenant starts with the lookup lists, as provisioning gives them.
-        foreach (Guid tenantId in new[] { SeededTenantId, OtherTenantId })
+        // The installation starts with every module's lookup lists, as setup gives them.
+        using (IServiceScope scope = Services.CreateScope())
         {
-            using IServiceScope scope = Services.CreateScope();
-            scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(tenantId);
-            await scope.ServiceProvider.GetRequiredService<MasterDataSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<NotificationTemplateSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<DocumentCatalogSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Leave.Application.LeaveCatalogSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Project.Application.ProjectCatalogSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Skills.Application.SkillCatalogSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Compliance.Application.ComplianceSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Payroll.Application.PayrollSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Benefits.Application.BenefitSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Onboarding.Application.OnboardingSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Learning.Application.LearningSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Assets.Application.AssetSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Expense.Application.ExpenseSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Helpdesk.Application.HelpdeskSeeder>().SeedCurrentTenantAsync();
-            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Rewards.Application.RewardSeeder>().SeedCurrentTenantAsync();
+            await scope.ServiceProvider.GetRequiredService<MasterDataSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<NotificationTemplateSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<DocumentCatalogSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Leave.Application.LeaveCatalogSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Project.Application.ProjectCatalogSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Skills.Application.SkillCatalogSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Compliance.Application.ComplianceSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Payroll.Application.PayrollSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Benefits.Application.BenefitSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Onboarding.Application.OnboardingSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Learning.Application.LearningSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Assets.Application.AssetSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Expense.Application.ExpenseSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Helpdesk.Application.HelpdeskSeeder>().SeedDefaultsAsync();
+            await scope.ServiceProvider.GetRequiredService<Gggs.Modules.Rewards.Application.RewardSeeder>().SeedDefaultsAsync();
         }
     }
 
@@ -238,23 +233,12 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
         }
     }
 
-    /// <summary>Runs work as the worker does: in a tenant, as the system identity, with background services available.</summary>
-    public async Task RunAsWorkerAsync(Guid tenantId, Func<IServiceProvider, Task> work)
+    /// <summary>Runs work as the worker does: as the system identity, with background services available.</summary>
+    public async Task RunAsWorkerAsync(Func<IServiceProvider, Task> work)
     {
         ArgumentNullException.ThrowIfNull(work);
 
         await using AsyncServiceScope scope = Worker.CreateAsyncScope();
-        scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(tenantId);
-        await work(scope.ServiceProvider);
-    }
-
-    /// <summary>Runs work as a platform-level job of the worker does: outside any tenant.</summary>
-    public async Task RunAsPlatformJobAsync(Func<IServiceProvider, Task> work)
-    {
-        ArgumentNullException.ThrowIfNull(work);
-
-        await using AsyncServiceScope scope = Worker.CreateAsyncScope();
-        using IDisposable platform = scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().BeginPlatformScope("integration-tests");
         await work(scope.ServiceProvider);
     }
 
@@ -276,7 +260,7 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
         services.AddSingleton(Services.GetRequiredService<GggsPlatformOptions>());
         services.AddSingleton(TimeProvider.System);
         services.AddDistributedMemoryCache();
-        services.AddGggsMultiTenancy();
+        services.AddGggsInstallation(configuration);
         services.AddGggsCaching(configuration, "worker-test");
         services.AddGggsSecretStore(configuration, DeploymentProfile.OnPremise);
         services.AddGggsSensitiveData();
@@ -333,16 +317,16 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
 
     /// <summary>A browser already signed in as the seeded administrator.</summary>
     public async Task<HttpClient> CreateAdminClientAsync()
-        => await CreateSignedInClientAsync(AdminEmail, AdminPassword, SeededTenantCode);
+        => await CreateSignedInClientAsync(AdminEmail, AdminPassword);
 
     /// <summary>A browser signed in through <c>/bff/login</c>.</summary>
-    public async Task<HttpClient> CreateSignedInClientAsync(string email, string password, string? tenantCode)
+    public async Task<HttpClient> CreateSignedInClientAsync(string email, string password)
     {
         HttpClient client = CreateWebClient();
 
         HttpResponseMessage response = await client.PostAsJsonAsync(
             "/bff/login",
-            new { Email = email, Password = password, TenantCode = tenantCode });
+            new { Email = email, Password = password });
 
         BffLoginResponse? body = await response.Content.ReadFromJsonAsync<BffLoginResponse>();
 
@@ -354,47 +338,26 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
         return client;
     }
 
-    /// <summary>A platform staff caller holding exactly <paramref name="permissions"/>.</summary>
-    public HttpClient CreatePlatformClient(params string[] permissions)
+    /// <summary>A caller holding exactly <paramref name="permissions"/>.</summary>
+    public HttpClient CreateClientFor(params string[] permissions)
     {
         HttpClient client = CreateRawClient();
-        client.DefaultRequestHeaders.Add(TestAuthHandler.UserTypeHeader, "Platform");
+        client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, "1");
         client.DefaultRequestHeaders.Add(TestAuthHandler.PermissionsHeader, string.Join(',', permissions));
         return client;
     }
 
-    /// <summary>A user inside <paramref name="tenantId"/> holding exactly <paramref name="permissions"/>.</summary>
-    public HttpClient CreateClientFor(Guid tenantId, params string[] permissions)
-    {
-        HttpClient client = CreateRawClient();
-        client.DefaultRequestHeaders.Add(TestAuthHandler.TenantHeader, tenantId.ToString());
-        client.DefaultRequestHeaders.Add(TestAuthHandler.PermissionsHeader, string.Join(',', permissions));
-        return client;
-    }
-
-    /// <summary>The application context for one tenant (or platform scope when null).</summary>
-    public AppDbContext CreateContext(Guid? tenantId = null)
+    /// <summary>The application's database context.</summary>
+    public AppDbContext CreateContext()
     {
         IServiceScope scope = Services.CreateScope();
-        ITenantContextSetter tenant = scope.ServiceProvider.GetRequiredService<ITenantContextSetter>();
-
-        if (tenantId is null)
-        {
-            tenant.BeginPlatformScope("integration-tests");
-        }
-        else
-        {
-            tenant.SetTenant(tenantId.Value);
-        }
-
         return scope.ServiceProvider.GetRequiredService<AppDbContext>();
     }
 
-    /// <summary>Creates an active user with a real hashed password in the seeded tenant.</summary>
+    /// <summary>Creates an active user with a real hashed password.</summary>
     public async Task<string> SeedUserAsync(string email, string password)
     {
         using IServiceScope scope = Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(SeededTenantId);
 
         AppDbContext context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         IPasswordHasher hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
@@ -423,7 +386,6 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
 
         using (IServiceScope scope = Services.CreateScope())
         {
-            scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(SeededTenantId);
             AppDbContext context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             IPasswordHasher hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
 
@@ -442,14 +404,13 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
             await context.SaveChangesAsync();
         }
 
-        return await CreateSignedInClientAsync(email, password, SeededTenantCode);
+        return await CreateSignedInClientAsync(email, password);
     }
 
     /// <summary>Creates a user who was invited but has never set a password.</summary>
     public async Task<string> SeedInvitedUserAsync(string email)
     {
         using IServiceScope scope = Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(SeededTenantId);
 
         AppDbContext context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         context.Set<User>().Add(User.Invite(email, "Invited User", UserType.TenantUser, null, DateTime.UtcNow));
@@ -498,6 +459,8 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
         [$"ConnectionStrings:{DataExtensions.ConnectionStringName}"] = ConnectionString,
         [$"ConnectionStrings:{PlatformCatalogDbContext.ConnectionStringName}"] = PlatformConnectionString,
         ["ConnectionStrings:Redis"] = string.Empty,
+        ["Gggs:Installation:CustomerCode"] = CustomerCode,
+        ["Gggs:Installation:PublicUrl"] = "https://localhost",
         ["Gggs:Platform:DeploymentProfile"] = "OnPremise",
         ["Gggs:Secrets:File:FilePath"] = Path.Combine(Path.GetTempPath(), $"{DatabaseName}-secrets.json"),
         ["Gggs:Security:EnforceStepUp"] = "false",
@@ -533,40 +496,31 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
                 ActivatorUtilities.CreateInstance<ClaimsPermissionProvider>(serviceProvider)));
     }
 
-    private async Task MigrateAndSeedTenantsAsync()
+    private async Task MigrateAndRegisterAsync()
     {
-        var tenantContext = new TenantContext();
-        tenantContext.BeginPlatformScope("test-migration");
-
         DbContextOptions<AppDbContext> options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlServer(ConnectionString, DataExtensions.ConfigureSqlServer)
-            .AddInterceptors(new TenantSessionContextInterceptor(tenantContext))
             .Options;
 
-        await using var context = new AppDbContext(options, tenantContext, new ModelAssemblies(ModuleCatalog.ModelAssemblies));
+        await using var context = new AppDbContext(options, new ModelAssemblies(ModuleCatalog.ModelAssemblies));
         await context.Database.MigrateAsync();
 
-        // The two organisations live in NaBPlatform, as every organisation does; the HR database only
-        // holds their own data.
+        // The customer lives in the register (NaBPlatform), as every customer does; the installation's
+        // own database holds only its data.
         await using var catalog = new PlatformCatalogDbContext(
             new DbContextOptionsBuilder<PlatformCatalogDbContext>().UseSqlServer(PlatformConnectionString).Options);
 
         Plan plan = Plan.Create("PRO", "Professional", PlanEdition.Professional, 1000, true, [Features.CoreHr, Features.Time, Features.Payroll]);
         catalog.Plans.Add(plan);
+        await catalog.SaveChangesAsync();
 
-        foreach ((Guid id, string code) in new[] { (SeededTenantId, SeededTenantCode), (OtherTenantId, OtherTenantCode) })
-        {
-            Tenant tenant = Tenant.Register(
-                code, code, "IN", "centralindia", "Asia/Kolkata", "INR", "en-IN", TenantIsolationTier.Pooled, DateTime.UtcNow);
-            tenant.CompleteProvisioning(DateTime.UtcNow);
+        // The register's customer row has more columns than an installation reads, so it is written as the console would.
+        await catalog.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO platform.Tenant (Id, Code, Name, Status, IsolationTier, DataRegion, CountryCode, DefaultTimeZone, DefaultCurrency, DefaultLocale, ActivatedDate, CreatedBy, CreatedDate)
+            VALUES ({CustomerId}, {CustomerCode}, {CustomerCode}, {(byte)CustomerStatus.Active}, 1, 'centralindia', 'IN', 'Asia/Kolkata', 'INR', 'en-IN', {DateTime.UtcNow}, {Guid.Empty}, {DateTime.UtcNow})
+            """);
 
-            // Fixed ids so tests can name them; Register generates its own.
-            catalog.Entry(tenant).Property(nameof(Tenant.Id)).CurrentValue = id;
-            catalog.Tenants.Add(tenant);
-            catalog.Subscriptions.Add(Subscription.Start(id, plan.Id, DateOnly.FromDateTime(DateTime.UtcNow), null, 100, "INV-TEST"));
-            catalog.TenantSeedStates.Add(new TenantSeedStateRow { TenantId = id, SeededDate = DateTime.UtcNow });
-        }
-
+        catalog.Subscriptions.Add(Subscription.Start(CustomerId, plan.Id, DateOnly.FromDateTime(DateTime.UtcNow), null, 100, "INV-TEST"));
         await catalog.SaveChangesAsync();
     }
 
@@ -577,7 +531,6 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
     private async Task SeedAdministratorAsync()
     {
         using IServiceScope scope = Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(SeededTenantId);
 
         AppDbContext context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         IPasswordHasher hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
@@ -706,20 +659,14 @@ public sealed class TestAuthHandler(
     UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "Test";
-    public const string TenantHeader = "X-Test-Tenant";
+    public const string UserHeader = "X-Test-User";
     public const string PermissionsHeader = "X-Test-Permissions";
-    public const string UserTypeHeader = "X-Test-User-Type";
 
-    public static bool IsTestRequest(HttpRequest request)
-        => request.Headers.ContainsKey(TenantHeader) || request.Headers.ContainsKey(UserTypeHeader);
+    public static bool IsTestRequest(HttpRequest request) => request.Headers.ContainsKey(UserHeader);
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        bool hasTenant = Request.Headers.TryGetValue(TenantHeader, out Microsoft.Extensions.Primitives.StringValues tenant);
-        bool isPlatform = Request.Headers.TryGetValue(UserTypeHeader, out Microsoft.Extensions.Primitives.StringValues userType)
-            && userType.ToString() == "Platform";
-
-        if (!hasTenant && !isPlatform)
+        if (!IsTestRequest(Request))
         {
             return Task.FromResult(AuthenticateResult.NoResult());
         }
@@ -732,10 +679,6 @@ public sealed class TestAuthHandler(
             // Recent enough that step-up never blocks; sensitive endpoints are tested separately.
             new("auth_time", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)),
         ];
-
-        claims.Add(isPlatform
-            ? new Claim(GggsClaims.UserType, GggsClaims.UserTypes.Platform)
-            : new Claim(GggsClaims.TenantId, tenant.ToString()));
 
         if (Request.Headers.TryGetValue(PermissionsHeader, out Microsoft.Extensions.Primitives.StringValues permissions))
         {

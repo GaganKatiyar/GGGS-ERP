@@ -11,7 +11,7 @@ public sealed record TemplateColumn(string Name, ColumnCategory Category);
 public sealed record TemplateDefinition(IReadOnlyList<string> Phases, IReadOnlyList<TemplateColumn> Columns, IReadOnlyList<DefaultActivity> Activities);
 
 /// <summary>A starting point for projects under one engagement model. Each organisation can change its own.</summary>
-public sealed class ProjectTemplate : TenantAggregateRoot
+public sealed class ProjectTemplate : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

@@ -20,7 +20,7 @@ internal sealed class ExpenseModel : IModuleModel
             entity.Property(row => row.Name).HasMaxLength(100);
             entity.Property(row => row.LimitPerLine).HasPrecision(18, 2);
             entity.Property(row => row.ReceiptRequiredAbove).HasPrecision(18, 2);
-            entity.HasIndex(row => new { row.TenantId, row.Code }).HasDatabaseName("UX_Category_TenantId_Code").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.Code).HasDatabaseName("UX_Category_Code").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -34,9 +34,9 @@ internal sealed class ExpenseModel : IModuleModel
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.Property(row => row.PaymentMode).HasConversion<byte?>();
             entity.Property(row => row.PaymentReference).HasMaxLength(100);
-            entity.HasIndex(row => new { row.TenantId, row.Number }).HasDatabaseName("UX_Claim_TenantId_Number").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId, row.Status }).HasDatabaseName("IX_Claim_TenantId_Employee_Status");
-            entity.HasIndex(row => new { row.TenantId, row.TravelRequestId }).HasDatabaseName("IX_Claim_TenantId_TravelRequest");
+            entity.HasIndex(row => row.Number).HasDatabaseName("UX_Claim_Number").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.EmployeeId, row.Status }).HasDatabaseName("IX_Claim_Employee_Status");
+            entity.HasIndex(row => row.TravelRequestId).HasDatabaseName("IX_Claim_TravelRequest");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -50,7 +50,7 @@ internal sealed class ExpenseModel : IModuleModel
             entity.Property(row => row.Justification).HasMaxLength(500);
             entity.HasOne<ExpenseClaim>().WithMany().HasForeignKey(row => row.ClaimId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<ExpenseCategory>().WithMany().HasForeignKey(row => row.CategoryId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.ClaimId }).HasDatabaseName("IX_Line_TenantId_Claim");
+            entity.HasIndex(row => row.ClaimId).HasDatabaseName("IX_Line_Claim");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -67,8 +67,8 @@ internal sealed class ExpenseModel : IModuleModel
             entity.Property(row => row.AdvanceRequested).HasPrecision(18, 2);
             entity.Property(row => row.AdvancePaid).HasPrecision(18, 2);
             entity.Property(row => row.SettlementAmount).HasPrecision(18, 2);
-            entity.HasIndex(row => new { row.TenantId, row.Number }).HasDatabaseName("UX_TravelRequest_TenantId_Number").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("IX_TravelRequest_TenantId_Employee");
+            entity.HasIndex(row => row.Number).HasDatabaseName("UX_TravelRequest_Number").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("IX_TravelRequest_Employee");
             entity.Ignore(row => row.DomainEvents);
         });
     }

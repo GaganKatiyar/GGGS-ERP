@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Jobs;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Identity.Contracts;
 using Gggs.Modules.Notification.Contracts;
@@ -16,12 +16,12 @@ using Microsoft.Extensions.Options;
 namespace Gggs.Modules.Notification.Application;
 
 /// <summary>
-/// Gives the current tenant every catalog template it does not have yet. Idempotent: existing
-/// templates, including a tenant's rewording, are never touched.
+/// Gives the organisation every catalog template it does not have yet. Idempotent: existing
+/// templates, including an organisation's rewording, are never touched.
 /// </summary>
 public sealed class NotificationTemplateSeeder(AppDbContext dbContext, ILogger<NotificationTemplateSeeder> logger)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         HashSet<string> existing = [.. await dbContext.NotificationTemplates
             .IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete])
@@ -45,24 +45,13 @@ public sealed class NotificationTemplateSeeder(AppDbContext dbContext, ILogger<N
     }
 }
 
-/// <summary>
-/// Fans template seeding out to every tenant each hour. Templates added in a release otherwise reach only
-/// organisations set up after it, and the notifier skips a missing template without a word.
-/// </summary>
-[PlatformJob("Notification templates: fans out one seeding pass per active tenant.")]
-internal sealed class NotificationTemplateSweep(ITenantFanOutScheduler fanOut)
+internal sealed class NotificationTemplateJob(NotificationTemplateSeeder seeder)
 {
     public const string RecurringJobName = "notification-templates";
 
-    public Task RunAsync() => fanOut.FanOutAsync<NotificationTemplateJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class NotificationTemplateJob(NotificationTemplateSeeder seeder)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
-        _ = tenantId;
-        await seeder.SeedCurrentTenantAsync(CancellationToken.None);
+        await seeder.SeedDefaultsAsync(CancellationToken.None);
     }
 }
 
@@ -70,18 +59,17 @@ internal sealed class NotificationTemplateJobRegistration(IRecurringJobManager r
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<NotificationTemplateSweep>(NotificationTemplateSweep.RecurringJobName, sweep => sweep.RunAsync(), "5 * * * *");
+        recurringJobs.AddOrUpdate<NotificationTemplateJob>(NotificationTemplateJob.RecurringJobName, job => job.RunAsync(), "5 * * * *");
         return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
-internal sealed class SeedTemplatesOnTenantProvisioned(NotificationTemplateSeeder seeder)
-    : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedTemplatesOnInstallation(NotificationTemplateSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
 /// <summary>
@@ -95,7 +83,7 @@ internal sealed class SeedTemplatesOnTenantProvisioned(NotificationTemplateSeede
 internal sealed class DeliverQueuedEmail(
     AppDbContext dbContext,
     INotificationChannel channel,
-    ITenantMessageSender sender,
+    IOrganisationMessageSender sender,
     EmailSenderResolver senders,
     TimeProvider timeProvider,
     ILogger<DeliverQueuedEmail> logger) : IIntegrationEventConsumer<EmailQueuedIntegrationEvent>
@@ -162,7 +150,7 @@ internal sealed class DeliverQueuedEmail(
 /// <summary>Sends one queued text message through the organisation's connection. A failure is recorded, as for email.</summary>
 internal sealed class DeliverQueuedSms(
     AppDbContext dbContext,
-    ITenantMessageSender sender,
+    IOrganisationMessageSender sender,
     TimeProvider timeProvider,
     ILogger<DeliverQueuedSms> logger) : IIntegrationEventConsumer<SmsQueuedIntegrationEvent>
 {
@@ -295,8 +283,8 @@ internal sealed class SendPasswordResetLink(IOneTimeNotices notices, IOptions<No
 
         string link = string.Concat(
             options.Value.AppBaseUrl.TrimEnd('/'),
-            "/reset-password?tenantCode=", Uri.EscapeDataString(integrationEvent.TenantCode),
-            "&userId=", integrationEvent.UserId.ToString(),
+            "/reset-password?",
+            "userId=", integrationEvent.UserId.ToString(),
             "&token=", Uri.EscapeDataString(integrationEvent.Token));
 
         await notices.SendAsync(
@@ -324,7 +312,7 @@ internal sealed class SendPasswordChangedNotice(IOneTimeNotices notices)
     }
 }
 
-internal sealed class SendInvitation(INotifier notifier, IOptions<NotificationOptions> options, ITenantClock clock)
+internal sealed class SendInvitation(INotifier notifier, IOptions<NotificationOptions> options, IOrganisationClock clock)
     : IIntegrationEventConsumer<UserInvitedIntegrationEvent>
 {
     public async Task HandleAsync(UserInvitedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
@@ -333,8 +321,8 @@ internal sealed class SendInvitation(INotifier notifier, IOptions<NotificationOp
 
         string link = string.Concat(
             options.Value.AppBaseUrl.TrimEnd('/'),
-            "/complete-invitation?tenantCode=", Uri.EscapeDataString(integrationEvent.TenantCode),
-            "&userId=", integrationEvent.UserId.ToString(),
+            "/complete-invitation?",
+            "userId=", integrationEvent.UserId.ToString(),
             "&token=", Uri.EscapeDataString(integrationEvent.InvitationToken));
 
         await notifier.NotifyAsync(

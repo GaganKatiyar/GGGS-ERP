@@ -126,7 +126,7 @@ public sealed class ChannelTests(PeopleOsApiFactory factory)
 
             // Someone with no mobile is simply not texted, and their other notifications still go.
             await NotifyAsync(Code, new NotificationRecipient(withoutMobile));
-            await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+            await factory.RunAsWorkerAsync(async provider =>
                 (await provider.GetRequiredService<AppDbContext>().Set<InAppNotification>().CountAsync(row => row.RecipientEmployeeId == withoutMobile, Ct)).ShouldBeGreaterThan(0));
 
             // Their own choice is respected...
@@ -217,7 +217,7 @@ public sealed class ChannelTests(PeopleOsApiFactory factory)
 
     private async Task NotifyAsync(string code, NotificationRecipient recipient)
     {
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
         {
             await provider.GetRequiredService<INotifier>().NotifyAsync(new NotificationRequest(code, [recipient], new Dictionary<string, string>()), Ct);
             await provider.GetRequiredService<AppDbContext>().SaveChangesAsync(Ct);
@@ -228,7 +228,7 @@ public sealed class ChannelTests(PeopleOsApiFactory factory)
     private async Task<EmailMessage> EmailAsync(string address)
     {
         EmailMessage? email = null;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
             email = await provider.GetRequiredService<AppDbContext>().Set<EmailMessage>().AsNoTracking().SingleAsync(row => row.ToAddress == address, Ct));
         return email!;
     }
@@ -242,13 +242,13 @@ public sealed class ChannelTests(PeopleOsApiFactory factory)
     private async Task<List<SmsMessage>> TextsAsync(string number)
     {
         List<SmsMessage> texts = [];
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        await factory.RunAsWorkerAsync(async provider =>
             texts = await provider.GetRequiredService<AppDbContext>().Set<SmsMessage>().AsNoTracking().Where(row => row.ToNumber == number).ToListAsync(Ct));
         return texts;
     }
 
     private async Task SetPreferenceAsync(Guid employee, string code, bool smsEnabled)
-        => await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async provider =>
+        => await factory.RunAsWorkerAsync(async provider =>
         {
             AppDbContext database = provider.GetRequiredService<AppDbContext>();
             database.Set<NotificationPreference>().Add(NotificationPreference.Create(Guid.NewGuid(), employee, code, true, true, smsEnabled));

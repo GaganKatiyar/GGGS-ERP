@@ -5,11 +5,11 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Workflow.Domain;
 
 /// <summary>
-/// How a kind of request is approved, for one tenant. Edits bump <see cref="Version"/>; running
+/// How a kind of request is approved, for one organisation. Edits bump <see cref="Version"/>; running
 /// requests keep the stages they started with (a copy lives on the instance), so changing a
 /// definition never moves the goalposts for someone already waiting.
 /// </summary>
-public sealed class WorkflowDefinition : TenantAggregateRoot
+public sealed class WorkflowDefinition : AuditedAggregateRoot
 {
     private WorkflowDefinition()
     {
@@ -85,7 +85,7 @@ public enum WorkflowInstanceStatus
 }
 
 /// <summary>One request going through approval.</summary>
-public sealed class WorkflowInstance : TenantAggregateRoot
+public sealed class WorkflowInstance : AuditedAggregateRoot
 {
     private WorkflowInstance()
     {
@@ -236,7 +236,7 @@ public enum WorkflowTaskStatus
 }
 
 /// <summary>One approver's part in one stage of a request.</summary>
-public sealed class WorkflowTask : TenantAggregateRoot
+public sealed class WorkflowTask : AuditedAggregateRoot
 {
     private WorkflowTask()
     {
@@ -350,7 +350,7 @@ public enum WorkflowActionKind
 }
 
 /// <summary>One line of a request's history, as the people involved would describe it.</summary>
-public sealed class WorkflowAction : TenantAggregateRoot
+public sealed class WorkflowAction : AuditedAggregateRoot
 {
     private WorkflowAction()
     {
@@ -393,7 +393,7 @@ public sealed class WorkflowAction : TenantAggregateRoot
 /// "While I am away, my approvals go to her." Followed one hop only: a delegate's own delegation
 /// does not pass the task on again, so a loop of absences cannot bounce a task forever.
 /// </summary>
-public sealed class Delegation : TenantAggregateRoot
+public sealed class Delegation : AuditedAggregateRoot
 {
     private Delegation()
     {

@@ -11,7 +11,7 @@ public enum DigestFrequency
 }
 
 /// <summary>A person's request to receive a dashboard's headline figures by notification on a schedule.</summary>
-public sealed class ReportSubscription : TenantAggregateRoot
+public sealed class ReportSubscription : AuditedAggregateRoot
 {
     private ReportSubscription()
     {
@@ -48,7 +48,7 @@ public sealed class ReportSubscription : TenantAggregateRoot
 }
 
 /// <summary>A record of one bulk import, for the history and the audit.</summary>
-public sealed class ImportRun : TenantAggregateRoot
+public sealed class ImportRun : AuditedAggregateRoot
 {
     private ImportRun()
     {
@@ -83,10 +83,10 @@ public sealed class ImportRun : TenantAggregateRoot
 }
 
 /// <summary>
-/// A tenant's configured connection to an outside system through one adapter. Plain settings are
+/// An organisation's configured connection to an outside system through one adapter. Plain settings are
 /// stored as they are; secret settings only encrypted, and never returned.
 /// </summary>
-public sealed class IntegrationConnection : TenantAggregateRoot
+public sealed class IntegrationConnection : AuditedAggregateRoot
 {
     private IntegrationConnection()
     {
@@ -131,7 +131,7 @@ public sealed class IntegrationConnection : TenantAggregateRoot
 }
 
 /// <summary>One run of an integration operation: what was asked, how it went, how many records.</summary>
-public sealed class IntegrationRun : TenantAggregateRoot
+public sealed class IntegrationRun : AuditedAggregateRoot
 {
     private IntegrationRun()
     {

@@ -26,7 +26,7 @@ public sealed class DocumentsModule : IModule
     }
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
-        => services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedDocumentCatalogOnTenantProvisioned>();
+        => services.AddScoped<IInstallationSeeder, SeedDocumentCatalogOnInstallation>();
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapDocumentEndpoints();
 }

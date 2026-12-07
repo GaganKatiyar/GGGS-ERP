@@ -21,15 +21,15 @@ internal sealed class MasterDataModel : IModuleModel
             entity.Property(value => value.Label).HasMaxLength(200).IsRequired();
             entity.Property(value => value.ParentCode).HasMaxLength(64);
 
-            // A code means one thing per list per tenant, forever: other modules store it.
-            entity.HasIndex(value => new { value.TenantId, value.ListCode, value.Code })
-                .HasDatabaseName("UX_LookupValue_TenantId_ListCode_Code")
+            // A code means one thing per list per organisation, forever: other modules store it.
+            entity.HasIndex(value => new { value.ListCode, value.Code })
+                .HasDatabaseName("UX_LookupValue_ListCode_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
 
             // The one read path: a list's values in display order, optionally under a parent.
-            entity.HasIndex(value => new { value.TenantId, value.ListCode, value.ParentCode, value.SortOrder })
-                .HasDatabaseName("IX_LookupValue_TenantId_ListCode_Parent");
+            entity.HasIndex(value => new { value.ListCode, value.ParentCode, value.SortOrder })
+                .HasDatabaseName("IX_LookupValue_ListCode_Parent");
 
             entity.Ignore(value => value.DomainEvents);
         });
@@ -42,8 +42,8 @@ internal sealed class MasterDataModel : IModuleModel
             entity.Property(rate => rate.Rate).HasPrecision(18, 8);
 
             // One rate per pair per month.
-            entity.HasIndex(rate => new { rate.TenantId, rate.FromCurrency, rate.ToCurrency, rate.Month })
-                .HasDatabaseName("UX_CurrencyRate_TenantId_Pair_Month")
+            entity.HasIndex(rate => new { rate.FromCurrency, rate.ToCurrency, rate.Month })
+                .HasDatabaseName("UX_CurrencyRate_Pair_Month")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
 

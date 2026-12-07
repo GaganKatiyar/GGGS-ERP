@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Gggs.BuildingBlocks.MultiTenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -11,10 +10,8 @@ namespace Gggs.BuildingBlocks.Messaging;
 /// <summary>
 /// Subscribes to the broker and runs handlers.
 /// <para>
-/// Three things happen before a handler is called, and each exists because of a specific failure:
-/// the tenant is restored from the envelope (or the handler would query with no tenant and quietly
-/// do nothing), the inbox is checked (or a redelivery would apply the same change twice), and the
-/// inbox row is written in the same transaction as the handler's own work (or a crash between them
+/// Two things guard a handler, and each exists because of a specific failure: the inbox is checked
+/// (or a redelivery would apply the same change twice), and the inbox row is written in the same transaction as the handler's own work (or a crash between them
 /// would leave the message marked done having done nothing).
 /// </para>
 /// </summary>
@@ -64,10 +61,6 @@ public sealed class IntegrationEventSubscriber<TDbContext>(
 
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
 
-        // Restored before anything resolves a DbContext, so the handler's queries are scoped to
-        // the tenant the message is about.
-        scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(envelope.TenantId);
-
         TDbContext dbContext = scope.ServiceProvider.GetRequiredService<TDbContext>();
         string consumerName = _options.SubscriptionName;
 
@@ -114,7 +107,6 @@ public sealed class IntegrationEventSubscriber<TDbContext>(
         dbContext.Set<InboxMessage>().Add(InboxMessage.Create(
             envelope.MessageId,
             consumerName,
-            envelope.TenantId,
             timeProvider.GetUtcNow().UtcDateTime));
 
         // The handler's own changes and the inbox row commit together. Marking a message handled
@@ -123,10 +115,9 @@ public sealed class IntegrationEventSubscriber<TDbContext>(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation(
-            "Handled {MessageType} ({MessageId}) for tenant {TenantId}.",
+            "Handled {MessageType} ({MessageId}).",
             envelope.MessageType,
-            envelope.MessageId,
-            envelope.TenantId);
+            envelope.MessageId);
     }
 
     private static async Task InvokeAsync(

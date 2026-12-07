@@ -1,10 +1,10 @@
 using Gggs.BuildingBlocks.Jobs;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Web.Modules;
 using Gggs.Modules.Platform.Application.Audit;
 using Gggs.Modules.Platform.Application.Presentation;
-using Gggs.Modules.Platform.Application.Provisioning;
+using Gggs.Modules.Platform.Application.Setup;
 using Gggs.Modules.Platform.Application.Usage;
 using Gggs.Modules.Platform.Endpoints;
 using Gggs.Modules.Platform.Infrastructure;
@@ -16,11 +16,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Gggs.Modules.Platform;
 
 /// <summary>
-/// The HR application's view of the platform: who its organisations are (read from the platform
-/// console's database, NaBPlatform), each organisation's settings and audit log, and the handshake
-/// that carries out the console's requests.
+/// The installation's view of the platform: the organisation it serves and its licence (read from the
+/// platform console's register, NaBPlatform), the organisation's settings and audit log, setting up a
+/// new installation, and the handshake that carries out the console's requests.
 /// <para>
-/// Provides the one <see cref="ITenantRegistry"/> the application uses, cached for a minute.
+/// Provides the one <see cref="IOrganisation"/> the application uses.
 /// </para>
 /// </summary>
 public sealed class PlatformModule : IModule
@@ -36,15 +36,12 @@ public sealed class PlatformModule : IModule
         services.AddDbContext<PlatformCatalogDbContext>((provider, options) => options.UseSqlServer(
             provider.GetRequiredService<IConfiguration>().GetConnectionString(PlatformCatalogDbContext.ConnectionStringName)
                 ?? throw new InvalidOperationException(
-                    $"ConnectionStrings:{PlatformCatalogDbContext.ConnectionStringName} is required: the platform console's database (NaBPlatform), where organisations live.")));
+                    $"ConnectionStrings:{PlatformCatalogDbContext.ConnectionStringName} is required: the platform console's database (NaBPlatform), which holds the licence.")));
 
-        services.AddScoped<ITenantRegistry, PlatformTenantRegistry>();
-        services.AddScoped<ITenantRepository, TenantRepository>();
-        services.AddScoped<IPlanRepository, PlanRepository>();
+        services.AddScoped<IOrganisation, RegisterOrganisation>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
-        services.AddScoped<TenantProvisioningService>();
-        services.AddScoped<IActiveTenantProvider, ActiveTenantProvider>();
-        services.AddScoped<Gggs.Modules.Platform.Contracts.ITenantPresentationReader, TenantPresentationReader>();
+        services.AddSingleton<InstallationSetup>();
+        services.AddScoped<Gggs.Modules.Platform.Contracts.IOrganisationPresentationReader, OrganisationPresentationReader>();
         services.AddScoped<PlatformUsageRecorder>();
     }
 
@@ -52,7 +49,6 @@ public sealed class PlatformModule : IModule
     {
         // The handshake with the platform console: its requests every minute, usage hourly, job health
         // every five minutes (see docs/nabplatform-contract.md).
-        services.AddScoped<PlatformUsageSweep>();
         services.AddScoped<PlatformUsageJob>();
         services.AddScoped<PlatformSyncJob>();
         services.AddScoped<JobHealthReporter>();
@@ -69,7 +65,7 @@ public sealed class PlatformModule : IModule
     /// </summary>
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapTenantSettingEndpoints();
+        endpoints.MapSettingEndpoints();
         endpoints.MapAuditEndpoints();
         endpoints.MapAboutEndpoints();
         endpoints.MapHelpEndpoints();

@@ -11,7 +11,7 @@ public sealed record JobServerInfo(string Name, int Workers, DateTime? LastHeart
 public sealed record RecurringJobInfo(string Id, string Cron, DateTime? LastExecution, DateTime? NextExecution, string? LastState, string? Error);
 
 /// <summary>A job that exhausted its retries, waiting for someone to look at it.</summary>
-public sealed record FailedJobInfo(string Id, string Job, DateTime? FailedAt, string? Reason, string? TenantId);
+public sealed record FailedJobInfo(string Id, string Job, DateTime? FailedAt, string? Reason);
 
 /// <summary>The schedule's overall counts.</summary>
 public sealed record JobCounts(long Enqueued, long Processing, long Scheduled, long Failed, long Succeeded);
@@ -50,13 +50,11 @@ internal sealed class HangfireJobMonitor(JobStorage storage, IBackgroundJobClien
     public IReadOnlyList<FailedJobInfo> FailedJobs(int count = 50)
     {
         JobList<FailedJobDto> failed = storage.GetMonitoringApi().FailedJobs(0, Math.Clamp(count, 1, 200));
-        using IStorageConnection connection = storage.GetConnection();
         return [.. failed.Select(pair => new FailedJobInfo(
             pair.Key,
             pair.Value.Job is { } job ? $"{job.Type.Name}.{job.Method.Name}" : "Unknown job",
             pair.Value.FailedAt,
-            pair.Value.ExceptionMessage,
-            connection.GetJobParameter(pair.Key, TenantJobFilter.TenantParameterName)?.Trim('"')))];
+            pair.Value.ExceptionMessage))];
     }
 
     public JobCounts Counts()

@@ -26,7 +26,7 @@ public sealed class BenefitsModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedBenefitsOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedBenefitsOnInstallation>();
         services.AddGggsEventConsumer<EmployeeHiredIntegrationEvent, AutoEnrollOnHire>();
         services.AddGggsEventConsumer<EmployeeExitedIntegrationEvent, EndBenefitsOnExit>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, DecideEnrollmentOnApproval>();

@@ -476,7 +476,7 @@ internal sealed class GoogleWorkspaceAccountsAdapter(IHttpClientFactory http, Ti
         return await http.CreateClient(StudioHttp.ClientName).SendAsync(request, cancellationToken);
     }
 
-    /// <summary>Always asks Google's own token address: a key file's token_uri is tenant input and is not followed.</summary>
+    /// <summary>Always asks Google's own token address: a key file's token_uri is administrator input and is not followed.</summary>
     private async Task<(string? Token, string? Refused)> TokenAsync(IReadOnlyDictionary<string, string> settings, CancellationToken cancellationToken)
     {
         string assertion;

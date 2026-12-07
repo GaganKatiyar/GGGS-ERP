@@ -29,7 +29,7 @@ internal static class ProjectEndpoints
         MapTaskCollaboration(group);
 
         // Public: the signature is the credential, because a code host has no account here.
-        endpoints.MapPost("/api/v1/webhooks/git/{tenantCode}/{connectionId:guid}", (string tenantCode, Guid connectionId, HttpRequest request, CodeLinkService links, CancellationToken ct) => links.ReceiveAsync(tenantCode, connectionId, request, ct))
+        endpoints.MapPost("/api/v1/webhooks/git/{organisationCode}/{connectionId:guid}", (string organisationCode, Guid connectionId, HttpRequest request, CodeLinkService links, CancellationToken ct) => links.ReceiveAsync(organisationCode, connectionId, request, ct))
             .WithTags("Projects").WithName("GitWebhook").AllowAnonymous().DisableAntiforgery().RequireRateLimiting(RateLimitPolicies.Webhook);
         group.MapGet("/code-links/setup", async (CodeLinkService links, CancellationToken ct) => TypedResults.Ok(await links.SetupAsync(ct)))
             .WithName("CodeLinkSetup").RequirePermission(Permissions.Project.SettingsManage);

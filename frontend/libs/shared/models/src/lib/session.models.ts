@@ -27,47 +27,38 @@ export interface UserSession {
   readonly userId: string;
   readonly displayName: string;
   readonly email: string;
-  /** Present when the user is an employee; platform staff and API clients are not. */
+  /** Present when the user is an employee; API clients are not. */
   readonly employeeId?: string;
-  readonly tenant: TenantContext;
+  /** The organisation this installation serves (one per installation). */
+  readonly organisation: OrganisationContext;
   readonly permissions: readonly PermissionGrant[];
-  /** Feature codes the tenant's plan enables; drives navigation and route guards. */
+  /** Feature codes the organisation's licence enables; drives navigation and route guards. */
   readonly features: readonly string[];
   readonly locale: string;
   readonly timeZone: string;
   /** When the current session expires, so the UI can warn before work is lost. */
   readonly expiresAt: string;
-  /** True when a platform support user is acting inside the tenant under a grant. */
-  readonly isImpersonating: boolean;
-  /** Tenants this user can switch between; one entry means the switcher stays hidden. */
-  readonly availableTenants: readonly TenantSummary[];
 }
 
-export interface TenantContext {
+export interface OrganisationContext {
   readonly id: string;
   readonly code: string;
   readonly name: string;
   readonly countryCode: string;
   readonly defaultCurrency: string;
   readonly defaultTimeZone: string;
-  readonly branding?: TenantBranding;
+  readonly branding?: OrganisationBranding;
   /** Present only for a demonstration organisation: the shell shows it on every screen. */
-  readonly demo?: TenantDemo;
+  readonly demo?: OrganisationDemo;
 }
 
-export interface TenantDemo {
+export interface OrganisationDemo {
   readonly label: string;
   readonly message?: string;
 }
 
-export interface TenantSummary {
-  readonly id: string;
-  readonly code: string;
-  readonly name: string;
-}
-
-/** Tenant branding, applied as CSS custom properties. */
-export interface TenantBranding {
+/** The organisation's branding, applied as CSS custom properties. */
+export interface OrganisationBranding {
   readonly logoUrl?: string;
   /** Primary brand colour; contrast-checked before it is applied. */
   readonly primaryColor?: string;

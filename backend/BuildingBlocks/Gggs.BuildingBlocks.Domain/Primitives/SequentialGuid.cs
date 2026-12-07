@@ -4,9 +4,9 @@ namespace Gggs.BuildingBlocks.Domain.Primitives;
 /// Generates GUIDs that SQL Server sorts in creation order (ADR-08).
 /// <para>
 /// SQL Server orders <c>uniqueidentifier</c> values by their last six bytes first, so the timestamp
-/// is written there. That keeps the clustered index on (TenantId, Id) append-friendly instead of
-/// fragmenting it the way a random GUID would, while the key stays globally unique - which is what
-/// lets a tenant move between a pooled and a dedicated database without key collisions.
+/// is written there. That keeps the clustered primary key append-friendly instead of
+/// fragmenting it the way a random GUID would, while the key stays globally unique, so rows can be
+/// copied between databases without key collisions.
 /// </para>
 /// </summary>
 public static class SequentialGuid

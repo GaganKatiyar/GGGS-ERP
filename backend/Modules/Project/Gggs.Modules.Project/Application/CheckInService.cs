@@ -1,5 +1,5 @@
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Client.Contracts;
@@ -24,7 +24,7 @@ internal sealed class CheckInService(
     IClientDirectory clients,
     ILeaveCalendar leave,
     INotifier notifier,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     /// <summary>Weeks shown on trends and resource performance.</summary>
@@ -836,7 +836,7 @@ internal sealed class CheckInService(
     }
 
     /// <summary>
-    /// Whose check-ins the caller reviews: every project with a tenant-wide grant; otherwise the projects
+    /// Whose check-ins the caller reviews: every project with an organisation-wide grant; otherwise the projects
     /// they manage or deliver, plus their own reports' check-ins when the reporting manager reviews.
     /// </summary>
     private async Task<Scope> ScopeAsync(CheckInRules rules, CancellationToken cancellationToken)

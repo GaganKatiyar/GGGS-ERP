@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Jobs;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Leave.Contracts;
 using Gggs.Modules.Shift.Contracts;
@@ -9,27 +9,20 @@ using Hangfire;
 
 namespace Gggs.Modules.Attendance.Application;
 
-/// <summary>Every night, queues one day-closing run per active tenant.</summary>
-[PlatformJob("Attendance close: fans out one previous-day close per active tenant.")]
-internal sealed class AttendanceCloseSweep(ITenantFanOutScheduler fanOut)
-{
-    public const string RecurringJobName = "attendance-close";
-
-    public Task RunAsync() => fanOut.FanOutAsync<AttendanceCloseJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
 /// <summary>
 /// Records yesterday for everyone, so a day nobody punched becomes an absence on record. Recloses
 /// the two days before as well: punches imported late from a device land in them.
 /// </summary>
-internal sealed class AttendanceCloseJob(AttendanceService attendance, IEmployeeDirectory employees, ITenantClock clock, ILogger<AttendanceCloseJob> logger)
+internal sealed class AttendanceCloseJob(AttendanceService attendance, IEmployeeDirectory employees, IOrganisationClock clock, ILogger<AttendanceCloseJob> logger)
 {
-    public async Task RunAsync(Guid tenantId)
+    public const string RecurringJobName = "attendance-close";
+
+    public async Task RunAsync()
     {
         DateOnly yesterday = (await clock.TodayAsync(CancellationToken.None)).AddDays(-1);
         IReadOnlyList<Guid> people = await employees.ListActiveIdsAsync(null, null, CancellationToken.None);
         int written = await attendance.PersistAsync(people, yesterday.AddDays(-2), yesterday, CancellationToken.None);
-        logger.LogInformation("Closed attendance up to {Day} for tenant {TenantId}: {Days} day(s) recorded.", yesterday, tenantId, written);
+        logger.LogInformation("Closed attendance up to {Day}: {Days} day(s) recorded.", yesterday, written);
     }
 }
 
@@ -37,8 +30,8 @@ internal sealed class AttendanceJobRegistration(IRecurringJobManager recurringJo
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        // Hourly: each tenant's "yesterday" turns over at its own midnight; re-closing a day is harmless.
-        recurringJobs.AddOrUpdate<AttendanceCloseSweep>(AttendanceCloseSweep.RecurringJobName, sweep => sweep.RunAsync(), "15 * * * *");
+        // Hourly: the organisation's "yesterday" turns over at its own midnight; re-closing a day is harmless.
+        recurringJobs.AddOrUpdate<AttendanceCloseJob>(AttendanceCloseJob.RecurringJobName, job => job.RunAsync(), "15 * * * *");
         return Task.CompletedTask;
     }
 
@@ -84,7 +77,7 @@ internal sealed class RecloseOnLeaveApproved(AttendanceService attendance) : IIn
 /// the month just ended is still covered on the 1st) are judged again for everyone who worked it.
 /// Earlier months are left as recorded - their payroll has normally been run.
 /// </summary>
-internal sealed class RecloseOnShiftChanged(AttendanceService attendance, IEmployeeDirectory employees, IShiftSchedule schedule, ITenantClock clock)
+internal sealed class RecloseOnShiftChanged(AttendanceService attendance, IEmployeeDirectory employees, IShiftSchedule schedule, IOrganisationClock clock)
     : IIntegrationEventConsumer<ShiftChangedIntegrationEvent>
 {
     public async Task HandleAsync(ShiftChangedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)

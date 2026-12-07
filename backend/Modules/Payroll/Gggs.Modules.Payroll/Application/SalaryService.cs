@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Compliance.Contracts;
@@ -65,7 +65,7 @@ internal sealed class SalaryService(
     IEmployeePayrollDetails payrollDetails,
     IPermissionProvider permissions,
     ICurrentUser currentUser,
-    ITenantClock clock) : IPayrollSalaries
+    IOrganisationClock clock) : IPayrollSalaries
 {
     public async Task<PagedResult<SalaryRow>> ListAsync(SalaryListQuery query, CancellationToken cancellationToken)
     {

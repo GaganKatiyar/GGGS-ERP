@@ -73,14 +73,14 @@ public sealed record BffSessionFeature(string SessionKey, BffSession Session);
 /// <para>
 /// The in-process replacement for the old gateway's session middleware plus bearer-token proxy:
 /// the session record's claims become <see cref="HttpContext.User"/> directly, and everything after
-/// authentication - tenant resolution, permissions, auditing - sees the same principal a bearer
+/// authentication - permissions, auditing - sees the same principal a bearer
 /// token would have produced.
 /// </para>
 /// <para>
 /// Every <see cref="BffSessionOptions.RevalidateInterval"/> the claims are rebuilt from the account
 /// record through <see cref="PrincipalRevalidator"/>, under a per-session lock so a dashboard firing
 /// ten requests at once revalidates once rather than ten times. An account that can no longer sign
-/// in, or a tenant that is no longer operational, ends the session there and then.
+/// in, or a suspended licence, ends the session there and then.
 /// </para>
 /// </summary>
 public sealed class SessionAuthenticationHandler(

@@ -7,7 +7,7 @@ namespace Gggs.Modules.Identity.Domain.Roles;
 /// <summary>What an anchored role assignment is scoped to.</summary>
 public enum RoleScopeType
 {
-    /// <summary>The whole tenant.</summary>
+    /// <summary>The whole organisation.</summary>
     Tenant = 1,
 
     Company = 2,
@@ -30,7 +30,7 @@ public enum RoleScopeType
 /// years later. Expiry makes the cleanup automatic rather than someone's good intention.
 /// </para>
 /// </summary>
-public sealed class UserRole : TenantAggregateRoot
+public sealed class UserRole : AuditedAggregateRoot
 {
     private UserRole()
     {
@@ -40,7 +40,7 @@ public sealed class UserRole : TenantAggregateRoot
 
     public Guid RoleId { get; private set; }
 
-    /// <summary>Null means the grant covers the whole tenant.</summary>
+    /// <summary>Null means the grant covers the whole organisation.</summary>
     public RoleScopeType? ScopeType { get; private set; }
 
     public Guid? ScopeId { get; private set; }
@@ -76,7 +76,7 @@ public sealed class UserRole : TenantAggregateRoot
             "USER_ROLE_DATES_INVALID",
             "A role grant cannot end before it begins.");
 
-        // An anchored grant without its anchor would silently widen to the whole tenant, which is
+        // An anchored grant without its anchor would silently widen to the whole organisation, which is
         // the opposite of what anchoring is for.
         Guard.Against(
             scopeType is not null and not RoleScopeType.Tenant && scopeId is null,
@@ -139,7 +139,7 @@ public sealed class UserRole : TenantAggregateRoot
     /// <summary>
     /// Widens a permission's reach when this grant is anchored.
     /// <para>
-    /// An anchored grant never <em>widens</em> what the role allows - it narrows it. A tenant-wide
+    /// An anchored grant never <em>widens</em> what the role allows - it narrows it. An organisation-wide
     /// permission held through a branch-anchored role reaches that branch only.
     /// </para>
     /// </summary>

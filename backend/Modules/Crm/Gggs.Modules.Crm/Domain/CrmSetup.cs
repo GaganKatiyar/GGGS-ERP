@@ -6,7 +6,7 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Crm.Domain;
 
 /// <summary>One organisation's CRM settings. Created with the defaults the first time the CRM is opened.</summary>
-public sealed class CrmSettings : TenantAggregateRoot
+public sealed class CrmSettings : AuditedAggregateRoot
 {
     private CrmSettings()
     {
@@ -64,7 +64,7 @@ public enum StageKind
 }
 
 /// <summary>A pipeline stage. Open stages are the organisation's own; Won and Lost are always there.</summary>
-public sealed class CrmStage : TenantAggregateRoot
+public sealed class CrmStage : AuditedAggregateRoot
 {
     private CrmStage()
     {
@@ -124,7 +124,7 @@ public enum ScoringRuleKind
 }
 
 /// <summary>One lead scoring rule: when it matches, the lead gains (or loses) its points.</summary>
-public sealed class CrmScoringRule : TenantAggregateRoot
+public sealed class CrmScoringRule : AuditedAggregateRoot
 {
     private CrmScoringRule()
     {
@@ -192,7 +192,7 @@ public enum TicketPriority
 }
 
 /// <summary>A sales target: what an owner should close in one financial quarter.</summary>
-public sealed class CrmTarget : TenantAggregateRoot
+public sealed class CrmTarget : AuditedAggregateRoot
 {
     private CrmTarget()
     {

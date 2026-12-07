@@ -15,7 +15,7 @@ namespace Gggs.Api.IntegrationTests;
 public sealed class PortfolioAndCodeLinkTests(PeopleOsApiFactory factory)
 {
     private const string Secret = "a-long-enough-shared-secret";
-    private const string TenantCode = PeopleOsApiFactory.SeededTenantCode;
+    private const string OrganisationCode = PeopleOsApiFactory.CustomerCode;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -40,10 +40,10 @@ public sealed class PortfolioAndCodeLinkTests(PeopleOsApiFactory factory)
     private static async Task<Guid> ConnectionAsync(HttpClient admin, string adapter = "github", bool active = true)
         => (await OkAsync(await admin.PostAsJsonAsync("/api/v1/integrations/connections", new { AdapterKey = adapter, Name = adapter + " " + CoreHrApi.Unique("C"), Settings = new Dictionary<string, string> { ["secret"] = Secret }, IsActive = active }, Ct))).GetProperty("id").GetGuid();
 
-    private static HttpRequestMessage GitHubRequest(Guid connection, string eventName, string json, string? secret = Secret, string tenant = TenantCode)
+    private static HttpRequestMessage GitHubRequest(Guid connection, string eventName, string json, string? secret = Secret, string organisation = OrganisationCode)
     {
         byte[] body = Encoding.UTF8.GetBytes(json);
-        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/webhooks/git/{tenant}/{connection}") { Content = new ByteArrayContent(body) };
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/webhooks/git/{organisation}/{connection}") { Content = new ByteArrayContent(body) };
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
         request.Headers.Add("X-GitHub-Event", eventName);
         if (secret is not null)
@@ -115,7 +115,7 @@ public sealed class PortfolioAndCodeLinkTests(PeopleOsApiFactory factory)
         using HttpClient outside = factory.CreateClient();
 
         (await outside.SendAsync(GitHubRequest(Guid.NewGuid(), "push", Push(code)), Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await outside.SendAsync(GitHubRequest(good, "push", Push(code), tenant: "no-such-tenant"), Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await outside.SendAsync(GitHubRequest(good, "push", Push(code), organisation: "no-such-organisation"), Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await outside.SendAsync(GitHubRequest(inactive, "push", Push(code)), Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await outside.SendAsync(GitHubRequest(notCode, "push", Push(code)), Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
@@ -173,7 +173,7 @@ public sealed class PortfolioAndCodeLinkTests(PeopleOsApiFactory factory)
 
         HttpRequestMessage Send(string password)
         {
-            var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/webhooks/git/{TenantCode}/{connection}") { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+            var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/webhooks/git/{OrganisationCode}/{connection}") { Content = new StringContent(json, Encoding.UTF8, "application/json") };
             request.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes("azure:" + password)));
             return request;
         }
@@ -193,7 +193,7 @@ public sealed class PortfolioAndCodeLinkTests(PeopleOsApiFactory factory)
         HttpResponseMessage response = await admin.GetAsync("/api/v1/projects/code-links/setup", Ct);
         string text = await response.Content.ReadAsStringAsync(Ct);
 
-        text.ShouldContain($"/api/v1/webhooks/git/{TenantCode}/{connection}");
+        text.ShouldContain($"/api/v1/webhooks/git/{OrganisationCode}/{connection}");
         text.ShouldNotContain(Secret);
     }
 

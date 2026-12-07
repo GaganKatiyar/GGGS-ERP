@@ -1,4 +1,3 @@
-using Gggs.BuildingBlocks.MultiTenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -14,10 +13,6 @@ namespace Gggs.BuildingBlocks.Messaging;
 /// rather than the API, so message delivery does not compete with request handling, and several
 /// instances can run at once - rows are claimed with an atomic update, so two relays never publish
 /// the same message.
-/// </para>
-/// <para>
-/// It reads across tenants by design, which is why it runs in a platform scope: the outbox is
-/// infrastructure, and each message carries the tenant it belongs to.
 /// </para>
 /// </summary>
 public sealed class OutboxRelay<TDbContext>(
@@ -63,9 +58,6 @@ public sealed class OutboxRelay<TDbContext>(
     private async Task<int> PublishPendingAsync(CancellationToken cancellationToken)
     {
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
-
-        ITenantContextSetter tenantSetter = scope.ServiceProvider.GetRequiredService<ITenantContextSetter>();
-        using IDisposable platformScope = tenantSetter.BeginPlatformScope("outbox-relay");
 
         TDbContext dbContext = scope.ServiceProvider.GetRequiredService<TDbContext>();
         IMessageTransport transport = scope.ServiceProvider.GetRequiredService<IMessageTransport>();
@@ -132,9 +124,6 @@ public sealed class OutboxCleanup<TDbContext>(
             try
             {
                 await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
-
-                ITenantContextSetter tenantSetter = scope.ServiceProvider.GetRequiredService<ITenantContextSetter>();
-                using IDisposable platformScope = tenantSetter.BeginPlatformScope("outbox-cleanup");
 
                 TDbContext dbContext = scope.ServiceProvider.GetRequiredService<TDbContext>();
                 DateTime cutoff = timeProvider.GetUtcNow().UtcDateTime - options.Value.PublishedRetention;

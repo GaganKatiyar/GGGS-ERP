@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Gggs.Modules.Employee.Infrastructure;
 
 /// <summary>The organisation's headcount for the platform console: everyone not yet exited.</summary>
-internal sealed class EmployeeUsageProbe(AppDbContext dbContext) : ITenantUsageProbe
+internal sealed class EmployeeUsageProbe(AppDbContext dbContext) : IUsageProbe
 {
-    public async Task ReadAsync(TenantUsageReading reading, DateTime todayStartUtc, CancellationToken cancellationToken = default)
+    public async Task ReadAsync(UsageReading reading, DateTime todayStartUtc, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(reading);
         reading.Employees = await dbContext.Employees.AsNoTracking()

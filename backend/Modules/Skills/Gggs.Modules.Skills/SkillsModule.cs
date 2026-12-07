@@ -20,7 +20,7 @@ public sealed class SkillsModule : IModule
     }
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
-        => services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedSkillCatalogOnTenantProvisioned>();
+        => services.AddScoped<IInstallationSeeder, SeedSkillCatalogOnInstallation>();
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapSkillEndpoints();
 }

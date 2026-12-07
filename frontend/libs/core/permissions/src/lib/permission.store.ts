@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import type { DataScope, PermissionGrant } from '@gggs/shared/models';
 
 /**
- * The permission set held by the signed-in user in the current tenant.
+ * The permission set held by the signed-in user.
  *
  * This drives what the UI offers, and nothing more. Every endpoint checks the same permission
  * server-side, so hiding a button is a courtesy to the user, never a security control - a hidden
@@ -14,7 +14,7 @@ export class PermissionStore {
     new Map(),
   );
 
-  /** Feature codes the tenant's plan enables. A permission held but not licensed stays hidden. */
+  /** Feature codes the organisation's licence enables. A permission held but not licensed stays hidden. */
   private readonly enabledFeatures = signal<ReadonlySet<string>>(new Set());
 
   readonly count = computed(() => this.grants().size);

@@ -127,7 +127,7 @@ public sealed class AutomationTests(PeopleOsApiFactory factory)
         Guid connection = await ConnectionAsync(admin, fail: false);
 
         JsonElement[] triggers = (await admin.GetFromJsonAsync<JsonElement[]>("/api/v1/studio/triggers", Ct))!;
-        triggers.Length.ShouldBe(16);
+        triggers.Length.ShouldBe(15);
         triggers.Single(trigger => trigger.GetProperty("code").GetString() == "leave.approved").GetProperty("fields").EnumerateArray()
             .Select(field => field.GetProperty("key").GetString()).ShouldContain("leaveType");
         (await admin.GetFromJsonAsync<JsonElement[]>("/api/v1/studio/connections", Ct))!.ShouldContain(row => row.GetProperty("id").GetGuid() == connection);
@@ -150,21 +150,8 @@ public sealed class AutomationTests(PeopleOsApiFactory factory)
         factory.Recorder.Sent.ShouldContain(message => message.GetValueOrDefault("text") == "Priya Sharma joined Engineering " + marker);
     }
 
-    [Fact]
-    public async Task AnAutomation_BelongsToItsTenant()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        Guid connection = await ConnectionAsync(admin, fail: false);
-        Guid automationId = (await OkAsync(await admin.PostAsJsonAsync("/api/v1/studio/automations", Body("Ours", null, connection, "hi"), Ct))).GetProperty("id").GetGuid();
-
-        using HttpClient other = factory.CreateClientFor(PeopleOsApiFactory.OtherTenantId, Permissions.DataHub.IntegrationView, Permissions.DataHub.IntegrationManage);
-        (await other.GetFromJsonAsync<JsonElement[]>("/api/v1/studio/automations", Ct))!.ShouldNotContain(row => row.GetProperty("id").GetGuid() == automationId);
-        (await other.DeleteAsync($"/api/v1/studio/automations/{automationId}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        (await OkAsync(await admin.DeleteAsync($"/api/v1/studio/automations/{automationId}", Ct))).GetBoolean().ShouldBeTrue();
-    }
-
     /// <summary>The worker's retry pass for the test tenant, with its clock moved on.</summary>
-    private Task RetryPassAsync(TimeSpan later) => factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, provider =>
+    private Task RetryPassAsync(TimeSpan later) => factory.RunAsWorkerAsync(provider =>
         ActivatorUtilities.CreateInstance<AutomationEngine>(provider, new LaterClock(later)).RetryDueAsync(Ct));
 
     private sealed class LaterClock(TimeSpan later) : TimeProvider

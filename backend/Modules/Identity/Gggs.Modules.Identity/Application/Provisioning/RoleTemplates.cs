@@ -6,7 +6,7 @@ namespace Gggs.Modules.Identity.Application.Provisioning;
 /// <summary>
 /// What each seeded role can actually do.
 /// <para>
-/// The Platform service decides which roles a tenant starts with; this decides what they mean.
+/// Which roles an organisation starts with, and what they mean.
 /// The split matters: permission codes are only meaningful next to the endpoints that check them,
 /// and those live here. Platform naming permissions it cannot see the catalog for is how a role
 /// ends up granting something no endpoint enforces.
@@ -355,7 +355,7 @@ public static class RoleTemplates
                 .. SelfService(),
             ],
 
-            // Company, not tenant: the company is the payroll boundary, so a payroll
+            // Company, not organisation: the company is the payroll boundary, so a payroll
             // administrator for one registered company has no reach into another.
             ["PAYROLL_ADMIN"] =
             [
@@ -513,7 +513,7 @@ public static class RoleTemplates
 
             // Nuts and Bolts roles (spec section 9). Grants cover the modules that exist today; each later
             // milestone extends the role it concerns as its permissions are released. Templates are
-            // seeded as editable copies, so a tenant created before that keeps what it was given.
+            // seeded as editable copies, so an organisation set up before that keeps what it was given.
             ["HR_EXECUTIVE"] =
             [
                 new(Permissions.Organization.View, DataScope.Tenant),
@@ -782,7 +782,7 @@ public static class RoleTemplates
         };
 
     /// <summary>
-    /// The roles a new tenant is created with, in the order they are presented.
+    /// The roles a new installation is set up with, in the order they are presented.
     /// <para>
     /// Names and descriptions live here rather than in the Platform service even though Platform
     /// drives provisioning: roles are Identity's data, and a list of role names in a service that
@@ -830,7 +830,7 @@ public static class RoleTemplates
     /// <para>
     /// Empty rather than an exception on purpose. An unknown template means the two lists have
     /// drifted, and the right outcome is one role that grants nothing plus a warning - not a
-    /// tenant whose provisioning fails outright and ends up with no roles at all.
+    /// installation whose setup fails outright and ends up with no roles at all.
     /// </para>
     /// </summary>
     public static IReadOnlyList<PermissionAssignment> For(string templateCode)
@@ -1039,7 +1039,7 @@ public static class RoleTemplates
     ];
 }
 
-/// <summary>A role seeded into a new tenant.</summary>
+/// <summary>A role seeded into a new installation.</summary>
 /// <param name="IsAssignedToFirstAdministrator">Given to the administrator created during provisioning.</param>
 /// <param name="IsDefaultForNewEmployees">Granted automatically when an employee gets a user account.</param>
 public sealed record RoleTemplate(

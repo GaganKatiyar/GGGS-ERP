@@ -1,4 +1,4 @@
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Modules.Client.Contracts;
 using Gggs.Modules.Employee.Contracts;
@@ -41,7 +41,7 @@ internal sealed class DeliveryDashboardService(
     IProjectPermissions projectPermissions,
     IClientDirectory clients,
     IEmployeeDirectory employees,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public async Task<DeliveryDashboard> GetAsync(CancellationToken cancellationToken)
     {

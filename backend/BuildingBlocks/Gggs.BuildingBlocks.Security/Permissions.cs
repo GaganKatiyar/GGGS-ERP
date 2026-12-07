@@ -3,15 +3,15 @@ namespace Gggs.BuildingBlocks.Security;
 /// <summary>
 /// The permission catalog, owned by the platform and seeded into <c>iam.Permission</c>.
 /// <para>
-/// Tenants compose roles out of these codes but cannot invent new ones: a permission only means
+/// Organisations compose roles out of these codes but cannot invent new ones: a permission only means
 /// something if some endpoint checks it, so the catalog lives in code next to the endpoints.
 /// Codes follow <c>module.resource.action</c> and never change once released - renaming one would
-/// silently widen or drop access for every tenant that granted it.
+/// silently widen or drop access for every installation that granted it.
 /// </para>
 /// </summary>
 public static class Permissions
 {
-    /// <summary>Platform operations. Held only by our own staff, never by tenant users.</summary>
+    /// <summary>Platform operations. Held only by our own staff, never by the organisation's users.</summary>
     public static class Platform
     {
         public const string TenantView = "platform.tenant.view";
@@ -246,7 +246,7 @@ public static class Permissions
 
     /// <summary>
     /// Company policies (spec §110): writing and versioning them, publishing a version (which goes
-    /// through Workflow when the tenant has defined an approval for it), and reading who has
+    /// through Workflow when the organisation has defined an approval for it), and reading who has
     /// acknowledged what.
     /// </summary>
     public static class Policy
@@ -672,7 +672,7 @@ public static class Permissions
         /// <summary>Reviewing pending bookings and approving, returning or rejecting them - which creates customers and projects.</summary>
         public const string BookingApprove = "sales.booking.approve";
 
-        /// <summary>Deleting anyone's draft booking; tenant administrators only (sales owners delete just their own drafts).</summary>
+        /// <summary>Deleting anyone's draft booking; administrators only (sales owners delete just their own drafts).</summary>
         public const string BookingDelete = "sales.booking.delete";
     }
 

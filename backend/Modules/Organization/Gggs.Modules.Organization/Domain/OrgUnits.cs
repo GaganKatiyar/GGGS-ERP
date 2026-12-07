@@ -4,14 +4,14 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Organization.Domain;
 
 /// <summary>
-/// What every organization record has: a code the tenant chooses, a name, and an active flag.
+/// What every organization record has: a code the organisation chooses, a name, and an active flag.
 /// <para>
-/// The code is unique per tenant within its kind and is what imports and integrations match on, so
+/// The code is unique per organisation within its kind and is what imports and integrations match on, so
 /// it is trimmed and upper-cased once here rather than compared loosely everywhere else. Records are
 /// deactivated rather than deleted: employees and history point at them.
 /// </para>
 /// </summary>
-public abstract class OrgUnit : TenantAggregateRoot
+public abstract class OrgUnit : AuditedAggregateRoot
 {
     protected OrgUnit()
     {

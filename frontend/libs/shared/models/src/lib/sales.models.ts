@@ -156,7 +156,7 @@ export interface BookingListItem {
   readonly invoicedInr: number | null;
   readonly submittedOn: string | null;
   readonly decidedOn: string | null;
-  /** A draft the signed-in user may delete: a tenant administrator, or its own sales owner. */
+  /** A draft the signed-in user may delete: an administrator, or its own sales owner. */
   readonly canDelete: boolean;
 }
 

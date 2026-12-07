@@ -4,7 +4,7 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Platform.Domain.Audit;
 
 /// <summary>
-/// One recorded change or action, read by tenant admins and auditors through
+/// One recorded change or action, read by administrators and auditors through
 /// <c>/api/v1/audit/logs</c>.
 /// <para>
 /// The only way a row is created is <c>AuditEntryConsumer</c> handling an
@@ -14,18 +14,16 @@ namespace Gggs.Modules.Platform.Domain.Audit;
 /// by.
 /// </para>
 /// <para>
-/// Tenant-owned like any other row a tenant admin can read (the query filter and row-level
-/// security apply here too), but deliberately <b>not</b> <see cref="IAuditable"/>: an audit row
-/// does not get its own audit trail, and implementing that interface would make
-/// <c>TenantAuditSaveChangesInterceptor</c> try to audit the audit log's own insert, on every
-/// insert, forever.
+/// Deliberately <b>not</b> an <see cref="AuditedAggregateRoot"/>: an audit row does not get its
+/// own audit trail, or <c>AuditSaveChangesInterceptor</c> would audit the audit log's own insert,
+/// on every insert, forever.
 /// </para>
 /// <para>
 /// Append-only. Nothing here updates or deletes a row; the only thing that ever will is the
 /// retention job described in architecture.md §16.4, which this slice does not yet build.
 /// </para>
 /// </summary>
-public sealed class AuditLog : AggregateRoot, ITenantOwned
+public sealed class AuditLog : AggregateRoot
 {
     private AuditLog()
     {
@@ -34,8 +32,6 @@ public sealed class AuditLog : AggregateRoot, ITenantOwned
         EntityType = null!;
         EntityId = null!;
     }
-
-    public Guid TenantId { get; private set; }
 
     /// <summary>When the change happened, not when this row was written - the two can differ by
     /// however long the message sat in the outbox and on the wire.</summary>
@@ -72,7 +68,6 @@ public sealed class AuditLog : AggregateRoot, ITenantOwned
     /// the entry, rather than each retry minting a fresh row for the same event.
     /// </summary>
     public static AuditLog Record(
-        Guid tenantId,
         Guid messageId,
         DateTime occurredDate,
         Guid? userId,
@@ -86,7 +81,6 @@ public sealed class AuditLog : AggregateRoot, ITenantOwned
         string? correlationId) => new()
         {
             Id = Guard.NotEmpty(messageId),
-            TenantId = Guard.NotEmpty(tenantId),
             OccurredDate = occurredDate,
             UserId = userId,
             Service = Guard.MaxLength(Guard.NotNullOrWhiteSpace(service).Trim(), 50),

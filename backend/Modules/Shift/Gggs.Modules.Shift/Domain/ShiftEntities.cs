@@ -9,7 +9,7 @@ namespace Gggs.Modules.Shift.Domain;
 /// as on time, how much work makes a half or a full day, which weekdays are off, and whether people
 /// must punch out or only in.
 /// </summary>
-public sealed class WorkShift : TenantAggregateRoot
+public sealed class WorkShift : AuditedAggregateRoot
 {
     private WorkShift()
     {
@@ -42,7 +42,7 @@ public sealed class WorkShift : TenantAggregateRoot
     /// </summary>
     public bool RequiresPunchOut { get; private set; } = true;
 
-    /// <summary>The shift of anyone without an assignment. One per tenant.</summary>
+    /// <summary>The shift of anyone without an assignment. One per organisation.</summary>
     public bool IsDefault { get; private set; }
 
     /// <summary>Scheduled length, across midnight for a night shift.</summary>
@@ -146,7 +146,7 @@ public sealed class WorkShift : TenantAggregateRoot
 /// "From this date (until that date) this person works that shift." An employee's assignments form
 /// a timeline without overlaps; assigning over a stretch trims or splits whatever was there.
 /// </summary>
-public sealed class ShiftAssignment : TenantAggregateRoot
+public sealed class ShiftAssignment : AuditedAggregateRoot
 {
     private ShiftAssignment()
     {
@@ -182,7 +182,7 @@ public sealed class ShiftAssignment : TenantAggregateRoot
 }
 
 /// <summary>One day different from the pattern: another shift, or a day off (no shift).</summary>
-public sealed class RosterOverride : TenantAggregateRoot
+public sealed class RosterOverride : AuditedAggregateRoot
 {
     private RosterOverride()
     {
@@ -221,7 +221,7 @@ public enum SwapStatus
 }
 
 /// <summary>Two people trade their shifts for one day, once approved.</summary>
-public sealed class ShiftSwapRequest : TenantAggregateRoot
+public sealed class ShiftSwapRequest : AuditedAggregateRoot
 {
     private ShiftSwapRequest()
     {

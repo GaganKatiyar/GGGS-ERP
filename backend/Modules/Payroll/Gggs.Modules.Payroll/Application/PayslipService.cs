@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -319,7 +319,7 @@ internal sealed class PayslipService(
     IEmployeePayrollDetails payrollDetails,
     IOrgStructure organization,
     ICurrentUser currentUser,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public Task<IReadOnlyList<PayslipItem>> MineAsync(int? year, CancellationToken cancellationToken) => ForEmployeeAsync(Me(), year, cancellationToken);
 

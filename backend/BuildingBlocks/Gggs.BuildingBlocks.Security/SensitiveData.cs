@@ -93,15 +93,34 @@ public static class SensitiveDataExtensions
     public const string ApplicationName = "PeopleOS";
 
     /// <summary>
-    /// Registers field encryption. Key storage follows the deployment: on-premise the key ring sits
-    /// on the persistent volume both containers mount (infra/onprem); in the cloud it must be
-    /// persisted to shared storage and protected with Key Vault before production data is stored.
+    /// The folder holding the installation's key ring (<c>Gggs:DataProtection:KeysPath</c>). Set on
+    /// a server, where the API runs as its IIS app pool and the worker as a Windows service: without
+    /// one shared folder each would keep its own keys in its own profile, and neither could read what
+    /// the other encrypted. Unset in development, where both run as the same person.
     /// </summary>
-    public static IServiceCollection AddGggsSensitiveData(this IServiceCollection services)
+    public const string KeysPathSetting = "Gggs:DataProtection:KeysPath";
+
+    /// <summary>
+    /// Registers field encryption. Key storage follows the deployment: on an IIS server the key ring
+    /// sits in <paramref name="keysPath"/>, encrypted with the machine's DPAPI key so both the site and
+    /// the worker service can open it; in containers it sits on the volume both mount (infra/onprem);
+    /// in the cloud it must be persisted to shared storage and protected with Key Vault before
+    /// production data is stored.
+    /// </summary>
+    public static IServiceCollection AddGggsSensitiveData(this IServiceCollection services, string? keysPath = null)
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddDataProtection().SetApplicationName(ApplicationName);
+        IDataProtectionBuilder dataProtection = services.AddDataProtection().SetApplicationName(ApplicationName);
+        if (!string.IsNullOrWhiteSpace(keysPath))
+        {
+            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+            if (OperatingSystem.IsWindows())
+            {
+                dataProtection.ProtectKeysWithDpapi(protectToLocalMachine: true);
+            }
+        }
+
         services.AddSingleton<ISensitiveDataProtector, DataProtectionSensitiveDataProtector>();
         return services;
     }

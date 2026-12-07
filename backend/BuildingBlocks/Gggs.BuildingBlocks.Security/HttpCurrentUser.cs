@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using Gggs.BuildingBlocks.Application;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Microsoft.AspNetCore.Http;
 
 namespace Gggs.BuildingBlocks.Security;
@@ -18,13 +18,6 @@ public sealed class HttpCurrentUser(IHttpContextAccessor httpContextAccessor) : 
     public Guid? EmployeeId => ParseGuid(User?.FindFirstValue(GggsClaims.EmployeeId));
 
     public Guid? SessionId => ParseGuid(User?.FindFirstValue(GggsClaims.SessionId));
-
-    public Guid? ImpersonatorUserId => ParseGuid(User?.FindFirstValue(GggsClaims.Impersonator));
-
-    public bool IsPlatformStaff => string.Equals(
-        User?.FindFirstValue(GggsClaims.UserType),
-        GggsClaims.UserTypes.Platform,
-        StringComparison.Ordinal);
 
     public string? IpAddress => httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
 
@@ -49,10 +42,6 @@ public sealed class SystemCurrentUser(Guid userId, string? correlationId = null)
     public Guid? SessionId => null;
 
     public bool IsAuthenticated => true;
-
-    public Guid? ImpersonatorUserId => null;
-
-    public bool IsPlatformStaff => false;
 
     public string? IpAddress => null;
 

@@ -21,7 +21,7 @@ internal sealed class EngagementModel : IModuleModel
             entity.Property(row => row.QuestionsJson).IsRequired();
             entity.Property(row => row.AudienceJson).IsRequired();
             entity.Property(row => row.Status).HasConversion<byte>();
-            entity.HasIndex(row => new { row.TenantId, row.Status }).HasDatabaseName("IX_Survey_TenantId_Status");
+            entity.HasIndex(row => row.Status).HasDatabaseName("IX_Survey_Status");
             entity.Ignore(row => row.Questions);
             entity.Ignore(row => row.AudienceDepartmentIds);
             entity.Ignore(row => row.DomainEvents);
@@ -31,8 +31,8 @@ internal sealed class EngagementModel : IModuleModel
         {
             entity.ToTable("SurveyInvitation", Schema);
             entity.HasOne<Survey>().WithMany().HasForeignKey(row => row.SurveyId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.SurveyId, row.EmployeeId }).HasDatabaseName("UX_SurveyInvitation_TenantId_Survey_Employee").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("IX_SurveyInvitation_TenantId_Employee");
+            entity.HasIndex(row => new { row.SurveyId, row.EmployeeId }).HasDatabaseName("UX_SurveyInvitation_Survey_Employee").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("IX_SurveyInvitation_Employee");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -41,7 +41,7 @@ internal sealed class EngagementModel : IModuleModel
             entity.ToTable("SurveyResponse", Schema);
             entity.Property(row => row.AnswersJson).IsRequired();
             entity.HasOne<Survey>().WithMany().HasForeignKey(row => row.SurveyId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.SurveyId }).HasDatabaseName("IX_SurveyResponse_TenantId_Survey");
+            entity.HasIndex(row => row.SurveyId).HasDatabaseName("IX_SurveyResponse_Survey");
             entity.Ignore(row => row.Answers);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -59,7 +59,7 @@ internal sealed class EngagementModel : IModuleModel
             entity.Property(row => row.SecondaryLink).HasMaxLength(300);
             entity.Property(row => row.AudienceDepartmentIdsJson).IsRequired();
             entity.Property(row => row.AudienceLocationIdsJson).IsRequired();
-            entity.HasIndex(row => new { row.TenantId, row.IsPublished, row.StartsOn }).HasDatabaseName("IX_FeatureBanner_TenantId_Published_StartsOn");
+            entity.HasIndex(row => new { row.IsPublished, row.StartsOn }).HasDatabaseName("IX_FeatureBanner_Published_StartsOn");
             entity.Ignore(row => row.AudienceDepartmentIds);
             entity.Ignore(row => row.AudienceLocationIds);
             entity.Ignore(row => row.DomainEvents);
@@ -71,9 +71,9 @@ internal sealed class EngagementModel : IModuleModel
             entity.Property(row => row.Kind).HasConversion<byte>();
             entity.Property(row => row.Note).HasMaxLength(CelebrationWish.NoteMaxLength);
             entity.Property(row => row.SentByName).HasMaxLength(200);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId, row.Kind, row.OccurredOn })
-                .HasDatabaseName("UX_CelebrationWish_TenantId_Employee_Kind_Day").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.Kind, row.OccurredOn }).HasDatabaseName("IX_CelebrationWish_TenantId_Kind_Day");
+            entity.HasIndex(row => new { row.EmployeeId, row.Kind, row.OccurredOn })
+                .HasDatabaseName("UX_CelebrationWish_Employee_Kind_Day").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.Kind, row.OccurredOn }).HasDatabaseName("IX_CelebrationWish_Kind_Day");
             entity.Ignore(row => row.DomainEvents);
         });
     }

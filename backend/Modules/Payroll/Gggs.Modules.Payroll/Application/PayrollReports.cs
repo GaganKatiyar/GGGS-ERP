@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -40,7 +40,7 @@ internal sealed class PayrollReports(
     IEmployeeDirectory employees,
     IEmployeePayrollDetails payrollDetails,
     IOrgStructure organization,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public async Task<ReportFile> RegisterAsync(Guid runId, CancellationToken cancellationToken)
     {

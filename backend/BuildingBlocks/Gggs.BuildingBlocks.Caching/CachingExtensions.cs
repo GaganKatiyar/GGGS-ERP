@@ -7,7 +7,7 @@ namespace Gggs.BuildingBlocks.Caching;
 public static class CachingExtensions
 {
     /// <summary>
-    /// Adds the tenant-scoped cache. With a Redis connection string it becomes a shared L2 behind
+    /// Adds the cache. With a Redis connection string it becomes a shared L2 behind
     /// the in-process L1; without one (a single-node on-premise install) it stays in-process, which
     /// is correct there because there is no second instance to disagree with.
     /// </summary>

@@ -124,7 +124,7 @@ public sealed class ProtectedFileSecretStore : ISecretStore
 
     /// <summary>
     /// Writes to a temporary file and then replaces, so a crash mid-write cannot leave the store
-    /// truncated - which would lock every tenant out of their own database.
+    /// truncated - which would lock every installation out of their own database.
     /// </summary>
     private async Task WriteAllUnsafeAsync(Dictionary<string, string> secrets, CancellationToken cancellationToken)
     {

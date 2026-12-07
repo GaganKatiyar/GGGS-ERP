@@ -17,7 +17,7 @@ public enum RuleStatus
 /// A draft can be edited; once published it never changes, so payroll calculated with it can always
 /// be explained. A change is a new version from a later date - the old one is closed the day before.
 /// </summary>
-public sealed class StatutoryRule : TenantAggregateRoot
+public sealed class StatutoryRule : AuditedAggregateRoot
 {
     private StatutoryRule()
     {
@@ -159,7 +159,7 @@ public sealed record FilingPeriod(DateOnly Start, DateOnly End, string Label);
 /// Something the company must file or pay on a schedule (spec §107): the EPF return by the 15th,
 /// TDS returns each quarter, Form 16 every June. Periods follow the Indian financial year.
 /// </summary>
-public sealed class ComplianceObligation : TenantAggregateRoot
+public sealed class ComplianceObligation : AuditedAggregateRoot
 {
     private ComplianceObligation()
     {
@@ -283,7 +283,7 @@ public enum FilingStatus
 }
 
 /// <summary>One period of an obligation: due, filed (with the challan or acknowledgement), or waived.</summary>
-public sealed class ComplianceFiling : TenantAggregateRoot
+public sealed class ComplianceFiling : AuditedAggregateRoot
 {
     private ComplianceFiling()
     {
@@ -403,7 +403,7 @@ public enum RegistrationKind
 /// A licence, registration, certificate or audit the company holds or has undergone (spec §107):
 /// shops and establishments, PF and ESI codes, a factory licence, an ISO certificate, a statutory audit.
 /// </summary>
-public sealed class ComplianceRegistration : TenantAggregateRoot
+public sealed class ComplianceRegistration : AuditedAggregateRoot
 {
     private ComplianceRegistration()
     {

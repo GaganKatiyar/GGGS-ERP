@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Ai.Contracts;
@@ -43,9 +43,8 @@ internal sealed class AiService(
     IPermissionProvider permissions,
     ICurrentUser currentUser,
     IEmployeeDirectory employees,
-    ITenantContext tenantContext,
-    ITenantRegistry tenants,
-    ITenantClock clock,
+    IOrganisation organisation,
+    IOrganisationClock clock,
     IOptions<AiOptions> options,
     TimeProvider timeProvider,
     ILogger<AiService> logger)
@@ -128,9 +127,9 @@ internal sealed class AiService(
         userBlocks.Add(new LlmText(text));
         Append("user", userBlocks);
 
-        string tenantName = (await tenants.GetAsync(tenantContext.TenantId, cancellationToken))?.Name ?? "your organisation";
+        string organisationName = (await organisation.GetAsync(cancellationToken)).Name;
         string userName = currentUser.EmployeeId is { } employeeId ? (await employees.GetAsync(employeeId, cancellationToken))?.DisplayName ?? "a colleague" : "an administrator";
-        string system = Assistants.SystemPrompt(assistant, tenantName, userName, await clock.TodayAsync(cancellationToken));
+        string system = Assistants.SystemPrompt(assistant, organisationName, userName, await clock.TodayAsync(cancellationToken));
         List<LlmTool> toolDefinitions = [.. offered.Values.OrderBy(tool => tool.Name, StringComparer.Ordinal).Select(tool => new LlmTool(tool.Name, Describe(tool), tool.InputSchema))];
 
         long input = 0;

@@ -11,7 +11,7 @@ namespace Gggs.Modules.Notification.Application;
 /// </summary>
 internal sealed class MarketingEmailSender(
     EmailSenderResolver senders,
-    ITenantMessageSender messageSender,
+    IOrganisationMessageSender messageSender,
     INotificationChannel channel,
     ILogger<MarketingEmailSender> logger) : IMarketingEmailSender
 {

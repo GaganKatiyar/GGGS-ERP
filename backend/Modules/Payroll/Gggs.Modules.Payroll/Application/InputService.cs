@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Compliance.Contracts;
@@ -114,8 +114,8 @@ internal sealed class InputService(
         SalaryComponent? component = (await catalog.ComponentsAsync(cancellationToken)).FirstOrDefault(row => row.IsActive && row.InputKind == request.Kind);
         if (component is null)
         {
-            // Tenants set up before a kind existed (loans, say) get its component now.
-            await seeder.SeedCurrentTenantAsync(cancellationToken);
+            // Organisations set up before a kind existed (loans, say) get its component now.
+            await seeder.SeedDefaultsAsync(cancellationToken);
             component = await dbContext.SalaryComponents.AsNoTracking().FirstOrDefaultAsync(row => row.IsActive && row.InputKind == request.Kind, cancellationToken)
                 ?? throw new DomainRuleException("INPUT_COMPONENT", $"No active payroll component takes {request.Kind} inputs.");
         }
@@ -207,7 +207,7 @@ internal sealed class DeclarationService(
     IEmployeeDirectory employees,
     IEmployeePayrollDetails payrollDetails,
     ICurrentUser currentUser,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     public async Task<DeclarationView> MineAsync(int? year, CancellationToken cancellationToken)

@@ -1,6 +1,6 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Project.Domain;
@@ -153,7 +153,7 @@ internal sealed class GovernanceService(
     ProjectAccess access,
     ProjectService projects,
     IWorkflowStarter workflow,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     public const string ChangeRequestSubjectType = "project.change-request";
@@ -228,7 +228,7 @@ internal sealed class GovernanceService(
         return (await ToChangeItemsAsync([request], withProject: false, cancellationToken))[0];
     }
 
-    /// <summary>Sends a draft for approval through the tenant's workflow, or approves it at once when there is none.</summary>
+    /// <summary>Sends a draft for approval through the organisation's workflow, or approves it at once when there is none.</summary>
     public async Task<SubmitResult> SubmitChangeRequestAsync(Guid projectId, Guid changeRequestId, CancellationToken cancellationToken)
     {
         await access.EnsureAsync(projectId, Permissions.Project.ChangeRequestManage, cancellationToken);

@@ -129,7 +129,6 @@ public sealed class BffProxyTests(PeopleOsApiFactory factory)
             {
                 Email = PeopleOsApiFactory.AdminEmail,
                 Password = PeopleOsApiFactory.AdminPassword,
-                TenantCode = PeopleOsApiFactory.SeededTenantCode,
             }),
         };
 

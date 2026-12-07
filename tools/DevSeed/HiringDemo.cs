@@ -29,7 +29,7 @@ internal static class HiringDemo
     public static async Task SeedAsync(IServiceProvider scope)
     {
         await TopUpRolesAsync(scope);
-        int checklists = await scope.GetRequiredService<OnboardingSeeder>().SeedCurrentTenantAsync();
+        int checklists = await scope.GetRequiredService<OnboardingSeeder>().SeedDefaultsAsync();
         Console.WriteLine($"Onboarding: {checklists} default checklist(s) added.");
 
         AppDbContext db = scope.GetRequiredService<AppDbContext>();

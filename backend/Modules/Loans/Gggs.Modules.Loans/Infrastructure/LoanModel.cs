@@ -23,7 +23,7 @@ internal sealed class LoanModel : IModuleModel
             entity.Property(row => row.MaxAmount).HasPrecision(18, 2);
             entity.Property(row => row.MaxGrossMultiple).HasPrecision(6, 2);
             entity.Property(row => row.MaxEmiPercentOfGross).HasPrecision(5, 2);
-            entity.HasIndex(row => new { row.TenantId, row.Code }).HasDatabaseName("UX_LoanType_TenantId_Code").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.Code).HasDatabaseName("UX_LoanType_Code").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -43,9 +43,9 @@ internal sealed class LoanModel : IModuleModel
             entity.Property(row => row.CloseNote).HasMaxLength(200);
             entity.Ignore(row => row.IsOpen);
             entity.HasOne<LoanType>().WithMany().HasForeignKey(row => row.LoanTypeId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.Number }).HasDatabaseName("UX_Loan_TenantId_Number").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId, row.Status }).HasDatabaseName("IX_Loan_TenantId_Employee_Status");
-            entity.HasIndex(row => new { row.TenantId, row.SettlementId }).HasDatabaseName("IX_Loan_TenantId_Settlement");
+            entity.HasIndex(row => row.Number).HasDatabaseName("UX_Loan_Number").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.EmployeeId, row.Status }).HasDatabaseName("IX_Loan_Employee_Status");
+            entity.HasIndex(row => row.SettlementId).HasDatabaseName("IX_Loan_Settlement");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -57,8 +57,8 @@ internal sealed class LoanModel : IModuleModel
             entity.Property(row => row.Amount).HasPrecision(18, 2);
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.HasOne<Loan>().WithMany().HasForeignKey(row => row.LoanId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.LoanId, row.Sequence }).HasDatabaseName("IX_Instalment_TenantId_Loan_Sequence");
-            entity.HasIndex(row => new { row.TenantId, row.Status, row.Month }).HasDatabaseName("IX_Instalment_TenantId_Status_Month");
+            entity.HasIndex(row => new { row.LoanId, row.Sequence }).HasDatabaseName("IX_Instalment_Loan_Sequence");
+            entity.HasIndex(row => new { row.Status, row.Month }).HasDatabaseName("IX_Instalment_Status_Month");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -68,7 +68,7 @@ internal sealed class LoanModel : IModuleModel
             entity.Property(row => row.Outstanding).HasPrecision(18, 2);
             entity.Property(row => row.BenchmarkRate).HasPrecision(5, 2);
             entity.Property(row => row.Amount).HasPrecision(18, 2);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId, row.Month }).HasDatabaseName("UX_Perquisite_TenantId_Employee_Month").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => new { row.EmployeeId, row.Month }).HasDatabaseName("UX_Perquisite_Employee_Month").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -80,7 +80,7 @@ internal sealed class LoanModel : IModuleModel
             entity.Property(row => row.Reference).HasMaxLength(100);
             entity.Property(row => row.Note).HasMaxLength(300);
             entity.HasOne<Loan>().WithMany().HasForeignKey(row => row.LoanId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.LoanId }).HasDatabaseName("IX_Repayment_TenantId_Loan");
+            entity.HasIndex(row => row.LoanId).HasDatabaseName("IX_Repayment_Loan");
             entity.Ignore(row => row.DomainEvents);
         });
     }

@@ -34,7 +34,7 @@ public enum BannerLayout
 /// It shows from its first day to its last once published; with no departments or locations chosen
 /// it shows to everyone.
 /// </summary>
-public sealed class FeatureBanner : TenantAggregateRoot
+public sealed class FeatureBanner : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

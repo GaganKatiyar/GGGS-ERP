@@ -20,7 +20,7 @@ namespace Gggs.Api.IntegrationTests;
 public sealed class TokenEndpointTests(PeopleOsApiFactory factory)
 {
     [Fact]
-    public async Task ThePasswordGrant_IssuesATokenScopedToTheUsersOwnTenant()
+    public async Task ThePasswordGrant_IssuesATokenForTheUser()
     {
         using HttpClient client = factory.CreateWebClient();
 
@@ -37,9 +37,8 @@ public sealed class TokenEndpointTests(PeopleOsApiFactory factory)
 
         claims.GetProperty("sub").GetString().ShouldBe(PeopleOsApiFactory.AdminUserId.ToString());
 
-        // From the user record, never from the request. This is the claim every service reads to
-        // decide whose data the caller may see.
-        claims.GetProperty("tid").GetString().ShouldBe(PeopleOsApiFactory.SeededTenantId.ToString());
+        // There is one organisation per installation, so no organisation claim.
+        claims.TryGetProperty("tid", out _).ShouldBeFalse();
 
         claims.GetProperty("pv").ToString().ShouldNotBeNullOrWhiteSpace();
         claims.GetProperty("iss").GetString().ShouldBe("https://localhost/");
@@ -142,7 +141,6 @@ public sealed class TokenEndpointTests(PeopleOsApiFactory factory)
             ["grant_type"] = "password",
             ["username"] = PeopleOsApiFactory.AdminEmail,
             ["password"] = password,
-            ["tenant_code"] = PeopleOsApiFactory.SeededTenantCode,
             ["scope"] = "gggs.api offline_access",
             ["client_id"] = PeopleOsApiFactory.ApiClientId,
             ["client_secret"] = DevelopmentSecrets.GatewayClientSecret,

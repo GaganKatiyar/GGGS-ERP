@@ -4,13 +4,13 @@ using System.Net.Sockets;
 namespace Gggs.BuildingBlocks.Web;
 
 /// <summary>
-/// Checks a URL a tenant typed in before Nuts and Bolts calls it: https only, and never an address
+/// Checks a URL an organisation typed in before Nuts and Bolts calls it: https only, and never an address
 /// inside the hosting network (loopback, private ranges, link-local, the cloud metadata service).
 /// Without this, a webhook URL could be pointed at internal services and used to probe them.
 /// </summary>
 public static class OutboundUrlGuard
 {
-    /// <summary>Null when the URL may be called; otherwise why not, in words a tenant can act on.</summary>
+    /// <summary>Null when the URL may be called; otherwise why not, in words an organisation can act on.</summary>
     public static async Task<string?> CheckAsync(string? url, CancellationToken cancellationToken = default)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || uri.Scheme != Uri.UriSchemeHttps)
@@ -51,7 +51,7 @@ public static class OutboundUrlGuard
     }
 
     /// <summary>
-    /// The handler for clients calling tenant-typed URLs. The check above runs before the request; this
+    /// The handler for clients calling administrator-typed URLs. The check above runs before the request; this
     /// holds during it: redirects are not followed, and the address actually connected to is checked,
     /// so neither a redirect nor a DNS answer that changes after the check can reach the hosting network.
     /// </summary>

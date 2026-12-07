@@ -6,7 +6,7 @@ import type { DataScope } from './session.models';
 
 export type UserStatus = 'Invited' | 'Active' | 'Locked' | 'Disabled';
 
-export type UserType = 'TenantUser' | 'PlatformUser' | 'ApiClient';
+export type UserType = 'TenantUser' | 'ApiClient';
 
 export interface UserListItem {
   readonly id: string;
@@ -37,7 +37,6 @@ export interface InviteUserResult {
 }
 
 export interface CompleteInvitationRequest {
-  readonly tenantCode: string;
   readonly userId: string;
   readonly token: string;
   readonly newPassword: string;
@@ -139,13 +138,13 @@ export interface PermissionCatalogItem {
 }
 
 /**
- * One tenant setting: a module-scoped key holding a JSON value, mirroring
- * `Gggs.Platform.Api.Endpoints.TenantSettingEndpoints`.
+ * One organisation setting: a module-scoped key holding a JSON value, mirroring
+ * `Gggs.Modules.Platform.Endpoints.SettingEndpoints`.
  *
  * No module has a defined settings schema yet, so the value is opaque JSON rather than typed
  * fields - the server validates only that it parses, not what shape it takes.
  */
-export interface TenantSettingItem {
+export interface SettingItem {
   readonly module: string;
   readonly key: string;
   readonly valueJson: string;
@@ -167,7 +166,7 @@ export interface AboutInfo {
   readonly modules: readonly string[];
 }
 
-export interface UpsertTenantSettingRequest {
+export interface UpsertSettingRequest {
   readonly valueJson: string;
 }
 

@@ -28,9 +28,9 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.Property(row => row.Description).HasMaxLength(8000);
             entity.Property(row => row.Priority).HasMaxLength(20);
             entity.Property(row => row.Status).HasConversion<byte>();
-            entity.HasIndex(row => new { row.TenantId, row.Number }).HasDatabaseName("UX_Requisition_TenantId_Number").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.ManpowerRequestId }).HasDatabaseName("IX_Requisition_TenantId_ManpowerRequest");
-            entity.HasIndex(row => new { row.TenantId, row.Status }).HasDatabaseName("IX_Requisition_TenantId_Status");
+            entity.HasIndex(row => row.Number).HasDatabaseName("UX_Requisition_Number").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.ManpowerRequestId).HasDatabaseName("IX_Requisition_ManpowerRequest");
+            entity.HasIndex(row => row.Status).HasDatabaseName("IX_Requisition_Status");
             entity.Ignore(row => row.Skills);
             entity.Ignore(row => row.Remaining);
             entity.Ignore(row => row.DomainEvents);
@@ -43,7 +43,7 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.Property(row => row.Description).HasMaxLength(8000);
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.HasOne<Requisition>().WithMany().HasForeignKey(row => row.RequisitionId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.Status }).HasDatabaseName("IX_JobPosting_TenantId_Status");
+            entity.HasIndex(row => row.Status).HasDatabaseName("IX_JobPosting_Status");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -79,9 +79,9 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.Property(row => row.CvFileName).HasMaxLength(200);
             entity.Property(row => row.Source).HasConversion<byte>();
             entity.HasOne<Agency>().WithMany().HasForeignKey(row => row.AgencyId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.Number }).HasDatabaseName("UX_Candidate_TenantId_Number").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.Email }).HasDatabaseName("IX_Candidate_TenantId_Email");
-            entity.HasIndex(row => new { row.TenantId, row.Mobile }).HasDatabaseName("IX_Candidate_TenantId_Mobile");
+            entity.HasIndex(row => row.Number).HasDatabaseName("UX_Candidate_Number").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.Email).HasDatabaseName("IX_Candidate_Email");
+            entity.HasIndex(row => row.Mobile).HasDatabaseName("IX_Candidate_Mobile");
             entity.Ignore(row => row.FullName);
             entity.Ignore(row => row.Skills);
             entity.Ignore(row => row.DomainEvents);
@@ -97,9 +97,9 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.Property(row => row.HistoryJson).IsRequired();
             entity.HasOne<Candidate>().WithMany().HasForeignKey(row => row.CandidateId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<Requisition>().WithMany().HasForeignKey(row => row.RequisitionId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.RequisitionId, row.CandidateId })
-                .HasDatabaseName("UX_Application_TenantId_Requisition_Candidate").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.CandidateId }).HasDatabaseName("IX_Application_TenantId_Candidate");
+            entity.HasIndex(row => new { row.RequisitionId, row.CandidateId })
+                .HasDatabaseName("UX_Application_Requisition_Candidate").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.CandidateId).HasDatabaseName("IX_Application_Candidate");
             entity.Ignore(row => row.History);
             entity.Ignore(row => row.IsClosed);
             entity.Ignore(row => row.IsDropped);
@@ -117,8 +117,8 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.Property(row => row.PanelJson).IsRequired();
             entity.Property(row => row.Notes).HasMaxLength(2000);
             entity.HasOne<JobApplication>().WithMany().HasForeignKey(row => row.ApplicationId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.ApplicationId }).HasDatabaseName("IX_Interview_TenantId_Application");
-            entity.HasIndex(row => new { row.TenantId, row.ScheduledAt }).HasDatabaseName("IX_Interview_TenantId_ScheduledAt");
+            entity.HasIndex(row => row.ApplicationId).HasDatabaseName("IX_Interview_Application");
+            entity.HasIndex(row => row.ScheduledAt).HasDatabaseName("IX_Interview_ScheduledAt");
             entity.Ignore(row => row.Panel);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -131,9 +131,9 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.Property(row => row.Recommendation).HasConversion<byte>();
             entity.Property(row => row.Comments).HasMaxLength(4000);
             entity.HasOne<Interview>().WithMany().HasForeignKey(row => row.InterviewId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.InterviewId, row.InterviewerEmployeeId })
-                .HasDatabaseName("UX_Scorecard_TenantId_Interview_Interviewer").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.ApplicationId }).HasDatabaseName("IX_Scorecard_TenantId_Application");
+            entity.HasIndex(row => new { row.InterviewId, row.InterviewerEmployeeId })
+                .HasDatabaseName("UX_Scorecard_Interview_Interviewer").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.ApplicationId).HasDatabaseName("IX_Scorecard_Application");
             entity.Ignore(row => row.Ratings);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -149,8 +149,8 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.Property(row => row.DeclineReason).HasMaxLength(500);
             entity.HasOne<JobApplication>().WithMany().HasForeignKey(row => row.ApplicationId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.Number }).HasDatabaseName("UX_Offer_TenantId_Number").IsUnique().HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(row => new { row.TenantId, row.ApplicationId }).HasDatabaseName("IX_Offer_TenantId_Application");
+            entity.HasIndex(row => row.Number).HasDatabaseName("UX_Offer_Number").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.ApplicationId).HasDatabaseName("IX_Offer_Application");
             entity.Ignore(row => row.IsLive);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -163,7 +163,7 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.Property(row => row.Remarks).HasMaxLength(2000);
             entity.HasOne<Candidate>().WithMany().HasForeignKey(row => row.CandidateId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.CandidateId }).HasDatabaseName("IX_BackgroundCheck_TenantId_Candidate");
+            entity.HasIndex(row => row.CandidateId).HasDatabaseName("IX_BackgroundCheck_Candidate");
             entity.Property(row => row.ReportsJson).IsRequired();
             entity.Ignore(row => row.Checks);
             entity.Ignore(row => row.Items);
@@ -179,8 +179,8 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.Property(row => row.Status).HasConversion<byte>();
             entity.Property(row => row.BonusAmount).HasPrecision(18, 2);
             entity.HasOne<Candidate>().WithMany().HasForeignKey(row => row.CandidateId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.ReferrerEmployeeId }).HasDatabaseName("IX_Referral_TenantId_Referrer");
-            entity.HasIndex(row => new { row.TenantId, row.CandidateId }).HasDatabaseName("IX_Referral_TenantId_Candidate");
+            entity.HasIndex(row => row.ReferrerEmployeeId).HasDatabaseName("IX_Referral_Referrer");
+            entity.HasIndex(row => row.CandidateId).HasDatabaseName("IX_Referral_Candidate");
             entity.Ignore(row => row.DomainEvents);
         });
 
@@ -191,7 +191,6 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.Property(row => row.Currency).HasMaxLength(3);
             entity.Property(row => row.CriteriaJson).IsRequired();
             entity.Property(row => row.BgvHireRule).HasConversion<byte>();
-            entity.HasIndex(row => row.TenantId).HasDatabaseName("UX_RecruitmentSettings_TenantId").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.DomainEvents);
         });
     }

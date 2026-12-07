@@ -302,7 +302,7 @@ public sealed class LeavePlanService(AppDbContext dbContext, IEmployeeDirectory 
         dbContext.LeavePlanItems.RemoveRange(removed);
 
         // New items carry their key already, so change detection would take them for existing rows:
-        // say outright that they are new, so they are inserted and stamped with the tenant.
+        // say outright that they are new, so they are inserted and stamped with the organisation.
         foreach (LeavePlanItem added in plan.Items.Where(item => !existing.Contains(item.Id)))
         {
             dbContext.Entry(added).State = EntityState.Added;

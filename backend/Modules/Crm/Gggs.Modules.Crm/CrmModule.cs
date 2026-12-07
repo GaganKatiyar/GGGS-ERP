@@ -47,9 +47,7 @@ public sealed class CrmModule : IModule
     {
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, DecideCrmOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, DecideCrmOnRejection>();
-        services.AddScoped<CrmSequenceSweep>();
         services.AddScoped<CrmSequenceJob>();
-        services.AddScoped<CrmCampaignSweep>();
         services.AddScoped<CrmCampaignJob>();
         services.AddHostedService<CrmJobRegistration>();
     }
@@ -293,47 +291,33 @@ internal sealed class DecideCrmOnRejection(PresalesService presales) : IIntegrat
             : Task.CompletedTask;
 }
 
-/// <summary>Fans the daily sequence pass out to every tenant.</summary>
-[PlatformJob("CRM sequences: fans out one pass per active tenant, turning due sequence steps into tasks.")]
-internal sealed class CrmSequenceSweep(ITenantFanOutScheduler fanOut)
+internal sealed class CrmSequenceJob(MarketingService marketing, ILogger<CrmSequenceJob> logger)
 {
     public const string RecurringJobName = "crm-sequences";
 
-    public Task RunAsync() => fanOut.FanOutAsync<CrmSequenceJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class CrmSequenceJob(MarketingService marketing, ILogger<CrmSequenceJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int created = await marketing.RunSequencesAsync(CancellationToken.None);
         if (created > 0)
         {
-            logger.LogInformation("CRM sequences for tenant {TenantId}: {Created} task(s) created.", tenantId, created);
+            logger.LogInformation("CRM sequences: {Created} task(s) created.", created);
         }
     }
 }
 
-/// <summary>Fans the campaign email pass out to every tenant, once a minute.</summary>
-[PlatformJob("CRM campaign email: fans out one pass per active tenant, releasing due batches and sending queued campaign emails.")]
-internal sealed class CrmCampaignSweep(ITenantFanOutScheduler fanOut)
+internal sealed class CrmCampaignJob(CampaignRunner runner)
 {
     public const string RecurringJobName = "crm-campaign-email";
 
-    public Task RunAsync() => fanOut.FanOutAsync<CrmCampaignJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class CrmCampaignJob(CampaignRunner runner)
-{
-    public Task RunAsync(Guid tenantId) => runner.RunAsync(CancellationToken.None);
+    public Task RunAsync() => runner.RunAsync(CancellationToken.None);
 }
 
 internal sealed class CrmJobRegistration(IRecurringJobManager recurringJobs) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<CrmSequenceSweep>(CrmSequenceSweep.RecurringJobName, sweep => sweep.RunAsync(), "15 1 * * *");
-        recurringJobs.AddOrUpdate<CrmCampaignSweep>(CrmCampaignSweep.RecurringJobName, sweep => sweep.RunAsync(), "* * * * *");
+        recurringJobs.AddOrUpdate<CrmSequenceJob>(CrmSequenceJob.RecurringJobName, job => job.RunAsync(), "15 1 * * *");
+        recurringJobs.AddOrUpdate<CrmCampaignJob>(CrmCampaignJob.RecurringJobName, job => job.RunAsync(), "* * * * *");
         return Task.CompletedTask;
     }
 

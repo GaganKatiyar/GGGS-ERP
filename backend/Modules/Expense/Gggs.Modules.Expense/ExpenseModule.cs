@@ -30,7 +30,7 @@ public sealed class ExpenseModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedExpenseOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedExpenseOnInstallation>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ApproveExpenseOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, RejectExpenseOnRejection>();
         services.AddGggsEventConsumer<WorkflowSentBackIntegrationEvent, ReturnExpenseOnSendBack>();
@@ -90,10 +90,10 @@ public sealed class ExpenseModule : IModule
     }
 }
 
-internal sealed class SeedExpenseOnTenantProvisioned(ExpenseSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedExpenseOnInstallation(ExpenseSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
 internal static class ExpenseDecisions

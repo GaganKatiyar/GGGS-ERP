@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Web;
 using Gggs.Data;
 using Gggs.Modules.Insight.Contracts;
@@ -20,16 +20,14 @@ public sealed record CodeLinkSetup(Guid ConnectionId, string Name, string Adapte
 /// </summary>
 internal sealed class CodeLinkService(
     AppDbContext dbContext,
-    ITenantRegistry tenants,
-    ITenantContextSetter tenantSetter,
-    ITenantContext tenantContext,
+    IOrganisation organisation,
     IIntegrationConnections connections,
     TimeProvider timeProvider)
 {
     /// <summary>GitHub's own limit on a webhook payload.</summary>
     public const int MostBytes = 25 * 1024 * 1024;
 
-    public async Task<IResult> ReceiveAsync(string tenantCode, Guid connectionId, HttpRequest request, CancellationToken cancellationToken)
+    public async Task<IResult> ReceiveAsync(string organisationCode, Guid connectionId, HttpRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (request.ContentLength > MostBytes)
@@ -43,13 +41,12 @@ internal sealed class CodeLinkService(
             return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         }
 
-        TenantInfo? tenant = await tenants.GetByCodeAsync(tenantCode, cancellationToken);
-        if (tenant is null || !tenant.IsOperational)
+        OrganisationInfo info = await organisation.GetAsync(cancellationToken);
+        if (!info.IsOperational || !string.Equals(info.Code, organisationCode, StringComparison.OrdinalIgnoreCase))
         {
             return Results.Unauthorized();
         }
 
-        tenantSetter.SetTenant(tenant);
         InboundConnection? connection = await connections.InboundAsync(connectionId, cancellationToken);
         bool verified = connection?.AdapterKey switch
         {
@@ -82,7 +79,7 @@ internal sealed class CodeLinkService(
     /// <summary>The connections that can send links, and the address to give each.</summary>
     public async Task<IReadOnlyList<CodeLinkSetup>> SetupAsync(CancellationToken cancellationToken)
     {
-        string code = tenantContext.Tenant?.Code ?? string.Empty;
+        string code = (await organisation.GetAsync(cancellationToken)).Code;
         IReadOnlyList<ConnectionOption> options = await connections.ConnectionsToAsync([GitEvents.GitHub, GitEvents.AzureDevOps], cancellationToken);
         return [.. options
             .Select(option => new CodeLinkSetup(option.Id, option.Name, option.AdapterKey, option.IsActive, $"/api/v1/webhooks/git/{code}/{option.Id}"))];

@@ -21,7 +21,6 @@ public sealed class ContractModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddScoped<ContractSweep>();
         services.AddScoped<ContractSweepJob>();
         services.AddHostedService<ContractJobRegistration>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ActivateContractOnApproval>();

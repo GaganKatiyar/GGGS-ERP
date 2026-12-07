@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Identity.Domain.Users;
@@ -103,7 +103,6 @@ public sealed class AccessTests(PeopleOsApiFactory factory)
         Guid user;
         using (IServiceScope scope = factory.Services.CreateScope())
         {
-            scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(PeopleOsApiFactory.SeededTenantId);
             user = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<User>().Where(candidate => candidate.Email == email).Select(candidate => candidate.Id).SingleAsync(Ct);
         }
 

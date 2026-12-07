@@ -10,13 +10,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Gggs.Modules.MasterData.Infrastructure;
 
 /// <summary>
-/// Gives the current tenant every catalog value it does not have yet. Idempotent: run it at
+/// Gives the organisation every catalog value it does not have yet. Idempotent: run it at
 /// provisioning, after a release that adds values, or by hand - existing values, including a
-/// tenant's own edits, are never touched.
+/// organisation's own edits, are never touched.
 /// </summary>
 public sealed class MasterDataSeeder(AppDbContext dbContext, IGggsCache cache, ILogger<MasterDataSeeder> logger)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         var existing = (await dbContext.LookupValues
                 .IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete])
@@ -54,7 +54,7 @@ public sealed class MasterDataSeeder(AppDbContext dbContext, IGggsCache cache, I
     }
 }
 
-/// <summary>Cached, tenant-scoped validation other modules call through <see cref="IMasterDataLookup"/>.</summary>
+/// <summary>Cached, organisation-wide validation other modules call through <see cref="IMasterDataLookup"/>.</summary>
 internal sealed class MasterDataLookup(AppDbContext dbContext, IGggsCache cache) : IMasterDataLookup
 {
     private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(30);
@@ -138,10 +138,9 @@ internal sealed class MasterDataLookup(AppDbContext dbContext, IGggsCache cache)
     internal sealed record LookupLabel(string Code, string Label);
 }
 
-/// <summary>A new tenant starts with the catalog's lookup values.</summary>
-internal sealed class SeedMasterDataOnTenantProvisioned(MasterDataSeeder seeder)
-    : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+/// <summary>A new installation starts with the catalog's lookup values.</summary>
+internal sealed class SeedMasterDataOnInstallation(MasterDataSeeder seeder) : IInstallationSeeder
 {
-    public async Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => await seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }

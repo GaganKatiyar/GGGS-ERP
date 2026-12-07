@@ -33,7 +33,7 @@ public sealed record CourseDetails(
 /// optional; given to joiners automatically if set; issuing a certificate that expires when it must be
 /// renewed.
 /// </summary>
-public sealed class Course : TenantAggregateRoot
+public sealed class Course : AuditedAggregateRoot
 {
     private Course()
     {
@@ -107,7 +107,7 @@ public sealed class Course : TenantAggregateRoot
 }
 
 /// <summary>An ordered set of courses taken together - a role curriculum or a certification track.</summary>
-public sealed class LearningPath : TenantAggregateRoot
+public sealed class LearningPath : AuditedAggregateRoot
 {
     private LearningPath()
     {
@@ -170,7 +170,7 @@ public enum EnrollmentStatus
 }
 
 /// <summary>Someone taking a course: assigned or self-enrolled, their progress, completion and certificate.</summary>
-public sealed class Enrollment : TenantAggregateRoot
+public sealed class Enrollment : AuditedAggregateRoot
 {
     private Enrollment()
     {
@@ -315,7 +315,7 @@ public sealed class Enrollment : TenantAggregateRoot
     }
 }
 
-/// <summary>The courses every tenant starts with: the usual compliance training for everyone who joins.</summary>
+/// <summary>The courses every installation starts with: the usual compliance training for everyone who joins.</summary>
 public static class LearningDefaults
 {
     public static IReadOnlyList<CourseDetails> Courses { get; } =

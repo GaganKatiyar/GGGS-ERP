@@ -23,7 +23,7 @@ public sealed class AboutEndpointTests(PeopleOsApiFactory factory)
     [Fact]
     public async Task About_WithoutTheSettingsPermission_IsRefused()
     {
-        using HttpClient client = factory.CreateClientFor(PeopleOsApiFactory.SeededTenantId, Permissions.Audit.LogView);
+        using HttpClient client = factory.CreateClientFor(Permissions.Audit.LogView);
 
         HttpResponseMessage response = await client.GetAsync("/api/v1/about", TestContext.Current.CancellationToken);
 
@@ -33,7 +33,7 @@ public sealed class AboutEndpointTests(PeopleOsApiFactory factory)
     [Fact]
     public async Task About_ReportsTheBuildTheDatabaseAndEveryModule()
     {
-        using HttpClient client = factory.CreateClientFor(PeopleOsApiFactory.SeededTenantId, Permissions.Admin.SettingView);
+        using HttpClient client = factory.CreateClientFor(Permissions.Admin.SettingView);
 
         AboutResponse? about = await client.GetFromJsonAsync<AboutResponse>("/api/v1/about", TestContext.Current.CancellationToken);
 

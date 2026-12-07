@@ -18,7 +18,7 @@ public enum CostCategory
 }
 
 /// <summary>A project's budget for one kind of cost (spec §125 ProjectBudget).</summary>
-public sealed class ProjectBudgetLine : TenantAggregateRoot
+public sealed class ProjectBudgetLine : AuditedAggregateRoot
 {
     private ProjectBudgetLine()
     {
@@ -55,7 +55,7 @@ public sealed class ProjectBudgetLine : TenantAggregateRoot
 /// A rate card line (spec §125 ProjectBillingRate, ProjectCostRate): what an hour of a role - or of one
 /// named person - is billed at and costs on this project, from a date.
 /// </summary>
-public sealed class ProjectRate : TenantAggregateRoot
+public sealed class ProjectRate : AuditedAggregateRoot
 {
     private ProjectRate()
     {
@@ -101,7 +101,7 @@ public sealed class ProjectRate : TenantAggregateRoot
 }
 
 /// <summary>A non-labour cost (spec §74): a vendor bill, an expense, infrastructure. Planned costs count in the forecast only.</summary>
-public sealed class ProjectCost : TenantAggregateRoot
+public sealed class ProjectCost : AuditedAggregateRoot
 {
     private ProjectCost()
     {
@@ -177,7 +177,7 @@ public enum InvoiceStatus
 }
 
 /// <summary>An invoice raised on the client for the project (spec §75, §125 ProjectInvoice): billed once sent, collected once paid.</summary>
-public sealed class ProjectInvoice : TenantAggregateRoot
+public sealed class ProjectInvoice : AuditedAggregateRoot
 {
     private ProjectInvoice()
     {
@@ -511,7 +511,7 @@ public sealed record InvoiceDetails(DateOnly InvoiceDate, DateOnly? DueDate, Dat
 /// A project's commercial terms beyond the project record: a contract value that overrides the
 /// contract's, the monthly fee of a retainer, how a milestone is billed, and which budget alert has gone out.
 /// </summary>
-public sealed class ProjectFinanceProfile : TenantAggregateRoot
+public sealed class ProjectFinanceProfile : AuditedAggregateRoot
 {
     private ProjectFinanceProfile()
     {
@@ -606,7 +606,7 @@ public sealed class ProjectFinanceProfile : TenantAggregateRoot
 }
 
 /// <summary>A month of a project's money, kept nightly so the financial dashboard can show a trend (spec §125 ProjectProfitability).</summary>
-public sealed class ProjectFinancialSnapshot : TenantAggregateRoot
+public sealed class ProjectFinancialSnapshot : AuditedAggregateRoot
 {
     private ProjectFinancialSnapshot()
     {

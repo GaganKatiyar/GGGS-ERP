@@ -33,7 +33,7 @@ public enum SurveyStatus
 /// departments (or everyone), an open window, and optional anonymity - in which case responses
 /// carry no employee and results show only for groups of at least <see cref="MinimumGroupSize"/>.
 /// </summary>
-public sealed class Survey : TenantAggregateRoot
+public sealed class Survey : AuditedAggregateRoot
 {
     /// <summary>The smallest group whose answers are shown, so no one can be singled out.</summary>
     public const int MinimumGroupSize = 3;
@@ -222,7 +222,7 @@ public sealed class Survey : TenantAggregateRoot
 }
 
 /// <summary>Who was asked to take a survey and whether they have - never which response is theirs on an anonymous survey.</summary>
-public sealed class SurveyInvitation : TenantAggregateRoot
+public sealed class SurveyInvitation : AuditedAggregateRoot
 {
     public Guid SurveyId { get; private set; }
 
@@ -248,7 +248,7 @@ public sealed class SurveyInvitation : TenantAggregateRoot
 }
 
 /// <summary>One set of answers; the employee is recorded only on a named survey.</summary>
-public sealed class SurveyResponse : TenantAggregateRoot
+public sealed class SurveyResponse : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

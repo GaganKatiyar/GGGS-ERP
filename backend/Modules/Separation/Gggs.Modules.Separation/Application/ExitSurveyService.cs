@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Separation.Contracts;
@@ -27,7 +27,7 @@ public sealed record SurveyAnswersBody(IReadOnlyDictionary<string, string> Answe
 /// The exit survey (Separation v2 phase E): HR's question set, the leaver's answers from
 /// self-service - which they can hide from their manager - and the answers on the case.
 /// </summary>
-internal sealed class ExitSurveyService(AppDbContext dbContext, IEmployeeDirectory employees, ICurrentUser currentUser, ITenantClock clock, TimeProvider timeProvider)
+internal sealed class ExitSurveyService(AppDbContext dbContext, IEmployeeDirectory employees, ICurrentUser currentUser, IOrganisationClock clock, TimeProvider timeProvider)
 {
     public async Task<ExitSurveyView> GetAsync(CancellationToken cancellationToken) => View(await SurveyAsync(cancellationToken));
 

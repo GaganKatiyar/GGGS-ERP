@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -52,9 +52,8 @@ internal sealed class CelebrationService(
     IOrgStructure organization,
     INotifier notifier,
     ICurrentUser currentUser,
-    ITenantClock clock,
-    ITenantContext tenantContext,
-    ITenantRegistry tenants,
+    IOrganisationClock clock,
+    IOrganisation organisation,
     TimeProvider timeProvider)
 {
     /// <summary>How many days after the occasion a belated wish may still be sent.</summary>
@@ -155,7 +154,7 @@ internal sealed class CelebrationService(
                 .ToListAsync(cancellationToken))
             .Select(row => (row.EmployeeId, row.OccurredOn))];
 
-        string companyName = (await tenants.GetAsync(tenantContext.TenantId, cancellationToken))?.Name ?? "the company";
+        string companyName = (await organisation.GetAsync(cancellationToken)).Name;
         string senderName = await SenderNameAsync(cancellationToken);
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
         bool birthday = body.Kind == CelebrationKind.Birthday;

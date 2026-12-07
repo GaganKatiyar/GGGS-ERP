@@ -25,7 +25,7 @@ public enum InvoiceLineKind
 }
 
 /// <summary>Units of outcome the client accepted, at the price then in force. Accepted is what earns: delivered is not enough.</summary>
-public sealed class ProjectOutcomeUnits : TenantAggregateRoot
+public sealed class ProjectOutcomeUnits : AuditedAggregateRoot
 {
     private ProjectOutcomeUnits()
     {
@@ -74,7 +74,7 @@ public sealed class ProjectOutcomeUnits : TenantAggregateRoot
 /// One line of an invoice prepared from the work. <see cref="Month"/> and <see cref="ReferenceId"/> say what
 /// it covers (a month's fee, a seat, a milestone), which is what stops the same thing being billed twice.
 /// </summary>
-public sealed class ProjectInvoiceLine : TenantAggregateRoot
+public sealed class ProjectInvoiceLine : AuditedAggregateRoot
 {
     private ProjectInvoiceLine()
     {
@@ -152,7 +152,7 @@ public sealed class ProjectInvoiceLine : TenantAggregateRoot
 }
 
 /// <summary>Takes back some or all of an invoice that has gone out. The accounting system keeps the tax position; this says what was reversed and why.</summary>
-public sealed class ProjectCreditNote : TenantAggregateRoot
+public sealed class ProjectCreditNote : AuditedAggregateRoot
 {
     private ProjectCreditNote()
     {

@@ -25,7 +25,7 @@ internal sealed class LearningModel : IModuleModel
             entity.Property(row => row.DurationHours).HasPrecision(6, 1);
             entity.Property(row => row.ContentUrl).HasMaxLength(500);
             entity.Property(row => row.SkillsJson).IsRequired();
-            entity.HasIndex(row => new { row.TenantId, row.Code }).HasDatabaseName("UX_Course_TenantId_Code").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.Code).HasDatabaseName("UX_Course_Code").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.Skills);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -37,7 +37,7 @@ internal sealed class LearningModel : IModuleModel
             entity.Property(row => row.Title).HasMaxLength(200);
             entity.Property(row => row.Description).HasMaxLength(2000);
             entity.Property(row => row.CoursesJson).IsRequired();
-            entity.HasIndex(row => new { row.TenantId, row.Code }).HasDatabaseName("UX_Path_TenantId_Code").IsUnique().HasFilter("[IsDeleted] = 0");
+            entity.HasIndex(row => row.Code).HasDatabaseName("UX_Path_Code").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.Ignore(row => row.CourseIds);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -51,9 +51,9 @@ internal sealed class LearningModel : IModuleModel
             entity.Property(row => row.CertificateNumber).HasMaxLength(40);
             entity.Property(row => row.Feedback).HasMaxLength(1000);
             entity.HasOne<Course>().WithMany().HasForeignKey(row => row.CourseId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId, row.Status }).HasDatabaseName("IX_Enrollment_TenantId_Employee_Status");
-            entity.HasIndex(row => new { row.TenantId, row.CourseId }).HasDatabaseName("IX_Enrollment_TenantId_Course");
-            entity.HasIndex(row => new { row.TenantId, row.CertificateExpiresOn }).HasDatabaseName("IX_Enrollment_TenantId_CertificateExpiresOn");
+            entity.HasIndex(row => new { row.EmployeeId, row.Status }).HasDatabaseName("IX_Enrollment_Employee_Status");
+            entity.HasIndex(row => row.CourseId).HasDatabaseName("IX_Enrollment_Course");
+            entity.HasIndex(row => row.CertificateExpiresOn).HasDatabaseName("IX_Enrollment_CertificateExpiresOn");
             entity.Ignore(row => row.IsOpen);
             entity.Ignore(row => row.DomainEvents);
         });

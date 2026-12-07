@@ -239,7 +239,7 @@ export class BookedSalesPage {
     { value: 'in-hand', label: 'Business in hand' },
   ];
   protected readonly canCreate = this.permissions.has('sales.booking.create');
-  /** Drafts can be deleted by a tenant administrator or their own sales owner; the server marks which rows. */
+  /** Drafts can be deleted by an administrator or their own sales owner; the server marks which rows. */
   protected readonly deleteColumn = computed(() => this.rows().some((row) => row.canDelete));
   protected readonly deleting = signal<string | null>(null);
   protected readonly initials = initials;
@@ -387,7 +387,7 @@ export class BookedSalesPage {
     return row.bookedValue ? Math.min(100, Math.round((row.invoiced / row.bookedValue) * 100)) : 0;
   }
 
-  /** Delete from the list (tenant administrators): confirm, delete, then reload with the same filters. */
+  /** Delete from the list (administrators): confirm, delete, then reload with the same filters. */
   protected async remove(row: BookingListItem, event: Event): Promise<void> {
     event.stopPropagation();
     if (!(await confirmBookingDelete(this.confirmation, row))) {

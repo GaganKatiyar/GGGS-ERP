@@ -1,4 +1,4 @@
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Options;
 
@@ -19,19 +19,21 @@ public sealed class GggsCacheOptions
 }
 
 /// <summary>
-/// Tenant-scoped cache over <see cref="HybridCache"/>: an in-process L1 in front of Redis (or of
-/// nothing at all on a single-node on-premise install), with stampede protection built in.
+/// The cache over <see cref="HybridCache"/>: an in-process L1 in front of Redis (or of nothing at all
+/// on a single-node install), with stampede protection built in.
 /// <para>
-/// Entries are tagged by tenant and by area, so invalidating "this tenant's leave policies" does
-/// not mean guessing at key names or flushing the cache for everybody.
+/// Entries are tagged by area, so invalidating "the leave policies" does not mean guessing at key
+/// names or flushing the whole cache.
 /// </para>
 /// </summary>
 public sealed class GggsHybridCache(
     HybridCache cache,
-    ITenantContext tenantContext,
-    IOptions<GggsCacheOptions> options) : IGggsCache
+    IOptions<GggsCacheOptions> options,
+    IOptions<InstallationOptions> installation) : IGggsCache
 {
     private readonly GggsCacheOptions _options = options.Value;
+    private readonly string _prefix =
+        $"gggs:{Normalize(options.Value.Environment)}:{Normalize(installation.Value.CustomerCode)}:{Normalize(options.Value.ServiceName)}";
 
     public ValueTask<T> GetOrCreateAsync<T>(
         string area,
@@ -39,42 +41,18 @@ public sealed class GggsHybridCache(
         Func<CancellationToken, ValueTask<T>> factory,
         TimeSpan? expiration = null,
         CancellationToken cancellationToken = default)
-    {
-        string cacheKey = TenantKey(area, key);
-
-        return cache.GetOrCreateAsync(
-            cacheKey,
+        => cache.GetOrCreateAsync(
+            Key(area, key),
             factory,
             BuildEntryOptions(expiration),
-            [TenantTag(), AreaTag(area)],
+            [AreaTag(area)],
             cancellationToken);
-    }
 
     public ValueTask RemoveAsync(string area, string key, CancellationToken cancellationToken = default)
-        => cache.RemoveAsync(TenantKey(area, key), cancellationToken);
+        => cache.RemoveAsync(Key(area, key), cancellationToken);
 
     public ValueTask RemoveAreaAsync(string area, CancellationToken cancellationToken = default)
         => cache.RemoveByTagAsync(AreaTag(area), cancellationToken);
-
-    public ValueTask<T> GetOrCreatePlatformAsync<T>(
-        string area,
-        string key,
-        Func<CancellationToken, ValueTask<T>> factory,
-        TimeSpan? expiration = null,
-        CancellationToken cancellationToken = default)
-    {
-        string cacheKey = $"{Prefix()}:platform:{Normalize(area)}:{Normalize(key)}";
-
-        return cache.GetOrCreateAsync(
-            cacheKey,
-            factory,
-            BuildEntryOptions(expiration),
-            ["platform", PlatformAreaTag(area)],
-            cancellationToken);
-    }
-
-    public ValueTask RemovePlatformAreaAsync(string area, CancellationToken cancellationToken = default)
-        => cache.RemoveByTagAsync(PlatformAreaTag(area), cancellationToken);
 
     private HybridCacheEntryOptions BuildEntryOptions(TimeSpan? expiration)
     {
@@ -89,16 +67,9 @@ public sealed class GggsHybridCache(
         };
     }
 
-    private string Prefix() => $"gggs:{Normalize(_options.Environment)}:{Normalize(_options.ServiceName)}";
+    private string Key(string area, string key) => $"{_prefix}:{Normalize(area)}:{Normalize(key)}";
 
-    private string TenantKey(string area, string key)
-        => $"{Prefix()}:t:{tenantContext.TenantId:N}:{Normalize(area)}:{Normalize(key)}";
-
-    private string TenantTag() => $"t:{tenantContext.TenantId:N}";
-
-    private string AreaTag(string area) => $"t:{tenantContext.TenantId:N}:{Normalize(area)}";
-
-    private static string PlatformAreaTag(string area) => $"platform:{Normalize(area)}";
+    private string AreaTag(string area) => $"{_prefix}:{Normalize(area)}";
 
     /// <summary>Keeps separators out of user-supplied fragments so keys cannot be forged.</summary>
     private static string Normalize(string value)

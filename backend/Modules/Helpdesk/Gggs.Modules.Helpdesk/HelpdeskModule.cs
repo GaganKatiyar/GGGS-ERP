@@ -29,8 +29,7 @@ public sealed class HelpdeskModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedHelpdeskOnTenantProvisioned>();
-        services.AddScoped<HelpdeskSweep>();
+        services.AddScoped<IInstallationSeeder, SeedHelpdeskOnInstallation>();
         services.AddScoped<HelpdeskSweepJob>();
         services.AddHostedService<HelpdeskJobRegistration>();
     }
@@ -125,29 +124,22 @@ public sealed class HelpdeskModule : IModule
     }
 }
 
-internal sealed class SeedHelpdeskOnTenantProvisioned(HelpdeskSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedHelpdeskOnInstallation(HelpdeskSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
-}
-
-/// <summary>Fans the half-hourly SLA sweep out to every tenant.</summary>
-[PlatformJob("Helpdesk SLA sweep: fans out one SLA check per active tenant.")]
-internal sealed class HelpdeskSweep(ITenantFanOutScheduler fanOut)
-{
-    public const string RecurringJobName = "helpdesk-sla-sweep";
-
-    public Task RunAsync() => fanOut.FanOutAsync<HelpdeskSweepJob>((job, tenantId) => job.RunAsync(tenantId));
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
 internal sealed class HelpdeskSweepJob(HelpdeskService helpdesk, ILogger<HelpdeskSweepJob> logger)
 {
-    public async Task RunAsync(Guid tenantId)
+    public const string RecurringJobName = "helpdesk-sla-sweep";
+
+    public async Task RunAsync()
     {
         (int breached, int closed) = await helpdesk.SweepAsync(CancellationToken.None);
         if (breached + closed > 0)
         {
-            logger.LogInformation("Helpdesk sweep for tenant {TenantId}: {Breached} SLA breach(es), {Closed} ticket(s) auto-closed.", tenantId, breached, closed);
+            logger.LogInformation("Helpdesk sweep: {Breached} SLA breach(es), {Closed} ticket(s) auto-closed.", breached, closed);
         }
     }
 }
@@ -156,7 +148,7 @@ internal sealed class HelpdeskJobRegistration(IRecurringJobManager recurringJobs
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<HelpdeskSweep>(HelpdeskSweep.RecurringJobName, sweep => sweep.RunAsync(), "*/30 * * * *");
+        recurringJobs.AddOrUpdate<HelpdeskSweepJob>(HelpdeskSweepJob.RecurringJobName, job => job.RunAsync(), "*/30 * * * *");
         return Task.CompletedTask;
     }
 

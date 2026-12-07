@@ -13,7 +13,7 @@ export interface NavItem {
   readonly route?: string;
   /** Any one of these permissions reveals the item. */
   readonly permissions?: readonly string[];
-  /** Feature the tenant's plan must include. */
+  /** Feature the organisation's licence must include. */
   readonly feature?: string;
   /** A second plan feature it also needs, for a page that depends on another module (Billing on Projects). */
   readonly alsoNeedsFeature?: string;
@@ -245,7 +245,7 @@ export function searchNavigation(items: readonly NavItem[], query: string, pageL
  *
  * The manifest describes the whole of Nuts and Bolts (spec §117) so the sidebar's shape is decided once,
  * but modules ship milestone by milestone (docs/roadmap.md). A planned entry has no route behind it
- * yet, so it never reaches the sidebar whatever the user's permissions or the tenant's plan.
+ * yet, so it never reaches the sidebar whatever the user's permissions or the organisation's licence.
  * Shipping a module means adding its route and deleting its `planned` flag - nothing else.
  */
 export const isBuilt = (item: NavItem): boolean => item.planned !== true;

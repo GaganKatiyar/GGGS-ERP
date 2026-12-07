@@ -5,14 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gggs.Modules.Identity.Infrastructure;
 
-/// <summary>
-/// User persistence.
-/// <para>
-/// None of these methods takes a tenant: the query filter applies the current one, and row-level
-/// security enforces it underneath. A lookup by email therefore cannot return a user from another
-/// customer even though the same address may exist in several.
-/// </para>
-/// </summary>
+/// <summary>User persistence.</summary>
 public sealed class UserRepository(AppDbContext dbContext) : IUserRepository
 {
     public async Task<User?> FindByEmailAsync(string normalizedEmail, CancellationToken cancellationToken = default)
@@ -30,9 +23,9 @@ public sealed class UserRepository(AppDbContext dbContext) : IUserRepository
 }
 
 /// <summary>
-/// The tenant's password policy.
+/// The organisation's password policy.
 /// <para>
-/// Created on first use rather than at provisioning, so a tenant that has never opened the security
+/// Created on first use rather than at setup, so an organisation that has never opened the security
 /// settings still has one. Defaults that only exist once someone visits a screen are defaults that
 /// sometimes do not exist.
 /// </para>

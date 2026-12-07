@@ -12,7 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Gggs.BuildingBlocks.Application\Gggs.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\Gggs.BuildingBlocks.Domain\Gggs.BuildingBlocks.Domain.csproj" />
-    <ProjectReference Include="..\Gggs.BuildingBlocks.MultiTenancy\Gggs.BuildingBlocks.MultiTenancy.csproj" />
+    <ProjectReference Include="..\Gggs.BuildingBlocks.Installation\Gggs.BuildingBlocks.Installation.csproj" />
   </ItemGroup>
 
   <ItemGroup>

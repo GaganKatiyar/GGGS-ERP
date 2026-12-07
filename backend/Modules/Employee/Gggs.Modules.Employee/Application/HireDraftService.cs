@@ -2,7 +2,7 @@ using System.Text.Json;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Files;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Domain;
@@ -25,14 +25,13 @@ public sealed record HireDraftFileContent(Stream Content, string ContentType, st
 
 /// <summary>
 /// Hire drafts: a Hire form saved part-way and finished later, by the same person or another with the
-/// right to hire. The form's value is encrypted whole; the photo and documents wait in tenant file storage
+/// right to hire. The form's value is encrypted whole; the photo and documents wait in the installation's file storage
 /// until the hire, when the form uploads them to the new employee and deletes the draft.
 /// </summary>
 public sealed class HireDraftService(
     AppDbContext dbContext,
     IUnitOfWork unitOfWork,
     IFileStorage fileStorage,
-    ITenantContext tenantContext,
     ISensitiveDataProtector protector)
 {
     public const long MaxFileBytes = 10 * 1024 * 1024;
@@ -161,7 +160,7 @@ public sealed class HireDraftService(
         HireDraft draft = await FindAsync(id, tracked: false, cancellationToken);
         HireDraftFile file = draft.Files.FirstOrDefault(candidate => string.Equals(candidate.Slot, slot, StringComparison.OrdinalIgnoreCase))
             ?? throw new NotFoundException("Draft file", slot);
-        Stream content = await fileStorage.OpenReadAsync(TenantStorageKey.Build(tenantContext, RelativeKey(draft.Id, file)), cancellationToken);
+        Stream content = await fileStorage.OpenReadAsync(StorageKey.Sanitize(RelativeKey(draft.Id, file)), cancellationToken);
         return new HireDraftFileContent(content, file.ContentType, file.FileName);
     }
 
@@ -185,11 +184,11 @@ public sealed class HireDraftService(
     {
         try
         {
-            await fileStorage.DeleteAsync(TenantStorageKey.Build(tenantContext, RelativeKey(draftId, file)), CancellationToken.None);
+            await fileStorage.DeleteAsync(StorageKey.Sanitize(RelativeKey(draftId, file)), CancellationToken.None);
         }
         catch (IOException)
         {
-            // Nothing points at it any more; a leftover file is harmless and the tenant purge removes it.
+            // Nothing points at it any more; a leftover file is harmless and the offboarding purge removes it.
         }
     }
 

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gggs.Modules.Notification.Application;
 
-/// <summary>A default template: what a new tenant starts with.</summary>
+/// <summary>A default template: what a new installation starts with.</summary>
 internal sealed record TemplateSeed(string Code, string Name, string Subject, string Body, bool SendInApp, bool SendEmail);
 
 /// <summary>The notifications Nuts and Bolts sends, with their default wording.</summary>
@@ -285,13 +285,13 @@ public sealed record SmsQueuedIntegrationEvent(Guid SmsMessageId) : IntegrationE
 
 /// <summary>
 /// Sends straight away rather than queuing, so the secret is never written down: the record kept is
-/// the same message with the secret masked. A tenant that predates a template gets the catalog's wording.
+/// the same message with the secret masked. An organisation that predates a template gets the catalog's wording.
 /// It goes as its module's sender, but a paused module does not hold it back: these must arrive.
 /// </summary>
 internal sealed class OneTimeNotices(
     AppDbContext dbContext,
     INotificationChannel channel,
-    ITenantMessageSender sender,
+    IOrganisationMessageSender sender,
     EmailSenderResolver senders,
     TimeProvider timeProvider,
     ILogger<OneTimeNotices> logger) : IOneTimeNotices
@@ -372,7 +372,7 @@ internal sealed class Notifier(
     AppDbContext dbContext,
     IEmployeeDirectory employees,
     IEmployeeSeparations contacts,
-    ITenantMessageSender sender,
+    IOrganisationMessageSender sender,
     IIntegrationEventPublisher publisher,
     ILogger<Notifier> logger) : INotifier
 {
@@ -387,7 +387,7 @@ internal sealed class Notifier(
 
         if (template is null || !template.IsActive)
         {
-            // A switched-off template is the tenant's choice; a missing one means seeding has not run.
+            // A switched-off template is the organisation's choice; a missing one means seeding has not run.
             logger.LogInformation("Notification {Template} not sent: the template is {State}.", code, template is null ? "missing" : "inactive");
             return;
         }

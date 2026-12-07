@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Web;
 using Gggs.Modules.Identity.Application.Authentication;
 using Gggs.Modules.Identity.Domain.Users;
@@ -18,10 +18,8 @@ namespace Gggs.Modules.Identity.Endpoints;
 /// The token endpoint.
 /// <para>
 /// This is the only place an access token is minted, and every service on the platform trusts what
-/// it says. Two claims matter more than the rest: <c>tid</c>, which decides whose data the caller can
-/// reach, and <c>pv</c>, which decides when a cached permission set is stale. Both are taken from the
-/// <b>user record</b> - never from the request - so asking for another tenant is not a thing a caller
-/// can do.
+/// it says. The claims are taken from the <b>user record</b>, never from the request; <c>pv</c> decides
+/// when a cached permission set is stale.
 /// </para>
 /// <para>
 /// Two grants are supported, for non-browser clients (integrations, mobile, scripts): <c>password</c>
@@ -31,25 +29,9 @@ namespace Gggs.Modules.Identity.Endpoints;
 /// disagree about who a credential belongs to. Nothing else is enabled, so there is no authorization-code flow to misconfigure until
 /// federation actually needs one.
 /// </para>
-/// <para>
-/// The password grant serves two disjoint audiences with one endpoint: tenant users and our own
-/// platform staff. Which one a request resolves to is decided here, never asked for - see
-/// <see cref="ExchangePasswordAsync"/>.
-/// </para>
 /// </summary>
 public static class TokenEndpoints
 {
-    /// <summary>
-    /// The tenant hint, passed alongside the credentials.
-    /// <para>
-    /// A hint about <em>where to look</em>, not an assertion about who the user is: it selects which
-    /// customer's directory is searched, and the tenant the token is issued for still comes from the
-    /// user record that search finds. Its absence is also a signal: a request with no tenant hint at
-    /// all is what a platform staff sign-in looks like, since platform staff have no tenant to hint.
-    /// </para>
-    /// </summary>
-    public const string TenantCodeParameter = "tenant_code";
-
     /// <summary>The scope every first-party client asks for. One resource, because there is one product.</summary>
     public const string ApiScope = "gggs.api";
 
@@ -85,7 +67,6 @@ public static class TokenEndpoints
             PasswordSignInOutcome outcome = await passwordSignIn.SignInAsync(
                 request.Username ?? string.Empty,
                 request.Password ?? string.Empty,
-                (string?)request[TenantCodeParameter],
                 OpenIddictServerAspNetCoreDefaults.AuthenticationScheme,
                 cancellationToken);
 

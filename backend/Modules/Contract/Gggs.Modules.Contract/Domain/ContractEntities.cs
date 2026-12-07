@@ -56,10 +56,10 @@ public sealed record ContractTerms(
     string? Notes);
 
 /// <summary>
-/// A contract with a client (spec §38). Drafted, activated - through approval when the tenant has
+/// A contract with a client (spec §38). Drafted, activated - through approval when the organisation has
 /// a workflow for it - and then either runs out, is renewed by moving its dates, or is terminated.
 /// </summary>
-public sealed class Contract : TenantAggregateRoot
+public sealed class Contract : AuditedAggregateRoot
 {
     private Contract()
     {

@@ -6,7 +6,7 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Project.Domain;
 
 /// <summary>Someone saying something on a task. Who it names are worked out before it gets here.</summary>
-public sealed class TaskComment : TenantAggregateRoot
+public sealed class TaskComment : AuditedAggregateRoot
 {
     private TaskComment()
     {
@@ -45,7 +45,7 @@ public sealed class TaskComment : TenantAggregateRoot
 }
 
 /// <summary>Someone who wants to hear about a task they neither own nor reported.</summary>
-public sealed class TaskWatcher : TenantAggregateRoot
+public sealed class TaskWatcher : AuditedAggregateRoot
 {
     private TaskWatcher()
     {
@@ -62,7 +62,7 @@ public sealed class TaskWatcher : TenantAggregateRoot
 }
 
 /// <summary>One change to a task. The values are kept as they read then, so the history survives a rename or a departure.</summary>
-public sealed class TaskActivity : TenantAggregateRoot
+public sealed class TaskActivity : AuditedAggregateRoot
 {
     private TaskActivity()
     {
@@ -179,7 +179,7 @@ public sealed record TaskViewFilters(
     bool? IncludeDone = null);
 
 /// <summary>A filter worth keeping: someone's own, or, with no owner, shared with everyone on the project.</summary>
-public sealed class TaskSavedView : TenantAggregateRoot
+public sealed class TaskSavedView : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

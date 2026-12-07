@@ -26,19 +26,14 @@ public sealed record UserInvitedIntegrationEvent(
     string Email,
     string DisplayName,
     string InvitationToken,
-    DateTime ExpiresDate,
-
-    /// <summary>Needed to build the completion link (<c>/complete-invitation?tenantCode=...</c>) -
-    /// the login-discovery slug, not a secret, so carrying it here is unremarkable next to the
-    /// token.</summary>
-    string TenantCode) : IntegrationEvent;
+    DateTime ExpiresDate) : IntegrationEvent;
 
 /// <summary>
 /// Someone asked for a link to choose a new password. Carries the one-time token for the same reason
 /// <see cref="UserInvitedIntegrationEvent"/> does: it has to reach their inbox. It lasts an hour and works once.
 /// </summary>
 [MessageType("gggs.identity.user.password-reset-requested")]
-public sealed record PasswordResetRequestedIntegrationEvent(Guid UserId, string Email, string DisplayName, string Token, DateTime ExpiresDate, string TenantCode) : IntegrationEvent;
+public sealed record PasswordResetRequestedIntegrationEvent(Guid UserId, string Email, string DisplayName, string Token, DateTime ExpiresDate) : IntegrationEvent;
 
 /// <summary>A password was changed from a reset link: the owner is told, in case it was not them.</summary>
 [MessageType("gggs.identity.user.password-reset-completed")]

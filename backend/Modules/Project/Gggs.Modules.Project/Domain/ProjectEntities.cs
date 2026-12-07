@@ -138,7 +138,7 @@ public sealed record ProjectProfile(
 /// off. Its numbered items (tasks, requirements, change requests, RAID entries) draw their numbers
 /// from counters kept here, so codes such as <c>APOLLO-42</c> are unique within the project.
 /// </summary>
-public sealed class Project : TenantAggregateRoot
+public sealed class Project : AuditedAggregateRoot
 {
     private Project()
     {
@@ -448,7 +448,7 @@ public sealed class Project : TenantAggregateRoot
 }
 
 /// <summary>A change of stage or status, with who made it and why (spec §122 ProjectStatusHistory).</summary>
-public sealed class ProjectStatusHistory : TenantAggregateRoot
+public sealed class ProjectStatusHistory : AuditedAggregateRoot
 {
     private ProjectStatusHistory()
     {
@@ -485,7 +485,7 @@ public sealed class ProjectStatusHistory : TenantAggregateRoot
 }
 
 /// <summary>A role people play on projects (spec §42), with the skills it calls for.</summary>
-public sealed class ProjectRole : TenantAggregateRoot
+public sealed class ProjectRole : AuditedAggregateRoot
 {
     private ProjectRole()
     {
@@ -553,7 +553,7 @@ public sealed record TeamAssignment(
     string? BillingUnit = null);
 
 /// <summary>Someone on a project (spec §41): their role, share of time, dates and rates.</summary>
-public sealed class ProjectTeamMember : TenantAggregateRoot
+public sealed class ProjectTeamMember : AuditedAggregateRoot
 {
     private ProjectTeamMember()
     {
@@ -667,7 +667,7 @@ public enum PhaseStatus
 public sealed record PhasePlan(string Name, int SortOrder, DateOnly? StartDate, DateOnly? EndDate, Guid? OwnerEmployeeId, decimal? Budget, PhaseStatus Status, int Progress);
 
 /// <summary>A stage of the plan (spec §43): design, build, test - each with dates, an owner and a budget.</summary>
-public sealed class ProjectPhase : TenantAggregateRoot
+public sealed class ProjectPhase : AuditedAggregateRoot
 {
     private ProjectPhase()
     {
@@ -735,7 +735,7 @@ public enum ColumnCategory
 }
 
 /// <summary>A column on a project's board (spec §45). Each project configures its own.</summary>
-public sealed class BoardColumn : TenantAggregateRoot
+public sealed class BoardColumn : AuditedAggregateRoot
 {
     private BoardColumn()
     {

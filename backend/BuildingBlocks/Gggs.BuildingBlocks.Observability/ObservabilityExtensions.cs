@@ -25,7 +25,7 @@ namespace Gggs.BuildingBlocks.Observability;
 public static class ObservabilityExtensions
 {
     /// <summary>
-    /// Structured logging with the fields every support question starts from: which tenant, which
+    /// Structured logging with the fields every support question starts from: which organisation, which
     /// user, which correlation id, which service. Personal data never goes into logs; the ids are
     /// enough to find the record through the audit trail.
     /// </summary>

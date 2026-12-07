@@ -29,7 +29,6 @@ public sealed class ProjectFinancialsModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddScoped<FinanceSnapshotSweep>();
         services.AddScoped<FinanceSnapshotJob>();
         services.AddHostedService<FinanceJobRegistration>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, SendInvoiceOnApproval>();

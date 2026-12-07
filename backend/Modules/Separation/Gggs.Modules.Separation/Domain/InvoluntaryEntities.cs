@@ -30,7 +30,7 @@ public enum ShowCauseOutcome
 /// the decision. Natural justice comes first: nobody is terminated before they have replied or the
 /// time to reply has passed.
 /// </summary>
-public sealed class ShowCause : TenantAggregateRoot
+public sealed class ShowCause : AuditedAggregateRoot
 {
     private ShowCause()
     {
@@ -184,7 +184,7 @@ public enum AbsenceAlertStatus
 /// up to three notices (first, second, final), each with a date to respond by, before treating the
 /// employee as having abandoned the job.
 /// </summary>
-public sealed class AbsenceAlert : TenantAggregateRoot
+public sealed class AbsenceAlert : AuditedAggregateRoot
 {
     public const int MaximumNotices = 3;
 

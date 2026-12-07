@@ -16,7 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { type ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MyPhotoStore, SessionStore, StepUpPrompt } from '@gggs/core/auth';
 import { PermissionStore } from '@gggs/core/permissions';
-import { TenantStore } from '@gggs/core/tenant';
+import { OrganisationStore } from '@gggs/core/tenant';
 import { NotificationsApi } from '@gggs/shared/notifications';
 import { AppArt, BrandMark } from '@gggs/shared/ui';
 import { WorkflowApi } from '@gggs/shared/workflow';
@@ -81,7 +81,7 @@ export class Shell {
   /** What opened the launcher, so focus goes back there when it closes. */
   private launcherTrigger: HTMLElement | null = null;
   private stepUpLoaded = false;
-  protected readonly tenant = inject(TenantStore);
+  protected readonly organisation = inject(OrganisationStore);
   protected readonly theme = inject(ThemeStore);
 
   protected readonly isUserMenuOpen = signal(false);

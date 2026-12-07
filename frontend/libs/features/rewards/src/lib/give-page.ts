@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { TenantStore } from '@gggs/core/tenant';
+import { OrganisationStore } from '@gggs/core/tenant';
 import { EmployeeSelect } from '@gggs/shared/employee-reference';
 import { RewardsApi } from '@gggs/shared/experience';
 import type { GiveOptions, RecognitionItem, RecognitionTypeItem } from '@gggs/shared/models';
@@ -164,7 +164,7 @@ const PROMPTS = ['Thank you for stepping in when', 'Because of you, the client',
 })
 export class GivePage {
   private readonly api = inject(RewardsApi);
-  private readonly company = inject(TenantStore).name;
+  private readonly company = inject(OrganisationStore).name;
 
   protected readonly steps = [
     { n: 1, label: 'Who' },

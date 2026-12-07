@@ -156,7 +156,7 @@ public sealed class InvoluntaryExitTests(PeopleOsApiFactory factory)
             (await CoreHrApi.ErrorCodeAsync(await admin.PostAsync($"/api/v1/separation/absences/{id}/separate", null, Ct))).ShouldBe("ABSENCE_NOT_LAPSED");
 
             // A week later, still no word.
-            await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services =>
+            await factory.RunAsWorkerAsync(async services =>
             {
                 AppDbContext database = services.GetRequiredService<AppDbContext>();
                 AbsenceAlert row = await database.Set<AbsenceAlert>().SingleAsync(entry => entry.Id == id, Ct);
@@ -170,7 +170,7 @@ public sealed class InvoluntaryExitTests(PeopleOsApiFactory factory)
             view.GetProperty("case").GetProperty("type").GetString().ShouldBe("Absconding");
             view.GetProperty("case").GetProperty("lastWorkingDay").GetString().ShouldBe(Iso(worked));
 
-            await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
+            await factory.RunAsWorkerAsync(async services => await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
             (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/employees/{person}", Ct)).GetProperty("status").GetString().ShouldBe("Exited");
         }
     }

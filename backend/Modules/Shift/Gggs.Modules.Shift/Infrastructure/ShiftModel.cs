@@ -18,12 +18,12 @@ internal sealed class ShiftModel : IModuleModel
             entity.ToTable("Shift", Schema);
             entity.Property(shift => shift.Code).HasMaxLength(32).IsRequired();
             entity.Property(shift => shift.Name).HasMaxLength(100).IsRequired();
-            entity.HasIndex(shift => new { shift.TenantId, shift.Code })
-                .HasDatabaseName("UX_Shift_TenantId_Code")
+            entity.HasIndex(shift => shift.Code)
+                .HasDatabaseName("UX_Shift_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(shift => new { shift.TenantId, shift.IsDefault })
-                .HasDatabaseName("UX_Shift_TenantId_Default")
+            entity.HasIndex(shift => shift.IsDefault)
+                .HasDatabaseName("UX_Shift_Default")
                 .IsUnique()
                 .HasFilter("[IsDefault] = 1 AND [IsDeleted] = 0");
             entity.Ignore(shift => shift.DurationMinutes);
@@ -35,8 +35,8 @@ internal sealed class ShiftModel : IModuleModel
         {
             entity.ToTable("ShiftAssignment", Schema);
             entity.HasOne<WorkShift>().WithMany().HasForeignKey(assignment => assignment.ShiftId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(assignment => new { assignment.TenantId, assignment.EmployeeId, assignment.EffectiveFrom })
-                .HasDatabaseName("IX_ShiftAssignment_TenantId_Employee");
+            entity.HasIndex(assignment => new { assignment.EmployeeId, assignment.EffectiveFrom })
+                .HasDatabaseName("IX_ShiftAssignment_Employee");
             entity.Ignore(assignment => assignment.DomainEvents);
         });
 
@@ -45,8 +45,8 @@ internal sealed class ShiftModel : IModuleModel
             entity.ToTable("RosterOverride", Schema);
             entity.Property(entry => entry.Reason).HasMaxLength(300);
             entity.HasOne<WorkShift>().WithMany().HasForeignKey(entry => entry.ShiftId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(entry => new { entry.TenantId, entry.EmployeeId, entry.Date })
-                .HasDatabaseName("UX_RosterOverride_TenantId_Employee_Date")
+            entity.HasIndex(entry => new { entry.EmployeeId, entry.Date })
+                .HasDatabaseName("UX_RosterOverride_Employee_Date")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(entry => entry.DomainEvents);
@@ -57,7 +57,7 @@ internal sealed class ShiftModel : IModuleModel
             entity.ToTable("ShiftSwapRequest", Schema);
             entity.Property(swap => swap.Reason).HasMaxLength(300);
             entity.Property(swap => swap.Status).HasConversion<byte>();
-            entity.HasIndex(swap => new { swap.TenantId, swap.RequesterEmployeeId, swap.Date }).HasDatabaseName("IX_ShiftSwapRequest_TenantId_Requester");
+            entity.HasIndex(swap => new { swap.RequesterEmployeeId, swap.Date }).HasDatabaseName("IX_ShiftSwapRequest_Requester");
             entity.Ignore(swap => swap.DomainEvents);
         });
     }

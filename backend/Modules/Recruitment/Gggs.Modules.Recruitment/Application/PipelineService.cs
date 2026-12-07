@@ -202,7 +202,7 @@ internal sealed class PipelineService(
     IEmployeeDirectory employees,
     INotifier notifier,
     TimeProvider timeProvider,
-    Gggs.BuildingBlocks.MultiTenancy.ITenantClock clock,
+    Gggs.BuildingBlocks.Installation.IOrganisationClock clock,
     Gggs.Modules.Separation.Contracts.IAlumniDirectory alumni,
     CvService cvs,
     IFileStorage files)

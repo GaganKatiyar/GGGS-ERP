@@ -22,7 +22,7 @@ public enum PolicyCategory
 /// A company policy (spec §110): what it is, who it applies to, and whether people must confirm
 /// they have read it. Its words live in versions; at most one version is in effect at a time.
 /// </summary>
-public sealed class Policy : TenantAggregateRoot
+public sealed class Policy : AuditedAggregateRoot
 {
     private Policy()
     {
@@ -106,7 +106,7 @@ public enum PolicyVersionStatus
 }
 
 /// <summary>One wording of a policy. Drafts are edited freely; a published version is frozen.</summary>
-public sealed class PolicyVersion : TenantAggregateRoot
+public sealed class PolicyVersion : AuditedAggregateRoot
 {
     private PolicyVersion()
     {
@@ -185,7 +185,7 @@ public sealed class PolicyVersion : TenantAggregateRoot
 }
 
 /// <summary>"I have read and understood version N." Recorded once per person per version.</summary>
-public sealed class PolicyAcknowledgement : TenantAggregateRoot
+public sealed class PolicyAcknowledgement : AuditedAggregateRoot
 {
     private PolicyAcknowledgement()
     {

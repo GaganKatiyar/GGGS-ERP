@@ -25,11 +25,11 @@ internal sealed class ComplianceModel : IModuleModel
             entity.Property(rule => rule.Configuration).IsRequired();
             entity.Property(rule => rule.Eligibility).HasMaxLength(1000);
             entity.Property(rule => rule.Notes).HasMaxLength(2000);
-            entity.HasIndex(rule => new { rule.TenantId, rule.Code, rule.Version })
-                .HasDatabaseName("UX_StatutoryRule_TenantId_Code_Version")
+            entity.HasIndex(rule => new { rule.Code, rule.Version })
+                .HasDatabaseName("UX_StatutoryRule_Code_Version")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(rule => new { rule.TenantId, rule.Type, rule.StateCode, rule.EffectiveFrom }).HasDatabaseName("IX_StatutoryRule_TenantId_Type_State");
+            entity.HasIndex(rule => new { rule.Type, rule.StateCode, rule.EffectiveFrom }).HasDatabaseName("IX_StatutoryRule_Type_State");
             entity.Ignore(rule => rule.DomainEvents);
         });
 
@@ -42,8 +42,8 @@ internal sealed class ComplianceModel : IModuleModel
             entity.Property(obligation => obligation.Frequency).HasConversion<byte>();
             entity.Property(obligation => obligation.StateCode).HasMaxLength(16);
             entity.Property(obligation => obligation.Description).HasMaxLength(1000);
-            entity.HasIndex(obligation => new { obligation.TenantId, obligation.Code })
-                .HasDatabaseName("UX_ComplianceObligation_TenantId_Code")
+            entity.HasIndex(obligation => obligation.Code)
+                .HasDatabaseName("UX_ComplianceObligation_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(obligation => obligation.DomainEvents);
@@ -60,11 +60,11 @@ internal sealed class ComplianceModel : IModuleModel
             entity.Property(filing => filing.Amount).HasPrecision(18, 2);
             entity.Property(filing => filing.Notes).HasMaxLength(1000);
             entity.HasOne<ComplianceObligation>().WithMany().HasForeignKey(filing => filing.ObligationId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(filing => new { filing.TenantId, filing.ObligationId, filing.PeriodStart })
-                .HasDatabaseName("UX_ComplianceFiling_TenantId_Obligation_Period")
+            entity.HasIndex(filing => new { filing.ObligationId, filing.PeriodStart })
+                .HasDatabaseName("UX_ComplianceFiling_Obligation_Period")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
-            entity.HasIndex(filing => new { filing.TenantId, filing.Status, filing.DueDate }).HasDatabaseName("IX_ComplianceFiling_TenantId_Status_Due");
+            entity.HasIndex(filing => new { filing.Status, filing.DueDate }).HasDatabaseName("IX_ComplianceFiling_Status_Due");
             entity.Ignore(filing => filing.DomainEvents);
         });
 
@@ -77,7 +77,7 @@ internal sealed class ComplianceModel : IModuleModel
             entity.Property(registration => registration.Authority).HasMaxLength(200);
             entity.Property(registration => registration.StateCode).HasMaxLength(16);
             entity.Property(registration => registration.Notes).HasMaxLength(2000);
-            entity.HasIndex(registration => new { registration.TenantId, registration.ExpiresOn }).HasDatabaseName("IX_ComplianceRegistration_TenantId_Expires");
+            entity.HasIndex(registration => registration.ExpiresOn).HasDatabaseName("IX_ComplianceRegistration_Expires");
             entity.Ignore(registration => registration.DomainEvents);
         });
     }

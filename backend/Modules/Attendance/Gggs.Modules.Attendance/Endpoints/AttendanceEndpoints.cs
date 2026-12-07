@@ -1,5 +1,5 @@
 using Gggs.BuildingBlocks.Application;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.BuildingBlocks.Web;
 using Gggs.Modules.Attendance.Application;
@@ -33,7 +33,7 @@ internal static class AttendanceEndpoints
                 return TypedResults.Ok(await attendance.DaysAsync(people, from, to, ct));
             })
             .WithName("ListAttendanceDays").RequirePermission(Permissions.Attendance.View);
-        group.MapGet("/summary", async (DateOnly? date, Guid? departmentId, AttendanceService attendance, ITenantClock clock, CancellationToken ct) =>
+        group.MapGet("/summary", async (DateOnly? date, Guid? departmentId, AttendanceService attendance, IOrganisationClock clock, CancellationToken ct) =>
             {
                 IReadOnlyList<Guid> people = await attendance.PeopleAsync(Permissions.Attendance.View, departmentId, null, ct);
                 return TypedResults.Ok(await attendance.SummaryAsync(date ?? await clock.TodayAsync(ct), people, ct));

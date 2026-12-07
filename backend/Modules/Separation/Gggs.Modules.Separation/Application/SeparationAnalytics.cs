@@ -1,6 +1,6 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Security;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Organization.Contracts;
@@ -52,7 +52,7 @@ internal sealed class SeparationAnalytics(
     IOrgStructure organization,
     SeparationPolicyService policy,
     ExitSurveyService surveys,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public async Task<AttritionAnalytics> AttritionAsync(int months, CancellationToken cancellationToken)
     {

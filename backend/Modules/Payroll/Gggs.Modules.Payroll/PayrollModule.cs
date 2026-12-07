@@ -38,7 +38,7 @@ public sealed class PayrollModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, SeedPayrollOnTenantProvisioned>();
+        services.AddScoped<IInstallationSeeder, SeedPayrollOnInstallation>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ApprovePayrollRunOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, ReworkPayrollRunOnRejection>();
         services.AddGggsEventConsumer<WorkflowSentBackIntegrationEvent, ReworkPayrollRunOnSendBack>();

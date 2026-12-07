@@ -55,7 +55,7 @@ public sealed record ClientProfile(
     string? Notes);
 
 /// <summary>A client (spec §37): who the company does work for.</summary>
-public sealed class Client : TenantAggregateRoot
+public sealed class Client : AuditedAggregateRoot
 {
     private Client()
     {
@@ -207,7 +207,7 @@ public sealed record ContactProfile(
     string? LinkedIn = null);
 
 /// <summary>A person at a client (spec §37). At most one per client is the primary contact.</summary>
-public sealed class ClientContact : TenantAggregateRoot
+public sealed class ClientContact : AuditedAggregateRoot
 {
     private ClientContact()
     {
@@ -292,7 +292,7 @@ public sealed record PartnerProfile(
 /// A partner we invoice instead of the end customer (B2B): the partner resells our work, so the
 /// customer's invoices go to it, in its currency and on its payment terms.
 /// </summary>
-public sealed class Partner : TenantAggregateRoot
+public sealed class Partner : AuditedAggregateRoot
 {
     private Partner()
     {

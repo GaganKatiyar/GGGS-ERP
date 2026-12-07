@@ -8,7 +8,7 @@ namespace Gggs.Modules.ProjectFinancials.Domain;
 /// Money received against an invoice. TDS the customer deducted and bank charges taken on the way count as paid too:
 /// together they settle <see cref="Applied"/> of the invoice. The rupees that reached the bank are kept for the exchange gain or loss.
 /// </summary>
-public sealed class InvoicePayment : TenantAggregateRoot
+public sealed class InvoicePayment : AuditedAggregateRoot
 {
     private InvoicePayment()
     {
@@ -75,7 +75,7 @@ public sealed class InvoicePayment : TenantAggregateRoot
 public sealed record PaymentDetails(DateOnly ReceivedOn, string? Mode, decimal Amount, decimal Tds, decimal BankCharges, decimal? InrCredited, string? Reference, string? Note);
 
 /// <summary>Part of an invoice that will not be collected - bank charges, a small or agreed short balance, a bad debt.</summary>
-public sealed class InvoiceWriteOff : TenantAggregateRoot
+public sealed class InvoiceWriteOff : AuditedAggregateRoot
 {
     private InvoiceWriteOff()
     {
@@ -129,7 +129,7 @@ public enum DisputeOutcome
 }
 
 /// <summary>The customer questioning an invoice. While it is open, reminders stop and past-due days do not count.</summary>
-public sealed class InvoiceDispute : TenantAggregateRoot
+public sealed class InvoiceDispute : AuditedAggregateRoot
 {
     private InvoiceDispute()
     {

@@ -1,6 +1,6 @@
 using FluentValidation;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,9 +18,8 @@ namespace Gggs.BuildingBlocks.Web;
 /// <c>{ "success": false, "code": "VALIDATION_FAILED", "message": "...", "errors": [ { "field", "message" } ], "traceId": "..." }</c>.
 /// </para>
 /// <para>
-/// Two mappings are deliberate rather than obvious. A resource in another tenant returns 404, not
-/// 403, because 403 would confirm that the record exists. And a tenant mismatch is logged as a
-/// security incident even though the caller sees the same bland 404.
+/// A resource outside the caller's data scope returns 404, not 403, because 403 would confirm that
+/// the record exists.
 /// </para>
 /// </summary>
 public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
@@ -68,22 +67,15 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             notFound.Message,
             notFound.ErrorCode),
 
-        // Another tenant's data was reached. The client learns nothing; we alert internally.
-        TenantMismatchException => Problem(
-            StatusCodes.Status404NotFound,
-            "Not found",
-            "The requested resource was not found.",
-            "NOT_FOUND"),
-
         ForbiddenException forbidden => Problem(
             StatusCodes.Status403Forbidden,
             "Forbidden",
             forbidden.Message,
             forbidden.ErrorCode),
 
-        TenantUnavailableException unavailable => Problem(
+        LicenceUnavailableException unavailable => Problem(
             StatusCodes.Status403Forbidden,
-            "Tenant unavailable",
+            "Licence unavailable",
             unavailable.Message,
             unavailable.ErrorCode),
 
@@ -92,12 +84,6 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             "Feature not enabled",
             feature.Message,
             feature.ErrorCode),
-
-        TenantNotResolvedException notResolved => Problem(
-            StatusCodes.Status401Unauthorized,
-            "Unauthorized",
-            "The request could not be associated with a tenant.",
-            notResolved.ErrorCode),
 
         UnauthorizedAccessException => Problem(
             StatusCodes.Status401Unauthorized,
@@ -175,18 +161,6 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
     {
         switch (exception)
         {
-            case TenantMismatchException mismatch:
-                // The one case that is always investigated: it means a request nearly crossed a
-                // tenant boundary, so it is logged loudly even though the response is a plain 404.
-                logger.LogCritical(
-                    exception,
-                    "Tenant isolation violation on {Path}: expected tenant {ExpectedTenantId}, entity {EntityType} belonged to {ActualTenantId}.",
-                    context.Request.Path,
-                    mismatch.ExpectedTenantId,
-                    mismatch.EntityType,
-                    mismatch.ActualTenantId);
-                break;
-
             case ValidationException or DomainRuleException or NotFoundException:
                 logger.LogInformation(
                     "Request to {Path} rejected with {StatusCode}: {Message}",
@@ -195,7 +169,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
                     exception.Message);
                 break;
 
-            case ForbiddenException or TenantUnavailableException or FeatureNotEnabledException:
+            case ForbiddenException or LicenceUnavailableException or FeatureNotEnabledException:
                 logger.LogWarning(
                     "Request to {Path} denied with {StatusCode}: {Message}",
                     context.Request.Path,

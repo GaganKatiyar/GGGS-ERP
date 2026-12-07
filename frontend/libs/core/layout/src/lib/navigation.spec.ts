@@ -140,7 +140,7 @@ describe('filterNavigation', () => {
   });
 
   it('never shows a module that has not been built, whatever the permissions', () => {
-    // Planned entries have no route behind them yet; an Enterprise tenant licensed for everything
+    // Planned entries have no route behind them yet; an organisation licensed for everything
     // must still not be offered a link to a page that does not exist.
     const visible = filterNavigation(NAVIGATION, isBuilt);
 

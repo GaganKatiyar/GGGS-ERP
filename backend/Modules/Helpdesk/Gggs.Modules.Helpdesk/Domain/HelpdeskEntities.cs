@@ -9,7 +9,7 @@ namespace Gggs.Modules.Helpdesk.Domain;
 /// A kind of request (IT, HR, payroll, facilities, grievance) with its service targets and the
 /// person who picks up new tickets. Confidential categories are seen only by helpdesk managers.
 /// </summary>
-public sealed class HelpdeskCategory : TenantAggregateRoot
+public sealed class HelpdeskCategory : AuditedAggregateRoot
 {
     private HelpdeskCategory()
     {
@@ -120,7 +120,7 @@ public enum TicketApproval
 /// A request to the helpdesk (spec: helpdesk): raised by an employee, routed to the category owner,
 /// worked against response and resolution targets scaled by priority, resolved, rated and closed.
 /// </summary>
-public sealed class Ticket : TenantAggregateRoot
+public sealed class Ticket : AuditedAggregateRoot
 {
     /// <summary>Days a resolved ticket stays open for the requester to reopen before it closes itself.</summary>
     public const int AutoCloseDays = 7;
@@ -528,7 +528,7 @@ public sealed class Ticket : TenantAggregateRoot
 }
 
 /// <summary>A message on a ticket; internal notes are seen only by the helpdesk.</summary>
-public sealed class TicketComment : TenantAggregateRoot
+public sealed class TicketComment : AuditedAggregateRoot
 {
     private TicketComment()
     {
@@ -553,7 +553,7 @@ public sealed class TicketComment : TenantAggregateRoot
 }
 
 /// <summary>A self-help article; published articles are suggested before a ticket is raised.</summary>
-public sealed class KnowledgeArticle : TenantAggregateRoot
+public sealed class KnowledgeArticle : AuditedAggregateRoot
 {
     private KnowledgeArticle()
     {
@@ -620,7 +620,7 @@ internal static class HelpdeskDefaults
         ("GRIEVANCE", "Grievance", "Confidential concerns about conduct or the workplace; seen only by the grievance team.", 24, 240, true),
     ];
 
-    /// <summary>Starter request types per desk; teams are left for the tenant to set up.</summary>
+    /// <summary>Starter request types per desk; teams are left for the organisation to set up.</summary>
     public static readonly (string Category, string Name, HelpdeskApproval Approval, RequestField[] Fields)[] RequestTypes =
     [
         ("IT", "Laptop or hardware issue", HelpdeskApproval.None, [new("Asset tag", "Text", false)]),

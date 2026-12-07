@@ -270,7 +270,7 @@ public sealed class HiringTests(PeopleOsApiFactory factory)
 
         // Onboarding starts from the hire, with the manager's and the joiner's tasks assigned.
         await factory.DeliverEventsAsync();
-        JsonElement onboarding = (await admin.GetFromJsonAsync<JsonElement[]>("/api/v1/onboarding/cases?open=true", Ct))!.Single(row => row.GetProperty("employeeId").GetGuid() == newEmployee);
+        JsonElement onboarding = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/onboarding/cases?open=true&employeeId={newEmployee}", Ct))!.Single();
         onboarding.GetProperty("managerEmployeeId").GetGuid().ShouldBe(manager);
         onboarding.GetProperty("tasks").GetInt32().ShouldBeGreaterThan(10);
         JsonElement view = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/onboarding/cases/{onboarding.GetProperty("id").GetGuid()}", Ct);
@@ -282,7 +282,7 @@ public sealed class HiringTests(PeopleOsApiFactory factory)
         referral.GetProperty("status").GetString().ShouldBe("Hired");
         referral.GetProperty("bonusAmount").GetDecimal().ShouldBe(20000m);
         int awarded = 0;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => awarded = await services.GetRequiredService<OfferService>().AwardDueReferralBonusesAsync(Ct));
+        await factory.RunAsWorkerAsync(async services => awarded = await services.GetRequiredService<OfferService>().AwardDueReferralBonusesAsync(Ct));
         awarded.ShouldBeGreaterThanOrEqualTo(1);
         (await employee.GetFromJsonAsync<JsonElement[]>("/api/v1/me/referrals", Ct))!.Single().GetProperty("status").GetString().ShouldBe("BonusAwarded");
 
@@ -452,7 +452,7 @@ public sealed class HiringTests(PeopleOsApiFactory factory)
         // A joiner who started in 2024, so everything is already overdue.
         Guid joiner = await CoreHrApi.HireAsync(admin, department, manager);
         await factory.DeliverEventsAsync();
-        JsonElement summary = (await admin.GetFromJsonAsync<JsonElement[]>("/api/v1/onboarding/cases?open=true", Ct))!.Single(row => row.GetProperty("employeeId").GetGuid() == joiner);
+        JsonElement summary = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/onboarding/cases?open=true&employeeId={joiner}", Ct))!.Single();
         summary.GetProperty("templateName").GetString()!.ShouldStartWith("Engineering");
         Guid caseId = summary.GetProperty("id").GetGuid();
         JsonElement view = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/onboarding/cases/{caseId}", Ct);
@@ -464,7 +464,7 @@ public sealed class HiringTests(PeopleOsApiFactory factory)
         tasks.Single(task => task.GetProperty("title").GetString() == "Laptop").GetProperty("assigneeEmployeeId").GetGuid().ShouldBe(itOwner);
 
         int reminded = 0;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => reminded = await services.GetRequiredService<OnboardingService>().DailyAsync(Ct));
+        await factory.RunAsWorkerAsync(async services => reminded = await services.GetRequiredService<OnboardingService>().DailyAsync(Ct));
         reminded.ShouldBeGreaterThanOrEqualTo(2);
 
         // The IT owner sees and closes their task; the joiner signs; a required task cannot be skipped.

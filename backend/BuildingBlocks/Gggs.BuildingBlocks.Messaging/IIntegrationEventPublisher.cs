@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Gggs.BuildingBlocks.Application;
-using Gggs.BuildingBlocks.MultiTenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gggs.BuildingBlocks.Messaging;
@@ -23,14 +22,6 @@ public interface IIntegrationEventPublisher
     /// </summary>
     void Publish<TEvent>(TEvent integrationEvent, Guid? causationId = null)
         where TEvent : IntegrationEvent;
-
-    /// <summary>
-    /// Stages an event about a named tenant from platform code that runs with no tenant of its own -
-    /// provisioning, suspension, offboarding. Only valid inside a platform scope: tenant code always
-    /// publishes for its own tenant through <see cref="Publish{TEvent}"/>.
-    /// </summary>
-    void PublishForTenant<TEvent>(Guid tenantId, TEvent integrationEvent, Guid? causationId = null)
-        where TEvent : IntegrationEvent;
 }
 
 /// <summary>
@@ -43,7 +34,6 @@ public interface IIntegrationEventPublisher
 /// </summary>
 public sealed class OutboxIntegrationEventPublisher(
     DbContext dbContext,
-    ITenantContext tenantContext,
     ICurrentUser currentUser,
     TimeProvider timeProvider) : IIntegrationEventPublisher
 {
@@ -51,7 +41,7 @@ public sealed class OutboxIntegrationEventPublisher(
     /// Web defaults, so payloads are camelCase like the APIs. Fixed rather than configurable: the
     /// serialized shape is part of the contract between services.
     /// <para>
-    /// Public rather than internal: <c>TenantAuditSaveChangesInterceptor</c> (a different
+    /// Public rather than internal: <c>AuditSaveChangesInterceptor</c> (a different
     /// assembly) serializes <c>AuditEntryIntegrationEvent</c> the same way, and the two must never
     /// drift - one writes messages this same shape has to deserialize back on the way out.
     /// </para>
@@ -61,27 +51,9 @@ public sealed class OutboxIntegrationEventPublisher(
 
     public void Publish<TEvent>(TEvent integrationEvent, Guid? causationId = null)
         where TEvent : IntegrationEvent
-        => Stage(tenantContext.TenantId, integrationEvent, causationId);
+        => Stage(integrationEvent, causationId);
 
-    public void PublishForTenant<TEvent>(Guid tenantId, TEvent integrationEvent, Guid? causationId = null)
-        where TEvent : IntegrationEvent
-    {
-        if (!tenantContext.IsPlatformScope)
-        {
-            // A tenant publishing on another tenant's behalf is exactly the crossing the outbox's
-            // TenantId exists to prevent.
-            throw new InvalidOperationException("PublishForTenant is only valid inside a platform scope.");
-        }
-
-        if (tenantId == Guid.Empty)
-        {
-            throw new ArgumentException("Tenant id must not be empty.", nameof(tenantId));
-        }
-
-        Stage(tenantId, integrationEvent, causationId);
-    }
-
-    private void Stage<TEvent>(Guid tenantId, TEvent integrationEvent, Guid? causationId)
+    private void Stage<TEvent>(TEvent integrationEvent, Guid? causationId)
         where TEvent : IntegrationEvent
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
@@ -89,7 +61,6 @@ public sealed class OutboxIntegrationEventPublisher(
         var envelope = new MessageEnvelope
         {
             MessageId = integrationEvent.MessageId,
-            TenantId = tenantId,
             MessageType = MessageTypeName.For<TEvent>(),
             SchemaVersion = integrationEvent.SchemaVersion,
             OccurredDate = integrationEvent.OccurredDate,

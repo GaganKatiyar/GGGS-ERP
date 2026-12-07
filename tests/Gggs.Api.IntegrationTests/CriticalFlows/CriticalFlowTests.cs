@@ -202,7 +202,7 @@ public sealed class CriticalFlowTests(PeopleOsApiFactory factory)
         (await SettlementPayroll.PayAsync(factory, admin, caseId, "NEFT-JOURNEY")).GetProperty("status").GetString().ShouldBe("Paid");
 
         // The nightly sweep takes the exit into effect: the person leaves the workforce and joins the alumni.
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
+        await factory.RunAsWorkerAsync(async services => await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
         (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/employees/{person}", Ct)).GetProperty("status").GetString().ShouldBe("Exited");
         (await admin.GetFromJsonAsync<JsonElement[]>("/api/v1/separation/alumni", Ct))!.ShouldContain(row => row.GetProperty("employeeId").GetGuid() == person);
         JsonElement closed = await OkAsync(await admin.GetAsync($"/api/v1/separation/cases/{caseId}", Ct));

@@ -1,8 +1,9 @@
 # Infrastructure
 
-PeopleOS deploys two ways from the same two images (ADR-11, ADR-12): our Azure SaaS, and a
-customer's own servers. Either way it is an **API** container and a **worker** container against
-**one** SQL Server database. `Gggs:Platform:DeploymentProfile` picks the adapters at startup.
+Every customer has its own installation ([ADR-14](../docs/adr/0014-single-tenant-installations.md)):
+an **API** and a **worker** against **one** SQL Server database of its own, with its own file
+folder. On our servers that is an IIS site and a Windows service per customer (`iis/`, below); the
+container profiles (ADR-11) remain. `Gggs:Platform:DeploymentProfile` picks the adapters at startup.
 
 | | Cloud | OnPremise |
 |---|---|---|
@@ -11,9 +12,42 @@ customer's own servers. Either way it is an **API** container and a **worker** c
 | Database | Azure SQL elastic pool | Customer's SQL Server 2019+ |
 | Integration events | In-process, delivered by the worker from the outbox | Same |
 | External messaging (future integrations only) | Service Bus topic | RabbitMQ topic exchange |
-| Documents | Blob, container per tenant | File share, folder per tenant |
+| Documents | Blob, one container per customer | File share, one folder per customer |
 | Secrets | Key Vault | Encrypted local file (Data Protection) |
 | Telemetry | Azure Monitor (OTLP) | Seq, Grafana or any OTLP collector |
+
+## IIS: one site per customer (our servers)
+
+`iis/` holds the scripts for the hosting decided in ADR-14. Run them in an elevated PowerShell as a
+Windows account that is also a sysadmin on the SQL Server. They have been syntax-checked but not
+yet run against a real IIS server: try them on a test server first.
+
+```powershell
+# On a build machine: API (with the Angular app in wwwroot), worker and migration bundle.
+.\infra\iis\Publish-Release.ps1 -Output D:\PeopleOS\releases\2026-12-07
+
+# A new customer: add it in the platform console first, then
+.\infra\iis\New-CustomerSite.ps1 -CustomerCode acme -HostName acme.nutsandbolts.example -SqlServer sql01 `
+    -AdministratorEmail owner@acme.example -PlatformConnectionString $nab `
+    -TlsCertificateThumbprint <tls> -TokenCertificateThumbprint <signing> -Release D:\PeopleOS\releases\2026-12-07
+
+# Every customer, one at a time: backup, offline, migrate, copy, setup, start, health check.
+.\infra\iis\Update-CustomerSites.ps1 -Release D:\PeopleOS\releases\2026-12-08 -BackupFolder E:\Backups
+```
+
+`New-CustomerSite.ps1` creates the database `peopleos_<code>` and a read/write login, applies the
+migrations, creates the IIS app pool and site and the worker service (`PeopleOS-Worker-<code>`,
+running as its own virtual account), writes `appsettings.Production.json` for both, and runs
+`Gggs.Worker --init <administrator email>`, which gives the installation every module's defaults
+and emails the administrator an invitation. It is safe to run again.
+
+Each installation keeps, under `D:\PeopleOS\<code>\`: `files` (documents - they exist nowhere
+else), `keys` (the Data Protection key ring the site and the worker share; lose it and every
+encrypted field and stored credential becomes unreadable), `secrets` and `customer.json`. Back up
+`files`, `keys` and the database.
+
+**Sizing.** Each customer runs two processes. Allow roughly 300-500 MB of memory per customer at
+rest (more under load and during payroll runs) on top of SQL Server.
 
 ## Cloud
 
@@ -33,8 +67,9 @@ Production differs from the lower environments in ways that cost money, and only
 redundancy, Business Critical SQL, Premium Service Bus, geo-redundant storage, and longer
 retention. A QA bill should not look like a production one.
 
-Tenants are rows, not resources. Onboarding a customer deploys nothing; a tenant promoted to the
-dedicated tier gets its own copy of the `peopleos` database inside the existing pool.
+Each customer is its own deployment with its own database (ADR-14); the platform console keeps the
+register of customers and their licences. These templates still describe the earlier single shared
+deployment and need reworking per customer before use.
 
 The Service Bus namespace is still provisioned, but nothing in the application uses it yet: module
 events are delivered in-process (ADR-12). It stays for the external integrations planned in M11 and

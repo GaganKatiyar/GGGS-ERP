@@ -3,8 +3,8 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 
 namespace Gggs.Modules.Studio.Domain;
 
-/// <summary>Which of the tenant's connections sends its notifications on a channel: at most one per channel.</summary>
-public sealed class ChannelRoute : TenantAggregateRoot
+/// <summary>Which of the organisation's connections sends its notifications on a channel: at most one per channel.</summary>
+public sealed class ChannelRoute : AuditedAggregateRoot
 {
     private ChannelRoute()
     {

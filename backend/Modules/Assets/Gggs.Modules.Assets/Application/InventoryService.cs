@@ -1,6 +1,6 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Assets.Domain;
 using Gggs.Modules.Assets.Infrastructure;
@@ -75,7 +75,7 @@ public sealed record DepartmentOption(Guid Id, string Name);
 /// The places inventory sits (offices, floors, rooms, desks, stores) and the supplies counted by
 /// quantity in each store: received, issued to people, rooms or departments, and counted.
 /// </summary>
-internal sealed class InventoryService(AppDbContext dbContext, IEmployeeDirectory employees, IOrgStructure organization, ICurrentUser currentUser, ITenantClock clock)
+internal sealed class InventoryService(AppDbContext dbContext, IEmployeeDirectory employees, IOrgStructure organization, ICurrentUser currentUser, IOrganisationClock clock)
 {
     // ----- Places -------------------------------------------------------------------------------
 

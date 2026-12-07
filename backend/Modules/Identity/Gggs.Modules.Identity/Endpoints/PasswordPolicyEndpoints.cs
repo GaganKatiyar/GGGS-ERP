@@ -1,4 +1,4 @@
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.BuildingBlocks.Web;
 using Gggs.Data;
@@ -67,7 +67,7 @@ public static class PasswordPolicyEndpoints
 
         // Anonymous, for the invitation and reset pages. An unknown organisation gets the defaults, so this
         // says nothing about which organisations exist.
-        endpoints.MapGet("/api/v1/auth/password-rules", RulesForTenantAsync)
+        endpoints.MapGet("/api/v1/auth/password-rules", RulesAsync)
             .WithName("PasswordRules").WithTags("Authentication").AllowAnonymous().RequireRateLimiting(RateLimitPolicies.SignIn);
 
         return endpoints;
@@ -104,22 +104,8 @@ public static class PasswordPolicyEndpoints
         return TypedResults.Ok(PasswordPolicyView.From(policy, isDefault: false));
     }
 
-    private static async Task<Ok<PasswordRules>> RulesForTenantAsync(
-        string? tenantCode,
-        TenantDiscoveryService discovery,
-        ITenantContextSetter tenantSetter,
-        IPasswordPolicyRepository policies,
-        CancellationToken cancellationToken)
-    {
-        if (!string.IsNullOrWhiteSpace(tenantCode)
-            && await discovery.DiscoverAsync(tenantCode, email: string.Empty, cancellationToken) is { Tenant.IsOperational: true } discovered)
-        {
-            tenantSetter.SetTenant(discovered.Tenant);
-            return TypedResults.Ok(Rules(await policies.GetAsync(cancellationToken)));
-        }
-
-        return TypedResults.Ok(Rules(PasswordPolicy.CreateDefault()));
-    }
+    private static async Task<Ok<PasswordRules>> RulesAsync(IPasswordPolicyRepository policies, CancellationToken cancellationToken)
+        => TypedResults.Ok(Rules(await policies.GetAsync(cancellationToken)));
 
     private static PasswordRules Rules(PasswordPolicy policy) => new(policy.MinimumLength, policy.RequireComplexity);
 }

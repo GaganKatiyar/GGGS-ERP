@@ -40,21 +40,19 @@ public abstract class AggregateRoot : Entity
 }
 
 /// <summary>
-/// Base for every tenant-owned aggregate. The tenant, audit and soft-delete columns are set by
-/// persistence interceptors rather than by domain code, so no handler can forget them or forge them.
+/// Base for business aggregates. The audit and soft-delete columns are set by persistence
+/// interceptors rather than by domain code, so no handler can forget them or forge them.
 /// </summary>
-public abstract class TenantAggregateRoot
-    : AggregateRoot, ITenantOwned, ISoftDeletable, IAuditable, IConcurrencyAware, IActivatable
+public abstract class AuditedAggregateRoot
+    : AggregateRoot, ISoftDeletable, IAuditable, IConcurrencyAware, IActivatable
 {
-    protected TenantAggregateRoot(Guid id) : base(id)
+    protected AuditedAggregateRoot(Guid id) : base(id)
     {
     }
 
-    protected TenantAggregateRoot()
+    protected AuditedAggregateRoot()
     {
     }
-
-    public Guid TenantId { get; private set; }
 
     public bool IsActive { get; protected set; } = true;
 

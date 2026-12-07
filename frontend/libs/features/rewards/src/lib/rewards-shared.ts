@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, ViewEncapsulation, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { ApiError } from '@gggs/core/http';
-import { TenantStore } from '@gggs/core/tenant';
+import { OrganisationStore } from '@gggs/core/tenant';
 import { RewardsApi } from '@gggs/shared/experience';
 import type { AwardPeriod, MedalEmblem, MedalTier, RecognitionItem, TrophyMetal, TrophyStyle } from '@gggs/shared/models';
 import { DEFAULT_LOOK, RewardArt, artFor, coinHtml } from './art/reward-art';
@@ -144,7 +144,7 @@ function engravedBack(item: RecognitionItem, company: string) {
   styleUrls: ['./styles/sr-base.css', './styles/sr-parts.css', './styles/sr-overlay.css', './styles/sr-cheer.css'],
 })
 export class InspectDialog {
-  private readonly company = inject(TenantStore).name;
+  private readonly company = inject(OrganisationStore).name;
   readonly item = input<RecognitionItem | null>(null);
   readonly closed = output<void>();
 
@@ -257,7 +257,7 @@ export class InspectDialog {
 })
 export class UnboxOverlay {
   private readonly api = inject(RewardsApi);
-  private readonly company = inject(TenantStore).name;
+  private readonly company = inject(OrganisationStore).name;
   readonly item = input<RecognitionItem | null>(null);
   /** Where to go next: the wall, the cabinet, or nowhere (closed). */
   readonly done = output<'wall' | 'cabinet' | null>();

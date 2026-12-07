@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Identity.Domain.Users;
@@ -15,8 +15,8 @@ namespace Gggs.Modules.Identity.Endpoints;
 /// <summary>A permission the caller holds, and how far it reaches.</summary>
 public sealed record PermissionGrantResponse(string Code, string Scope, Guid? ScopeId);
 
-/// <summary>The tenant, as the shell needs to render it.</summary>
-public sealed record TenantContextResponse(
+/// <summary>The organisation, as the shell needs to render it. <c>Id</c> is its customer id in the register.</summary>
+public sealed record OrganisationResponse(
     Guid Id,
     string Code,
     string Name,
@@ -24,23 +24,20 @@ public sealed record TenantContextResponse(
     string DefaultCurrency,
     string DefaultTimeZone,
     string DefaultLocale,
-    TenantBrandingResponse? Branding = null,
-    TenantDemoResponse? Demo = null);
+    OrganisationBrandingResponse? Branding = null,
+    OrganisationDemoResponse? Demo = null);
 
 /// <summary>The organisation's logo and brand colour, when it has set them.</summary>
-public sealed record TenantBrandingResponse(string? LogoUrl, string? PrimaryColor);
+public sealed record OrganisationBrandingResponse(string? LogoUrl, string? PrimaryColor);
 
 /// <summary>Present only for a demonstration organisation: the shell shows it as a banner on every screen.</summary>
-public sealed record TenantDemoResponse(string Label, string? Message);
-
-/// <summary>Another tenant this user could switch into.</summary>
-public sealed record TenantSummaryResponse(Guid Id, string Code, string Name);
+public sealed record OrganisationDemoResponse(string Label, string? Message);
 
 /// <summary>
 /// Everything the application shell needs about the signed-in user, in one call.
 /// <para>
 /// One call rather than three because the shell cannot draw anything until it has all of it: the
-/// navigation is filtered by permissions, the theme comes from the tenant, and the route guards need
+/// navigation is filtered by permissions, the theme comes from the organisation, and the route guards need
 /// the feature list. Three round trips would give three chances to render a half-built page.
 /// </para>
 /// <para>
@@ -61,12 +58,11 @@ public sealed record SessionResponse
 
     public required string UserType { get; init; }
 
-    /// <summary>Absent for platform staff, who belong to no customer.</summary>
-    public TenantContextResponse? Tenant { get; init; }
+    public required OrganisationResponse Organisation { get; init; }
 
     public IReadOnlyList<PermissionGrantResponse> Permissions { get; init; } = [];
 
-    /// <summary>Feature codes the tenant's plan enables, which drive navigation and route guards.</summary>
+    /// <summary>Feature codes the licence enables, which drive navigation and route guards.</summary>
     public IReadOnlyList<string> Features { get; init; } = [];
 
     public required string Locale { get; init; }
@@ -78,18 +74,6 @@ public sealed record SessionResponse
     /// permission change can be noticed without polling the whole session.
     /// </summary>
     public required int PermissionVersion { get; init; }
-
-    public bool IsImpersonating { get; init; }
-
-    /// <summary>
-    /// Tenants this user can switch between.
-    /// <para>
-    /// Always one today: a user row belongs to exactly one tenant, so there is no membership table
-    /// to read. Consultants and platform support working across several customers need one, and the
-    /// shape is here so adding it does not change this contract.
-    /// </para>
-    /// </summary>
-    public IReadOnlyList<TenantSummaryResponse> AvailableTenants { get; init; } = [];
 }
 
 /// <summary>A user's own settings; only the time zone so far.</summary>
@@ -220,12 +204,11 @@ public static class MeEndpoints
 
     private static async Task<Ok<SessionResponse>> GetSessionAsync(
         ClaimsPrincipal principal,
-        ITenantContext tenantContext,
-        ITenantRegistry registry,
+        IOrganisation organisation,
         IPermissionProvider permissions,
-        ITenantPresentationReader presentation,
+        IOrganisationPresentationReader presentation,
         CancellationToken cancellationToken)
-        => TypedResults.Ok(await BuildSessionAsync(principal, tenantContext, registry, permissions, presentation, cancellationToken));
+        => TypedResults.Ok(await BuildSessionAsync(principal, organisation, permissions, presentation, cancellationToken));
 
     /// <summary>
     /// The session document. Shared with <c>/bff/user</c>, which is what the browser actually calls:
@@ -233,24 +216,18 @@ public static class MeEndpoints
     /// </summary>
     internal static async Task<SessionResponse> BuildSessionAsync(
         ClaimsPrincipal principal,
-        ITenantContext tenantContext,
-        ITenantRegistry registry,
+        IOrganisation organisation,
         IPermissionProvider permissions,
-        ITenantPresentationReader presentation,
+        IOrganisationPresentationReader presentation,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(principal);
-        ArgumentNullException.ThrowIfNull(tenantContext);
+        ArgumentNullException.ThrowIfNull(organisation);
+        ArgumentNullException.ThrowIfNull(presentation);
 
         PermissionSet held = await permissions.GetCurrentAsync(cancellationToken);
-
-        TenantInfo? tenant = tenantContext.IsResolved
-            ? await registry.GetAsync(tenantContext.TenantId, cancellationToken)
-            : null;
-
-        TenantPresentation look = tenant is null
-            ? TenantPresentation.None
-            : await presentation.GetAsync(cancellationToken);
+        OrganisationInfo info = await organisation.GetAsync(cancellationToken);
+        OrganisationPresentation look = await presentation.GetAsync(cancellationToken);
 
         return new SessionResponse
         {
@@ -263,38 +240,28 @@ public static class MeEndpoints
                 ? employeeId
                 : null,
             UserType = principal.FindFirstValue(GggsClaims.UserType) ?? string.Empty,
-            Tenant = tenant is null
-                ? null
-                : new TenantContextResponse(
-                    tenant.Id,
-                    tenant.Code,
-                    tenant.Name,
-                    tenant.CountryCode,
-                    tenant.DefaultCurrency,
-                    tenant.DefaultTimeZone,
-                    tenant.DefaultLocale,
-                    look.Branding is { } branding ? new TenantBrandingResponse(branding.LogoUrl, branding.PrimaryColor) : null,
-                    look.Demo is { } demo ? new TenantDemoResponse(demo.Label, demo.Message) : null),
+            Organisation = new OrganisationResponse(
+                info.CustomerId,
+                info.Code,
+                info.Name,
+                info.CountryCode,
+                info.DefaultCurrency,
+                info.DefaultTimeZone,
+                info.DefaultLocale,
+                look.Branding is { } branding ? new OrganisationBrandingResponse(branding.LogoUrl, branding.PrimaryColor) : null,
+                look.Demo is { } demo ? new OrganisationDemoResponse(demo.Label, demo.Message) : null),
             Permissions =
             [
                 .. held.All
                     .OrderBy(grant => grant.Code, StringComparer.Ordinal)
                     .Select(grant => new PermissionGrantResponse(grant.Code, grant.Scope.ToString(), grant.ScopeId))
             ],
-            Features = tenant?.EnabledFeatures ?? [],
+            Features = info.EnabledFeatures,
 
-            // The user's own preference wins over the tenant default, which is why both exist.
-            Locale = principal.FindFirstValue(GggsClaims.Locale)
-                ?? tenant?.DefaultLocale
-                ?? "en",
-            TimeZone = principal.FindFirstValue(GggsClaims.TimeZone)
-                ?? tenant?.DefaultTimeZone
-                ?? "UTC",
+            // The user's own preference wins over the organisation's default, which is why both exist.
+            Locale = principal.FindFirstValue(GggsClaims.Locale) ?? info.DefaultLocale,
+            TimeZone = principal.FindFirstValue(GggsClaims.TimeZone) ?? info.DefaultTimeZone,
             PermissionVersion = held.PermissionVersion,
-            IsImpersonating = principal.FindFirstValue(GggsClaims.Impersonator) is not null,
-            AvailableTenants = tenant is null
-                ? []
-                : [new TenantSummaryResponse(tenant.Id, tenant.Code, tenant.Name)],
         };
     }
 }

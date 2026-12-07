@@ -3,24 +3,17 @@ using Hangfire;
 
 namespace Gggs.Modules.Workflow.Application;
 
-/// <summary>Every ten minutes, queues one SLA check per active tenant.</summary>
-[PlatformJob("Workflow SLA sweep: fans out one escalation check per active tenant.")]
-internal sealed class WorkflowSlaSweep(ITenantFanOutScheduler fanOut)
+/// <summary>Escalates one organisation's overdue tasks. The organisation is restored by the job activator before this runs.</summary>
+internal sealed class WorkflowSlaJob(WorkflowEngine engine, ILogger<WorkflowSlaJob> logger)
 {
     public const string RecurringJobName = "workflow-sla-sweep";
 
-    public Task RunAsync() => fanOut.FanOutAsync<WorkflowSlaJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-/// <summary>Escalates one tenant's overdue tasks. The tenant is restored by the job activator before this runs.</summary>
-internal sealed class WorkflowSlaJob(WorkflowEngine engine, ILogger<WorkflowSlaJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int escalated = await engine.EscalateOverdueAsync(CancellationToken.None);
         if (escalated > 0)
         {
-            logger.LogInformation("Escalated {Count} overdue approval task(s) for tenant {TenantId}.", escalated, tenantId);
+            logger.LogInformation("Escalated {Count} overdue approval task(s).", escalated);
         }
     }
 }
@@ -30,10 +23,10 @@ internal sealed class WorkflowJobRegistration(IRecurringJobManager recurringJobs
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<WorkflowSlaSweep>(WorkflowSlaSweep.RecurringJobName, sweep => sweep.RunAsync(), "*/10 * * * *");
+        recurringJobs.AddOrUpdate<WorkflowSlaJob>(WorkflowSlaJob.RecurringJobName, job => job.RunAsync(), "*/10 * * * *");
 
         // Adds only approvals never set up, so queuing it at every start is harmless.
-        backgroundJobs.Enqueue<WorkflowDefaultsSweep>(sweep => sweep.RunAsync());
+        backgroundJobs.Enqueue<WorkflowDefaultsJob>(job => job.RunAsync());
         return Task.CompletedTask;
     }
 

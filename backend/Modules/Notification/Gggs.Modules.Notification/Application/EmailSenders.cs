@@ -237,7 +237,7 @@ public sealed record EmailLogPage(PagedResult<EmailLogItem> Page, IReadOnlyDicti
 /// </summary>
 internal sealed partial class EmailSenderService(
     AppDbContext dbContext,
-    ITenantMessageSender messageSender,
+    IOrganisationMessageSender messageSender,
     EmailSenderResolver resolver,
     IIntegrationEventPublisher publisher,
     IOptions<NotificationOptions> options)

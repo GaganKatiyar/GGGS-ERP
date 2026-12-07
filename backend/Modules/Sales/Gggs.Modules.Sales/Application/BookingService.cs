@@ -1,7 +1,7 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Files;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Client.Contracts;
@@ -36,7 +36,7 @@ internal sealed class BookingService(
     IPermissionProvider permissions,
     ICurrentUser currentUser,
     IFileStorage fileStorage,
-    ITenantClock clock,
+    IOrganisationClock clock,
     TimeProvider timeProvider,
     ICrmDealLinks crmDeals)
 {
@@ -455,7 +455,7 @@ internal sealed class BookingService(
 
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
-        // Only a draft goes: once submitted it is on the approval trail. A tenant administrator deletes any
+        // Only a draft goes: once submitted it is on the approval trail. An organisation administrator deletes any
         // draft; a sales owner only their own.
         SalesBooking booking = await VisibleAsync(id, tracked: true, cancellationToken);
         if (booking.Status != BookingStatus.Draft)
@@ -564,7 +564,7 @@ internal sealed class BookingService(
 
     // ----- Internals ----------------------------------------------------------------------------
 
-    /// <summary>Only a draft can be deleted: by a tenant administrator, or by its own user (recorder, account owner or supporting owner).</summary>
+    /// <summary>Only a draft can be deleted: by an organisation administrator, or by its own user (recorder, account owner or supporting owner).</summary>
     private bool CanDelete(SalesBooking booking, PermissionSet granted)
         => booking.Status == BookingStatus.Draft && (granted.Has(Permissions.Sales.BookingDelete) || Owns(booking));
 

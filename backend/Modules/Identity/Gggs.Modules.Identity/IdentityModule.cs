@@ -51,8 +51,6 @@ public sealed class IdentityModule : IModule
         services.AddScoped<SsoService>();
         services.AddHttpClient(SsoService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
         services.AddScoped<PrincipalRevalidator>();
-        services.AddScoped<TenantDiscoveryService>();
-        services.AddScoped<ITenantDomainResolver, PlatformTenantDomainResolver>();
         services.AddScoped<UserManagementService>();
 
         // Roles that follow the org chart; the API syncs after an admin change, the worker on events.
@@ -60,11 +58,11 @@ public sealed class IdentityModule : IModule
         services.AddScoped<RolePermissionEditor>();
         services.AddScoped<AccessQueries>();
         services.AddScoped<IUserAccounts, UserAccounts>();
-        services.AddScoped<TenantBootstrapService>();
+        services.AddScoped<AdministratorBootstrapService>();
         services.AddScoped<IOrganisationAdministrators, OrganisationAdministrators>();
-        services.AddScoped<TenantSeedingService>();
+        services.AddScoped<IdentitySeedingService>();
         services.AddScoped<ApiKeyService>();
-        services.AddScoped<ITenantUsageProbe, IdentityUsageProbe>();
+        services.AddScoped<IUsageProbe, IdentityUsageProbe>();
 
         services.AddSingleton<IInvitationTokenGenerator, InvitationTokenGenerator>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
@@ -118,7 +116,6 @@ public sealed class IdentityModule : IModule
     {
         // Automatic roles kept in step by employee and department events, with a nightly sweep
         // underneath in case an event is missed.
-        services.AddScoped<RoleAutomationSweep>();
         services.AddScoped<RoleAutomationJob>();
         services.AddHostedService<RoleAutomationJobRegistration>();
         services.AddGggsEventConsumer<EmployeeHiredIntegrationEvent, SyncRolesOnHire>();
@@ -126,7 +123,7 @@ public sealed class IdentityModule : IModule
         services.AddGggsEventConsumer<EmployeeExitedIntegrationEvent, SyncRolesOnExit>();
         services.AddGggsEventConsumer<DepartmentHeadChangedIntegrationEvent, SyncRolesOnDepartmentHeadChange>();
 
-        services.AddGggsEventConsumer<TenantProvisionedIntegrationEvent, TenantProvisionedConsumer>();
+        services.AddScoped<IInstallationSeeder, SeedIdentityOnInstallation>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)

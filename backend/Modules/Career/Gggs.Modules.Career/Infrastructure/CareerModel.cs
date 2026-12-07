@@ -33,8 +33,8 @@ internal sealed class CareerModel : IModuleModel
             entity.Property(row => row.ProposedAnnualCtc).HasPrecision(18, 2);
             entity.Property(row => row.Justification).HasMaxLength(4000);
             entity.Property(row => row.Status).HasConversion<byte>();
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId }).HasDatabaseName("IX_Promotion_TenantId_Employee");
-            entity.HasIndex(row => new { row.TenantId, row.Status }).HasDatabaseName("IX_Promotion_TenantId_Status");
+            entity.HasIndex(row => row.EmployeeId).HasDatabaseName("IX_Promotion_Employee");
+            entity.HasIndex(row => row.Status).HasDatabaseName("IX_Promotion_Status");
             entity.Ignore(row => row.IncreasePercent);
             entity.Ignore(row => row.DomainEvents);
         });
@@ -58,7 +58,7 @@ internal sealed class CareerModel : IModuleModel
             entity.Property(row => row.Potential).HasConversion<byte>();
             entity.Property(row => row.FlightRisk).HasConversion<byte>();
             entity.Property(row => row.Notes).HasMaxLength(1000);
-            entity.HasIndex(row => new { row.TenantId, row.EmployeeId, row.AssessedOn }).HasDatabaseName("IX_TalentAssessment_TenantId_Employee_On");
+            entity.HasIndex(row => new { row.EmployeeId, row.AssessedOn }).HasDatabaseName("IX_TalentAssessment_Employee_On");
             entity.Ignore(row => row.DomainEvents);
         });
     }

@@ -3,7 +3,7 @@ using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Jobs;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Client.Contracts;
@@ -141,7 +141,7 @@ internal sealed class FinanceService(
     IEmployeeDirectory employees,
     INotifier notifier,
     ICurrentUser currentUser,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     public const string InvoiceSubjectType = "project.invoice";
 
@@ -698,23 +698,16 @@ internal sealed class ReturnInvoiceOnSendBack(FinanceService finance) : IIntegra
     }
 }
 
-/// <summary>Fans the nightly project financial snapshot out to every tenant.</summary>
-[PlatformJob("Finance snapshots: fans out one snapshot per active tenant.")]
-internal sealed class FinanceSnapshotSweep(ITenantFanOutScheduler fanOut)
+internal sealed class FinanceSnapshotJob(FinanceService finance, ILogger<FinanceSnapshotJob> logger)
 {
     public const string RecurringJobName = "project-financials";
 
-    public Task RunAsync() => fanOut.FanOutAsync<FinanceSnapshotJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class FinanceSnapshotJob(FinanceService finance, ILogger<FinanceSnapshotJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int recorded = await finance.SnapshotAsync(CancellationToken.None);
         if (recorded > 0)
         {
-            logger.LogInformation("Project financials for tenant {TenantId}: {Count} project(s) recorded.", tenantId, recorded);
+            logger.LogInformation("Project financials: {Count} project(s) recorded.", recorded);
         }
     }
 }
@@ -724,7 +717,7 @@ internal sealed class FinanceJobRegistration(IRecurringJobManager recurringJobs)
     public Task StartAsync(CancellationToken cancellationToken)
     {
         // After the project health snapshot (02:45), so both describe the same day.
-        recurringJobs.AddOrUpdate<FinanceSnapshotSweep>(FinanceSnapshotSweep.RecurringJobName, sweep => sweep.RunAsync(), "0 3 * * *");
+        recurringJobs.AddOrUpdate<FinanceSnapshotJob>(FinanceSnapshotJob.RecurringJobName, job => job.RunAsync(), "0 3 * * *");
         return Task.CompletedTask;
     }
 

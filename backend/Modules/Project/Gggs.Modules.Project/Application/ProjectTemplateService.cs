@@ -32,7 +32,7 @@ public sealed class ProjectTemplateService(AppDbContext dbContext, TimeProvider 
     }
 
     /// <summary>Adds any catalog template this organisation has never had; ones it changed or deleted stay as they are.</summary>
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         HashSet<string> existing = [.. await dbContext.ProjectTemplates.IgnoreQueryFilters([QueryFilters.SoftDelete]).Select(row => row.Code).ToListAsync(cancellationToken)];
         List<ProjectTemplate> missing = [.. ProjectTemplateCatalog.Defaults().Where(template => !existing.Contains(template.Code))];

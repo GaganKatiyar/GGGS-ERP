@@ -233,7 +233,7 @@ internal sealed class CvService(AppDbContext dbContext, IFileStorage files, ISki
 
     public static string ContentTypeOf(string fileName, string? given = null) => RecruitmentFiles.ContentTypeOf(fileName, given);
 
-    /// <summary>The storage adapter adds the tenant to the key it returns; a key from this feature still names its folder.</summary>
+    /// <summary>The storage adapter adds the organisation to the key it returns; a key from this feature still names its folder.</summary>
     private static bool IsCvKey(string key)
         => key.Contains(KeyPrefix, StringComparison.Ordinal) && !key.Contains("..", StringComparison.Ordinal);
 

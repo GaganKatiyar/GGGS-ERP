@@ -183,7 +183,7 @@ public sealed class SeparationOffboardingTests(PeopleOsApiFactory factory)
             }, Ct))).GetProperty("case").GetProperty("id").GetGuid();
             (await leaver.GetAsync("/api/v1/me/separation", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-            await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
+            await factory.RunAsWorkerAsync(async services => await services.GetRequiredService<SeparationService>().SweepAsync(Ct));
 
             JsonElement done = await OkAsync(await hr.GetAsync($"/api/v1/separation/cases/{caseId}", Ct));
             done.GetProperty("case").GetProperty("status").GetString().ShouldBe("Completed");

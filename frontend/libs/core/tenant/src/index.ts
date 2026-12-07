@@ -1,1 +1,1 @@
-export * from './lib/tenant.store';
+export * from './lib/organisation.store';

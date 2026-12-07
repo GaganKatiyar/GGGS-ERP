@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Domain.Primitives;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Domain;
@@ -170,7 +170,7 @@ public sealed class EmployeeQueries(
     IOrgStructure orgStructure,
     IMasterDataLookup lookups,
     ISensitiveDataProtector protector,
-    ITenantContext tenantContext,
+    IOrganisation organisation,
     TimeProvider timeProvider)
 {
     private static readonly Dictionary<string, Expression<Func<EmployeeEntity, object?>>> Sortable = new(StringComparer.OrdinalIgnoreCase)
@@ -349,7 +349,7 @@ public sealed class EmployeeQueries(
 
     /// <summary>
     /// Employee 360 (spec §15, §121): the profile plus a map of every section and whether it has
-    /// anything behind it yet. Sections light up as their modules ship and the tenant's plan
+    /// anything behind it yet. Sections light up as their modules ship and the organisation's plan
     /// includes them; the page never has to know which milestone it is.
     /// </summary>
     public async Task<Employee360> Get360Async(Guid employeeId, CancellationToken cancellationToken = default)
@@ -362,7 +362,7 @@ public sealed class EmployeeQueries(
         DateOnly until = profile.ExitDate ?? DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         int tenureMonths = Math.Max(0, ((until.Year - profile.JoiningDate.Year) * 12) + until.Month - profile.JoiningDate.Month - (until.Day < profile.JoiningDate.Day ? 1 : 0));
 
-        IReadOnlyList<string> features = tenantContext.Tenant?.EnabledFeatures ?? [];
+        IReadOnlyList<string> features = (await organisation.GetAsync(cancellationToken)).EnabledFeatures;
         bool Has(string? feature) => feature is null || features.Contains(feature, StringComparer.OrdinalIgnoreCase);
 
         Employee360Section Section(string key, string title, bool built, string? feature, string? milestone)

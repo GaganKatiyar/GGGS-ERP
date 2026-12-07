@@ -6,7 +6,7 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.Leave.Domain;
 
 /// <summary>A kind of leave: casual, sick, earned, loss of pay.</summary>
-public sealed class LeaveType : TenantAggregateRoot
+public sealed class LeaveType : AuditedAggregateRoot
 {
     private LeaveType()
     {
@@ -70,7 +70,7 @@ public enum AccrualFrequency
 /// The rules one kind of leave follows, for everyone or for one employment type. The most specific
 /// active policy applies: a contractor's casual-leave policy over the general one.
 /// </summary>
-public sealed class LeavePolicy : TenantAggregateRoot
+public sealed class LeavePolicy : AuditedAggregateRoot
 {
     private LeavePolicy()
     {
@@ -181,7 +181,7 @@ public enum LedgerKind
 /// One movement of a leave balance. A balance is never stored - it is the sum of its entries - so
 /// every day granted, taken, restored or lapsed can be traced.
 /// </summary>
-public sealed class LeaveLedgerEntry : TenantAggregateRoot
+public sealed class LeaveLedgerEntry : AuditedAggregateRoot
 {
     private LeaveLedgerEntry()
     {
@@ -238,7 +238,7 @@ public enum LeaveRequestStatus
 }
 
 /// <summary>A request for leave. Its days come off the balance when it is approved.</summary>
-public sealed class LeaveRequest : TenantAggregateRoot
+public sealed class LeaveRequest : AuditedAggregateRoot
 {
     private LeaveRequest()
     {
@@ -346,8 +346,8 @@ public sealed class LeaveRequest : TenantAggregateRoot
     }
 }
 
-/// <summary>A supporting document on a leave request - a medical certificate, say. The file is in tenant storage.</summary>
-public sealed class LeaveRequestAttachment : TenantAggregateRoot
+/// <summary>A supporting document on a leave request - a medical certificate, say. The file is in the installation's file storage.</summary>
+public sealed class LeaveRequestAttachment : AuditedAggregateRoot
 {
     private LeaveRequestAttachment()
     {
@@ -378,7 +378,7 @@ public sealed class LeaveRequestAttachment : TenantAggregateRoot
 }
 
 /// <summary>A set of public holidays, for the locations listed or, as the default, for everyone else.</summary>
-public sealed class HolidayCalendar : TenantAggregateRoot
+public sealed class HolidayCalendar : AuditedAggregateRoot
 {
     private HolidayCalendar()
     {
@@ -413,7 +413,7 @@ public sealed class HolidayCalendar : TenantAggregateRoot
     }
 }
 
-public sealed class Holiday : TenantAggregateRoot
+public sealed class Holiday : AuditedAggregateRoot
 {
     private Holiday()
     {

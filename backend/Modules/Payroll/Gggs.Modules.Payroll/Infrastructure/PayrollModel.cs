@@ -25,8 +25,8 @@ internal sealed class PayrollModel : IModuleModel
             entity.Property(component => component.PercentOf).HasMaxLength(30);
             entity.Property(component => component.Formula).HasMaxLength(500);
             entity.Property(component => component.Description).HasMaxLength(500);
-            entity.HasIndex(component => new { component.TenantId, component.Code })
-                .HasDatabaseName("UX_SalaryComponent_TenantId_Code")
+            entity.HasIndex(component => component.Code)
+                .HasDatabaseName("UX_SalaryComponent_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(component => component.DomainEvents);
@@ -39,8 +39,8 @@ internal sealed class PayrollModel : IModuleModel
             entity.Property(structure => structure.Name).HasMaxLength(100);
             entity.Property(structure => structure.Description).HasMaxLength(500);
             entity.Property(structure => structure.LinesJson).IsRequired();
-            entity.HasIndex(structure => new { structure.TenantId, structure.Code })
-                .HasDatabaseName("UX_SalaryStructure_TenantId_Code")
+            entity.HasIndex(structure => structure.Code)
+                .HasDatabaseName("UX_SalaryStructure_Code")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(structure => structure.Lines);
@@ -56,7 +56,7 @@ internal sealed class PayrollModel : IModuleModel
             entity.Property(salary => salary.Source).HasMaxLength(40);
             entity.Property(salary => salary.Notes).HasMaxLength(500);
             entity.HasOne<SalaryStructure>().WithMany().HasForeignKey(salary => salary.StructureId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(salary => new { salary.TenantId, salary.EmployeeId, salary.EffectiveFrom }).HasDatabaseName("IX_EmployeeSalary_TenantId_Employee_From");
+            entity.HasIndex(salary => new { salary.EmployeeId, salary.EffectiveFrom }).HasDatabaseName("IX_EmployeeSalary_Employee_From");
             entity.Ignore(salary => salary.DomainEvents);
         });
 
@@ -74,10 +74,6 @@ internal sealed class PayrollModel : IModuleModel
             entity.Property(settings => settings.EmployerTan).HasMaxLength(10);
             entity.Property(settings => settings.PfEstablishmentCode).HasMaxLength(30);
             entity.Property(settings => settings.EsiEmployerCode).HasMaxLength(30);
-            entity.HasIndex(settings => settings.TenantId)
-                .HasDatabaseName("UX_PayrollSettings_TenantId")
-                .IsUnique()
-                .HasFilter("[IsDeleted] = 0");
             entity.Ignore(settings => settings.DomainEvents);
         });
 
@@ -91,8 +87,8 @@ internal sealed class PayrollModel : IModuleModel
             entity.Property(input => input.Description).HasMaxLength(200);
             entity.Property(input => input.Source).HasMaxLength(40);
             entity.HasOne<SalaryComponent>().WithMany().HasForeignKey(input => input.ComponentId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(input => new { input.TenantId, input.Period, input.EmployeeId }).HasDatabaseName("IX_PayrollInput_TenantId_Period_Employee");
-            entity.HasIndex(input => new { input.TenantId, input.Source, input.SourceId }).HasDatabaseName("IX_PayrollInput_TenantId_Source");
+            entity.HasIndex(input => new { input.Period, input.EmployeeId }).HasDatabaseName("IX_PayrollInput_Period_Employee");
+            entity.HasIndex(input => new { input.Source, input.SourceId }).HasDatabaseName("IX_PayrollInput_Source");
             entity.Ignore(input => input.DomainEvents);
         });
 
@@ -108,8 +104,8 @@ internal sealed class PayrollModel : IModuleModel
             entity.Property(declaration => declaration.PreviousEmployerIncome).HasPrecision(18, 2);
             entity.Property(declaration => declaration.PreviousEmployerTds).HasPrecision(18, 2);
             entity.Property(declaration => declaration.VerifierNotes).HasMaxLength(1000);
-            entity.HasIndex(declaration => new { declaration.TenantId, declaration.EmployeeId, declaration.FinancialYear })
-                .HasDatabaseName("UX_TaxDeclaration_TenantId_Employee_Year")
+            entity.HasIndex(declaration => new { declaration.EmployeeId, declaration.FinancialYear })
+                .HasDatabaseName("UX_TaxDeclaration_Employee_Year")
                 .IsUnique()
                 .HasFilter("[IsDeleted] = 0");
             entity.Ignore(declaration => declaration.Items);
@@ -127,9 +123,9 @@ internal sealed class PayrollModel : IModuleModel
             entity.Property(run => run.EmployerCost).HasPrecision(18, 2);
             entity.Property(run => run.PaymentReference).HasMaxLength(100);
             entity.Property(run => run.Notes).HasMaxLength(1000);
-            entity.HasIndex(run => new { run.TenantId, run.Period }).HasDatabaseName("IX_PayrollRun_TenantId_Period");
+            entity.HasIndex(run => run.Period).HasDatabaseName("IX_PayrollRun_Period");
             entity.Property(run => run.Kind).HasConversion<byte>();
-            entity.HasIndex(run => new { run.TenantId, run.SourceId }).HasDatabaseName("IX_PayrollRun_TenantId_Source");
+            entity.HasIndex(run => run.SourceId).HasDatabaseName("IX_PayrollRun_Source");
             entity.Ignore(run => run.IsLocked);
             entity.Ignore(run => run.DomainEvents);
         });
@@ -157,8 +153,8 @@ internal sealed class PayrollModel : IModuleModel
             entity.Property(item => item.StateCode).HasMaxLength(16);
             entity.Property(item => item.HoldReason).HasMaxLength(300);
             entity.HasOne<PayrollRun>().WithMany().HasForeignKey(item => item.RunId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(item => new { item.TenantId, item.RunId, item.EmployeeId }).HasDatabaseName("IX_PayrollRunItem_TenantId_Run_Employee");
-            entity.HasIndex(item => new { item.TenantId, item.EmployeeId }).HasDatabaseName("IX_PayrollRunItem_TenantId_Employee");
+            entity.HasIndex(item => new { item.RunId, item.EmployeeId }).HasDatabaseName("IX_PayrollRunItem_Run_Employee");
+            entity.HasIndex(item => item.EmployeeId).HasDatabaseName("IX_PayrollRunItem_Employee");
             entity.Ignore(item => item.Lines);
             entity.Ignore(item => item.Rules);
             entity.Ignore(item => item.Issues);
@@ -177,8 +173,8 @@ internal sealed class PayrollModel : IModuleModel
             entity.Property(payslip => payslip.Net).HasPrecision(18, 2);
             entity.Property(payslip => payslip.DocumentJson).IsRequired();
             entity.HasOne<PayrollRun>().WithMany().HasForeignKey(payslip => payslip.RunId).OnDelete(DeleteBehavior.Restrict);
-            entity.HasIndex(payslip => new { payslip.TenantId, payslip.EmployeeId, payslip.Period }).HasDatabaseName("IX_Payslip_TenantId_Employee_Period");
-            entity.HasIndex(payslip => new { payslip.TenantId, payslip.RunId }).HasDatabaseName("IX_Payslip_TenantId_Run");
+            entity.HasIndex(payslip => new { payslip.EmployeeId, payslip.Period }).HasDatabaseName("IX_Payslip_Employee_Period");
+            entity.HasIndex(payslip => payslip.RunId).HasDatabaseName("IX_Payslip_Run");
             entity.Ignore(payslip => payslip.DomainEvents);
         });
     }

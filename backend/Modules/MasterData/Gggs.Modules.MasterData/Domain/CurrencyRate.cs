@@ -9,7 +9,7 @@ namespace Gggs.Modules.MasterData.Domain;
 /// (USD → INR 84.50 for November 2026), entered by the organisation's finance team. Sales totals
 /// and booking reconciliation convert with the rate of the booking's month.
 /// </summary>
-public sealed class CurrencyRate : TenantAggregateRoot
+public sealed class CurrencyRate : AuditedAggregateRoot
 {
     private CurrencyRate()
     {

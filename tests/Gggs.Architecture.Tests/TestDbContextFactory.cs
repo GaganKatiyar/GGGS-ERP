@@ -1,4 +1,3 @@
-using Gggs.BuildingBlocks.MultiTenancy;
 using Gggs.Composition;
 using Gggs.Data;
 using Microsoft.EntityFrameworkCore;
@@ -18,9 +17,6 @@ internal static class TestDbContextFactory
             .UseSqlServer("Server=model-inspection-only;Database=none", DataExtensions.ConfigureSqlServer)
             .Options;
 
-        var tenantContext = new TenantContext();
-        tenantContext.SetTenant(Guid.Parse("11111111-1111-1111-1111-111111111111"));
-
-        return new AppDbContext(options, tenantContext, new ModelAssemblies(ModuleCatalog.ModelAssemblies));
+        return new AppDbContext(options, new ModelAssemblies(ModuleCatalog.ModelAssemblies));
     }
 }

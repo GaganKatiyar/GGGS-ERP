@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using Gggs.BuildingBlocks.Application;
-using Gggs.BuildingBlocks.MultiTenancy;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Platform.Domain.Audit;
@@ -16,18 +15,14 @@ namespace Gggs.Api.IntegrationTests;
 /// <c>/api/v1/audit/logs</c> over HTTP, with the real query filter and authorization pipeline in
 /// place.
 /// <para>
-/// Rows are seeded directly through a platform-scoped context rather than by driving a real message
-/// through a broker: no broker runs in this suite (see <c>Gggs.Platform.Worker</c>'s own remarks on
-/// why), so this exercises everything downstream of the consumer - which is also everything a tenant
-/// admin's request actually touches.
+/// Rows are written directly, as <c>AuditEntryConsumer</c> writes them, rather than by driving a real
+/// change through the outbox: this exercises everything downstream of the consumer, which is also
+/// everything an administrator's request touches.
 /// </para>
 /// </summary>
 [Collection(nameof(ApiCollection))]
 public sealed class AuditEndpointTests(PeopleOsApiFactory factory)
 {
-    private static readonly Guid OtherTenantId = Guid.Parse("99999999-9999-9999-9999-999999999999");
-    private static Guid TenantId => PeopleOsApiFactory.SeededTenantId;
-
     [Fact]
     public async Task ListingLogs_WithoutCredentials_IsRefused()
     {
@@ -43,7 +38,7 @@ public sealed class AuditEndpointTests(PeopleOsApiFactory factory)
     [Fact]
     public async Task ListingLogs_WithoutTheAuditPermission_IsRefused()
     {
-        using HttpClient client = factory.CreateClientFor(TenantId, Permissions.Admin.SettingView);
+        using HttpClient client = factory.CreateClientFor(Permissions.Admin.SettingView);
 
         HttpResponseMessage response = await client.GetAsync(
             "/api/v1/audit/logs",
@@ -53,13 +48,12 @@ public sealed class AuditEndpointTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
-    public async Task ListingLogs_ReturnsOnlyTheCallersTenant()
+    public async Task ListingLogs_ReturnsTheRecordedChange()
     {
         string entityId = $"probe-{Guid.CreateVersion7():N}";
-        await SeedAsync(TenantId, entityId, "Created", newValuesJson: "{\"Code\":\"AUD-1\"}");
-        await SeedAsync(OtherTenantId, entityId, "Created", newValuesJson: "{\"Code\":\"OTHER\"}");
+        await SeedAsync(entityId, "Created", newValuesJson: "{\"Code\":\"AUD-1\"}");
 
-        using HttpClient client = factory.CreateClientFor(TenantId, Permissions.Audit.LogView);
+        using HttpClient client = factory.CreateClientFor(Permissions.Audit.LogView);
 
         PagedResult<AuditLogItem>? page = await client.GetFromJsonAsync<PagedResult<AuditLogItem>>(
             $"/api/v1/audit/logs?entityId={entityId}",
@@ -75,11 +69,11 @@ public sealed class AuditEndpointTests(PeopleOsApiFactory factory)
     public async Task ListingLogs_FiltersByEntityTypeAndAction()
     {
         string entityId = $"probe-{Guid.CreateVersion7():N}";
-        await SeedAsync(TenantId, entityId, "Created", entityType: "Company");
-        await SeedAsync(TenantId, entityId, "Modified", entityType: "Company");
-        await SeedAsync(TenantId, entityId, "Created", entityType: "Department");
+        await SeedAsync(entityId, "Created", entityType: "Company");
+        await SeedAsync(entityId, "Modified", entityType: "Company");
+        await SeedAsync(entityId, "Created", entityType: "Department");
 
-        using HttpClient client = factory.CreateClientFor(TenantId, Permissions.Audit.LogView);
+        using HttpClient client = factory.CreateClientFor(Permissions.Audit.LogView);
 
         PagedResult<AuditLogItem>? page = await client.GetFromJsonAsync<PagedResult<AuditLogItem>>(
             $"/api/v1/audit/logs?entityId={entityId}&entityType=Company&action=Modified",
@@ -91,39 +85,16 @@ public sealed class AuditEndpointTests(PeopleOsApiFactory factory)
         item.Action.ShouldBe("Modified");
     }
 
-    [Fact]
-    public async Task GettingOneLog_FromAnotherTenant_ReturnsNotFoundRatherThanTheRow()
-    {
-        Guid otherTenantsLogId = await SeedAsync(OtherTenantId, $"probe-{Guid.CreateVersion7():N}", "Created");
-
-        using HttpClient client = factory.CreateClientFor(TenantId, Permissions.Audit.LogView);
-
-        HttpResponseMessage response = await client.GetAsync(
-            $"/api/v1/audit/logs/{otherTenantsLogId}",
-            TestContext.Current.CancellationToken);
-
-        // Not 403: existence itself is not something a caller in another tenant learns.
-        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-    }
-
     private async Task<Guid> SeedAsync(
-        Guid tenantId,
         string entityId,
         string action,
         string entityType = "Company",
         string? newValuesJson = "{}")
     {
         using IServiceScope scope = factory.Services.CreateScope();
-
-        // Written inside the row's own tenant, exactly as AuditEntryConsumer writes it. Platform
-        // scope cannot insert here: the audit log is RLS-protected, and its block predicate refuses
-        // a row whose tenant is not the session's.
-        scope.ServiceProvider.GetRequiredService<TenantContext>().SetTenant(tenantId);
-
         AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         AuditLog auditLog = AuditLog.Record(
-            tenantId,
             Guid.CreateVersion7(),
             DateTime.UtcNow,
             userId: Guid.CreateVersion7(),

@@ -146,7 +146,7 @@ public sealed record BookingSetup(
 /// billed. Sales saves and submits it; an approver completes the set-up and approves it, which
 /// creates the customer and project. Approved bookings are locked - a change is a new booking.
 /// </summary>
-public sealed class SalesBooking : TenantAggregateRoot
+public sealed class SalesBooking : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -626,7 +626,7 @@ public sealed class SalesBooking : TenantAggregateRoot
 }
 
 /// <summary>A file attached to a booking: a signed contract of a given type, or a document for delivery.</summary>
-public sealed class BookingAttachment : TenantAggregateRoot
+public sealed class BookingAttachment : AuditedAggregateRoot
 {
     private BookingAttachment()
     {

@@ -219,8 +219,8 @@ public sealed class ClientContractTests(PeopleOsApiFactory factory)
 
         int first = 0;
         int second = 0;
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => first = (await services.GetRequiredService<ContractService>().SweepAsync(Ct)).Reminded);
-        await factory.RunAsWorkerAsync(PeopleOsApiFactory.SeededTenantId, async services => second = (await services.GetRequiredService<ContractService>().SweepAsync(Ct)).Reminded);
+        await factory.RunAsWorkerAsync(async services => first = (await services.GetRequiredService<ContractService>().SweepAsync(Ct)).Reminded);
+        await factory.RunAsWorkerAsync(async services => second = (await services.GetRequiredService<ContractService>().SweepAsync(Ct)).Reminded);
 
         first.ShouldBeGreaterThanOrEqualTo(1);
         second.ShouldBe(0, "a reminder goes out once per renewal date");

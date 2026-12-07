@@ -22,7 +22,6 @@ public sealed class AiModule : IModule
 
     public void AddBackgroundServices(IServiceCollection services, ModuleContext context)
     {
-        services.AddScoped<AiRetentionSweep>();
         services.AddScoped<AiRetentionJob>();
         services.AddHostedService<AiJobRegistration>();
     }
@@ -56,23 +55,16 @@ public sealed class AiModule : IModule
     }
 }
 
-/// <summary>Fans the daily conversation purge out to every tenant.</summary>
-[PlatformJob("AI retention sweep: fans out one retention clean-up per active tenant.")]
-internal sealed class AiRetentionSweep(ITenantFanOutScheduler fanOut)
+internal sealed class AiRetentionJob(AiService ai, ILogger<AiRetentionJob> logger)
 {
     public const string RecurringJobName = "ai-conversation-retention";
 
-    public Task RunAsync() => fanOut.FanOutAsync<AiRetentionJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-internal sealed class AiRetentionJob(AiService ai, ILogger<AiRetentionJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int purged = await ai.PurgeAsync(CancellationToken.None);
         if (purged > 0)
         {
-            logger.LogInformation("AI retention for tenant {TenantId}: {Purged} conversation(s) deleted.", tenantId, purged);
+            logger.LogInformation("AI retention: {Purged} conversation(s) deleted.", purged);
         }
     }
 }
@@ -81,7 +73,7 @@ internal sealed class AiJobRegistration(IRecurringJobManager recurringJobs) : IH
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<AiRetentionSweep>(AiRetentionSweep.RecurringJobName, sweep => sweep.RunAsync(), "40 2 * * *");
+        recurringJobs.AddOrUpdate<AiRetentionJob>(AiRetentionJob.RecurringJobName, job => job.RunAsync(), "40 2 * * *");
         return Task.CompletedTask;
     }
 

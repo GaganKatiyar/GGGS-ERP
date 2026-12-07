@@ -6,7 +6,7 @@ namespace Gggs.Modules.Payroll.Domain;
 public sealed record ComponentSeed(string Code, ComponentDefinition Definition, bool IsSystem);
 
 /// <summary>
-/// The components and structure a tenant starts with: a conventional Indian CTC (basic at 40%, HRA at
+/// The components and structure an organisation starts with: a conventional Indian CTC (basic at 40%, HRA at
 /// half of basic, a special allowance balancing the rest), the statutory lines payroll fills in, and
 /// the input components other modules pay through. All of it is editable except what payroll relies on.
 /// </summary>

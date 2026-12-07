@@ -38,7 +38,7 @@ public sealed record BillingRequestLine(
 /// invoice. The billing approver approves, returns or rejects it; accounts then invoice exactly what was approved.
 /// One live request per milestone: a rejected one can be raised again as a new request.
 /// </summary>
-public sealed class BillingRequest : TenantAggregateRoot
+public sealed class BillingRequest : AuditedAggregateRoot
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -390,7 +390,7 @@ public sealed record TimeBilling(IReadOnlyList<BillingRequestLine> Lines, IReadO
 /// Accumulated hours: work beyond what was billed, banked per person per project, and taken out when a later month
 /// adds them to its bill. Each row belongs to the billing request that moved the hours, and goes if it is sent back.
 /// </summary>
-public sealed class AccumulatedHours : TenantAggregateRoot
+public sealed class AccumulatedHours : AuditedAggregateRoot
 {
     private AccumulatedHours()
     {
@@ -423,7 +423,7 @@ public sealed class AccumulatedHours : TenantAggregateRoot
 }
 
 /// <summary>A support document for a billing milestone: the customer-approved timesheet, or a screenshot of it.</summary>
-public sealed class BillingAttachment : TenantAggregateRoot
+public sealed class BillingAttachment : AuditedAggregateRoot
 {
     private BillingAttachment()
     {

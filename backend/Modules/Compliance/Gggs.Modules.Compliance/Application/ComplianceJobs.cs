@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Gggs.BuildingBlocks.Jobs;
 using Gggs.BuildingBlocks.Messaging;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.Data;
 using Gggs.Modules.Compliance.Contracts;
 using Gggs.Modules.Compliance.Domain;
@@ -14,11 +14,11 @@ namespace Gggs.Modules.Compliance.Application;
 
 /// <summary>
 /// Seeds India's statutory rules (as published version 1) and the usual filing obligations into a
-/// tenant. Codes already present are left alone, so it can run again safely.
+/// the organisation. Codes already present are left alone, so it can run again safely.
 /// </summary>
-public sealed class ComplianceSeeder(AppDbContext dbContext, ITenantClock clock, TimeProvider timeProvider)
+public sealed class ComplianceSeeder(AppDbContext dbContext, IOrganisationClock clock, TimeProvider timeProvider)
 {
-    public async Task<int> SeedCurrentTenantAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
         HashSet<string> rules = [.. await dbContext.StatutoryRules
             .IgnoreQueryFilters([Gggs.BuildingBlocks.Persistence.QueryFilters.SoftDelete])
@@ -53,31 +53,24 @@ public sealed class ComplianceSeeder(AppDbContext dbContext, ITenantClock clock,
     }
 }
 
-internal sealed class SeedComplianceOnTenantProvisioned(ComplianceSeeder seeder) : IIntegrationEventConsumer<TenantProvisionedIntegrationEvent>
+internal sealed class SeedComplianceOnInstallation(ComplianceSeeder seeder) : IInstallationSeeder
 {
-    public Task HandleAsync(TenantProvisionedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
-        => seeder.SeedCurrentTenantAsync(cancellationToken);
+    public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
+        => seeder.SeedDefaultsAsync(cancellationToken);
 }
 
-/// <summary>Fans the daily compliance sweep out to every tenant.</summary>
-[PlatformJob("Compliance sweep: fans out one compliance check per active tenant.")]
-internal sealed class ComplianceSweep(ITenantFanOutScheduler fanOut)
+/// <summary>Generates the coming filings and sends the day's reminders for one organisation.</summary>
+internal sealed class ComplianceSweepJob(ComplianceCalendar calendar, ILogger<ComplianceSweepJob> logger)
 {
     public const string RecurringJobName = "compliance-sweep";
 
-    public Task RunAsync() => fanOut.FanOutAsync<ComplianceSweepJob>((job, tenantId) => job.RunAsync(tenantId));
-}
-
-/// <summary>Generates the coming filings and sends the day's reminders for one tenant.</summary>
-internal sealed class ComplianceSweepJob(ComplianceCalendar calendar, ILogger<ComplianceSweepJob> logger)
-{
-    public async Task RunAsync(Guid tenantId)
+    public async Task RunAsync()
     {
         int generated = await calendar.GenerateAsync(CancellationToken.None);
         int reminded = await calendar.RemindAsync(CancellationToken.None);
         if (generated + reminded > 0)
         {
-            logger.LogInformation("Compliance sweep for tenant {TenantId}: {Generated} filing(s) generated, {Reminded} reminder(s) sent.", tenantId, generated, reminded);
+            logger.LogInformation("Compliance sweep: {Generated} filing(s) generated, {Reminded} reminder(s) sent.", generated, reminded);
         }
     }
 }
@@ -86,7 +79,7 @@ internal sealed class ComplianceJobRegistration(IRecurringJobManager recurringJo
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<ComplianceSweep>(ComplianceSweep.RecurringJobName, sweep => sweep.RunAsync(), "15 3 * * *");
+        recurringJobs.AddOrUpdate<ComplianceSweepJob>(ComplianceSweepJob.RecurringJobName, job => job.RunAsync(), "15 3 * * *");
         return Task.CompletedTask;
     }
 

@@ -6,10 +6,10 @@ namespace Gggs.Modules.Separation.Domain;
 
 /// <summary>
 /// The organisation's separation rules: notice periods, what may happen during notice, when a
-/// settlement is due and when long absence is treated as absconding. One per tenant, created with
+/// settlement is due and when long absence is treated as absconding. One per organisation, created with
 /// sensible Indian defaults the first time it is read.
 /// </summary>
-public sealed class SeparationPolicy : TenantAggregateRoot
+public sealed class SeparationPolicy : AuditedAggregateRoot
 {
     private SeparationPolicy()
     {
@@ -177,7 +177,7 @@ public sealed class SeparationPolicy : TenantAggregateRoot
 /// A notice period for a slice of the workforce: a level, an employment type, or people on
 /// probation. The most specific rule that matches an employee wins.
 /// </summary>
-public sealed class NoticeRule : TenantAggregateRoot
+public sealed class NoticeRule : AuditedAggregateRoot
 {
     private NoticeRule()
     {
@@ -223,7 +223,7 @@ public sealed class NoticeRule : TenantAggregateRoot
 }
 
 /// <summary>One step in a case's history, shown as its timeline.</summary>
-public sealed class CaseEvent : TenantAggregateRoot
+public sealed class CaseEvent : AuditedAggregateRoot
 {
     private CaseEvent()
     {

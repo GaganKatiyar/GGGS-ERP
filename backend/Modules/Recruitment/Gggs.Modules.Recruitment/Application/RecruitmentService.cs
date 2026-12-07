@@ -1,7 +1,7 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
-using Gggs.BuildingBlocks.MultiTenancy;
+using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
@@ -105,7 +105,7 @@ public sealed record RecruitmentAnalytics(
     IReadOnlyList<RecruiterRow> Recruiters);
 
 /// <summary>
-/// Requisitions, job postings, agencies, the tenant's recruitment rules and hiring analytics (spec §12).
+/// Requisitions, job postings, agencies, the organisation's recruitment rules and hiring analytics (spec §12).
 /// A requisition is opened from an approved manpower request or by a recruiter directly.
 /// </summary>
 internal sealed class RecruitmentService(
@@ -113,7 +113,7 @@ internal sealed class RecruitmentService(
     RecruitmentAccess access,
     IEmployeeDirectory employees,
     IOrgStructure organization,
-    ITenantClock clock)
+    IOrganisationClock clock)
 {
     // ----- Requisitions -------------------------------------------------------------------------
 
@@ -497,7 +497,7 @@ internal static class RecruitmentNumbers
 }
 
 /// <summary>
-/// Who sees which requisitions: everyone with tenant scope; otherwise the requisitions whose hiring
+/// Who sees which requisitions: everyone with organisation-wide scope; otherwise the requisitions whose hiring
 /// manager or recruiter is in the caller's scope, or is the caller.
 /// </summary>
 internal sealed class RecruitmentAccess(AppDbContext dbContext, IEmployeeDirectory employees, IPermissionProvider permissions, ICurrentUser currentUser)

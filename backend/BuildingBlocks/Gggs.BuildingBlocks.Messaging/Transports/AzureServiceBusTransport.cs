@@ -107,7 +107,6 @@ public sealed class AzureServiceBusTransport(
 
     private static void ApplyHeaders(IDictionary<string, object> properties, MessageEnvelope envelope)
     {
-        properties[MessageHeaders.TenantId] = envelope.TenantId.ToString();
         properties[MessageHeaders.MessageType] = envelope.MessageType;
         properties[MessageHeaders.SchemaVersion] = envelope.SchemaVersion;
         properties[MessageHeaders.OccurredDate] = envelope.OccurredDate.ToString("O", CultureInfo.InvariantCulture);
@@ -130,20 +129,9 @@ public sealed class AzureServiceBusTransport(
 
     private static MessageEnvelope ToEnvelope(ServiceBusReceivedMessage message)
     {
-        string? tenantHeader = message.ApplicationProperties
-            .GetValueOrDefault(MessageHeaders.TenantId)?.ToString();
-
-        if (!Guid.TryParse(tenantHeader, out Guid tenantId) || tenantId == Guid.Empty)
-        {
-            // Refusing beats guessing: a message with no tenant could be applied to the wrong one.
-            throw new InvalidOperationException(
-                $"Message {message.MessageId} carries no usable tenant header and cannot be processed.");
-        }
-
         return new MessageEnvelope
         {
             MessageId = Guid.TryParse(message.MessageId, out Guid id) ? id : Guid.CreateVersion7(),
-            TenantId = tenantId,
             MessageType = message.Subject,
             SchemaVersion = Convert.ToInt32(
                 message.ApplicationProperties.GetValueOrDefault(MessageHeaders.SchemaVersion) ?? 1,

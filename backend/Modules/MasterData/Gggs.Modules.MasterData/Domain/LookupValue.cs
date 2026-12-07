@@ -4,16 +4,16 @@ using Gggs.BuildingBlocks.Domain.Primitives;
 namespace Gggs.Modules.MasterData.Domain;
 
 /// <summary>
-/// One entry in one of a tenant's lookup lists - "IN / India" in <c>country</c>, "HYB / Hybrid" in
+/// One entry in one of an organisation's lookup lists - "IN / India" in <c>country</c>, "HYB / Hybrid" in
 /// <c>work-mode</c>.
 /// <para>
 /// The code is what other records store and never changes once created; the label, order and
-/// active flag are the tenant's to edit. Values seeded with the tenant are marked
+/// active flag are the organisation's to edit. Values seeded with the organisation are marked
 /// <see cref="IsSystem"/> and can be deactivated but not deleted, because other modules may already
 /// hold their codes.
 /// </para>
 /// </summary>
-public sealed class LookupValue : TenantAggregateRoot
+public sealed class LookupValue : AuditedAggregateRoot
 {
     private LookupValue()
     {
