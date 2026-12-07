@@ -72,6 +72,7 @@ public static class JobsExtensions
             options.ShutdownTimeout = TimeSpan.FromSeconds(30);
         });
 
+        services.AddHostedService<RetiredRecurringJobs>();
         return services;
     }
 }

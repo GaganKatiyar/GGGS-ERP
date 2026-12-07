@@ -174,6 +174,25 @@ internal sealed class JobHealthReporter(PlatformCatalogDbContext catalog, IOrgan
     public async Task RunAsync()
     {
         Guid customerId = (await organisation.GetAsync()).CustomerId;
+
+        // The start-up report and the scheduled one can run at the same moment. When both find no row,
+        // the second insert loses on the key: it then updates the row the first one wrote.
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await WriteAsync(customerId);
+                return;
+            }
+            catch (DbUpdateException) when (attempt == 1)
+            {
+                catalog.ChangeTracker.Clear();
+            }
+        }
+    }
+
+    private async Task WriteAsync(Guid customerId)
+    {
         JobHealthRow? row = await catalog.JobHealth.FirstOrDefaultAsync(health => health.CustomerId == customerId);
         if (row is null)
         {

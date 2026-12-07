@@ -35,9 +35,11 @@ seconds, every check passed.
    `.local/files/`, then delete the empty `t-…` folder. The migration already took the `t-…/` prefix
    off the stored keys.
 
-7. **Background jobs:** in the Hangfire dashboard (or `HangFire` tables), delete the queued and
-   scheduled jobs that name the removed `…Sweep` classes or take a tenant id; the worker re-registers
-   its recurring jobs when it starts.
+7. **Background jobs:** nothing to do by hand. The worker re-registers its recurring jobs when it
+   starts and removes the retired ones (`RetiredRecurringJobs`, for example `timesheet-reminders`).
+   Jobs queued before the cutover with the old signature fail once and show as "Unknown job" in
+   failed jobs; delete them from the dashboard when convenient. (Rehearsed on copies of both
+   databases on 2026-12-07: the worker reported health and usage under GGGS's id within a minute.)
 
 8. **Settings, then start:** both hosts need `Gggs:Installation:CustomerCode = gggs` (already in the
    development settings) and NaBPlatform must have a customer with that code. Start the worker, then
