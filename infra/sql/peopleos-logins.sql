@@ -5,8 +5,8 @@
 --               running apps.
 --   gggs_app    the HR API and worker. Read/write only, NOT an owner, so it cannot change the schema.
 --
--- The HR app's access to the platform database (NaBPlatform) is a third login, gggs_tenant, created by
--- scripts/nabplatform-logins.sql in the GGGS-ERP-PLATFORM repository.
+-- The HR app's access to the platform database (the GGGS database) is a third login, gggs_tenant, created by
+-- scripts/gggs-logins.sql in the GGGS-ERP-PLATFORM repository.
 --
 -- Run as a sysadmin, for example:
 --   sqlcmd -S localhost -E -I -i infra/sql/peopleos-logins.sql -v Database=peopleos AdminPassword="..." AppPassword="..."

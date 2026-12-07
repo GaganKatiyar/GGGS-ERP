@@ -38,7 +38,7 @@
     The customer's first administrator, who is emailed an invitation.
 
 .PARAMETER PlatformConnectionString
-    The connection to NaBPlatform for the gggs_tenant login (docs/nabplatform-contract.md).
+    The connection to the GGGS database for the gggs_tenant login (docs/gggs-database-contract.md).
 
 .PARAMETER TlsCertificateThumbprint
     The certificate for the https binding. Without it the site gets an http binding only, which is

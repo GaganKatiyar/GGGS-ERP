@@ -64,7 +64,7 @@ Licensing to check in Phase 0: MediatR, AutoMapper and MassTransit v9+ now need 
 
 ## 3. Multi-tenant architecture
 
-> **Now ([ADR-14](../adr/0014-single-tenant-installations.md), 2026-12-06):** One installation per customer: its own IIS site, worker service, SQL database and file root. There is no `TenantId`, no tenant context and no row-level security. The installation knows its customer by `Gggs:Installation:CustomerCode` and reads its licence (status, plan, modules, seat limit) from the platform register, NaBPlatform. A new installation is set up with `Gggs.Worker --init <administrator email>`, which runs every module's `IInstallationSeeder`. What follows is the earlier multi-tenant design, kept for history.
+> **Now ([ADR-14](../adr/0014-single-tenant-installations.md), 2026-12-06):** One installation per customer: its own IIS site, worker service, SQL database and file root. There is no `TenantId`, no tenant context and no row-level security. The installation knows its customer by `Gggs:Installation:CustomerCode` and reads its licence (status, plan, modules, seat limit) from the platform register, the GGGS database. A new installation is set up with `Gggs.Worker --init <administrator email>`, which runs every module's `IInstallationSeeder`. What follows is the earlier multi-tenant design, kept for history.
 
 ### 3.1 Comparison
 

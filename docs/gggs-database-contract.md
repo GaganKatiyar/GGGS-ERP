@@ -1,15 +1,19 @@
-# NaBPlatform contract, v2 (shared by GGGS-ERP-PLATFORM and GGGS-ERP)
+# GGGS database contract, v2 (shared by GGGS-ERP-PLATFORM and GGGS-ERP)
 
-NaBPlatform is the platform console's database: the **register** of customers and their licences.
+The GGGS database is the platform console's database: the **register** of customers and their licences.
 Each customer has its own HR installation (ADR-0014): one IIS site, one worker service, one HR
-database. Every installation reads NaBPlatform directly with its own connection string
+database. Every installation reads the GGGS database directly with its own connection string
 (`ConnectionStrings:PlatformDb`) and knows which customer it is from its settings
 (`Gggs:Installation:CustomerCode`). The platform app never connects to an HR database.
+
+The same database also holds the company website's content and enquiries (`web` schema), written by
+the console and by the public website API (`Gggs.WebsiteApi`, login `gggs_website`). They are not
+part of this contract: the HR application has no grants on them.
 
 A change to anything below needs a matching change in **both** repos, released together. The same
 file is kept in both repos; edit both.
 
-NaBPlatform keeps many customers, so its tables keep their customer column. For history it is still
+The GGGS database keeps many customers, so its tables keep their customer column. For history it is still
 named `TenantId`; in the HR code it is mapped to `CustomerId`.
 
 ## What changed from v1
@@ -41,12 +45,12 @@ named `TenantId`; in the HR code it is mapped to `CustomerId`.
 
 | Login | Database | Can do | Used by |
 |---|---|---|---|
-| `gggs_admin` | NaBPlatform and the HR databases | owner (`db_owner`) | platform console server, migrations, DevSeed, support |
-| `gggs_tenant` | NaBPlatform only | `SELECT` on `platform.Tenant`, `Plan`, `Subscription`, `ProvisioningRequest`; `UPDATE (Status, Result, CompletedDate)` on `platform.ProvisioningRequest`; `SELECT, INSERT, UPDATE, DELETE` on schema `hr` | HR API and worker of every installation (`ConnectionStrings:PlatformDb`) |
+| `gggs_admin` | the GGGS database and the HR databases | owner (`db_owner`) | platform console server, migrations, DevSeed, support |
+| `gggs_tenant` | the GGGS database only | `SELECT` on `platform.Tenant`, `Plan`, `Subscription`, `ProvisioningRequest`; `UPDATE (Status, Result, CompletedDate)` on `platform.ProvisioningRequest`; `SELECT, INSERT, UPDATE, DELETE` on schema `hr` | HR API and worker of every installation (`ConnectionStrings:PlatformDb`) |
 | `gggs_app` (or `{code}_app`) | one HR database only | `db_datareader`, `db_datawriter`; never owner | that installation's HR API and worker (`ConnectionStrings:AppDb`) |
 
 `gggs_tenant` is granted table by table, so a new platform table stays invisible to the HR app until it
-is added to this contract and to `scripts/nabplatform-logins.sql` (GGGS-ERP-PLATFORM). An HR
+is added to this contract and to `scripts/gggs-logins.sql` (GGGS-ERP-PLATFORM). An HR
 database's logins are created by `infra/sql/peopleos-logins.sql` (GGGS-ERP). Both scripts are safe to
 re-run and never change an existing password.
 
@@ -85,5 +89,5 @@ re-run and never change an existing password.
 An installation reads its customer, the live subscription and the plan by its customer code, and
 caches the result for five minutes, so a suspension or a module switched on or off in the console takes
 effect within that time without any message. Each successful read is kept in the installation's own
-database (`platform.LicenceCopy`); while NaBPlatform cannot be reached, the site runs on that copy.
+database (`platform.LicenceCopy`); while the GGGS database cannot be reached, the site runs on that copy.
 A customer with no live subscription has no modules enabled.

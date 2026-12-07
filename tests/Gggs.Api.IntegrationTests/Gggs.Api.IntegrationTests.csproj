@@ -15,8 +15,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- NaBPlatform's tables, generated from the platform repository's migrations (docs/nabplatform-contract.md). -->
-    <None Include="nabplatform-schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the GGGS database's tables, generated from the platform repository's migrations (docs/gggs-database-contract.md). -->
+    <None Include="gggs-database-schema.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

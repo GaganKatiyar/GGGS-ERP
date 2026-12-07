@@ -6,14 +6,14 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Gggs.Modules.Platform.Infrastructure;
 
 /// <summary>
-/// The platform console's database, NaBPlatform: the register of customers and their licences, as
+/// The GGGS database (GGGS_Dev, GGGS_Stage, GGGS_Prod), the platform console's: the register of customers and their licences, as
 /// this installation sees it.
 /// <para>
 /// The platform console (repository GGGS-ERP-PLATFORM) owns this database and its schema. An
 /// installation reads only its own customer's row, plan and subscription (by the customer code in its
 /// settings), carries out the console's requests for that customer, and reports its usage and job
 /// health back into the <c>hr</c> schema. Nothing here has migrations in this repository: the shape is
-/// the contract in docs/nabplatform-contract.md, kept identical in both repos.
+/// the contract in docs/gggs-database-contract.md, kept identical in both repos.
 /// </para>
 /// <para>
 /// The register still keeps every customer, so its tables keep their customer column, named

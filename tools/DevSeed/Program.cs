@@ -28,7 +28,7 @@ using Microsoft.Extensions.Logging;
 //
 // The customer code is this installation's in the platform register (Gggs:Installation:CustomerCode):
 // gggs by default, demo001 with --demo. A customer missing from the register is added to it, on the
-// Enterprise plan, so the seed runs on a fresh NaBPlatform too.
+// Enterprise plan, so the seed runs on a fresh GGGS database too.
 //
 // --demo builds the customer demonstration organisation (Demo Technologies Pvt. Ltd.) with a larger
 // workforce, attendance, persona accounts and the DEMO ENVIRONMENT banner, in its own database
@@ -70,12 +70,12 @@ if (demo && !customerCode.StartsWith("demo", StringComparison.Ordinal))
 }
 
 // Seeding migrates the database and may add the customer to the register, so it runs as the owner login
-// on both (infra/sql/peopleos-logins.sql, GGGS-ERP-PLATFORM scripts/nabplatform-logins.sql).
+// on both (infra/sql/peopleos-logins.sql, GGGS-ERP-PLATFORM scripts/gggs-logins.sql).
 string connectionString = Environment.GetEnvironmentVariable("GGGS_APP_DB")
     ?? "Server=localhost;Database=peopleos;User ID=gggs_admin;Password=user149;TrustServerCertificate=True;Encrypt=False";
 
 string platformConnectionString = Environment.GetEnvironmentVariable("GGGS_PLATFORM_DB")
-    ?? "Server=localhost;Database=NaBPlatform;User ID=gggs_admin;Password=user149;TrustServerCertificate=True;Encrypt=False";
+    ?? "Server=localhost;Database=GGGS_Dev;User ID=gggs_admin;Password=user149;TrustServerCertificate=True;Encrypt=False";
 
 Console.WriteLine($"Customer: {customerCode}");
 Console.WriteLine($"Database: {WithoutPassword(connectionString)}");

@@ -6,7 +6,7 @@ namespace Gggs.BuildingBlocks.Installation;
  * Every customer has its own site, worker and database, so there is exactly one organisation per
  * process: nothing is filtered by organisation and nothing needs to know which one it is serving.
  * What an installation does need is its customer's profile (name, time zone, currency) and licence
- * (status, modules, seats). Both are kept by GGGS in the platform console's register (NaBPlatform)
+ * (status, modules, seats). Both are kept by GGGS in the platform console's register (the GGGS database)
  * and read here by the customer code in the installation's settings.
  */
 
@@ -34,7 +34,7 @@ public enum CustomerStatus
 /// <summary>The organisation this installation serves: its profile and its licence.</summary>
 public sealed record OrganisationInfo
 {
-    /// <summary>The customer's id in the register (NaBPlatform), used when reporting back to it.</summary>
+    /// <summary>The customer's id in the register (the GGGS database), used when reporting back to it.</summary>
     public required Guid CustomerId { get; init; }
 
     /// <summary>The customer code, for example <c>gggs</c>: the installation's key into the register.</summary>

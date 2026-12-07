@@ -17,7 +17,7 @@ public enum SubscriptionStatus
 
 /// <summary>
 /// What one customer is entitled to: their plan, its dates, and any agreed exceptions. Read from the
-/// platform console's register (NaBPlatform); only the console changes it.
+/// platform console's register (the GGGS database); only the console changes it.
 /// <para>
 /// Commercial terms are ours, not the
 /// customer's: an administrator must never be able to grant themselves a module through the same

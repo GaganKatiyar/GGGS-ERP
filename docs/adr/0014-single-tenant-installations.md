@@ -2,7 +2,10 @@
 
 - **Status:** Accepted (2026-12-06)
 - **Context:** [Architecture §3, §6.2, §8 and §9](../architecture/architecture.md),
-  [NaBPlatform contract v2](../nabplatform-contract.md)
+  [GGGS database contract v2](../gggs-database-contract.md)
+- **Note (2026-12-07):** NaBPlatform, the register named below, has since been merged with the
+  company website's data into one **GGGS database** per environment (GGGS_Dev, GGGS_Stage,
+  GGGS_Prod), with the same tables; installations point `ConnectionStrings:PlatformDb` at it.
 - **Supersedes:** [ADR-01](0001-tenancy-model.md) (pooled database, dedicated on demand)
 - **Amends:** [ADR-11](0011-deployment-profiles.md) (each profile now deploys one installation per customer)
 

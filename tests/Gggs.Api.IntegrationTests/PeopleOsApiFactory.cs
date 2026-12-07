@@ -86,8 +86,8 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
     public string ConnectionString { get; private set; } = string.Empty;
 
     /// <summary>
-    /// This run's copy of the platform console's database (NaBPlatform), the register holding the
-    /// customer, its plan and its subscription. Built from the contract script <c>nabplatform-schema.sql</c>.
+    /// This run's copy of the platform console's database (the GGGS database), the register holding the
+    /// customer, its plan and its subscription. Built from the contract script <c>gggs-database-schema.sql</c>.
     /// </summary>
     public string PlatformDatabaseName => $"{DatabaseName}_nab";
 
@@ -149,12 +149,12 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
     }
 
     /// <summary>
-    /// Creates NaBPlatform's tables from the contract script (generated from the platform repository's
+    /// Creates the GGGS database's tables from the contract script (generated from the platform repository's
     /// migrations), one batch at a time.
     /// </summary>
     private async Task CreatePlatformSchemaAsync()
     {
-        string script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "nabplatform-schema.sql"));
+        string script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "gggs-database-schema.sql"));
         await using var connection = new SqlConnection(PlatformConnectionString);
         await connection.OpenAsync();
         foreach (string batch in System.Text.RegularExpressions.Regex.Split(script, @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline))
@@ -505,7 +505,7 @@ public sealed class PeopleOsApiFactory : WebApplicationFactory<Program>, IAsyncL
         await using var context = new AppDbContext(options, new ModelAssemblies(ModuleCatalog.ModelAssemblies));
         await context.Database.MigrateAsync();
 
-        // The customer lives in the register (NaBPlatform), as every customer does; the installation's
+        // The customer lives in the register (the GGGS database), as every customer does; the installation's
         // own database holds only its data.
         await using var catalog = new PlatformCatalogDbContext(
             new DbContextOptionsBuilder<PlatformCatalogDbContext>().UseSqlServer(PlatformConnectionString).Options);
