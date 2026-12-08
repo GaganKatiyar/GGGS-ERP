@@ -10,7 +10,7 @@ namespace Gggs.Modules.Platform.Infrastructure;
 /// settings, its audit log, and the last licence read from the register.
 /// <para>
 /// The customer, plan and subscription are not here: they live in the platform console's database
-/// (the GGGS database), which the HR application reads through <see cref="PlatformCatalogDbContext"/>.
+/// (the GGGSPlatform database), which the HR application reads through <see cref="PlatformCatalogDbContext"/>.
 /// </para>
 /// </summary>
 internal sealed class PlatformModel : IModuleModel

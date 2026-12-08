@@ -162,12 +162,6 @@ CREATE TABLE [hr].[TenantAdministrator] (
     CONSTRAINT [PK_TenantAdministrator] PRIMARY KEY ([TenantId], [UserId])
 );
 
-CREATE TABLE [hr].[TenantSeedState] (
-    [TenantId] uniqueidentifier NOT NULL,
-    [SeededDate] datetime2(3) NOT NULL,
-    CONSTRAINT [PK_TenantSeedState] PRIMARY KEY ([TenantId])
-);
-
 CREATE TABLE [hr].[TenantUsage] (
     [Id] uniqueidentifier NOT NULL,
     [TenantId] uniqueidentifier NOT NULL,

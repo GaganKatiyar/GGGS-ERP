@@ -30,7 +30,7 @@ public sealed class LicenceCopy
 }
 
 /// <summary>
-/// Reads this installation's customer from the platform console's register (the GGGS database), by the
+/// Reads this installation's customer from the platform console's register (the GGGSPlatform database), by the
 /// customer code in its settings.
 /// <para>
 /// Every signed-in request checks the licence, so the result is cached for five minutes: a suspension

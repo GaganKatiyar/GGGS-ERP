@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- the GGGS database's tables, generated from the platform repository's migrations (docs/gggs-database-contract.md). -->
+    <!-- the GGGSPlatform database's tables, generated from the platform repository's migrations (docs/gggs-database-contract.md). -->
     <None Include="gggs-database-schema.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

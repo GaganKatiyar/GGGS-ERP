@@ -28,9 +28,9 @@ Everything else in the navigation is marked planned and stays hidden until its m
 
    | Login | Used by | Access |
    |---|---|---|
-   | `gggs_admin` | migrations, DevSeed, the platform console server | owner of `peopleos` and `GGGS_Dev` |
+   | `gggs_admin` | migrations, DevSeed, the platform console server | owner of `peopleos` and `GGGSPlatform_Dev` |
    | `gggs_app` | HR API and worker (`AppDb`) | read/write `peopleos`; row-level security stays on |
-   | `gggs_tenant` | HR API and worker (`PlatformDb`) | only the GGGS database tables in [the contract](../gggs-database-contract.md) |
+   | `gggs_tenant` | HR API and worker (`PlatformDb`) | only the GGGSPlatform database tables in [the contract](../gggs-database-contract.md) |
 
    Create them once the databases exist, as a sysadmin (passwords as in the `appsettings.Development.json`
    files and `AppDbContextFactory`):
@@ -38,7 +38,7 @@ Everything else in the navigation is marked planned and stays hidden until its m
    ```powershell
    sqlcmd -S localhost -E -I -i infra/sql/peopleos-logins.sql -v Database=peopleos AdminPassword="..." AppPassword="..."
    # and, in GGGS-ERP-PLATFORM:
-   sqlcmd -S localhost -E -I -i scripts/gggs-logins.sql -v Database=GGGS_Dev AdminPassword="..." TenantPassword="..." WebsitePassword="..."
+   sqlcmd -S localhost -E -I -i scripts/gggs-logins.sql -v Database=GGGSPlatform_Dev AdminPassword="..." TenantPassword="..." WebsitePassword="..."
    ```
 2. `npm ci` inside `frontend/`.
 3. `dotnet tool restore` inside `backend/` (for `dotnet ef`).
@@ -49,7 +49,7 @@ Everything else in the navigation is marked planned and stays hidden until its m
 # 1. Create/upgrade the database, set the installation up and give it a working administrator.
 #    Safe to re-run: it applies pending migrations and leaves an existing user alone. The
 #    customer code (default gggs) must match Gggs:Installation:CustomerCode in the hosts' settings;
-#    DevSeed adds it to the GGGS database if it is missing.
+#    DevSeed adds it to the GGGSPlatform database if it is missing.
 dotnet run --project tools/DevSeed -- admin@gggs.example "Passw0rd!2026"
 
 # 2. The API (terminal 1) - http://localhost:5100
@@ -83,25 +83,25 @@ another application already holds the port, run the API elsewhere with
 `ASPNETCORE_URLS=http://localhost:5199 dotnet run --project backend/Host/Gggs.Api --no-launch-profile`
 and point the two proxy entries at the same port (do not commit that change).
 
-## The platform console and the GGGS database
+## The platform console and the GGGSPlatform database
 
-Customers, plans and subscriptions - the licence register - live in **the GGGS database** (GGGS_Dev, GGGS_Stage, GGGS_Prod), the platform
+Customers, plans and subscriptions - the licence register - live in **the GGGSPlatform database** (GGGSPlatform_Dev, GGGSPlatform_Stage, GGGSPlatform_Prod), the platform
 console's own database. The console is a separate application in its own repository, **GGGS-ERP-PLATFORM**
 (`C:\Gagan\GGGS-ERP-PLATFORM`); see its README to run it (server on :5200, console on
-http://127.0.0.1:4300). This application reads the GGGS database directly through
-`ConnectionStrings:PlatformDb` (development: `Server=localhost;Database=GGGS_Dev`), finding its own
+http://127.0.0.1:4300). This application reads the GGGSPlatform database directly through
+`ConnectionStrings:PlatformDb` (development: `Server=localhost;Database=GGGSPlatform_Dev`), finding its own
 customer by `Gggs:Installation:CustomerCode`, and the worker's `platform-sync` job carries out the
 console's requests for that customer: it invites or re-invites administrators and retries failed
 jobs. A new installation is set up on the server with `Gggs.Worker --init <administrator email>`. Hourly it reports usage and administrators, and every five
-minutes job health, back into the GGGS database. The contract between the two is
+minutes job health, back into the GGGSPlatform database. The contract between the two is
 [docs/gggs-database-contract.md](../gggs-database-contract.md).
 
-- The GGGS database must exist before the API starts: run the platform repo's `dotnet ef database update`
+- The GGGSPlatform database must exist before the API starts: run the platform repo's `dotnet ef database update`
   once (its README), or start its server.
 - Status, plan and module changes made in the console reach this application within five minutes
-  (the licence is cached that long, and kept in `platform.LicenceCopy` for when the GGGS database is down).
+  (the licence is cached that long, and kept in `platform.LicenceCopy` for when the GGGSPlatform database is down).
 - GGGS staff no longer sign in to this application at all; they use the console.
-- `dotnet ef` commands here need `--context AppDbContext`, since the GGGS database is read through a second context.
+- `dotnet ef` commands here need `--context AppDbContext`, since the GGGSPlatform database is read through a second context.
 ## What the worker is for
 
 Every write stages its audit entry (and any integration event) into `messaging.OutboxMessage` in

@@ -28,7 +28,7 @@ using Microsoft.Extensions.Logging;
 //
 // The customer code is this installation's in the platform register (Gggs:Installation:CustomerCode):
 // gggs by default, demo001 with --demo. A customer missing from the register is added to it, on the
-// Enterprise plan, so the seed runs on a fresh GGGS database too.
+// Enterprise plan, so the seed runs on a fresh GGGSPlatform database too.
 //
 // --demo builds the customer demonstration organisation (Demo Technologies Pvt. Ltd.) with a larger
 // workforce, attendance, persona accounts and the DEMO ENVIRONMENT banner, in its own database
@@ -75,7 +75,7 @@ string connectionString = Environment.GetEnvironmentVariable("GGGS_APP_DB")
     ?? "Server=localhost;Database=peopleos;User ID=gggs_admin;Password=user149;TrustServerCertificate=True;Encrypt=False";
 
 string platformConnectionString = Environment.GetEnvironmentVariable("GGGS_PLATFORM_DB")
-    ?? "Server=localhost;Database=GGGS_Dev;User ID=gggs_admin;Password=user149;TrustServerCertificate=True;Encrypt=False";
+    ?? "Server=localhost;Database=GGGSPlatform_Dev;User ID=gggs_admin;Password=user149;TrustServerCertificate=True;Encrypt=False";
 
 Console.WriteLine($"Customer: {customerCode}");
 Console.WriteLine($"Database: {WithoutPassword(connectionString)}");

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Gggs.Modules.Platform.Infrastructure;
 
 /// <summary>
-/// The GGGS database (GGGS_Dev, GGGS_Stage, GGGS_Prod), the platform console's: the register of customers and their licences, as
+/// The GGGSPlatform database (GGGSPlatform_Dev, GGGSPlatform_Stage, GGGSPlatform_Prod), the platform console's: the register of customers and their licences, as
 /// this installation sees it.
 /// <para>
 /// The platform console (repository GGGS-ERP-PLATFORM) owns this database and its schema. An

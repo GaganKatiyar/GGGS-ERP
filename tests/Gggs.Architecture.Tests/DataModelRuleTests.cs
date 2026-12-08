@@ -106,7 +106,7 @@ public sealed class DataModelRuleTests
     {
         // One database, one context (ADR-12). A module-local context would split the unit of work
         // and escape the shared conventions. The one exception is not this database at all: the
-        // the GGGS database (the platform console's), owned by another repository, read through its own context.
+        // the GGGSPlatform database (the platform console's), owned by another repository, read through its own context.
         foreach (Assembly module in ModuleCatalog.ModelAssemblies)
         {
             Types.InAssembly(module).That().Inherit(typeof(DbContext)).GetTypes()

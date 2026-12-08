@@ -12,15 +12,15 @@ using Microsoft.Extensions.Logging;
 namespace Gggs.Modules.Platform.Application.Usage;
 
 /*
- * The installation's side of the handshake with the platform console (the GGGS database). The console
+ * The installation's side of the handshake with the platform console (the GGGSPlatform database). The console
  * never connects to this database: it asks with ProvisioningRequest rows for this customer, and this
- * worker reports back into the GGGS database's `hr` schema under the customer's id. See
+ * worker reports back into the GGGSPlatform database's `hr` schema under the customer's id. See
  * docs/gggs-database-contract.md.
  */
 
 /// <summary>
 /// Each module counts its own rows, and only the counts - plus the administrators' names, which the
-/// console shows - are written to the GGGS database.
+/// console shows - are written to the GGGSPlatform database.
 /// </summary>
 internal sealed class PlatformUsageJob(
     IEnumerable<IUsageProbe> probes,
@@ -49,7 +49,7 @@ internal sealed class PlatformUsageJob(
     }
 }
 
-/// <summary>Writes the organisation's figures and administrators into the GGGS database.</summary>
+/// <summary>Writes the organisation's figures and administrators into the GGGSPlatform database.</summary>
 public sealed class PlatformUsageRecorder(PlatformCatalogDbContext catalog)
 {
     public async Task SaveAsync(Guid customerId, UsageReading reading, DateTime now, CancellationToken cancellationToken)
