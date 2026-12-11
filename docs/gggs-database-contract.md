@@ -6,10 +6,6 @@ database. Every installation reads the GGGSPlatform database directly with its o
 (`ConnectionStrings:PlatformDb`) and knows which customer it is from its settings
 (`Gggs:Installation:CustomerCode`). The platform app never connects to an HR database.
 
-The same database also holds the company website's content and enquiries (`web` schema), written by
-the console and by the platform API's public website routes (login `gggs_website`). They are not
-part of this contract: the HR application has no grants on them.
-
 A change to anything below needs a matching change in **both** repos, released together. The same
 file is kept in both repos; edit both.
 
