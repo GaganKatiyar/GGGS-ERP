@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiError } from '@gggs/core/http';
 import { HasPermissionDirective, PermissionStore } from '@gggs/core/permissions';
 import { DataTable, DataTableCell, type DataTableQuery } from '@gggs/shared/data-table';
@@ -8,7 +8,7 @@ import { LookupSelect } from '@gggs/shared/master-data';
 import type { OrgUnit, PagedResult } from '@gggs/shared/models';
 import { OrgSelect, OrgStructureApi } from '@gggs/shared/org-reference';
 import { FilterBar, FormDialog, PageHeader, StatusBadge } from '@gggs/shared/ui';
-import { ORG_KINDS, type OrgField, type OrgKindConfig } from './org-kinds';
+import { ORG_KINDS, type OrgField, type OrgKindConfig, type OrgListFilter } from './org-kinds';
 
 /**
  * One page for every kind of organization record (spec §10), driven by {@link ORG_KINDS}.
@@ -20,6 +20,7 @@ import { ORG_KINDS, type OrgField, type OrgKindConfig } from './org-kinds';
 @Component({
   selector: 'gggs-org-unit-page',
   imports: [
+    FormsModule,
     ReactiveFormsModule,
     HasPermissionDirective,
     PageHeader,
@@ -35,24 +36,34 @@ import { ORG_KINDS, type OrgField, type OrgKindConfig } from './org-kinds';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let cfg = config();
-    <gggs-page-header [title]="cfg.title" [subtitle]="cfg.subtitle">
-      <button type="button" class="btn btn--primary" *gggsHasPermission="cfg.managePermission" (click)="openCreate()">
-        <i class="pi pi-plus" aria-hidden="true"></i> New {{ cfg.singular }}
-      </button>
-    </gggs-page-header>
+    <gggs-page-header [title]="cfg.title" [subtitle]="cfg.subtitle" />
 
     <gggs-filter-bar
       [placeholder]="'Search ' + cfg.title.toLowerCase()"
-      [active]="!!search() || activeFilter() !== 'all'"
+      [active]="!!search() || activeFilter() !== 'active' || hasListFilter()"
       [(search)]="search"
       (searchChange)="reload()"
-      (cleared)="activeFilter.set('all'); reload()"
+      (cleared)="activeFilter.set('active'); listFilter.set({}); reload()"
     >
+      @for (filter of cfg.listFilters ?? []; track filter.key) {
+        <gggs-org-select
+          class="org-unit-page__filter"
+          placeholder="All"
+          [kind]="filter.orgKind"
+          [topLevelOnly]="!!filter.topLevelOnly"
+          [ariaLabel]="filter.label"
+          [ngModel]="listFilter()[filter.key] ?? null"
+          (ngModelChange)="setListFilter(filter, $event)"
+        />
+      }
       <select aria-label="Status" [value]="activeFilter()" (change)="setActiveFilter($event)">
         <option value="all">All</option>
         <option value="active">Active</option>
         <option value="inactive">Inactive</option>
       </select>
+      <button type="button" class="btn btn--primary org-unit-page__new" *gggsHasPermission="cfg.managePermission" (click)="openCreate()">
+        <i class="pi pi-plus" aria-hidden="true"></i> New {{ cfg.singular }}
+      </button>
     </gggs-filter-bar>
 
     <gggs-data-table
@@ -154,6 +165,16 @@ import { ORG_KINDS, type OrgField, type OrgKindConfig } from './org-kinds';
     </gggs-form-dialog>
   `,
   styles: `
+    /* The create button sits at the end of the filter row; "Clear filters" stays beside the filters. */
+    .org-unit-page__new {
+      order: 1;
+      margin-inline-start: auto;
+    }
+
+    .org-unit-page__filter {
+      min-width: 12rem;
+    }
+
     .org-unit-page__close {
       flex-direction: row;
       align-items: center;
@@ -173,8 +194,11 @@ export class OrgUnitPage {
   protected readonly result = signal<PagedResult<OrgUnit> | null>(null);
   protected readonly loading = signal(false);
   protected readonly search = signal('');
-  protected readonly activeFilter = signal<'all' | 'active' | 'inactive'>('all');
-  private query: DataTableQuery = { page: 1, pageSize: 25 };
+  protected readonly activeFilter = signal<'all' | 'active' | 'inactive'>('active');
+  /** The kind's own dropdown filters ({@link OrgKindConfig.listFilters}), by query parameter. */
+  protected readonly listFilter = signal<Partial<Record<OrgListFilter['key'], string>>>({});
+  protected readonly hasListFilter = computed(() => Object.values(this.listFilter()).some(Boolean));
+  private query: DataTableQuery = { page: 1, pageSize: 100 };
 
   protected readonly dialogOpen = signal(false);
   protected readonly editing = signal<OrgUnit | null>(null);
@@ -218,6 +242,11 @@ export class OrgUnitPage {
 
   protected setActiveFilter(event: Event): void {
     this.activeFilter.set((event.target as HTMLSelectElement).value as 'all' | 'active' | 'inactive');
+    this.reload();
+  }
+
+  protected setListFilter(filter: OrgListFilter, value: string | null): void {
+    this.listFilter.set({ ...this.listFilter(), [filter.key]: value ?? undefined });
     this.reload();
   }
 
@@ -287,6 +316,7 @@ export class OrgUnitPage {
           ...this.query,
           search: this.search() || undefined,
           active: filter === 'all' ? undefined : filter === 'active',
+          ...this.listFilter(),
         }),
       );
     } finally {

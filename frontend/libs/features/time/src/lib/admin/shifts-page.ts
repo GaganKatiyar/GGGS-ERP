@@ -20,11 +20,13 @@ import { clockTime, EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge, T
   imports: [DatePipe, ReactiveFormsModule, RouterLink, HasPermissionDirective, PageHeader, Tabs, Skeleton, EmptyState, StatusBadge, FormDialog, OrgSelect, EmployeeSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Shifts & roster" subtitle="Working patterns, who works which, and day-by-day changes.">
-      <a class="btn" routerLink="..">Back to attendance</a>
-    </gggs-page-header>
+    <gggs-page-header title="Shifts & roster" subtitle="Working patterns, who works which, and day-by-day changes." />
 
-    <gggs-tabs [tabs]="tabs" [(selected)]="tab" (selectedChange)="onTab()" />
+    <!-- The back link sits on the tab row so the page doesn't spend a row on it. -->
+    <div class="shifts__top">
+      <gggs-tabs [tabs]="tabs" [(selected)]="tab" (selectedChange)="onTab()" />
+      <a class="btn btn--sm" routerLink="..">Back to attendance</a>
+    </div>
 
     <div class="shifts__body">
       @switch (tab()) {
@@ -297,12 +299,12 @@ import { clockTime, EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge, T
         @if (assignWho() === 'person') {
           <label class="field form-grid__full">
             <span class="field__label">Employee *</span>
-            <gggs-employee-select ariaLabel="Employee" placeholder="Choose a person" [formControl]="assignEmployee" />
+            <gggs-employee-select ariaLabel="Employee" placeholder="Select" [formControl]="assignEmployee" />
           </label>
         } @else if (assignWho() === 'department') {
           <label class="field form-grid__full">
             <span class="field__label">Department *</span>
-            <gggs-org-select kind="departments" placeholder="Choose a department" ariaLabel="Department to assign" [formControl]="assignDepartment" />
+            <gggs-org-select kind="departments" placeholder="Select" ariaLabel="Department to assign" [formControl]="assignDepartment" />
           </label>
         } @else {
           <p class="muted form-grid__full shifts__hint">Every current employee gets this shift from the start date. To make it the shift for everyone without one, use Make default on the Shifts tab instead.</p>
@@ -350,6 +352,18 @@ import { clockTime, EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge, T
     </gggs-form-dialog>
   `,
   styles: `
+    .shifts__top {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--gggs-space-3);
+    }
+
+    .shifts__top gggs-tabs {
+      display: block;
+      flex: 1;
+      min-width: 0;
+    }
+
     .shifts__body {
       margin-block-start: var(--gggs-space-3);
     }

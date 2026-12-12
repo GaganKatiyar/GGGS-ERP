@@ -51,6 +51,7 @@ public static class MasterDataEndpoints
         group.MapPut("/{listCode}/{id:guid}", UpdateAsync).WithName("UpdateLookupValue").RequirePermission(Permissions.MasterData.Manage);
         group.MapPost("/{listCode}/{id:guid}/activate", ActivateAsync).WithName("ActivateLookupValue").RequirePermission(Permissions.MasterData.Manage);
         group.MapPost("/{listCode}/{id:guid}/deactivate", DeactivateAsync).WithName("DeactivateLookupValue").RequirePermission(Permissions.MasterData.Manage);
+        group.MapDelete("/{listCode}/{id:guid}", DeleteAsync).WithName("DeleteLookupValue").RequirePermission(Permissions.MasterData.Manage);
 
         return endpoints;
     }
@@ -166,7 +167,7 @@ public static class MasterDataEndpoints
 
     /// <summary>
     /// Deactivating hides a value from new selections; records already holding its code keep it and
-    /// still show its label. That is why there is no delete.
+    /// still show its label. Deleting (below) removes it for good.
     /// </summary>
     private static async Task<Ok<LookupValueItem>> SetActiveAsync(
         string listCode, Guid id, bool active, AppDbContext database, IUnitOfWork unitOfWork, IGggsCache cache, CancellationToken cancellationToken)
@@ -185,6 +186,21 @@ public static class MasterDataEndpoints
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await cache.RemoveAreaAsync(CacheAreas.Lookups, cancellationToken);
         return TypedResults.Ok(ToItem(value));
+    }
+
+    /// <summary>
+    /// Removes a value for good: it leaves every list and dropdown, cannot be restored, and its code may be
+    /// used again. A built-in value is not seeded back. Records that already hold its code keep the code,
+    /// shown without a label.
+    /// </summary>
+    private static async Task<NoContent> DeleteAsync(
+        string listCode, Guid id, AppDbContext database, IUnitOfWork unitOfWork, IGggsCache cache, CancellationToken cancellationToken)
+    {
+        LookupValue value = await FindAsync(database, listCode, id, cancellationToken);
+        database.LookupValues.Remove(value);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await cache.RemoveAreaAsync(CacheAreas.Lookups, cancellationToken);
+        return TypedResults.NoContent();
     }
 
     private static LookupListDefinition RequireList(string listCode)

@@ -34,7 +34,7 @@ import { AuditApi } from './audit-api';
       <label class="field">
         <span class="field__label">Action</span>
         <select formControlName="action">
-          <option value="">Any</option>
+          <option value="">All</option>
           <option value="Created">Created</option>
           <option value="Modified">Modified</option>
           <option value="Deleted">Deleted</option>
@@ -230,7 +230,7 @@ export class AuditLogPage {
     toDate: [''],
   });
 
-  private lastQuery: DataTableQuery = { page: 1, pageSize: 25 };
+  private lastQuery: DataTableQuery = { page: 1, pageSize: 100 };
 
   constructor() {
     void this.load(this.lastQuery);

@@ -61,6 +61,12 @@ export class MasterDataApi {
     this.invalidate(list);
   }
 
+  /** Deletes a value for good; it cannot be restored. */
+  async remove(list: string, id: string): Promise<void> {
+    await firstValueFrom(this.http.delete(`/api/v1/master-data/${list}/${id}`));
+    this.invalidate(list);
+  }
+
   /** Monthly exchange rates for the financial year starting in April of `startYear`. */
   currencyRates(startYear: number): Promise<readonly CurrencyRateItem[]> {
     return firstValueFrom(this.http.get<readonly CurrencyRateItem[]>('/api/v1/master-data/currency-rates', { params: { year: startYear } }));
@@ -117,7 +123,7 @@ export class LookupSelect implements ControlValueAccessor {
 
   readonly list = input.required<string>();
   readonly parent = input<string | null | undefined>(undefined);
-  readonly placeholder = input('Select…');
+  readonly placeholder = input('Select');
   /** Show the code (INR) instead of the label (Indian Rupee) - for short, well-known codes. */
   readonly showCode = input(false);
   readonly ariaLabel = input<string | undefined>(undefined);

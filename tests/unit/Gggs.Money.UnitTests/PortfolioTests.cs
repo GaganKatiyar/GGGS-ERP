@@ -1,10 +1,9 @@
-using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.ProjectFinancials.Domain;
 using Shouldly;
 
 namespace Gggs.Money.UnitTests;
 
-public sealed class PortfolioAndOutcomeTests
+public sealed class PortfolioTests
 {
     private static readonly DateOnly Today = new(2026, 11, 15);
 
@@ -104,75 +103,5 @@ public sealed class PortfolioAndOutcomeTests
     {
         PortfolioRollup.Forecast([Row(revenue: 100, forecast: 300, end: new DateOnly(2026, 6, 30))], Today).Months[0].Revenue.ShouldBe(200);
         PortfolioRollup.Forecast([Row(revenue: 500, forecast: 300)], Today).Months.Sum(month => month.Revenue).ShouldBe(0);
-    }
-
-    // ----- Outcome pricing ------------------------------------------------------------------------
-
-    private static ProjectFinancialFacts Project() => new(
-        Guid.NewGuid(), "P1", "Project", "Active", "OutcomeBased", "INR", null, null, null, null, null, null, null, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31), 0, [], []);
-
-    private static ProjectOutcomeUnits Units(decimal quantity, decimal price, DateOnly? on = null, string reference = "Release 4")
-        => ProjectOutcomeUnits.Accept(Guid.NewGuid(), on ?? new DateOnly(2026, 10, 5), quantity, price, reference, "Client lead", null);
-
-    private static readonly CommercialTerms Terms = new(UnitName: "release", UnitPrice: 50000, TargetUnits: 10);
-
-    private static FinanceInput Input(params ProjectOutcomeUnits[] units)
-        => new(Project(), null, null, new Dictionary<Guid, decimal>(), [], [], [], [], [], Today) { Terms = Terms, OutcomeUnits = units };
-
-    [Fact]
-    public void Revenue_IsWhatTheClientAccepted_AtThePriceThenInForce()
-    {
-        FinanceSummary summary = FinanceCalculator.Calculate(Input(Units(2, 50000), Units(1, 60000)));
-
-        summary.Revenue.ShouldBe(160000m);
-        summary.AcceptedUnits.ShouldBe(3);
-        summary.ForecastRevenue.ShouldBe(500000m, "ten releases at today's price");
-    }
-
-    [Fact]
-    public void TheForecast_NeverFallsBelowWhatIsAlreadyEarned()
-        => FinanceCalculator.Calculate(Input(Units(20, 50000))).ForecastRevenue.ShouldBe(1000000m);
-
-    [Fact]
-    public void WithNothingAccepted_ThereIsNoRevenueOrCostPerUnit()
-    {
-        FinanceSummary summary = FinanceCalculator.Calculate(Input());
-
-        summary.Revenue.ShouldBe(0);
-        summary.CostPerUnit.ShouldBeNull();
-    }
-
-    [Fact]
-    public void AcceptedUnits_GoOnAnInvoiceOnce()
-    {
-        ProjectOutcomeUnits first = Units(2, 50000, reference: "Release 4");
-        ProjectOutcomeUnits billed = Units(1, 50000, reference: "Release 3");
-        var already = new AlreadyBilled(new HashSet<(InvoiceLineKind, DateOnly?, Guid?)> { (InvoiceLineKind.Outcome, null, billed.Id) }, 50000);
-
-        PlannedLine line = BillingPlanner.Plan(Input(first, billed), new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), already, _ => "Someone").Lines.Single();
-
-        line.Kind.ShouldBe(InvoiceLineKind.Outcome);
-        line.Amount.ShouldBe(100000);
-        line.ReferenceId.ShouldBe(first.Id);
-        line.Description.ShouldContain("Release 4");
-        line.Description.ShouldContain("release");
-    }
-
-    [Fact]
-    public void UnitsAcceptedAfterThePeriod_WaitForTheirInvoice()
-        => BillingPlanner.Plan(Input(Units(1, 50000, new DateOnly(2026, 11, 5))), new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), AlreadyBilled.Nothing, _ => "Someone").Lines.ShouldBeEmpty();
-
-    [Theory]
-    [InlineData(0, 100)]
-    [InlineData(-1, 100)]
-    [InlineData(1, 0)]
-    public void AcceptingUnits_NeedsAQuantityAndAPrice(int quantity, int price)
-        => Should.Throw<Exception>(() => Units(quantity, price));
-
-    [Fact]
-    public void AcceptingUnits_NeedsToSayWhatAndWhoAccepted()
-    {
-        Should.Throw<Exception>(() => ProjectOutcomeUnits.Accept(Guid.NewGuid(), Today, 1, 100, " ", "Client lead", null));
-        Should.Throw<Exception>(() => ProjectOutcomeUnits.Accept(Guid.NewGuid(), Today, 1, 100, "Release", " ", null));
     }
 }

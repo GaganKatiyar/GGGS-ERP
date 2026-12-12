@@ -273,7 +273,7 @@ export class BenefitPlansPage {
       <label class="field">
         <span class="field__label">Status</span>
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
-          <option value="">Any</option>
+          <option value="">All</option>
           <option value="Active">Active</option>
           <option value="Pending">Pending</option>
           <option value="Cancelled">Cancelled</option>
@@ -310,7 +310,7 @@ export class BenefitPlansPage {
       <label class="field">
         <span class="field__label">Plan</span>
         <select [value]="newPlan()" (change)="newPlan.set($any($event.target).value)">
-          <option value="">Choose</option>
+          <option value="">Select</option>
           @for (plan of plans(); track plan.id) {
             @if (plan.isActive) {
               <option [value]="plan.id">{{ plan.name }}</option>

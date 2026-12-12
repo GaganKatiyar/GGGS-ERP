@@ -31,7 +31,7 @@ import { ContractForm } from './contract-form';
       <label class="field">
         <span class="field__label">Type</span>
         <select [value]="type()" (change)="setType($any($event.target).value)">
-          <option value="">Any</option>
+          <option value="">All</option>
           @for (option of types; track option) {
             <option [value]="option">{{ typeLabels[option] }}</option>
           }
@@ -40,7 +40,7 @@ import { ContractForm } from './contract-form';
       <label class="field">
         <span class="field__label">Status</span>
         <select [value]="status()" (change)="setStatus($any($event.target).value)">
-          <option value="">Any</option>
+          <option value="">All</option>
           <option value="Draft">Draft</option>
           <option value="PendingApproval">Pending approval</option>
           <option value="Active">Active</option>
@@ -243,7 +243,7 @@ export class ContractsPage {
   protected readonly terminateReason = signal('');
   protected readonly busy = signal(false);
   protected readonly dialogError = signal<string | null>(null);
-  private query: DataTableQuery = { page: 1, pageSize: 25 };
+  private query: DataTableQuery = { page: 1, pageSize: 100 };
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {

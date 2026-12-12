@@ -25,7 +25,7 @@ export class WorkflowApi {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/v1/workflows';
 
-  tasks(status: 'pending' | 'done', page = 1, pageSize = 50): Promise<PagedResult<WorkflowTask>> {
+  tasks(status: 'pending' | 'done', page = 1, pageSize = 100): Promise<PagedResult<WorkflowTask>> {
     return firstValueFrom(this.http.get<PagedResult<WorkflowTask>>(`${this.base}/tasks`, { params: { status, page, pageSize } }));
   }
 

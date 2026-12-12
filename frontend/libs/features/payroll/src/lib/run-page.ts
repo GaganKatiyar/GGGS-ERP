@@ -359,10 +359,10 @@ export class PayrollRunPage {
       onHold: this.filter() === 'held' ? true : undefined,
       search: this.search(),
       page: this.page(),
-      pageSize: 50,
+      pageSize: 100,
     });
     this.items.set(append ? [...this.items(), ...result.items] : result.items);
-    this.hasMore.set(result.hasNextPage ?? result.items.length === 50);
+    this.hasMore.set(result.hasNextPage ?? result.items.length === 100);
   }
 
   protected more(): void {

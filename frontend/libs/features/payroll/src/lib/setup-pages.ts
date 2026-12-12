@@ -88,7 +88,7 @@ const blankComponent = (): ComponentInput => ({
             <label class="field">
               <span class="field__label">Structure</span>
               <select [value]="previewOf()" (change)="previewOf.set($any($event.target).value); preview()">
-                <option value="">Choose</option>
+                <option value="">Select</option>
                 @for (structure of structures(); track structure.id) {
                   <option [value]="structure.id">{{ structure.name }}</option>
                 }
@@ -207,7 +207,7 @@ const blankComponent = (): ComponentInput => ({
       <label class="field">
         <span class="field__label">Add a component</span>
         <select [value]="''" (change)="addLine($any($event.target).value); $any($event.target).value = ''">
-          <option value="">Choose…</option>
+          <option value="">Select</option>
           @for (component of addable(); track component.id) {
             <option [value]="component.id">{{ component.name }} ({{ component.code }})</option>
           }
@@ -260,7 +260,7 @@ const blankComponent = (): ComponentInput => ({
           <label class="field">
             <span class="field__label">Input kind</span>
             <select [value]="form().inputKind ?? ''" (change)="patch({ inputKind: $any($event.target).value || null })">
-              <option value="">Choose</option>
+              <option value="">Select</option>
               @for (kind of inputKinds; track kind) {
                 <option [value]="kind">{{ kind }}</option>
               }

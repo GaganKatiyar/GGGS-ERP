@@ -114,7 +114,7 @@ export class AnalyticsHomePage {
       @if (view(); as v) {
         <button type="button" class="btn" (click)="refresh()"><i class="pi pi-refresh" aria-hidden="true"></i> Refresh</button>
         @if (canExport) {
-          <button type="button" class="btn" (click)="export(v)"><i class="pi pi-download" aria-hidden="true"></i> Export CSV</button>
+          <button type="button" class="btn btn--success" (click)="export(v)"><i class="pi pi-download" aria-hidden="true"></i> Export CSV</button>
         }
         @if (canSchedule) {
           <select class="analytics__digest" aria-label="Email me this dashboard" [value]="digest()" (change)="setDigest($any($event.target).value)">

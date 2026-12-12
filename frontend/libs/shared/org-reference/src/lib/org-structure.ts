@@ -19,6 +19,8 @@ export interface OrgListQuery {
   readonly sort?: string;
   readonly search?: string;
   readonly active?: boolean;
+  /** Roles of one department. */
+  readonly departmentId?: string;
 }
 
 /**

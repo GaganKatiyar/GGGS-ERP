@@ -117,7 +117,7 @@ const blankStage = (): StageDraft => ({
           <label class="field">
             <span class="field__label">Kind of request *</span>
             <select [disabled]="!!editing()" [ngModel]="subjectType()" (ngModelChange)="subjectType.set($event)">
-              <option value="">Choose</option>
+              <option value="">Select</option>
               @for (subject of subjects(); track subject.code) {
                 <option [value]="subject.code">{{ subject.name }}</option>
               }

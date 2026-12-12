@@ -10677,6 +10677,9 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateOnly?>("EffectiveTo")
                         .HasColumnType("date");
 
+                    b.Property<bool>("HasDefaultProject")
+                        .HasColumnType("bit");
+
                     b.Property<Guid?>("HeadEmployeeId")
                         .HasColumnType("uniqueidentifier");
 
@@ -14472,10 +14475,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2(3)");
 
-                    b.Property<decimal?>("MonthlyRate")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -16147,18 +16146,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
-                    b.Property<decimal?>("TargetUnits")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("UnitName")
-                        .HasMaxLength(60)
-                        .HasColumnType("nvarchar(60)");
-
-                    b.Property<decimal?>("UnitPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.HasKey("Id");
 
                     b.HasIndex("ProjectId")
@@ -16461,77 +16448,6 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasDatabaseName("IX_ProjectInvoiceLine_Project_Kind_Month");
 
                     b.ToTable("ProjectInvoiceLine", "pfin");
-                });
-
-            modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.ProjectOutcomeUnits", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("AcceptedBy")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateOnly>("AcceptedOn")
-                        .HasColumnType("date");
-
-                    b.Property<Guid>("CreatedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime2(3)");
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("DeletedDate")
-                        .HasColumnType("datetime2(3)");
-
-                    b.Property<string>("Evidence")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<Guid?>("ModifiedBy")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("ModifiedDate")
-                        .HasColumnType("datetime2(3)");
-
-                    b.Property<Guid>("ProjectId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<decimal>("Quantity")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("Reference")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<byte[]>("RowVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("rowversion");
-
-                    b.Property<decimal>("UnitPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProjectId", "AcceptedOn")
-                        .HasDatabaseName("IX_ProjectOutcomeUnits_Project_Date");
-
-                    b.ToTable("ProjectOutcomeUnits", "pfin");
                 });
 
             modelBuilder.Entity("Gggs.Modules.ProjectFinancials.Domain.ProjectRate", b =>

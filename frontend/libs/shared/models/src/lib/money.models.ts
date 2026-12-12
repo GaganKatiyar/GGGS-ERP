@@ -871,19 +871,7 @@ export interface TotalRewards {
 
 export type CostCategory = 'Labour' | 'Vendor' | 'Expense' | 'Infrastructure' | 'Other' | 'AiUsage';
 export type InvoiceStatus = 'Draft' | 'PendingApproval' | 'Sent' | 'Paid' | 'Cancelled';
-export type InvoiceLineKind = 'Hours' | 'Milestone' | 'MonthlyFee' | 'Overage' | 'Seat' | 'Progress' | 'ServiceCredit' | 'Outcome' | 'Other';
-
-export interface OutcomeUnits {
-  readonly id: string;
-  readonly acceptedOn: string;
-  readonly quantity: number;
-  readonly unitPrice: number;
-  readonly amount: number;
-  readonly reference: string;
-  readonly acceptedBy: string;
-  readonly evidence?: string;
-  readonly isBilled: boolean;
-}
+export type InvoiceLineKind = 'Hours' | 'Milestone' | 'MonthlyFee' | 'Overage' | 'Progress' | 'ServiceCredit' | 'Other';
 
 export interface RollupRow {
   readonly label: string;
@@ -929,9 +917,6 @@ export interface CommercialTerms {
   readonly includedHoursPerMonth?: number | null;
   readonly rolloverPercent: number;
   readonly overageRate?: number | null;
-  readonly unitName?: string | null;
-  readonly unitPrice?: number | null;
-  readonly targetUnits?: number | null;
 }
 
 /** One month of a retainer or managed service. */
@@ -953,11 +938,8 @@ export interface FinanceSummary {
   readonly overCapAmount: number;
   readonly poBalance?: number;
   readonly retainerMonths?: readonly RetainerMonth[];
-  readonly unpricedSeats: number;
   readonly costPerDoneTask?: number;
   readonly costPerStoryPoint?: number;
-  readonly acceptedUnits?: number;
-  readonly costPerUnit?: number;
   readonly contractValue: number;
   readonly revenue: number;
   readonly billed: number;

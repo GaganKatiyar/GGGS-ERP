@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, ElementRef, effect, input, model, output, viewChild } from '@angular/core';
-import { DialogModule } from 'primeng/dialog';
 import { DrawerModule } from 'primeng/drawer';
 
 /**
@@ -31,36 +30,45 @@ export class Drawer {
   readonly width = input('min(36rem, 100vw)');
 }
 
-const DIALOG_WIDTHS = { sm: 'min(28rem, 96vw)', md: 'min(40rem, 96vw)', lg: 'min(56rem, 96vw)' } as const;
+const DIALOG_WIDTHS = { sm: 'min(28rem, 100vw)', md: 'min(36rem, 100vw)', lg: 'min(56rem, 100vw)' } as const;
 
 let nextFormId = 0;
 
 /**
- * A modal form: title, projected fields, and Save / Cancel. The caller owns the form and the save;
- * this owns the frame, the busy state and the error line, so every dialog behaves the same way.
- * The actions sit in a fixed footer, so a long form scrolls without taking Save out of reach.
+ * A form that slides in from the right: title, projected fields, and Save / Cancel. The caller owns
+ * the form and the save; this owns the frame, the busy state and the error line, so every form
+ * behaves the same way. The list behind stays in view, and the actions sit in a fixed footer, so a
+ * long form scrolls without taking Save out of reach. Short yes/no confirmations stay centred
+ * (ConfirmDialogHost); this is for forms.
  */
 @Component({
   selector: 'gggs-form-dialog',
-  imports: [DialogModule],
+  imports: [DrawerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p-dialog
-      closeAriaLabel="Close"
+    <p-drawer
+      ariaCloseLabel="Close"
+      position="right"
+      appendTo="body"
       [(visible)]="visible"
-      [header]="title()"
       [modal]="true"
-      [draggable]="false"
-      [dismissableMask]="!busy()"
+      [blockScroll]="true"
+      [dismissible]="!busy()"
       [closable]="!busy()"
       [style]="{ width: width() ?? widths[size()] }"
-      styleClass="gggs-dialog"
+      styleClass="gggs-form-drawer"
+      (onShow)="focusFirstField()"
     >
-      <form [id]="formId" class="stack" (submit)="$event.preventDefault(); save.emit()" novalidate>
-        @if (description()) {
-          <p class="form-dialog__description">{{ description() }}</p>
-        }
+      <ng-template #header>
+        <div class="form-dialog__heading">
+          <h2 class="form-dialog__title">{{ title() }}</h2>
+          @if (description()) {
+            <p class="form-dialog__description">{{ description() }}</p>
+          }
+        </div>
+      </ng-template>
 
+      <form #form [id]="formId" class="stack" (submit)="$event.preventDefault(); save.emit()" novalidate>
         <ng-content />
 
         @if (error()) {
@@ -76,11 +84,23 @@ let nextFormId = 0;
           </button>
         </div>
       </ng-template>
-    </p-dialog>
+    </p-drawer>
   `,
   styles: `
-    .form-dialog__description {
+    .form-dialog__heading {
+      min-width: 0;
+    }
+
+    .form-dialog__title {
       margin: 0;
+      font-family: var(--gggs-font-family-display);
+      font-size: var(--gggs-font-size-lg);
+      font-weight: var(--gggs-font-weight-semibold);
+    }
+
+    .form-dialog__description {
+      margin: var(--gggs-space-1) 0 0;
+      font-size: var(--gggs-font-size-sm);
       color: var(--gggs-color-text-muted);
     }
 
@@ -114,14 +134,15 @@ export class FormDialog {
   readonly width = input<string | undefined>(undefined);
   readonly save = output<void>();
 
+  private readonly form = viewChild<ElementRef<HTMLFormElement>>('form');
   private readonly errorAlert = viewChild<ElementRef<HTMLElement>>('errorAlert');
 
   constructor() {
     // The message sits after the fields, which on a long form is below the fold: Save would seem to do nothing.
     effect(() => this.errorAlert()?.nativeElement.scrollIntoView?.({ block: 'nearest' }));
 
-    // PrimeNG binds Escape and the outside click once, on opening, so turning them off for a busy
-    // dialog does not reach it. Closing mid-save would lose the form and any error the save returns.
+    // PrimeNG binds Escape when the panel opens and listens for clicks on its backdrop, so a busy
+    // panel blocks both before they arrive. Closing mid-save would lose the form and any error the save returns.
     effect((onCleanup) => {
       if (!this.busy()) {
         return;
@@ -133,16 +154,23 @@ export class FormDialog {
         }
       };
       const blockOutsideClick = (event: MouseEvent): void => {
-        if ((event.target as Element).classList?.contains('p-dialog-mask')) {
+        if ((event.target as Element).classList?.contains('p-drawer-mask')) {
           event.stopImmediatePropagation();
         }
       };
       document.addEventListener('keydown', blockEscape, true);
       document.addEventListener('mousedown', blockOutsideClick, true);
+      document.addEventListener('click', blockOutsideClick, true);
       onCleanup(() => {
         document.removeEventListener('keydown', blockEscape, true);
         document.removeEventListener('mousedown', blockOutsideClick, true);
+        document.removeEventListener('click', blockOutsideClick, true);
       });
     });
+  }
+
+  /** Puts the cursor in the first field, as the side panel does, rather than on the close button. */
+  protected focusFirstField(): void {
+    setTimeout(() => this.form()?.nativeElement.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')?.focus(), 50);
   }
 }

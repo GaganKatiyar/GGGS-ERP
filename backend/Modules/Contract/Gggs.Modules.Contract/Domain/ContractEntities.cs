@@ -19,12 +19,11 @@ public enum BillingModel
 {
     FixedPrice = 1,
     TimeAndMaterial = 2,
-    Milestone = 3,
+
+    // 3 (Milestone), 6 (Dedicated team) and 8 (Outcome based) were retired on 2026-12-12; do not reuse them.
     Retainer = 4,
     NonBillable = 5,
-    DedicatedTeam = 6,
     ManagedService = 7,
-    OutcomeBased = 8,
 }
 
 public enum ContractStatus

@@ -191,7 +191,7 @@ export class MyInterviewsPage {
           <label class="field">
             <span class="field__label">Recommendation</span>
             <select [value]="recommendation()" (change)="recommendation.set($any($event.target).value)">
-              <option value="">Choose</option>
+              <option value="">Select</option>
               @for (option of recommendations; track option) {
                 <option [value]="option">{{ humanize(option) }}</option>
               }

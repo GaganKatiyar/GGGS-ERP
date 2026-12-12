@@ -11,7 +11,7 @@ namespace Gggs.Api.IntegrationTests;
 [Collection(nameof(ApiCollection))]
 public sealed class BillingTests(PeopleOsApiFactory factory)
 {
-    private const decimal MonthOfSeat = 80000m;
+    private const decimal MonthlyFee = 80000m;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -37,7 +37,7 @@ public sealed class BillingTests(PeopleOsApiFactory factory)
     private static async Task<Guid> ProjectOfAsync(HttpClient admin, string billing, Guid manager, DateOnly? start = null)
         => (await CreateProjectAsync(admin, Body(billing, manager, start))).GetProperty("id").GetGuid();
 
-    private static async Task StaffAsync(HttpClient admin, Guid project, Guid person, decimal? rate = 2000m, decimal? monthly = null, DateOnly? start = null)
+    private static async Task StaffAsync(HttpClient admin, Guid project, Guid person, decimal? rate = 2000m, DateOnly? start = null)
         => await OkAsync(await admin.PostAsJsonAsync($"/api/v1/projects/{project}/team", new
         {
             EmployeeId = person,
@@ -47,14 +47,13 @@ public sealed class BillingTests(PeopleOsApiFactory factory)
             Billable = true,
             BillingRate = rate,
             CostRate = 1000m,
-            MonthlyRate = monthly,
         }, Ct));
 
-    /// <summary>A dedicated team from the start of last month with one seat at a month's rate: last month is ready to invoice.</summary>
-    private static async Task<Guid> SeatProjectAsync(HttpClient admin, TestOrg org)
+    /// <summary>A retainer from <paramref name="start"/> (the start of last month by default) at a monthly fee: last month is ready to invoice.</summary>
+    private static async Task<Guid> RetainerProjectAsync(HttpClient admin, TestOrg org, DateOnly? start = null)
     {
-        Guid project = await ProjectOfAsync(admin, "DedicatedTeam", org.Manager, LastMonth);
-        await StaffAsync(admin, project, org.Requester, rate: null, monthly: MonthOfSeat, start: LastMonth);
+        Guid project = await ProjectOfAsync(admin, "Retainer", org.Manager, start ?? LastMonth);
+        await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{project}/profile", new { RetainerMonthlyFee = MonthlyFee }, Ct));
         return project;
     }
 
@@ -77,33 +76,33 @@ public sealed class BillingTests(PeopleOsApiFactory factory)
     private static Task<HttpResponseMessage> CreditAsync(HttpClient client, Guid project, JsonElement invoice, object body)
         => client.PostAsJsonAsync($"/api/v1/project-financials/{project}/invoices/{invoice.GetProperty("id").GetGuid()}/credit", body, Ct);
 
-    // ----- Invoices from the work: a dedicated team's seats ---------------------------------------
+    // ----- Invoices from the work: a retainer's monthly fee ----------------------------------------
 
     [Fact]
-    public async Task ASeatMonth_GoesOnAnInvoiceOnce_AndCancellingPutsItBackUpForBilling()
+    public async Task AMonthsFee_GoesOnAnInvoiceOnce_AndCancellingPutsItBackUpForBilling()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
-        Guid project = await SeatProjectAsync(admin, org);
-        (await ReadyAsync(admin, project)).ShouldBe(MonthOfSeat);
+        Guid project = await RetainerProjectAsync(admin, org);
+        (await ReadyAsync(admin, project)).ShouldBe(MonthlyFee);
 
         JsonElement invoice = await PrepareMonthAsync(admin, project);
-        invoice.GetProperty("amount").GetDecimal().ShouldBe(MonthOfSeat);
-        invoice.GetProperty("lines").EnumerateArray().Single().GetProperty("kind").GetString().ShouldBe("Seat");
+        invoice.GetProperty("amount").GetDecimal().ShouldBe(MonthlyFee);
+        invoice.GetProperty("lines").EnumerateArray().Single().GetProperty("kind").GetString().ShouldBe("MonthlyFee");
         (await ReadyAsync(admin, project)).ShouldBe(0m);
 
         await OkAsync(await admin.PostAsync($"/api/v1/project-financials/{project}/invoices/{invoice.GetProperty("id").GetGuid()}/cancel", null, Ct));
 
-        (await ReadyAsync(admin, project)).ShouldBe(MonthOfSeat);
-        (await PrepareMonthAsync(admin, project)).GetProperty("amount").GetDecimal().ShouldBe(MonthOfSeat);
+        (await ReadyAsync(admin, project)).ShouldBe(MonthlyFee);
+        (await PrepareMonthAsync(admin, project)).GetProperty("amount").GetDecimal().ShouldBe(MonthlyFee);
     }
 
     [Fact]
-    public async Task ACreditNote_TakesBackTheSeat_WhichCanThenBeBilledAgain()
+    public async Task ACreditNote_TakesBackTheMonth_WhichCanThenBeBilledAgain()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
-        Guid project = await SeatProjectAsync(admin, org);
+        Guid project = await RetainerProjectAsync(admin, org);
         JsonElement invoice = await PrepareMonthAsync(admin, project, tax: 14400m);
 
         (await CoreHrApi.ErrorCodeAsync(await CreditAsync(admin, project, invoice, new { Reason = "Too soon" }))).ShouldBe("INVOICE_STATE");
@@ -111,15 +110,15 @@ public sealed class BillingTests(PeopleOsApiFactory factory)
 
         JsonElement note = await OkAsync(await CreditAsync(admin, project, invoice, new { Reason = "Billed to the wrong project" }));
         note.GetProperty("number").GetString()!.ShouldStartWith("CN-");
-        note.GetProperty("amount").GetDecimal().ShouldBe(MonthOfSeat);
+        note.GetProperty("amount").GetDecimal().ShouldBe(MonthlyFee);
         note.GetProperty("taxAmount").GetDecimal().ShouldBe(14400m);
 
         JsonElement finance = await FinanceAsync(admin, project);
         finance.GetProperty("summary").GetProperty("billed").GetDecimal().ShouldBe(0m);
         JsonElement credited = finance.GetProperty("invoices").EnumerateArray().Single();
-        credited.GetProperty("creditedAmount").GetDecimal().ShouldBe(MonthOfSeat);
+        credited.GetProperty("creditedAmount").GetDecimal().ShouldBe(MonthlyFee);
         credited.GetProperty("lines").EnumerateArray().Single().GetProperty("isCredited").GetBoolean().ShouldBeTrue();
-        (await ReadyAsync(admin, project)).ShouldBe(MonthOfSeat);
+        (await ReadyAsync(admin, project)).ShouldBe(MonthlyFee);
 
         JsonElement[] notes = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/project-financials/{project}/credit-notes", Ct))!;
         notes.Single().GetProperty("reason").GetString().ShouldBe("Billed to the wrong project");
@@ -128,50 +127,49 @@ public sealed class BillingTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
-    public async Task ACreditNote_ForAnAmount_KeepsTheSeatBilled_AndAnUnknownLineIsRefused()
+    public async Task ACreditNote_ForAnAmount_KeepsTheMonthBilled_AndAnUnknownLineIsRefused()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
-        Guid project = await SeatProjectAsync(admin, org);
+        Guid project = await RetainerProjectAsync(admin, org);
         JsonElement invoice = await PrepareMonthAsync(admin, project);
         await ActAsync(admin, project, invoice, "send");
 
         HttpResponseMessage unknown = await CreditAsync(admin, project, invoice, new { Reason = "Oops", LineIds = new[] { Guid.NewGuid() } });
         (await CoreHrApi.ErrorCodeAsync(unknown)).ShouldBe("INVOICE_CREDIT_LINES");
-        (await FinanceAsync(admin, project)).GetProperty("summary").GetProperty("billed").GetDecimal().ShouldBe(MonthOfSeat, "a refused credit note changes nothing");
+        (await FinanceAsync(admin, project)).GetProperty("summary").GetProperty("billed").GetDecimal().ShouldBe(MonthlyFee, "a refused credit note changes nothing");
 
         await OkAsync(await CreditAsync(admin, project, invoice, new { Reason = "Goodwill", Amount = 5000m }));
 
-        (await FinanceAsync(admin, project)).GetProperty("summary").GetProperty("billed").GetDecimal().ShouldBe(MonthOfSeat - 5000m);
+        (await FinanceAsync(admin, project)).GetProperty("summary").GetProperty("billed").GetDecimal().ShouldBe(MonthlyFee - 5000m);
         (await ReadyAsync(admin, project)).ShouldBe(0m);
     }
 
     [Fact]
-    public async Task ALineComingOffADraft_LowersIt_AndPutsItsSeatBackUpForBilling()
+    public async Task ALineComingOffADraft_LowersIt_AndPutsItsMonthBackUpForBilling()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
-        Guid project = await SeatProjectAsync(admin, org);
-        await StaffAsync(admin, project, org.Deputy, rate: null, monthly: 40000m, start: LastMonth);
+        DateOnly monthBefore = LastMonth.AddMonths(-1);
+        Guid project = await RetainerProjectAsync(admin, org, monthBefore);
 
-        JsonElement invoice = await PrepareMonthAsync(admin, project);
-        invoice.GetProperty("amount").GetDecimal().ShouldBe(MonthOfSeat + 40000m);
+        JsonElement invoice = await PrepareAsync(admin, project, monthBefore, LastMonthEnd);
+        invoice.GetProperty("amount").GetDecimal().ShouldBe(MonthlyFee * 2);
         Guid id = invoice.GetProperty("id").GetGuid();
-        JsonElement[] lines = [.. invoice.GetProperty("lines").EnumerateArray()];
-        Guid cheaper = lines.Single(line => line.GetProperty("amount").GetDecimal() == 40000m).GetProperty("id").GetGuid();
-        Guid dearer = lines.Single(line => line.GetProperty("amount").GetDecimal() == MonthOfSeat).GetProperty("id").GetGuid();
+        Guid[] lines = [.. invoice.GetProperty("lines").EnumerateArray().Select(line => line.GetProperty("id").GetGuid())];
+        lines.Length.ShouldBe(2);
 
-        JsonElement lowered = await OkAsync(await admin.DeleteAsync($"/api/v1/project-financials/{project}/invoices/{id}/lines/{cheaper}", Ct));
-        lowered.GetProperty("amount").GetDecimal().ShouldBe(MonthOfSeat);
-        (await ReadyAsync(admin, project)).ShouldBe(40000m);
+        JsonElement lowered = await OkAsync(await admin.DeleteAsync($"/api/v1/project-financials/{project}/invoices/{id}/lines/{lines[0]}", Ct));
+        lowered.GetProperty("amount").GetDecimal().ShouldBe(MonthlyFee);
+        (await PreviewAsync(admin, project, monthBefore, LastMonthEnd)).GetProperty("amount").GetDecimal().ShouldBe(MonthlyFee);
 
-        (await CoreHrApi.ErrorCodeAsync(await admin.DeleteAsync($"/api/v1/project-financials/{project}/invoices/{id}/lines/{dearer}", Ct))).ShouldBe("INVOICE_LAST_LINE");
+        (await CoreHrApi.ErrorCodeAsync(await admin.DeleteAsync($"/api/v1/project-financials/{project}/invoices/{id}/lines/{lines[1]}", Ct))).ShouldBe("INVOICE_LAST_LINE");
 
         JsonElement moved = await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{project}/invoices/{id}", new
         {
             Details = new { InvoiceDate = Iso(Today), DueDate = Iso(Today.AddDays(45)), Amount = 1m, TaxAmount = 100m },
         }, Ct));
-        moved.GetProperty("amount").GetDecimal().ShouldBe(MonthOfSeat, "an invoice built from the work adds up its lines");
+        moved.GetProperty("amount").GetDecimal().ShouldBe(MonthlyFee, "an invoice built from the work adds up its lines");
         moved.GetProperty("taxAmount").GetDecimal().ShouldBe(100m);
     }
 
@@ -206,68 +204,6 @@ public sealed class BillingTests(PeopleOsApiFactory factory)
         (await PreviewAsync(admin, project, LastMonth, Today)).GetProperty("lines").EnumerateArray().Single().GetProperty("kind").GetString().ShouldBe("MonthlyFee", "this month is still to come");
     }
 
-    [Fact]
-    public async Task ADedicatedTeam_BillsEachSeatForTheMonth()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        TestOrg org = await OrgAsync(admin);
-        Guid project = await ProjectOfAsync(admin, "DedicatedTeam", org.Manager, LastMonth);
-        await StaffAsync(admin, project, org.Requester, rate: null, monthly: 300000m, start: LastMonth);
-
-        DateOnly end = LastMonth.AddMonths(1).AddDays(-1);
-        JsonElement invoice = await PrepareAsync(admin, project, LastMonth, end);
-
-        invoice.GetProperty("amount").GetDecimal().ShouldBe(300000m);
-        invoice.GetProperty("lines").EnumerateArray().Single().GetProperty("kind").GetString().ShouldBe("Seat");
-        (await PreviewAsync(admin, project, LastMonth, end)).GetProperty("amount").GetDecimal().ShouldBe(0m);
-    }
-
-    [Fact]
-    public async Task AMilestone_CanBeBilledOnlyOnceAccepted()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        TestOrg org = await OrgAsync(admin);
-        Guid project = await ProjectOfAsync(admin, "Milestone", org.Manager);
-        Guid milestone = (await OkAsync(await admin.PostAsJsonAsync($"/api/v1/projects/{project}/milestones", new
-        {
-            Name = "Model in production",
-            PlannedDate = Iso(Today),
-            IsBillable = true,
-            RequiresAcceptance = true,
-        }, Ct))).GetProperty("id").GetGuid();
-        await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{project}/profile", new { MilestoneAmounts = new Dictionary<Guid, decimal> { [milestone] = 500000m } }, Ct));
-        await OkAsync(await admin.PostAsJsonAsync($"/api/v1/projects/{project}/milestones/{milestone}/achieve", new { On = Iso(Today) }, Ct));
-
-        (await PreviewAsync(admin, project, Today, Today)).GetProperty("amount").GetDecimal().ShouldBe(0m);
-
-        await OkAsync(await admin.PostAsJsonAsync($"/api/v1/projects/{project}/milestones/{milestone}/accept", new { AcceptedBy = "Client lead", Evidence = "Evaluation report" }, Ct));
-
-        JsonElement invoice = await PrepareAsync(admin, project, Today, Today);
-        invoice.GetProperty("amount").GetDecimal().ShouldBe(500000m);
-        invoice.GetProperty("milestoneId").GetGuid().ShouldBe(milestone);
-        (await PreviewAsync(admin, project, Today, Today)).GetProperty("amount").GetDecimal().ShouldBe(0m);
-    }
-
-    [Fact]
-    public async Task AMilestoneOnAnInvoiceTypedByHand_IsNotOfferedAgain_AndOtherHandInvoicesAreFlagged()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        TestOrg org = await OrgAsync(admin);
-        Guid project = await ProjectOfAsync(admin, "Milestone", org.Manager);
-        Guid milestone = (await OkAsync(await admin.PostAsJsonAsync($"/api/v1/projects/{project}/milestones", new { Name = "Design", PlannedDate = Iso(Today), IsBillable = true }, Ct))).GetProperty("id").GetGuid();
-        await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{project}/profile", new { MilestoneAmounts = new Dictionary<Guid, decimal> { [milestone] = 200000m } }, Ct));
-        await OkAsync(await admin.PostAsJsonAsync($"/api/v1/projects/{project}/milestones/{milestone}/achieve", new { On = Iso(Today) }, Ct));
-
-        JsonElement typed = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/project-financials/{project}/invoices", new
-        {
-            Details = new { InvoiceDate = Iso(Today), DueDate = Iso(Today.AddDays(30)), Amount = 200000m, TaxAmount = 0m, MilestoneId = milestone },
-        }, Ct));
-
-        JsonElement preview = await PreviewAsync(admin, project, Today, Today);
-        preview.GetProperty("amount").GetDecimal().ShouldBe(0m);
-        preview.GetProperty("typedInvoices").EnumerateArray().Select(row => row.GetString()).ShouldContain(typed.GetProperty("number").GetString());
-    }
-
     // ----- Approval -------------------------------------------------------------------------------
 
     [Theory]
@@ -277,7 +213,7 @@ public sealed class BillingTests(PeopleOsApiFactory factory)
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
-        Guid project = await SeatProjectAsync(admin, org);
+        Guid project = await RetainerProjectAsync(admin, org);
         JsonElement invoice = await PrepareMonthAsync(admin, project);
 
         await using ActiveDefinition definition = await DefinitionAsync(admin, [Stage("Finance", [Rule("Employee", org.Finance)])], subject: "project.invoice");
@@ -294,7 +230,7 @@ public sealed class BillingTests(PeopleOsApiFactory factory)
 
         JsonElement finance = await FinanceAsync(admin, project);
         finance.GetProperty("invoices").EnumerateArray().Single().GetProperty("status").GetString().ShouldBe(outcome);
-        finance.GetProperty("summary").GetProperty("billed").GetDecimal().ShouldBe(wentOut ? MonthOfSeat : 0m);
+        finance.GetProperty("summary").GetProperty("billed").GetDecimal().ShouldBe(wentOut ? MonthlyFee : 0m);
     }
 
     // ----- Across the portfolio -------------------------------------------------------------------
@@ -304,7 +240,7 @@ public sealed class BillingTests(PeopleOsApiFactory factory)
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
-        Guid ready = await SeatProjectAsync(admin, org);
+        Guid ready = await RetainerProjectAsync(admin, org);
 
         Guid late = await ProjectOfAsync(admin, "TimeAndMaterial", org.Manager);
         JsonElement overdue = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/project-financials/{late}/invoices", new
@@ -326,7 +262,7 @@ public sealed class BillingTests(PeopleOsApiFactory factory)
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
-        Guid project = await SeatProjectAsync(admin, org);
+        Guid project = await RetainerProjectAsync(admin, org);
         JsonElement invoice = await PrepareMonthAsync(admin, project);
         await ActAsync(admin, project, invoice, "send");
 
@@ -347,7 +283,7 @@ public sealed class BillingTests(PeopleOsApiFactory factory)
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
-        Guid project = await SeatProjectAsync(admin, org);
+        Guid project = await RetainerProjectAsync(admin, org);
         JsonElement invoice = await PrepareMonthAsync(admin, project, tax: 14400m);
         string number = invoice.GetProperty("number").GetString()!;
         string range = $"from={Iso(Today.AddDays(-2))}&to={Iso(Today.AddDays(2))}";

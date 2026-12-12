@@ -242,8 +242,8 @@ interface LineDraft {
           @for (line of drafts(); track $index; let i = $index) {
             <div class="wfp__edit">
               <gggs-org-select kind="departments" placeholder="Department" ariaLabel="Department" [ngModel]="line.departmentId" (ngModelChange)="patch(i, { departmentId: $event })" />
-              <gggs-org-select kind="locations" placeholder="Any location" ariaLabel="Location" [ngModel]="line.locationId" (ngModelChange)="patch(i, { locationId: $event })" />
-              <gggs-org-select kind="roles" placeholder="Any role" ariaLabel="Role" [ngModel]="line.roleId" (ngModelChange)="patch(i, { roleId: $event })" />
+              <gggs-org-select kind="locations" placeholder="Select" ariaLabel="Location" [ngModel]="line.locationId" (ngModelChange)="patch(i, { locationId: $event })" />
+              <gggs-org-select kind="roles" placeholder="Select" ariaLabel="Role" [ngModel]="line.roleId" (ngModelChange)="patch(i, { roleId: $event })" />
               <input type="number" min="0" aria-label="Planned headcount" [value]="line.plannedHeadcount" (input)="patch(i, { plannedHeadcount: +$any($event.target).value })" />
               <input type="number" min="0" aria-label="Salary budget" [value]="line.salaryBudget" (input)="patch(i, { salaryBudget: +$any($event.target).value })" />
               <input type="number" min="0" aria-label="Hiring budget" [value]="line.hiringBudget" (input)="patch(i, { hiringBudget: +$any($event.target).value })" />
@@ -407,7 +407,7 @@ export class WorkforcePlanPage {
           }
         </select>
         <select aria-label="Priority" [value]="priority()" (change)="priority.set($any($event.target).value)">
-          <option value="">Any priority</option>
+          <option value="">All</option>
           @for (option of priorities; track option) {
             <option [value]="option">{{ option }}</option>
           }

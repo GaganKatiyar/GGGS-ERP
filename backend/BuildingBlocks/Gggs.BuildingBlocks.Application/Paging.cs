@@ -9,7 +9,7 @@ public record PageRequest
     /// <summary>Hard ceiling, so no caller can ask for a whole table in one response.</summary>
     public const int MaxPageSize = 200;
 
-    public const int DefaultPageSize = 25;
+    public const int DefaultPageSize = 100;
 
     private readonly int _page = 1;
     private readonly int _pageSize = DefaultPageSize;

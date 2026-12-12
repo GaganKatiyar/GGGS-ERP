@@ -3,6 +3,11 @@
   align-items: end;
 }
 
+/* The page's main action sits at the end of the filter row instead of on a row of its own. */
+.cmp__new {
+  margin-inline-start: auto;
+}
+
 .cmp__heading {
   margin: 0;
   font-size: var(--gggs-font-size-md);

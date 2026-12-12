@@ -37,13 +37,13 @@ const DENSITY_KEY = 'gggs.customers.density';
       <div class="dl-bar">
         <label class="dl-search"><i class="pi pi-search" aria-hidden="true"></i><input type="search" placeholder="Search name, code or city" aria-label="Search customers" [value]="search()" (input)="onSearch($any($event.target).value)" /></label>
         <select aria-label="Geography" [value]="geography()" (change)="set(geography, $any($event.target).value)">
-          <option value="">Any geography</option>
+          <option value="">All</option>
           @for (option of geographies(); track option.code) {
             <option [value]="option.code">{{ option.label }}</option>
           }
         </select>
         <select aria-label="Domain" [value]="domain()" (change)="set(domain, $any($event.target).value)">
-          <option value="">Any domain</option>
+          <option value="">All</option>
           @for (option of domains(); track option.code) {
             <option [value]="option.code">{{ option.label }}</option>
           }
@@ -54,7 +54,7 @@ const DENSITY_KEY = 'gggs.customers.density';
           <option value="Partner">B2B</option>
         </select>
         <select aria-label="Status" [value]="status()" (change)="set(status, $any($event.target).value)">
-          <option value="">Any status</option>
+          <option value="">All</option>
           <option value="Prospect">Prospect</option>
           <option value="Active">Active</option>
           <option value="Inactive">Inactive</option>
@@ -69,13 +69,13 @@ const DENSITY_KEY = 'gggs.customers.density';
         @if (moreOpen()) {
           <div class="dl-more">
             <select aria-label="Billing company" [value]="company()" (change)="set(company, $any($event.target).value)">
-              <option value="">Any billing company</option>
+              <option value="">All</option>
               @for (option of companies(); track option.id) {
                 <option [value]="option.id">{{ option.name }}</option>
               }
             </select>
             <select aria-label="Partner" [value]="partner()" (change)="set(partner, $any($event.target).value)">
-              <option value="">Any partner</option>
+              <option value="">All</option>
               @for (option of partners(); track option.id) {
                 <option [value]="option.id">{{ option.name }}</option>
               }

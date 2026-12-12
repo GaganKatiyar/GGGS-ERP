@@ -27,7 +27,7 @@ const BACKLOG = '__backlog';
       <label class="field">
         <span class="field__label">Type</span>
         <select [value]="type()" (change)="type.set($any($event.target).value); reload()">
-          <option value="">Any</option>
+          <option value="">All</option>
           @for (option of types; track option) {
             <option [value]="option">{{ humanize(option) }}</option>
           }
@@ -46,7 +46,7 @@ const BACKLOG = '__backlog';
       <label class="field">
         <span class="field__label">Priority</span>
         <select [value]="priority()" (change)="priority.set($any($event.target).value); reload()">
-          <option value="">Any</option>
+          <option value="">All</option>
           @for (option of priorities; track option) {
             <option [value]="option">{{ option }}</option>
           }
@@ -55,7 +55,7 @@ const BACKLOG = '__backlog';
       <label class="field">
         <span class="field__label">Sprint</span>
         <select [value]="sprint()" (change)="sprint.set($any($event.target).value); reload()">
-          <option value="">Any</option>
+          <option value="">All</option>
           <option [value]="backlogOnly">Backlog</option>
           @for (option of sprints(); track option.id) {
             <option [value]="option.id">{{ option.name }}</option>
@@ -78,7 +78,7 @@ const BACKLOG = '__backlog';
       <label class="field">
         <span class="field__label">Saved views</span>
         <select [value]="viewId()" (change)="applyView($any($event.target).value)">
-          <option value="">Choose a view</option>
+          <option value="">All</option>
           @for (view of views(); track view.id) {
             <option [value]="view.id">{{ view.name }}{{ view.isShared ? ' (shared)' : '' }}</option>
           }
@@ -204,7 +204,7 @@ export class TasksTab {
   protected readonly importOpen = signal(false);
   protected readonly editorOpen = signal(false);
   protected readonly editing = signal<ProjectTask | null>(null);
-  private query: DataTableQuery = { page: 1, pageSize: 50 };
+  private query: DataTableQuery = { page: 1, pageSize: 100 };
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {

@@ -445,15 +445,6 @@ public sealed class FinanceCalculatorTests
     public void FixedPrice_RecognisesTheContractValueByProgress()
         => FinanceCalculator.Calculate(Input(Project("FixedPrice", progress: 25m))).Revenue.ShouldBe(100000m, "25% of the 400,000 revenue target");
 
-    [Fact]
-    public void MilestoneBilling_CountsAchievedMilestones()
-    {
-        var done = new MilestoneFact(Guid.NewGuid(), "Design", new DateOnly(2026, 9, 30), new DateOnly(2026, 9, 28), "Achieved", true);
-        var open = new MilestoneFact(Guid.NewGuid(), "Build", new DateOnly(2026, 12, 31), null, "Planned", true);
-        FinanceSummary summary = FinanceCalculator.Calculate(Input(Project("Milestone", milestones: [done, open]), milestones: new Dictionary<Guid, decimal> { [done.Id] = 150000m, [open.Id] = 250000m }));
-        summary.Revenue.ShouldBe(150000m);
-        summary.ForecastRevenue.ShouldBe(400000m);
-    }
 }
 
 public sealed class PayslipTaxWorkingTests

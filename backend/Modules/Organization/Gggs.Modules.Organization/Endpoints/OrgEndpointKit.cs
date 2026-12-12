@@ -26,6 +26,9 @@ public sealed record OrgListQuery
     /// <summary>Null for all, true for active only, false for inactive only.</summary>
     public bool? Active { get; init; }
 
+    /// <summary>Roles of one department; ignored by kinds that do not belong to a department.</summary>
+    public Guid? DepartmentId { get; init; }
+
     public PageRequest ToPageRequest() => new() { Page = Page ?? 1, PageSize = PageSize ?? PageRequest.DefaultPageSize, Sort = Sort, Search = Search };
 }
 
@@ -40,6 +43,7 @@ internal static class OrgEndpointKit
     /// <paramref name="beforeDeactivate"/> may throw to refuse a deactivation.
     /// <paramref name="activeChanged"/> runs after activate or deactivate, in the same save, for
     /// records that carry others with them (a role's designations).
+    /// <paramref name="listFilter"/> narrows the list by the kind's own query fields (a role's department).
     /// </summary>
     public static void MapStandardRoutes<T, TItem>(
         RouteGroupBuilder group,
@@ -49,7 +53,8 @@ internal static class OrgEndpointKit
         string viewPermission,
         string managePermission,
         Action<T>? beforeDeactivate = null,
-        Func<AppDbContext, T, CancellationToken, Task>? activeChanged = null)
+        Func<AppDbContext, T, CancellationToken, Task>? activeChanged = null,
+        Func<IQueryable<T>, OrgListQuery, IQueryable<T>>? listFilter = null)
         where T : OrgUnit
     {
         group.MapGet("/", async ([AsParameters] OrgListQuery query, AppDbContext database, CancellationToken cancellationToken) =>
@@ -66,6 +71,11 @@ internal static class OrgEndpointKit
                 if (query.Active is not null)
                 {
                     rows = rows.Where(unit => unit.IsActive == query.Active.Value);
+                }
+
+                if (listFilter is not null)
+                {
+                    rows = listFilter(rows, query);
                 }
 
                 PagedResult<TItem> result = await rows

@@ -27,7 +27,7 @@ internal sealed class ProjectFinanceSetup(AppDbContext dbContext) : IProjectFina
 
         var terms = new CommercialTerms(
             profile.NotToExceed, string.IsNullOrWhiteSpace(poNumber) ? profile.PoNumber : poNumber, profile.PoValue, profile.IncludedHoursPerMonth,
-            profile.RolloverPercent, profile.OverageRate, profile.UnitName, profile.UnitPrice, profile.TargetUnits);
+            profile.RolloverPercent, profile.OverageRate);
         profile.Update((profile.ContractValue ?? 0m) + contractValue, profile.RetainerMonthlyFee, amounts, terms);
         await dbContext.SaveChangesAsync(cancellationToken);
     }

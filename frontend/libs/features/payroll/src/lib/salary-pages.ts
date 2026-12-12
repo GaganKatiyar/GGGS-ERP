@@ -66,9 +66,9 @@ export class SalariesPage {
     }
 
     try {
-      const result = await this.api.salaries({ search: this.search(), withoutSalary: this.withoutSalary() || undefined, page: this.page(), pageSize: 50 });
+      const result = await this.api.salaries({ search: this.search(), withoutSalary: this.withoutSalary() || undefined, page: this.page(), pageSize: 100 });
       this.rows.set(append ? [...this.rows(), ...result.items] : result.items);
-      this.hasMore.set(result.hasNextPage ?? result.items.length === 50);
+      this.hasMore.set(result.hasNextPage ?? result.items.length === 100);
     } catch (error) {
       this.error.set(message(error, 'Salaries could not be loaded.'));
     }
@@ -113,7 +113,7 @@ export class SalariesPage {
         <label class="field">
           <span class="field__label">Structure</span>
           <select [value]="structureId()" (change)="structureId.set($any($event.target).value); preview()">
-            <option value="">Choose a structure</option>
+            <option value="">Select</option>
             @for (structure of structures(); track structure.id) {
               @if (structure.isActive) {
                 <option [value]="structure.id">{{ structure.name }}</option>

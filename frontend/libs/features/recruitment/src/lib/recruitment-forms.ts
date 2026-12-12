@@ -146,11 +146,11 @@ const candidateInput = (candidate: CandidateProfile): CandidateDetailsInput => (
         <div class="rqf__grid">
           <label class="field">
             <span class="field__label">Department or function *</span>
-            <gggs-org-select kind="departments" placeholder="Choose where the hire will sit" ariaLabel="Department" [ngModel]="form().departmentId || null" (ngModelChange)="chooseDepartment($event)" />
+            <gggs-org-select kind="departments" placeholder="Select" ariaLabel="Department" [ngModel]="form().departmentId || null" (ngModelChange)="chooseDepartment($event)" />
           </label>
           <label class="field">
             <span class="field__label">Role</span>
-            <gggs-org-select kind="roles" placeholder="Choose a role of the department" ariaLabel="Role" [where]="roleFilter()" [ngModel]="form().roleId" (ngModelChange)="chooseRole($event)" />
+            <gggs-org-select kind="roles" placeholder="Select" ariaLabel="Role" [where]="roleFilter()" [ngModel]="form().roleId" (ngModelChange)="chooseRole($event)" />
           </label>
           <label class="field rqf__wide">
             <span class="field__label">Title *</span>
@@ -177,7 +177,7 @@ const candidateInput = (candidate: CandidateProfile): CandidateDetailsInput => (
         <div class="rqf__grid">
           <label class="field">
             <span class="field__label">Location</span>
-            <gggs-org-select kind="locations" placeholder="Any office" ariaLabel="Location" [ngModel]="form().locationId" (ngModelChange)="patch({ locationId: $event })" />
+            <gggs-org-select kind="locations" placeholder="Select" ariaLabel="Location" [ngModel]="form().locationId" (ngModelChange)="patch({ locationId: $event })" />
           </label>
           <label class="field">
             <span class="field__label">Needed by</span>
@@ -504,7 +504,7 @@ export class CandidateFields {
             <label class="field">
               <span class="field__label">Agency</span>
               <select [value]="agencyId()" (change)="agencyId.set($any($event.target).value)">
-                <option value="">Choose</option>
+                <option value="">Select</option>
                 @for (agency of agencies(); track agency.id) {
                   @if (agency.isActive) {
                     <option [value]="agency.id">{{ agency.name }}</option>

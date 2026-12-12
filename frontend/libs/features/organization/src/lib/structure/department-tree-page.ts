@@ -173,11 +173,11 @@ const emptyDepartment = (): DepartmentDraft => ({ template: '', name: '', code: 
           </label>
           <label class="field">
             <span class="field__label">Business unit</span>
-            <gggs-org-select kind="business-units" placeholder="Choose" ariaLabel="Business unit" [ngModel]="draft().businessUnitId" (ngModelChange)="patchDraft({ businessUnitId: $event })" />
+            <gggs-org-select kind="business-units" placeholder="Select" ariaLabel="Business unit" [ngModel]="draft().businessUnitId" (ngModelChange)="patchDraft({ businessUnitId: $event })" />
           </label>
           <label class="field">
             <span class="field__label">Location</span>
-            <gggs-org-select kind="locations" placeholder="Choose" ariaLabel="Location" [ngModel]="draft().locationId" (ngModelChange)="patchDraft({ locationId: $event })" />
+            <gggs-org-select kind="locations" placeholder="Select" ariaLabel="Location" [ngModel]="draft().locationId" (ngModelChange)="patchDraft({ locationId: $event })" />
           </label>
           <label class="field form-grid__full">
             <span class="field__label">Department head</span>

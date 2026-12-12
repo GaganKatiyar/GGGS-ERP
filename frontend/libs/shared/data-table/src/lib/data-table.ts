@@ -95,7 +95,7 @@ export class DataTableCell {
         }
       </div>
 
-      <button type="button" class="btn btn--sm" [disabled]="rows().length === 0 || isExporting()" (click)="exportCsv()">
+      <button type="button" class="btn btn--sm btn--success" [disabled]="rows().length === 0 || isExporting()" (click)="exportCsv()">
         <i class="pi pi-download" aria-hidden="true"></i> {{ isExporting() ? 'Exporting…' : 'Export' }}
       </button>
     </div>
@@ -269,7 +269,7 @@ export class DataTable<T extends { id: string }> {
   readonly visibleColumns = computed(() => this.columns().filter((column) => !this.hiddenFields().has(column.field)));
 
   readonly rows = computed(() => (this.result()?.items ?? []).slice());
-  readonly pageSize = computed(() => this.result()?.pageSize ?? 25);
+  readonly pageSize = computed(() => this.result()?.pageSize ?? 100);
 
   protected readonly cellTemplates = computed(
     () => new Map(this.cells().map((cell) => [cell.gggsCell(), cell.template] as const)),

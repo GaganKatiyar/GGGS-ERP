@@ -120,7 +120,7 @@ export class ExitInterviewForm {
           <label class="field">
             <span class="field__label">Status</span>
             <select [ngModel]="status()" (ngModelChange)="status.set($event); load()">
-              <option value="">Any</option>
+              <option value="">All</option>
               @for (option of statuses; track option) {
                 <option [value]="option">{{ humanize(option) }}</option>
               }
@@ -986,7 +986,7 @@ export class ClearancePage {
                       }
                       @case ('Choice') {
                         <select (change)="answer(question.key, $any($event.target).value)" [attr.aria-label]="question.text">
-                          <option value="">Choose...</option>
+                          <option value="">Select</option>
                           @for (option of question.options ?? []; track option) {
                             <option [value]="option" [selected]="option === answers()[question.key]">{{ option }}</option>
                           }

@@ -206,7 +206,7 @@ import { assignmentChanges, centerKey, costCenterChanges, savedCenterPlan } from
         <label class="field form-grid__full">
           <span class="field__label">Leave policy *</span>
           <select [value]="planId()" (change)="planId.set($any($event.target).value)">
-            <option value="" disabled [selected]="!planId()">Choose a policy</option>
+            <option value="" disabled [selected]="!planId()">Select</option>
             @for (plan of activePlans(); track plan.id) {
               <option [value]="plan.id" [selected]="plan.id === planId()">{{ plan.name }}</option>
             }

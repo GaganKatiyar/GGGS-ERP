@@ -197,69 +197,6 @@ public sealed class PortfolioAndCodeLinkTests(PeopleOsApiFactory factory)
         text.ShouldNotContain(Secret);
     }
 
-    // ----- Outcome pricing ------------------------------------------------------------------------
-
-    private static async Task<(TestOrg Org, Guid Project)> OutcomeProjectAsync(HttpClient admin)
-    {
-        TestOrg org = await OrgAsync(admin);
-        Guid project = (await CreateProjectAsync(admin, Body("OutcomeBased", org.Manager))).GetProperty("id").GetGuid();
-        return (org, project);
-    }
-
-    private static Task<HttpResponseMessage> AcceptAsync(HttpClient client, Guid project, decimal quantity = 2, string reference = "Release 4")
-        => client.PostAsJsonAsync($"/api/v1/project-financials/{project}/outcome-units", new { AcceptedOn = Iso(Today.AddDays(-3)), Quantity = quantity, Reference = reference, AcceptedBy = "Client lead", Evidence = "Sign-off email" }, Ct);
-
-    private static string Period => $"from={Iso(Today.AddDays(-10))}&to={Iso(Today)}";
-
-    [Fact]
-    public async Task AcceptedUnits_EarnAtTheirPrice_ReachTheInvoiceOnce_AndCannotBeRemovedOnceBilled()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        (TestOrg _, Guid project) = await OutcomeProjectAsync(admin);
-
-        (await CoreHrApi.ErrorCodeAsync(await AcceptAsync(admin, project))).ShouldBe("OUTCOME_PRICE");
-
-        await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{project}/profile", new { Terms = new { UnitName = "release", UnitPrice = 50000m, TargetUnits = 10m } }, Ct));
-        JsonElement[] units = [.. (await OkAsync(await AcceptAsync(admin, project))).EnumerateArray()];
-        units.Single().GetProperty("amount").GetDecimal().ShouldBe(100000m);
-        units.Single().GetProperty("isBilled").GetBoolean().ShouldBeFalse();
-        Guid id = units.Single().GetProperty("id").GetGuid();
-
-        // A later price leaves what was accepted alone.
-        await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{project}/profile", new { Terms = new { UnitName = "release", UnitPrice = 60000m, TargetUnits = 10m } }, Ct));
-        JsonElement finance = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/project-financials/{project}", Ct);
-        finance.GetProperty("summary").GetProperty("revenue").GetDecimal().ShouldBe(100000m);
-        finance.GetProperty("summary").GetProperty("acceptedUnits").GetDecimal().ShouldBe(2m);
-        finance.GetProperty("summary").GetProperty("forecastRevenue").GetDecimal().ShouldBe(600000m);
-
-        JsonElement invoice = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/project-financials/{project}/invoices/prepare", new { From = Iso(Today.AddDays(-10)), To = Iso(Today) }, Ct));
-        invoice.GetProperty("amount").GetDecimal().ShouldBe(100000m);
-        invoice.GetProperty("lines").EnumerateArray().Single().GetProperty("kind").GetString().ShouldBe("Outcome");
-        (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/project-financials/{project}/billing/preview?{Period}", Ct)).GetProperty("amount").GetDecimal().ShouldBe(0m);
-
-        (await CoreHrApi.ErrorCodeAsync(await admin.DeleteAsync($"/api/v1/project-financials/{project}/outcome-units/{id}", Ct))).ShouldBe("OUTCOME_BILLED");
-
-        await OkAsync(await admin.PostAsync($"/api/v1/project-financials/{project}/invoices/{invoice.GetProperty("id").GetGuid()}/cancel", null, Ct));
-        (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/project-financials/{project}/billing/preview?{Period}", Ct)).GetProperty("amount").GetDecimal().ShouldBe(100000m);
-        (await OkAsync(await admin.DeleteAsync($"/api/v1/project-financials/{project}/outcome-units/{id}", Ct))).GetArrayLength().ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task OnlyThoseWhoManageFinancials_CanRecordUnits()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        (TestOrg org, Guid project) = await OutcomeProjectAsync(admin);
-        using HttpClient viewer = await factory.CreateScopedUserClientAsync(Email("unit-view"), org.Manager, (Permissions.Project.View, DataScope.Own), (Permissions.Project.FinancialsView, DataScope.Own));
-
-        (await viewer.GetAsync($"/api/v1/project-financials/{project}/outcome-units", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await AcceptAsync(viewer, project)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    }
-
-    [Fact]
-    public async Task AnOutcomeBasedTemplate_IsOffered()
-        => (await (await factory.CreateAdminClientAsync()).GetFromJsonAsync<JsonElement[]>("/api/v1/projects/templates", Ct))!
-            .ShouldContain(template => template.GetProperty("billingType").GetString() == "OutcomeBased" || template.GetProperty("code").GetString() == "OUTCOME");
-
     // ----- Portfolio ------------------------------------------------------------------------------
 
     [Fact]
@@ -269,14 +206,13 @@ public sealed class PortfolioAndCodeLinkTests(PeopleOsApiFactory factory)
         TestOrg org = await OrgAsync(admin);
         JsonElement created = await ClientAsync(admin);
         string clientName = created.GetProperty("client").GetProperty("name").GetString()!;
-        Guid usd = (await CreateProjectAsync(admin, Body("OutcomeBased", org.Manager, created.GetProperty("client").GetProperty("id").GetGuid(), "USD"))).GetProperty("id").GetGuid();
-        await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{usd}/profile", new { Terms = new { UnitName = "release", UnitPrice = 1000m, TargetUnits = 4m } }, Ct));
-        await OkAsync(await AcceptAsync(admin, usd, 1));
+        Guid usd = (await CreateProjectAsync(admin, Body("Retainer", org.Manager, created.GetProperty("client").GetProperty("id").GetGuid(), "USD"))).GetProperty("id").GetGuid();
+        await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{usd}/profile", new { RetainerMonthlyFee = 1000m }, Ct));
 
         JsonElement dashboard = await admin.GetFromJsonAsync<JsonElement>("/api/v1/project-financials/portfolio/dashboard", Ct);
 
         JsonElement dollars = dashboard.GetProperty("currencies").EnumerateArray().Single(row => row.GetProperty("currency").GetString() == "USD");
-        dollars.GetProperty("byModel").EnumerateArray().Single(row => row.GetProperty("label").GetString() == "OutcomeBased").GetProperty("revenue").GetDecimal().ShouldBeGreaterThanOrEqualTo(1000m);
+        dollars.GetProperty("byModel").EnumerateArray().Single(row => row.GetProperty("label").GetString() == "Retainer").GetProperty("revenue").GetDecimal().ShouldBeGreaterThanOrEqualTo(1000m);
         dollars.GetProperty("byClient").EnumerateArray().ShouldContain(row => row.GetProperty("label").GetString() == clientName);
         dollars.GetProperty("forecast").GetArrayLength().ShouldBe(6);
         dashboard.GetProperty("health").GetProperty("notAssessed").GetInt32().ShouldBeGreaterThan(0);
@@ -287,9 +223,8 @@ public sealed class PortfolioAndCodeLinkTests(PeopleOsApiFactory factory)
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
-        Guid hidden = (await CreateProjectAsync(admin, Body("OutcomeBased", org.Manager, currency: "EUR"))).GetProperty("id").GetGuid();
-        await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{hidden}/profile", new { Terms = new { UnitPrice = 1000m } }, Ct));
-        await OkAsync(await AcceptAsync(admin, hidden, 1));
+        Guid hidden = (await CreateProjectAsync(admin, Body("Retainer", org.Manager, currency: "EUR"))).GetProperty("id").GetGuid();
+        await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{hidden}/profile", new { RetainerMonthlyFee = 1000m }, Ct));
         using HttpClient outsider = await factory.CreateScopedUserClientAsync(Email("dash-out"), org.SkipLevel, (Permissions.Project.View, DataScope.Own), (Permissions.Project.FinancialsView, DataScope.Own));
 
         JsonElement dashboard = await outsider.GetFromJsonAsync<JsonElement>("/api/v1/project-financials/portfolio/dashboard", Ct);

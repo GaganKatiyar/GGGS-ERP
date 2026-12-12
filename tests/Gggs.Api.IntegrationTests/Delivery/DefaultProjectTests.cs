@@ -28,6 +28,46 @@ public sealed class DefaultProjectTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
+    public async Task Functions_NeverGetADefaultProject_AndAreNotListed()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid department = await CoreHrApi.DepartmentAsync(admin);
+        string functionCode = CoreHrApi.Unique("FN");
+        // Asking for one is ignored: a function's people book to their department's project.
+        Guid function = await CoreHrApi.CreateAsync(admin, "/api/v1/organizations/departments",
+            new { Code = functionCode, Name = "Function " + CoreHrApi.Unique("N"), ParentDepartmentId = department, HasDefaultProject = true });
+
+        JsonElement[] rows = await EnsureAsync(admin);
+        RowFor(rows, department).GetProperty("hasDefaultProject").GetBoolean().ShouldBeTrue();
+        rows.Any(row => row.TryGetProperty("departmentId", out JsonElement id) && id.GetGuid() == function).ShouldBeFalse();
+
+        JsonElement saved = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/organizations/departments/{function}", Ct);
+        saved.GetProperty("hasDefaultProject").GetBoolean().ShouldBeFalse();
+        string projectCode = "D_" + functionCode.Replace("-", "", StringComparison.Ordinal);
+        (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/projects?type=DepartmentDefault&search={projectCode}&pageSize=200", Ct)).GetProperty("items").EnumerateArray()
+            .ShouldNotContain(project => project.GetProperty("code").GetString() == projectCode);
+    }
+
+    [Fact]
+    public async Task TurningTheDefaultProjectOff_ClosesIt_AndOnAgain_ReopensTheSameOne()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        string code = CoreHrApi.Unique("DEPT");
+        string name = "Department " + CoreHrApi.Unique("N");
+        Guid department = await CoreHrApi.DepartmentAsync(admin, code: code);
+        Guid project = RowFor(await EnsureAsync(admin), department).GetProperty("projectId").GetGuid();
+
+        (await admin.PutAsJsonAsync($"/api/v1/organizations/departments/{department}", new { Code = code, Name = name, HasDefaultProject = false }, Ct)).EnsureSuccessStatusCode();
+        JsonElement off = RowFor(await EnsureAsync(admin), department);
+        off.GetProperty("hasDefaultProject").GetBoolean().ShouldBeFalse();
+        // Its people fall back to the organisation's project.
+        (off.TryGetProperty("projectId", out JsonElement fallback) && fallback.GetGuid() == project).ShouldBeFalse();
+
+        (await admin.PutAsJsonAsync($"/api/v1/organizations/departments/{department}", new { Code = code, Name = name, HasDefaultProject = true }, Ct)).EnsureSuccessStatusCode();
+        RowFor(await EnsureAsync(admin), department).GetProperty("projectId").GetGuid().ShouldBe(project);
+    }
+
+    [Fact]
     public async Task DefaultProjects_StayOutOfThePortfolio_AndCannotBeMadeByHand()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();

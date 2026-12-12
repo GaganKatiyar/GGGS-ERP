@@ -37,7 +37,7 @@ public sealed record CompanyInfo(Guid Id, string Name, string? LegalName, string
 }
 
 /// <summary>A department and where it sits in the tree.</summary>
-public sealed record DepartmentNode(Guid Id, string Code, string Name, Guid? ParentDepartmentId, bool IsActive);
+public sealed record DepartmentNode(Guid Id, string Code, string Name, Guid? ParentDepartmentId, bool IsActive, bool HasDefaultProject = false);
 
 /// <summary>
 /// Someone's role, level and designation once checked against their department. A designation that
@@ -95,6 +95,10 @@ public interface IOrgStructure
     /// <summary>The active companies, by name: the employers of record documents such as payslips name.</summary>
     Task<IReadOnlyList<CompanyInfo>> CompaniesAsync(CancellationToken cancellationToken = default);
 }
+
+/// <summary>A department or function was created or changed; its default project may need opening or closing.</summary>
+[MessageType("gggs.organization.department-changed")]
+public sealed record DepartmentChangedIntegrationEvent(Guid DepartmentId) : IntegrationEvent;
 
 /// <summary>
 /// A department gained, lost or changed its head, or closed with one. Identity reacts by moving the

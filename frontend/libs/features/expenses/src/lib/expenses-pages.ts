@@ -41,7 +41,7 @@ const blankLine = (categoryId: string): ClaimLineInput => ({ categoryId, date: t
           <label class="field">
             <span class="field__label">Status</span>
             <select [ngModel]="claimStatus()" (ngModelChange)="claimStatus.set($event); loadClaims()">
-              <option value="">Any</option>
+              <option value="">All</option>
               @for (option of claimStatuses; track option) {
                 <option [value]="option">{{ humanize(option) }}</option>
               }
@@ -64,7 +64,7 @@ const blankLine = (categoryId: string): ClaimLineInput => ({ categoryId, date: t
           <label class="field">
             <span class="field__label">Status</span>
             <select [ngModel]="travelStatus()" (ngModelChange)="travelStatus.set($event); loadTrips()">
-              <option value="">Any</option>
+              <option value="">All</option>
               @for (option of travelStatuses; track option) {
                 <option [value]="option">{{ humanize(option) }}</option>
               }

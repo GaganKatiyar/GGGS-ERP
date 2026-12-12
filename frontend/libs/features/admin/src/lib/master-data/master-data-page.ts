@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ConfirmationService } from 'primeng/api';
 import { ApiError } from '@gggs/core/http';
 import { HasPermissionDirective } from '@gggs/core/permissions';
 import { MasterDataApi } from '@gggs/shared/master-data';
@@ -8,7 +9,7 @@ import { EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge } from '@gggs
 
 /**
  * Master data (spec §113): the lists behind every dropdown. Lists are fixed by Nuts and Bolts; values in
- * an extensible list can be added, relabelled, reordered and retired by the organisation. Values Nuts and Bolts
+ * an extensible list can be added, relabelled, reordered, retired and deleted by the organisation. Values Nuts and Bolts
  * ships keep their code - rules elsewhere rely on it - but may still be relabelled or retired.
  */
 @Component({
@@ -39,7 +40,7 @@ import { EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge } from '@gggs
             }
           </div>
           @if (!list.tenantExtensible) {
-            <p class="muted">Nuts and Bolts maintains this list. Values can be relabelled or retired but not added.</p>
+            <p class="muted">Nuts and Bolts maintains this list. Values can be relabelled, retired or deleted but not added.</p>
           }
           @if (list.parentList) {
             <label class="field master-data__filter">
@@ -85,6 +86,7 @@ import { EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge } from '@gggs
                       <ng-container *gggsHasPermission="'master-data.lookup.manage'">
                         <button type="button" class="btn btn--link btn--sm" (click)="openEdit(value)">Edit</button>
                         <button type="button" class="btn btn--link btn--sm" (click)="toggle(value)">{{ value.isActive ? 'Retire' : 'Restore' }}</button>
+                        <button type="button" class="btn btn--link btn--sm" (click)="confirmDelete(value)">Delete</button>
                       </ng-container>
                     </td>
                   </tr>
@@ -204,6 +206,7 @@ import { EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge } from '@gggs
 })
 export class MasterDataPage {
   private readonly api = inject(MasterDataApi);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly lists = signal<readonly LookupList[]>([]);
   protected readonly selected = signal<LookupList | null>(null);
@@ -297,6 +300,35 @@ export class MasterDataPage {
       await this.loadValues();
     } catch (error) {
       this.listError.set(error instanceof ApiError ? error.message : 'The value could not be changed.');
+    }
+  }
+
+  protected confirmDelete(value: LookupValue): void {
+    const list = this.selected();
+    if (!list) {
+      return;
+    }
+    this.confirmation.confirm({
+      header: `Delete ${value.label}?`,
+      message: `${value.label} (${value.code}) is removed from ${list.name} for good and cannot be restored. Records that already use it keep the code but lose the label. To only stop new use, retire it instead.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Keep it',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      defaultFocus: 'reject',
+      closeOnEscape: true,
+      accept: () => void this.remove(list.code, value),
+    });
+  }
+
+  private async remove(listCode: string, value: LookupValue): Promise<void> {
+    this.listError.set(null);
+    try {
+      await this.api.remove(listCode, value.id);
+      await this.loadValues();
+    } catch (error) {
+      this.listError.set(error instanceof ApiError ? error.message : 'The value could not be deleted.');
     }
   }
 

@@ -22,7 +22,7 @@ import { WorkflowApi } from '@gggs/shared/workflow';
           </select>
         }
         <select aria-label="Status" [value]="status()" (change)="setStatus($event)">
-          <option value="">Any status</option>
+          <option value="">All</option>
           <option value="Pending">Pending</option>
           <option value="SentBack">Sent back</option>
           <option value="Approved">Approved</option>
@@ -73,7 +73,7 @@ export class MyRequestsPage {
   protected readonly result = signal<PagedResult<WorkflowRequest> | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
-  private query: DataTableQuery = { page: 1, pageSize: 25 };
+  private query: DataTableQuery = { page: 1, pageSize: 100 };
 
   protected onQuery(query: DataTableQuery): void {
     this.query = query;

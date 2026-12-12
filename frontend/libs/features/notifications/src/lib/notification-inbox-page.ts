@@ -132,7 +132,7 @@ export class NotificationInboxPage {
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  private pageSize = 25;
+  private pageSize = 100;
 
   constructor() {
     void this.load();
@@ -140,12 +140,12 @@ export class NotificationInboxPage {
 
   protected toggleUnread(): void {
     this.unreadOnly.update((value) => !value);
-    this.pageSize = 25;
+    this.pageSize = 100;
     void this.load();
   }
 
   protected more(): void {
-    this.pageSize += 25;
+    this.pageSize += 100;
     void this.load();
   }
 

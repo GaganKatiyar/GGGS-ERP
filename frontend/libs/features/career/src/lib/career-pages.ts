@@ -90,7 +90,7 @@ const blankStep = (): CareerStepInput => ({ title: '', roleId: null, levelId: nu
         </label>
         <label class="field">
           <span class="field__label">Department</span>
-          <gggs-org-select kind="departments" placeholder="Any" ariaLabel="Department" [ngModel]="departmentId()" (ngModelChange)="departmentId.set($event)" />
+          <gggs-org-select kind="departments" placeholder="All" ariaLabel="Department" [ngModel]="departmentId()" (ngModelChange)="departmentId.set($event)" />
         </label>
       </div>
       <h3 class="car__heading">Steps, from the first role up</h3>
@@ -198,7 +198,7 @@ const blankPromotion = (): PromotionDetailsInput => ({
       <label class="field">
         <span class="field__label">Status</span>
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
-          <option value="">Any</option>
+          <option value="">All</option>
           @for (option of statuses; track option) {
             <option [value]="option">{{ humanize(option) }}</option>
           }
@@ -239,7 +239,7 @@ const blankPromotion = (): PromotionDetailsInput => ({
         <label class="field">
           <span class="field__label">New designation</span>
           <select aria-label="New designation" [value]="form().proposedDesignationId ?? ''" (change)="chooseDesignation($any($event.target).value)">
-            <option value="">Choose a designation</option>
+            <option value="">Select</option>
             @for (designation of designationChoices(); track designation.id) {
               <option [value]="designation.id" [selected]="designation.id === form().proposedDesignationId">{{ designation.name }}</option>
             }

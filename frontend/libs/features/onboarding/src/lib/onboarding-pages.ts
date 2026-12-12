@@ -201,7 +201,7 @@ export class OnboardingTasks {
           @for (option of statuses; track option) {
             <option [value]="option">{{ humanize(option) }}</option>
           }
-          <option value="">Any</option>
+          <option value="">All</option>
         </select>
       </label>
     </section>
@@ -467,15 +467,15 @@ const blankTask = (): OnboardingTemplateTask => ({ title: '', description: null,
         </label>
         <label class="field">
           <span class="field__label">Department</span>
-          <gggs-org-select kind="departments" placeholder="Any" ariaLabel="Department" [ngModel]="form().departmentId ?? null" (ngModelChange)="patch({ departmentId: $event })" />
+          <gggs-org-select kind="departments" placeholder="Select" ariaLabel="Department" [ngModel]="form().departmentId ?? null" (ngModelChange)="patch({ departmentId: $event })" />
         </label>
         <label class="field">
           <span class="field__label">Location</span>
-          <gggs-org-select kind="locations" placeholder="Any" ariaLabel="Location" [ngModel]="form().locationId ?? null" (ngModelChange)="patch({ locationId: $event })" />
+          <gggs-org-select kind="locations" placeholder="Select" ariaLabel="Location" [ngModel]="form().locationId ?? null" (ngModelChange)="patch({ locationId: $event })" />
         </label>
         <label class="field">
           <span class="field__label">Employment type</span>
-          <gggs-lookup-select [list]="lists.employmentType" placeholder="Any" ariaLabel="Employment type" [ngModel]="form().employmentTypeCode ?? null" (ngModelChange)="patch({ employmentTypeCode: $event })" />
+          <gggs-lookup-select [list]="lists.employmentType" placeholder="Select" ariaLabel="Employment type" [ngModel]="form().employmentTypeCode ?? null" (ngModelChange)="patch({ employmentTypeCode: $event })" />
         </label>
       </div>
       <div class="onb__grid">

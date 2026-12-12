@@ -109,7 +109,7 @@ const SUMMARIES: Record<string, string> = {
   '/invoicing': 'Every project invoice in one place: created, generated, sent, past due and paid, in its own currency, USD and INR, by period, department, company, customer and project.',
   '/invoicing/approvals': 'What project managers raised for billing: check it, then approve, return or reject it.',
   '/invoicing/invoices': 'Every project invoice: drafts to send, what customers owe, overdue and paid.',
-  '/invoicing/monthly': 'The month’s invoices for retainers, managed services, dedicated teams and other models that bill by the month.',
+  '/invoicing/monthly': 'The month’s invoices for retainers, managed services and other models that bill by the month.',
   '/compliance': 'An overview of legal duties: rules, filings due and licences.',
   '/compliance/filings': 'Government filings and payments due each month, and which are done.',
   '/finance/currency-rates': 'Monthly exchange rates used to convert sales bookings and totals between currencies.',

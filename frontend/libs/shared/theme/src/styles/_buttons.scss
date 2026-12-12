@@ -129,6 +129,26 @@
   }
 }
 
+/* Positive, non-primary action such as Export: solid green. */
+.btn--success {
+  border-color: var(--gggs-color-success);
+  background: var(--gggs-color-success);
+  color: #ffffff;
+
+  .gggs-dark & {
+    color: var(--gggs-color-primary-contrast);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--gggs-color-success);
+    background: color-mix(in srgb, var(--gggs-color-success) 85%, #000000);
+  }
+
+  &:active:not(:disabled) {
+    background: color-mix(in srgb, var(--gggs-color-success) 80%, #000000);
+  }
+}
+
 .btn--link {
   min-height: auto;
   padding: var(--gggs-space-0) var(--gggs-space-1);

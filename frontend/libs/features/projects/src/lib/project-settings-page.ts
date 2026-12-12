@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ConfirmationService } from 'primeng/api';
 import { ApiError } from '@gggs/core/http';
 import { ProjectsApi } from '@gggs/shared/delivery';
 import type { DefaultProjectRow, ProjectHealthThresholds, ProjectRole, ProjectTemplate } from '@gggs/shared/models';
@@ -22,9 +23,7 @@ interface ThresholdField {
   imports: [RouterLink, PageHeader, StatusBadge, FormDialog, CodeLinkSetupPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Project settings" subtitle="Where each department books its time, the roles people play on projects, and how project health is judged.">
-      <a class="btn" routerLink="/projects">Projects</a>
-    </gggs-page-header>
+    <gggs-page-header title="Project settings" subtitle="Where each department books its time, the roles people play on projects, and how project health is judged." />
 
     <section class="panel stack settings__defaults">
       <div class="toolbar">
@@ -32,8 +31,11 @@ interface ThresholdField {
         <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="ensureDefaults()">Create missing</button>
       </div>
       <p class="muted settings__hint">
-        Everyone can book time to their department's default project from the day they join, without being allocated to it. A department without its own uses the nearest parent's, then the organisation's. Missing ones are also created overnight.
+        Each department has a default project for time that belongs to no other: meetings, admin, learning, bench. Everyone can book to it from the day they join, without being allocated to it. A department's functions book to its project too. Whether a department has one is set in its department form; without one, its people book to Organization Support - General, the organisation's project. Create missing makes any that a department is set to have but lacks, and closes those turned off; it also runs overnight.
       </p>
+      @if (defaultsMessage()) {
+        <p class="settings__message" role="status">{{ defaultsMessage() }}</p>
+      }
       <div class="settings__scroll" tabindex="0" role="region" aria-label="Default projects">
         <table class="table">
           <thead>
@@ -44,17 +46,21 @@ interface ThresholdField {
             </tr>
           </thead>
           <tbody>
-            @for (row of defaults(); track row.departmentId ?? 'organisation') {
+            @for (row of defaults(); track row.departmentId) {
               <tr>
-                <td>{{ row.name }}</td>
                 <td>
-                  @if (row.projectId) {
-                    <a [routerLink]="['/projects', row.projectId]">{{ row.projectCode }} · {{ row.projectName }}</a>
-                    @if (row.isInherited) {
-                      <span class="muted"> (inherited)</span>
-                    }
-                  } @else {
+                  <strong>{{ row.name }}</strong>
+                  @if (row.departmentCode) {
+                    <span class="muted settings__code">{{ row.departmentCode }}</span>
+                  }
+                </td>
+                <td>
+                  @if (!row.projectId) {
                     <span class="muted">None yet</span>
+                  } @else if (row.isInherited) {
+                    <span class="muted">Uses {{ row.projectName }}</span>
+                  } @else {
+                    <a [routerLink]="['/projects', row.projectId]">{{ row.projectName }}</a>
                   }
                 </td>
                 <td>{{ row.managerName ?? '—' }}</td>
@@ -112,6 +118,7 @@ interface ThresholdField {
             <span class="settings__actions">
               <button type="button" class="btn btn--link btn--sm" (click)="editRole(role)">Edit</button>
               <button type="button" class="btn btn--link btn--sm" (click)="toggleRole(role)">{{ role.isActive ? 'Retire' : 'Restore' }}</button>
+              <button type="button" class="btn btn--link btn--sm" (click)="deleteRole(role)">Delete</button>
             </span>
           </div>
         }
@@ -230,6 +237,12 @@ interface ThresholdField {
       white-space: nowrap;
     }
 
+    .settings__code {
+      margin-inline-start: var(--gggs-space-1);
+      font-family: var(--gggs-font-mono, ui-monospace, monospace);
+      font-size: var(--gggs-font-size-xs);
+    }
+
     .settings__message {
       color: var(--gggs-color-success);
     }
@@ -237,6 +250,7 @@ interface ThresholdField {
 })
 export class ProjectSettingsPage {
   private readonly api = inject(ProjectsApi);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly fields: readonly ThresholdField[] = [
     { key: 'scheduleAmberGap', label: 'Schedule amber: progress behind time by (points)' },
@@ -268,6 +282,8 @@ export class ProjectSettingsPage {
   protected readonly thresholds = signal<Thresholds | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
+  /** What "Create missing" did, shown beside the table so the click visibly lands even when nothing was missing. */
+  protected readonly defaultsMessage = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly roleOpen = signal(false);
   protected readonly editing = signal<ProjectRole | null>(null);
@@ -319,8 +335,17 @@ export class ProjectSettingsPage {
     this.busy.set(true);
     this.error.set(null);
     this.message.set(null);
+    this.defaultsMessage.set(null);
     try {
-      this.defaults.set(await this.api.ensureDefaultProjects());
+      const ownBefore = new Set(this.defaults().filter((row) => row.projectId && !row.isInherited).map((row) => row.projectId));
+      const rows = await this.api.ensureDefaultProjects();
+      this.defaults.set(departmentsOnly(rows));
+      const created = rows.filter((row) => row.projectId && !row.isInherited && !ownBefore.has(row.projectId));
+      this.defaultsMessage.set(
+        created.length === 0
+          ? 'Nothing was missing: every department set to have a default project has one.'
+          : `Created ${created.length} default project${created.length === 1 ? '' : 's'}: ${created.map((row) => row.name).join(', ')}.`,
+      );
     } catch (error) {
       this.error.set(error instanceof ApiError ? error.message : 'The default projects could not be created.');
     } finally {
@@ -395,10 +420,35 @@ export class ProjectSettingsPage {
     }
   }
 
+  protected deleteRole(role: ProjectRole): void {
+    this.confirmation.confirm({
+      header: `Delete ${role.name}?`,
+      message: `${role.name} is removed from the list of roles. A role that is on a project team cannot be deleted: retire it instead.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Keep it',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      defaultFocus: 'reject',
+      closeOnEscape: true,
+      accept: () => void this.removeRole(role),
+    });
+  }
+
+  private async removeRole(role: ProjectRole): Promise<void> {
+    this.error.set(null);
+    try {
+      await this.api.deleteRole(role.id);
+      await this.load();
+    } catch (error) {
+      this.error.set(error instanceof ApiError ? error.message : 'The role could not be deleted.');
+    }
+  }
+
   private async load(): Promise<void> {
     try {
       const [defaults, roles, thresholds, templates] = await Promise.all([this.api.defaultProjects(), this.api.roles(true), this.api.thresholds(), this.api.templates()]);
-      this.defaults.set(defaults);
+      this.defaults.set(departmentsOnly(defaults));
       this.templates.set(templates);
       this.roles.set(roles);
       this.thresholds.set({ ...thresholds });
@@ -406,4 +456,9 @@ export class ProjectSettingsPage {
       this.error.set(error instanceof ApiError ? error.message : 'Settings could not be loaded.');
     }
   }
+}
+
+/** The organisation's own project (General) is not a department's, so the table leaves it out. */
+function departmentsOnly(rows: readonly DefaultProjectRow[]): DefaultProjectRow[] {
+  return rows.filter((row) => row.departmentId);
 }

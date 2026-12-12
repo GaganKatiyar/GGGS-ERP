@@ -335,7 +335,7 @@ function message(error: unknown, fallback: string): string {
                   <label class="field">
                     <span class="field__label">Salary structure</span>
                     <select formControlName="structureId" aria-label="Salary structure">
-                      <option value="">Choose…</option>
+                      <option value="">Select</option>
                       @for (structure of structures(); track structure.id) { <option [value]="structure.id">{{ structure.name }}</option> }
                     </select>
                   </label>

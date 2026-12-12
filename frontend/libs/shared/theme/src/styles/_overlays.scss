@@ -60,6 +60,27 @@
   }
 }
 
+/* Forms (FormDialog) open as a right-side flyout: the fields scroll, Cancel and Save stay at the foot. */
+.p-drawer.gggs-form-drawer {
+  max-width: 100vw;
+
+  .p-drawer-header {
+    align-items: flex-start;
+    gap: var(--gggs-space-3);
+  }
+
+  .p-drawer-content {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .p-drawer-footer {
+    padding: var(--gggs-space-3) var(--gggs-space-5);
+    border-block-start: 1px solid var(--gggs-color-border);
+    background: var(--gggs-color-surface-sunken);
+  }
+}
+
 .p-confirmdialog .p-dialog-footer {
   display: flex;
   justify-content: flex-end;

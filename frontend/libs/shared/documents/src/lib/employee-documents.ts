@@ -92,7 +92,7 @@ const message = (error: unknown, fallback: string) => (error instanceof Error &&
         <label class="field">
           <span class="field__label">Type *</span>
           <select formControlName="documentTypeId" (change)="onTypeChange()">
-            <option value="">Choose a type</option>
+            <option value="">Select</option>
             @for (type of types(); track type.id) {
               <option [value]="type.id">{{ type.name }}</option>
             }

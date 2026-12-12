@@ -9,10 +9,7 @@ public sealed record CommercialTerms(
     decimal? PoValue = null,
     decimal? IncludedHoursPerMonth = null,
     int RolloverPercent = 0,
-    decimal? OverageRate = null,
-    string? UnitName = null,
-    decimal? UnitPrice = null,
-    decimal? TargetUnits = null);
+    decimal? OverageRate = null);
 
 /// <summary>One month of a retainer or managed service: what was included, what was used, and what ran over.</summary>
 public sealed record RetainerMonth(
@@ -65,33 +62,6 @@ public static class CommercialRules
         }
 
         return months;
-    }
-
-    /// <summary>
-    /// What a seat earns in the window at its monthly rate, month by month. A part month earns its share of
-    /// that month's calendar days, so a replacement mid-month splits the fee rather than doubling it.
-    /// </summary>
-    public static IReadOnlyDictionary<DateOnly, decimal> SeatRevenueByMonth(ProjectAllocation seat, DateOnly firstDay, DateOnly lastDay)
-    {
-        ArgumentNullException.ThrowIfNull(seat);
-        var revenue = new Dictionary<DateOnly, decimal>();
-        if (seat.MonthlyRate is not { } rate || !seat.Billable)
-        {
-            return revenue;
-        }
-
-        DateOnly start = seat.StartDate > firstDay ? seat.StartDate : firstDay;
-        DateOnly end = seat.EndDate is { } until && until < lastDay ? until : lastDay;
-        for (DateOnly month = new(start.Year, start.Month, 1); start <= end && month <= end; month = month.AddMonths(1))
-        {
-            DateOnly monthEnd = month.AddMonths(1).AddDays(-1);
-            DateOnly from = start > month ? start : month;
-            DateOnly to = end < monthEnd ? end : monthEnd;
-            int covered = to.DayNumber - from.DayNumber + 1;
-            revenue[month] = Math.Round(rate * covered / (monthEnd.DayNumber - month.DayNumber + 1), 2);
-        }
-
-        return revenue;
     }
 
     /// <summary>Holds revenue to a T&amp;M cap, trimming the months that went over it in order, so the monthly view still adds up.</summary>

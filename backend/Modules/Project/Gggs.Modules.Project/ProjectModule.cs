@@ -3,6 +3,7 @@ using Gggs.BuildingBlocks.Web.Modules;
 using Gggs.Modules.Ai.Contracts;
 using Gggs.Modules.Documents.Contracts;
 using Gggs.Modules.Employee.Contracts;
+using Gggs.Modules.Organization.Contracts;
 using Gggs.Modules.Insight.Contracts;
 using Gggs.Modules.Platform.Contracts;
 using Gggs.Modules.Project.Application;
@@ -65,6 +66,7 @@ public sealed class ProjectModule : IModule
         services.AddHostedService<ProjectJobRegistration>();
         services.AddScoped<IInstallationSeeder, SeedProjectCatalogOnInstallation>();
         services.AddGggsEventConsumer<EmployeeExitedIntegrationEvent, ReleaseFromProjectsOnExit>();
+        services.AddGggsEventConsumer<DepartmentChangedIntegrationEvent, SyncDefaultProjectOnDepartmentChange>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ApproveChangeOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, RejectChangeOnRejection>();
         services.AddGggsEventConsumer<WorkflowSentBackIntegrationEvent, ReturnChangeOnSendBack>();

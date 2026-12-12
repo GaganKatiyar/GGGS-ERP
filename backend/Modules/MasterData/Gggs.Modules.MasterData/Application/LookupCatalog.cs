@@ -199,11 +199,13 @@ public static class LookupCatalog
                 "BrokerEdge-Asia", "BrokerEdge-CARIB", "Insurance-Portal", "InsureEdge-General 2.0-US", "InsureEdge-General 3.0-US",
                 "InsureEdge-General-CARIB", "InsureEdge-General-GCC", "InsureEdge-General-US"),
             [LookupLists.BookingType] = Named(
-                "New order", "Additional resources", "Additional scope or module", "Contract extension", "Change request",
-                "Licence revenue", "Expense reimbursement", "Commission"),
+                "New order", "Additional scope or module", "Contract extension", "Change request", "Licence revenue", "Expense reimbursement"),
             [LookupLists.DeliveryLocation] = Named("Offshore", "Onsite", "Hybrid"),
             [LookupLists.BookingDocumentType] = Named("MSA", "SOW", "Proposal", "Email approval", "Purchase order", "Change request", "Other"),
-            [LookupLists.ProjectCategory] = Named(
-                "Bench", "Client POC", "COE Training", "Damco Accelerator", "Damco Application", "Damco Product", "Delivery", "Task Based"),
+            [LookupLists.ProjectCategory] =
+            [
+                new("BENCH", "Bench"), new("CLIENT_POC", "Client POC"), new("GGGS_APPLICATION", "GGGS Technologies Application"),
+                new("GGGS_PRODUCT", "GGGS Technologies Product"), new("DELIVERY", "Delivery"),
+            ],
         };
 }

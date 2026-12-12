@@ -63,7 +63,7 @@ import { MODULE_SHORT, message } from './inv-shared';
         <label class="field">
           <span class="field__label">What you need</span>
           <select [value]="categoryId()" (change)="categoryId.set($any($event.target).value)">
-            <option value="">Choose</option>
+            <option value="">Select</option>
             @for (category of categories(); track category.id) {
               <option [value]="category.id">{{ category.name }}</option>
             }

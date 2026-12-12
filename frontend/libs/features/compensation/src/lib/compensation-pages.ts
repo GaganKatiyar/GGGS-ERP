@@ -65,7 +65,7 @@ const today = () => localIsoDate();
         <label class="field">
           <span class="field__label">Level</span>
           <select [value]="levelId()" [disabled]="!!editing()" (change)="levelId.set($any($event.target).value)">
-            <option value="">Choose a level</option>
+            <option value="">Select</option>
             @for (level of levels(); track level.id) {
               <option [value]="level.id">{{ level.name }}</option>
             }
@@ -214,7 +214,7 @@ export class SalaryBandsPage {
       <label class="field">
         <span class="field__label">Status</span>
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
-          <option value="">Any</option>
+          <option value="">All</option>
           <option value="Draft">Draft</option>
           <option value="PendingApproval">Pending approval</option>
           <option value="Approved">Approved (not applied)</option>
@@ -501,7 +501,7 @@ export class RevisionsPage {
       <label class="field">
         <span class="field__label">Status</span>
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
-          <option value="">Any</option>
+          <option value="">All</option>
           <option value="PendingApproval">Pending approval</option>
           <option value="Approved">Approved (with payroll)</option>
           <option value="Paid">Paid</option>

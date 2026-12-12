@@ -226,7 +226,7 @@ public static class BillingRules
     public const string TimeAndMaterial = "TimeAndMaterial";
 
     /// <summary>Engagements billed through raised milestones: by milestone amount, or by the hours the project manager enters for each period.</summary>
-    public static bool IsRaised(string billingType) => billingType is "FixedPrice" or "Milestone" or TimeAndMaterial;
+    public static bool IsRaised(string billingType) => billingType is "FixedPrice" or TimeAndMaterial;
 
     public static bool IsTimeBased(string billingType) => billingType == TimeAndMaterial;
 

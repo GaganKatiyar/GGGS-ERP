@@ -211,7 +211,7 @@ export class LeaveApi {
     return firstValueFrom(this.http.get<readonly LeaveBalance[]>('/api/v1/me/leave/balances'));
   }
 
-  myRequests(page = 1, pageSize = 50): Promise<PagedResult<LeaveRequest>> {
+  myRequests(page = 1, pageSize = 100): Promise<PagedResult<LeaveRequest>> {
     return firstValueFrom(this.http.get<PagedResult<LeaveRequest>>('/api/v1/me/leave/requests', { params: { page, pageSize } }));
   }
 

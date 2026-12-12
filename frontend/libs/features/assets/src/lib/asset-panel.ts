@@ -117,7 +117,7 @@ const TITLES: Record<PanelMode, string> = {
           <label class="field">
             <span class="field__label">Item <b class="iv-req">*</b></span>
             <select [value]="pickedId()" (change)="pickedId.set($any($event.target).value)">
-              <option value="">Choose an item in stock</option>
+              <option value="">Select</option>
               @for (item of candidates(); track item.id) { <option [value]="item.id">{{ item.name }} · {{ item.tag }}</option> }
             </select>
             @if (!candidates().length) { <span class="field__hint">Nothing in stock fits here.</span> }
@@ -148,7 +148,7 @@ const TITLES: Record<PanelMode, string> = {
               <label class="field">
                 <span class="field__label">Customer <b class="iv-req">*</b></span>
                 <select [value]="clientId()" (change)="clientId.set($any($event.target).value)">
-                  <option value="">Choose</option>
+                  <option value="">Select</option>
                   @for (client of clients(); track client.id) { <option [value]="client.id">{{ client.name }}</option> }
                 </select>
               </label>
@@ -161,7 +161,7 @@ const TITLES: Record<PanelMode, string> = {
               <label class="field">
                 <span class="field__label">Office</span>
                 <select [value]="officeId()" (change)="officeId.set($any($event.target).value); floorId.set(''); spotId.set('')">
-                  <option value="">Choose</option>
+                  <option value="">Select</option>
                   @for (office of offices(); track office.id) { <option [value]="office.id">{{ office.name }}</option> }
                 </select>
               </label>
@@ -175,7 +175,7 @@ const TITLES: Record<PanelMode, string> = {
               <label class="field">
                 <span class="field__label">{{ to() }} <b class="iv-req">*</b></span>
                 <select [value]="spotId()" (change)="spotId.set($any($event.target).value)">
-                  <option value="">Choose</option>
+                  <option value="">Select</option>
                   @for (spot of spots(); track spot.id) { <option [value]="spot.id">{{ spot.name }}</option> }
                 </select>
               </label>

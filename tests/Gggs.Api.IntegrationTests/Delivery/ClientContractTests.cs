@@ -104,7 +104,7 @@ public sealed class ClientContractTests(PeopleOsApiFactory factory)
             StartDate = Iso(Today.AddDays(-10)),
             EndDate = Iso(Today.AddDays(120)),
             Priority = "Medium",
-            BillingType = "Milestone",
+            BillingType = "FixedPrice",
             Currency = "USD",
             Confidentiality = "Internal",
             Methodology = "Agile",

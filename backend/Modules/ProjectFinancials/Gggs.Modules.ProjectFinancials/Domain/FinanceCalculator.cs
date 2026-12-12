@@ -20,9 +20,6 @@ public sealed record FinanceInput(
 
     /// <summary>Share of the monthly fee owed back for SLA breaches, by month.</summary>
     public IReadOnlyDictionary<DateOnly, decimal> ServiceCredits { get; init; } = new Dictionary<DateOnly, decimal>();
-
-    /// <summary>Units of outcome the client has accepted, on outcome pricing.</summary>
-    public IReadOnlyList<ProjectOutcomeUnits> OutcomeUnits { get; init; } = [];
 }
 
 public sealed record PersonLabour(Guid EmployeeId, decimal Hours, decimal BillableHours, decimal Cost, decimal Revenue, decimal? CostRate, decimal? BillingRate);
@@ -58,12 +55,6 @@ public sealed record FinanceSummary(
     IReadOnlyList<MonthFinance> Months,
     IReadOnlyList<CategoryFinance> Categories)
 {
-    /// <summary>Units of outcome accepted so far.</summary>
-    public decimal AcceptedUnits { get; init; }
-
-    /// <summary>What each accepted unit has cost to deliver, which is the figure outcome pricing lives or dies by.</summary>
-    public decimal? CostPerUnit { get; init; }
-
     /// <summary>Earned revenue against a T&amp;M cap, which can pass 100 to show how far over the work went.</summary>
     public decimal? CapUsedPercent { get; init; }
 
@@ -74,9 +65,6 @@ public sealed record FinanceSummary(
 
     public IReadOnlyList<RetainerMonth>? RetainerMonths { get; init; }
 
-    /// <summary>Billable people on a dedicated team with no monthly rate, so earning nothing.</summary>
-    public int UnpricedSeats { get; init; }
-
     public decimal? CostPerDoneTask { get; init; }
 
     public decimal? CostPerStoryPoint { get; init; }
@@ -85,9 +73,8 @@ public sealed record FinanceSummary(
 /// <summary>
 /// Project costing and revenue (spec §74-76). Labour costs the hours booked times the cost rate;
 /// revenue follows the billing type - billable hours × billing rate for time and material, up to any cap; the
-/// contract value × progress for fixed price; achieved (and where required, accepted) milestones for milestone
-/// billing; the monthly fee and any overage for a retainer or managed service; prorated monthly rates for a
-/// dedicated team. A rate card line for the person beats their team rate, which beats one for their role.
+/// contract value × progress for fixed price; the monthly fee and any overage for a retainer or managed service.
+/// A rate card line for the person beats their team rate, which beats one for their role.
 /// </summary>
 public static class FinanceCalculator
 {
@@ -148,7 +135,6 @@ public static class FinanceCalculator
         decimal? capUsed = null;
         decimal overCap = 0;
         IReadOnlyList<RetainerMonth>? retainerMonths = null;
-        int unpricedSeats = 0;
         switch (project.BillingType)
         {
             case "TimeAndMaterial":
@@ -176,21 +162,6 @@ public static class FinanceCalculator
                 forecastRevenue = contract;
                 break;
 
-            case "Milestone":
-                revenue = 0;
-                foreach (MilestoneFact milestone in project.Milestones.Where(milestone => milestone.Status == "Achieved" && input.MilestoneAmounts.ContainsKey(milestone.Id) && (!milestone.RequiresAcceptance || milestone.AcceptedOn is not null)))
-                {
-                    decimal amount = input.MilestoneAmounts[milestone.Id];
-                    revenue += amount;
-                    DateOnly achieved = milestone.RequiresAcceptance ? milestone.AcceptedOn!.Value : milestone.ActualDate ?? milestone.PlannedDate;
-                    DateOnly month = new(achieved.Year, achieved.Month, 1);
-                    var current = months.GetValueOrDefault(month);
-                    months[month] = (current.Hours, current.Labour, current.Other, current.Revenue + amount, current.Billed);
-                }
-
-                forecastRevenue = project.Milestones.Where(milestone => input.MilestoneAmounts.ContainsKey(milestone.Id)).Sum(milestone => input.MilestoneAmounts[milestone.Id]);
-                break;
-
             case "Retainer" or "ManagedService":
                 decimal fee = input.RetainerMonthlyFee ?? 0;
                 DateOnly last = today < project.EndDate ? today : project.EndDate;
@@ -204,37 +175,6 @@ public static class FinanceCalculator
                 {
                     var current = months.GetValueOrDefault(row.Month);
                     months[row.Month] = (current.Hours, current.Labour, current.Other, current.Revenue + row.Revenue, current.Billed);
-                }
-
-                break;
-
-            case "OutcomeBased":
-                revenue = input.OutcomeUnits.Sum(units => units.Amount);
-                forecastRevenue = Math.Max(revenue, (input.Terms.UnitPrice ?? 0) * (input.Terms.TargetUnits ?? 0));
-                foreach (ProjectOutcomeUnits units in input.OutcomeUnits)
-                {
-                    var month = new DateOnly(units.AcceptedOn.Year, units.AcceptedOn.Month, 1);
-                    var current = months.GetValueOrDefault(month);
-                    months[month] = (current.Hours, current.Labour, current.Other, current.Revenue + units.Amount, current.Billed);
-                }
-
-                break;
-
-            case "DedicatedTeam":
-                revenue = 0;
-                forecastRevenue = 0;
-                unpricedSeats = project.Team.Where(seat => seat.Billable && seat.IsActive && seat.MonthlyRate is null).Select(seat => seat.EmployeeId).Distinct().Count();
-                DateOnly earnedTo = today < project.EndDate ? today : project.EndDate;
-                foreach (ProjectAllocation seat in project.Team)
-                {
-                    foreach ((DateOnly month, decimal amount) in CommercialRules.SeatRevenueByMonth(seat, project.StartDate, earnedTo))
-                    {
-                        revenue += amount;
-                        var current = months.GetValueOrDefault(month);
-                        months[month] = (current.Hours, current.Labour, current.Other, current.Revenue + amount, current.Billed);
-                    }
-
-                    forecastRevenue += CommercialRules.SeatRevenueByMonth(seat, project.StartDate, project.EndDate).Values.Sum();
                 }
 
                 break;
@@ -274,10 +214,7 @@ public static class FinanceCalculator
             OverCapAmount = Math.Round(overCap, 2),
             PoBalance = input.Terms.PoValue is { } po ? Math.Round(po - billed, 2) : null,
             RetainerMonths = retainerMonths,
-            UnpricedSeats = unpricedSeats,
             CostPerDoneTask = project.DoneTasks > 0 ? Math.Round(actual / project.DoneTasks, 2) : null,
-            AcceptedUnits = input.OutcomeUnits.Sum(units => units.Quantity),
-            CostPerUnit = input.OutcomeUnits.Sum(units => units.Quantity) is > 0 and var accepted ? Math.Round(actual / accepted, 2) : null,
             CostPerStoryPoint = project.DoneStoryPoints > 0 ? Math.Round(actual / project.DoneStoryPoints, 2) : null,
         };
     }

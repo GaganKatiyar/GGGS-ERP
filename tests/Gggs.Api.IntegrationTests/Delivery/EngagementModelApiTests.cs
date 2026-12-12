@@ -76,17 +76,17 @@ public sealed class EngagementModelApiTests(PeopleOsApiFactory factory)
     public async Task ATemplate_CanBeChanged_AndBadBoardsAreRefused()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
-        JsonElement template = (await TemplatesAsync(admin)).First(row => row.GetProperty("billingType").GetString() == "DedicatedTeam");
+        JsonElement template = (await TemplatesAsync(admin)).First(row => row.GetProperty("billingType").GetString() == "Retainer");
         Guid id = template.GetProperty("id").GetGuid();
 
         JsonElement saved = await OkAsync(await admin.PutAsJsonAsync($"/api/v1/projects/templates/{id}", new
         {
-            Name = "Our dedicated teams",
+            Name = "Our retainers",
             Phases = new[] { "Ramp-up", "Run" },
             Columns = new[] { new { Name = "To do", Category = "Todo" }, new { Name = "Done", Category = "Done" } },
             Activities = new[] { new { Name = "Meetings", Tasks = new[] { "Stand-up" } } },
         }, Ct));
-        saved.GetProperty("name").GetString().ShouldBe("Our dedicated teams");
+        saved.GetProperty("name").GetString().ShouldBe("Our retainers");
         saved.GetProperty("definition").GetProperty("phases").EnumerateArray().Select(phase => phase.GetString()).ShouldBe(["Ramp-up", "Run"]);
 
         HttpResponseMessage bad = await admin.PutAsJsonAsync($"/api/v1/projects/templates/{id}", new
@@ -136,49 +136,15 @@ public sealed class EngagementModelApiTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
-    public async Task AMilestoneNeedingAcceptance_EarnsOnlyWhenAccepted()
+    public async Task TheTermsAreSaved_AndARetainerEarnsItsFee()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
-        Guid project = (await CreateProjectAsync(admin, ProjectBody("Milestone", org.Manager))).GetProperty("id").GetGuid();
-        JsonElement milestone = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/projects/{project}/milestones", new
-        {
-            Name = "Model in production",
-            PlannedDate = Iso(Today),
-            IsBillable = true,
-            RequiresAcceptance = true,
-        }, Ct));
-        Guid id = milestone.GetProperty("id").GetGuid();
-        await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{project}/profile", new { MilestoneAmounts = new Dictionary<Guid, decimal> { [id] = 500000m } }, Ct));
-        await OkAsync(await admin.PostAsJsonAsync($"/api/v1/projects/{project}/milestones/{id}/achieve", new { On = Iso(Today) }, Ct));
-
-        decimal Revenue(JsonElement finance) => finance.GetProperty("summary").GetProperty("revenue").GetDecimal();
-        Revenue(await admin.GetFromJsonAsync<JsonElement>($"/api/v1/project-financials/{project}", Ct)).ShouldBe(0m);
-
-        JsonElement accepted = await OkAsync(await admin.PostAsJsonAsync($"/api/v1/projects/{project}/milestones/{id}/accept", new { AcceptedBy = "Asha Rao", Evidence = "Evaluation: precision 0.94" }, Ct));
-        accepted.GetProperty("acceptedBy").GetString().ShouldBe("Asha Rao");
-        Revenue(await admin.GetFromJsonAsync<JsonElement>($"/api/v1/project-financials/{project}", Ct)).ShouldBe(500000m);
-    }
-
-    [Fact]
-    public async Task TheTermsAreSaved_AndADedicatedTeamEarnsItsSeats()
-    {
-        using HttpClient admin = await factory.CreateAdminClientAsync();
-        TestOrg org = await OrgAsync(admin);
-        Guid project = (await CreateProjectAsync(admin, ProjectBody("DedicatedTeam", org.Manager, start: new DateOnly(Today.Year, Today.Month, 1).AddMonths(-1)))).GetProperty("id").GetGuid();
-        Guid role = await RoleAsync(admin, "DEV");
-        await OkAsync(await admin.PostAsJsonAsync($"/api/v1/projects/{project}/team", new
-        {
-            EmployeeId = org.Requester,
-            ProjectRoleId = role,
-            StartDate = Iso(new DateOnly(Today.Year, Today.Month, 1).AddMonths(-1)),
-            AllocationPercent = 100,
-            Billable = true,
-            MonthlyRate = 300000m,
-        }, Ct));
+        Guid project = (await CreateProjectAsync(admin, ProjectBody("Retainer", org.Manager, start: new DateOnly(Today.Year, Today.Month, 1).AddMonths(-1)))).GetProperty("id").GetGuid();
 
         JsonElement finance = await OkAsync(await admin.PutAsJsonAsync($"/api/v1/project-financials/{project}/profile", new
         {
+            RetainerMonthlyFee = 300000m,
             Terms = new { PoNumber = "PO-77", PoValue = 2000000m, IncludedHoursPerMonth = 160m, RolloverPercent = 50, OverageRate = 2500m },
         }, Ct));
         JsonElement terms = finance.GetProperty("terms");

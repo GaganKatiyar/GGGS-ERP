@@ -36,7 +36,7 @@ import { EmptyState, FormDialog, PageHeader, StatusBadge, Tabs, type TabItem } f
             <label class="field">
               <span class="field__label">Status</span>
               <select [value]="status()" (change)="setStatus($event)">
-                <option value="">Any</option>
+                <option value="">All</option>
                 <option value="Pending">Pending</option>
                 <option value="Approved">Approved</option>
                 <option value="Rejected">Rejected</option>
@@ -269,7 +269,7 @@ export class LeaveAdminPage {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly types = signal<readonly LeaveType[]>([]);
-  private query: DataTableQuery = { page: 1, pageSize: 25 };
+  private query: DataTableQuery = { page: 1, pageSize: 100 };
 
   protected readonly balanceEmployee = new FormControl<string | null>(null);
   protected readonly balances = signal<readonly LeaveBalance[]>([]);

@@ -69,18 +69,13 @@ public enum ProjectBillingType
 {
     FixedPrice = 1,
     TimeAndMaterial = 2,
-    Milestone = 3,
+
+    // 3 (Milestone), 6 (Dedicated team) and 8 (Outcome based) were retired on 2026-12-12; do not reuse them.
     Retainer = 4,
     NonBillable = 5,
 
-    /// <summary>A monthly rate for each person, prorated by the days they are on the project.</summary>
-    DedicatedTeam = 6,
-
     /// <summary>A monthly fee under an SLA, with an optional bucket of hours.</summary>
     ManagedService = 7,
-
-    /// <summary>A price per agreed unit of outcome, earned when the client accepts it.</summary>
-    OutcomeBased = 8,
 }
 
 public enum Confidentiality
@@ -549,7 +544,6 @@ public sealed record TeamAssignment(
     decimal? BillingRate,
     decimal? CostRate,
     string? Notes,
-    decimal? MonthlyRate = null,
     string? BillingUnit = null);
 
 /// <summary>Someone on a project (spec §41): their role, share of time, dates and rates.</summary>
@@ -578,9 +572,6 @@ public sealed class ProjectTeamMember : AuditedAggregateRoot
 
     /// <summary>What an hour costs the company; project financials (M7) build on it.</summary>
     public decimal? CostRate { get; private set; }
-
-    /// <summary>What the client pays a month for this seat, on a dedicated team.</summary>
-    public decimal? MonthlyRate { get; private set; }
 
     /// <summary>What the rate is per when it is not per hour: "Per server", "Per environment". Null bills hours.</summary>
     public string? BillingUnit { get; private set; }
@@ -615,7 +606,7 @@ public sealed class ProjectTeamMember : AuditedAggregateRoot
             throw new DomainRuleException("PROJECT_TEAM_DATES", "The end date is before the start date.");
         }
 
-        if (assignment.BillingRate is < 0 || assignment.CostRate is < 0 || assignment.MonthlyRate is < 0)
+        if (assignment.BillingRate is < 0 || assignment.CostRate is < 0)
         {
             throw new DomainRuleException("PROJECT_RATE", "Rates cannot be negative.");
         }
@@ -627,7 +618,6 @@ public sealed class ProjectTeamMember : AuditedAggregateRoot
         Billable = assignment.Billable;
         BillingRate = assignment.BillingRate;
         CostRate = assignment.CostRate;
-        MonthlyRate = assignment.MonthlyRate;
         BillingUnit = string.IsNullOrWhiteSpace(assignment.BillingUnit) || assignment.BillingUnit.Trim().Equals("Hours", StringComparison.OrdinalIgnoreCase)
             ? null
             : Guard.MaxLength(assignment.BillingUnit.Trim(), 40);

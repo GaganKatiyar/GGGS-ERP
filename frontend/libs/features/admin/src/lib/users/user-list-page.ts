@@ -145,7 +145,7 @@ import { AdminApi } from '@gggs/shared/identity';
 })
 export class UserListPage {
   private readonly api = inject(AdminApi);
-  private lastQuery: DataTableQuery = { page: 1, pageSize: 25 };
+  private lastQuery: DataTableQuery = { page: 1, pageSize: 100 };
 
   protected readonly isLoading = signal(false);
   protected readonly isActing = signal(false);

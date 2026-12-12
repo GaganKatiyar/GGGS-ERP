@@ -53,7 +53,7 @@ import { message } from './allocation-dialogs';
         <label class="field">
           <span class="field__label">Skill</span>
           <select [value]="skillId()" (change)="skillId.set($any($event.target).value); load()">
-            <option value="">Any</option>
+            <option value="">All</option>
             @for (skill of skills(); track skill.id) {
               <option [value]="skill.id">{{ skill.name }}</option>
             }
@@ -140,9 +140,9 @@ export class ResourcesPage {
       this.page.set(1);
     }
     try {
-      const result = await this.api.list({ search: this.search(), skillId: this.skillId(), state: this.state(), page: this.page(), pageSize: 50 });
+      const result = await this.api.list({ search: this.search(), skillId: this.skillId(), state: this.state(), page: this.page(), pageSize: 100 });
       this.rows.set(append ? [...this.rows(), ...result.items] : result.items);
-      this.hasMore.set(result.hasNextPage ?? result.items.length === 50);
+      this.hasMore.set(result.hasNextPage ?? result.items.length === 100);
     } catch (error) {
       this.error.set(message(error, 'Resources could not be loaded.'));
     }

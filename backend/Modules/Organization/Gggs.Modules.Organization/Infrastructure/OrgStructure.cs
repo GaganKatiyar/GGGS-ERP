@@ -211,7 +211,7 @@ internal sealed class OrgStructure(AppDbContext dbContext, IMasterDataLookup loo
         => await dbContext.Departments
             .AsNoTracking()
             .OrderBy(unit => unit.Name)
-            .Select(unit => new DepartmentNode(unit.Id, unit.Code, unit.Name, unit.ParentDepartmentId, unit.IsActive))
+            .Select(unit => new DepartmentNode(unit.Id, unit.Code, unit.Name, unit.ParentDepartmentId, unit.IsActive, unit.HasDefaultProject))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<CompanyInfo>> CompaniesAsync(CancellationToken cancellationToken = default)

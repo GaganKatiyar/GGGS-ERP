@@ -4,6 +4,7 @@ using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Documents.Contracts;
 using Gggs.Modules.Employee.Contracts;
+using Gggs.Modules.Organization.Contracts;
 using Gggs.Modules.Platform.Contracts;
 using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.Project.Domain;
@@ -70,7 +71,7 @@ internal sealed class ProjectDirectory(AppDbContext dbContext, ServiceLevelServi
         return [.. rows.Select(row => new ProjectAllocation(
             row.member.Id, row.project.Id, row.project.Code, row.project.Name, row.project.Status.ToString(), row.member.EmployeeId, row.member.ProjectRoleId,
             row.RoleName, row.member.AllocationPercent, row.member.StartDate, row.member.EndDate, row.member.Billable, row.member.BillingRate,
-            row.member.CostRate, row.member.Status == TeamMemberStatus.Active, row.member.MonthlyRate, row.member.BillingUnit))];
+            row.member.CostRate, row.member.Status == TeamMemberStatus.Active, row.member.BillingUnit))];
     }
 
     public async Task<IReadOnlyDictionary<Guid, Guid>> TaskProjectsAsync(IEnumerable<Guid> taskIds, CancellationToken cancellationToken = default)
@@ -127,7 +128,7 @@ internal sealed class ProjectDirectory(AppDbContext dbContext, ServiceLevelServi
                 [.. team.Where(row => row.member.ProjectId == project.Id).Select(row => new ProjectAllocation(
                     row.member.Id, project.Id, project.Code, project.Name, project.Status.ToString(), row.member.EmployeeId, row.member.ProjectRoleId,
                     row.RoleName, row.member.AllocationPercent, row.member.StartDate, row.member.EndDate, row.member.Billable, row.member.BillingRate,
-                    row.member.CostRate, row.member.Status == TeamMemberStatus.Active, row.member.MonthlyRate, row.member.BillingUnit))],
+                    row.member.CostRate, row.member.Status == TeamMemberStatus.Active, row.member.BillingUnit))],
                 tasks.Count(task => task.ProjectId == project.Id && task.Done && task.Type != TaskType.Epic && task.Type != TaskType.Story),
                 tasks.Where(task => task.ProjectId == project.Id && task.Done && task.Type != TaskType.Epic).Sum(task => task.StoryPoints ?? 0),
                 project.HealthStatus.ToString());
@@ -227,6 +228,16 @@ internal sealed class SeedProjectCatalogOnInstallation(ProjectCatalogSeeder seed
 {
     public Task SeedAsync(InstallationSeedContext context, CancellationToken cancellationToken = default)
         => seeder.SeedDefaultsAsync(cancellationToken);
+}
+
+/// <summary>A department or function saved with its default project turned on or off gets it opened or closed straight away.</summary>
+internal sealed class SyncDefaultProjectOnDepartmentChange(DefaultProjectService defaults) : IIntegrationEventConsumer<DepartmentChangedIntegrationEvent>
+{
+    public Task HandleAsync(DepartmentChangedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(integrationEvent);
+        return defaults.EnsureAllAsync(cancellationToken);
+    }
 }
 
 /// <summary>Someone who has left the company comes off every project team on their exit date.</summary>

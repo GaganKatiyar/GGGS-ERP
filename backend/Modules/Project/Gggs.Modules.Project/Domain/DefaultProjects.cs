@@ -15,6 +15,15 @@ public static class DefaultProjects
 
     public const int CodeLength = 16;
 
+    /// <summary>What every default project's name starts with.</summary>
+    public const string NamePrefix = "Organization Support - ";
+
+    /// <summary>The organisation's own default project's name.</summary>
+    public const string OrganizationName = NamePrefix + "General";
+
+    /// <summary>The name a department's default project is created with.</summary>
+    public static string NameFor(string departmentName) => NamePrefix + departmentName;
+
     /// <summary>Default projects run until someone closes them.</summary>
     public static DateOnly OpenEnded { get; } = new(2099, 12, 31);
 

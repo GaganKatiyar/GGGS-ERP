@@ -306,7 +306,7 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
         <label class="field">
           <span class="field__label">Reason{{ dropKind() === 'RejectedByUs' ? '' : ' (optional)' }}</span>
           <select [value]="reasonCode()" (change)="reasonCode.set($any($event.target).value)">
-            <option value="">Choose…</option>
+            <option value="">Select</option>
             @for (option of reasonsFor(dropKind()); track option.code) {
               <option [value]="option.code">{{ option.label }}</option>
             }
@@ -325,7 +325,7 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
           <label class="field">
             <span class="field__label">Reason</span>
             <select [value]="reasonCode()" (change)="reasonCode.set($any($event.target).value)">
-              <option value="">Choose…</option>
+              <option value="">Select</option>
               @for (option of reasonsFor('OfferDeclined'); track option.code) {
                 <option [value]="option.code">{{ option.label }}</option>
               }

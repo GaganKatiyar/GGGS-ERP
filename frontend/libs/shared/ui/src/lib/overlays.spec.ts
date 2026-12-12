@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FormDialog } from './overlays';
 
 /** Listens where PrimeNG does, on the document after the capture phase, so a block in capture stops this too. */
-function dialogListenerSees(fire: () => void, type: 'keydown' | 'mousedown'): boolean {
+function dialogListenerSees(fire: () => void, type: 'keydown' | 'mousedown' | 'click'): boolean {
   const heard = vi.fn();
   document.addEventListener(type, heard);
   fire();
@@ -16,14 +16,14 @@ const pressOtherKey = () => document.body.dispatchEvent(new KeyboardEvent('keydo
 
 function mask(): HTMLElement {
   const element = document.createElement('div');
-  element.classList.add('p-dialog-mask');
+  element.classList.add('p-drawer-mask');
   document.body.append(element);
   return element;
 }
 
 describe('FormDialog while saving', () => {
   afterEach(() => {
-    document.querySelectorAll('.p-dialog-mask').forEach((element) => element.remove());
+    document.querySelectorAll('.p-drawer-mask').forEach((element) => element.remove());
   });
 
   function dialog(busy: boolean) {
@@ -42,6 +42,7 @@ describe('FormDialog while saving', () => {
     dialog(true);
     const outside = mask();
     expect(dialogListenerSees(() => outside.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })), 'mousedown')).toBe(false);
+    expect(dialogListenerSees(() => outside.dispatchEvent(new MouseEvent('click', { bubbles: true })), 'click')).toBe(false);
   });
 
   it('leaves other keys and clicks inside the form alone', () => {

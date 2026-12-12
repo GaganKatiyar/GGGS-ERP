@@ -48,7 +48,7 @@ const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt,.csv';
           }
         </select>
         <select aria-label="Type" [value]="type()" (change)="type.set($any($event.target).value)">
-          <option value="">Any type</option>
+          <option value="">All</option>
           @for (option of typeOptions(); track option.id) {
             <option [value]="option.id">{{ option.name }}</option>
           }
@@ -121,7 +121,7 @@ const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt,.csv';
         <label class="field">
           <span class="field__label">Type *</span>
           <select [value]="uploadType()" (change)="onUploadType($any($event.target).value)">
-            <option value="">Choose a type</option>
+            <option value="">Select</option>
             @for (option of typeOptions(); track option.id) {
               <option [value]="option.id">{{ option.name }}</option>
             }

@@ -71,7 +71,7 @@ export function toAssignmentInput(form: AssignmentForm): EmployeeAssignmentInput
       <p class="assignment__section form-grid__full">Where they sit</p>
       <label class="field">
         <span class="field__label">Department *</span>
-        <gggs-org-select kind="departments" formControlName="departmentId" placeholder="Choose a department or function" ariaLabel="Department" />
+        <gggs-org-select kind="departments" formControlName="departmentId" placeholder="Select" ariaLabel="Department" />
         <span class="field__hint">A function reads "Department › Function".</span>
       </label>
       <label class="field">
@@ -95,16 +95,16 @@ export function toAssignmentInput(form: AssignmentForm): EmployeeAssignmentInput
       <p class="assignment__section form-grid__full">What they do</p>
       <label class="field">
         <span class="field__label">Role</span>
-        <gggs-org-select kind="roles" formControlName="roleId" [where]="roleFilter()" placeholder="Choose a role" ariaLabel="Role" />
+        <gggs-org-select kind="roles" formControlName="roleId" [where]="roleFilter()" placeholder="Select" ariaLabel="Role" />
         <span class="field__hint">{{ roleHint() ?? 'The roles of the chosen department.' }}</span>
       </label>
       <label class="field">
         <span class="field__label">Level</span>
-        <gggs-org-select kind="levels" formControlName="levelId" placeholder="Choose a level" ariaLabel="Level" />
+        <gggs-org-select kind="levels" formControlName="levelId" placeholder="Select" ariaLabel="Level" />
       </label>
       <label class="field">
         <span class="field__label">Designation</span>
-        <gggs-org-select kind="designations" formControlName="designationId" [where]="designationFilter()" placeholder="Choose a designation" ariaLabel="Designation" />
+        <gggs-org-select kind="designations" formControlName="designationId" [where]="designationFilter()" placeholder="Select" ariaLabel="Designation" />
         <span class="field__hint">{{ designationHint() ?? 'Picked from the role and level. The title on letters and payslips.' }}</span>
       </label>
       <label class="field">

@@ -69,15 +69,15 @@ const LABELS: Readonly<Record<string, string>> = {
         <section class="cf-card" [id]="sectionId('class')">
           <div class="cf-card__h"><h3>Classification</h3></div>
           <div class="cf-grid">
-            <div class="field"><span class="field__label">Technology stack</span><gggs-lookup-multi-select [list]="lists.techStack" formControlName="techStacks" placeholder="Select technology stack" ariaLabel="Technology stack" /></div>
+            <div class="field"><span class="field__label">Technology stack</span><gggs-lookup-multi-select [list]="lists.techStack" formControlName="techStacks" placeholder="Select" ariaLabel="Technology stack" /></div>
             <div class="field">
               <span class="field__label">Sub technology stack</span>
-              <gggs-lookup-multi-select [list]="lists.subTechStack" [parents]="techStacks()" formControlName="subTechStacks" placeholder="Select sub technology stack" ariaLabel="Sub technology stack" emptyText="Pick a technology stack first, or add sub stacks under it in Lists." />
+              <gggs-lookup-multi-select [list]="lists.subTechStack" [parents]="techStacks()" formControlName="subTechStacks" placeholder="Select" ariaLabel="Sub technology stack" emptyText="Pick a technology stack first, or add sub stacks under it in Lists." />
               <span class="field__hint">Shows the options for the stacks you picked.</span>
             </div>
-            <div class="field"><span class="field__label">Offering <b class="cf-req">*</b></span><gggs-lookup-multi-select [list]="lists.projectOffering" formControlName="offerings" placeholder="Select offering" ariaLabel="Offering" /></div>
+            <div class="field"><span class="field__label">Offering <b class="cf-req">*</b></span><gggs-lookup-multi-select [list]="lists.projectOffering" formControlName="offerings" placeholder="Select" ariaLabel="Offering" /></div>
             <div class="field"><span class="field__label">Project type</span><gggs-lookup-select [list]="lists.projectServiceType" formControlName="serviceType" ariaLabel="Project type" placeholder="Select" /></div>
-            <div class="field"><span class="field__label">Product / service alignment</span><gggs-lookup-multi-select [list]="lists.productAlignment" formControlName="alignments" placeholder="Select product or service" ariaLabel="Product or service alignment" /></div>
+            <div class="field"><span class="field__label">Product / service alignment</span><gggs-lookup-multi-select [list]="lists.productAlignment" formControlName="alignments" placeholder="Select" ariaLabel="Product or service alignment" /></div>
           </div>
         </section>
 

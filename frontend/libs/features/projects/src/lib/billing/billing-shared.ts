@@ -44,7 +44,6 @@ export const INVOICE_LABEL: Record<InvoiceStatus, string> = {
 
 export const MODEL_LABEL: Record<string, string> = {
   FixedPrice: 'Fixed price',
-  Milestone: 'Milestone',
   TimeAndMaterial: 'Time & material',
 };
 

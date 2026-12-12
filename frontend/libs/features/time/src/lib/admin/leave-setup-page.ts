@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ApiError } from '@gggs/core/http';
 import { HasPermissionDirective } from '@gggs/core/permissions';
 import type { LeaveType } from '@gggs/shared/models';
@@ -12,21 +11,24 @@ import { FormDialog, PageHeader, StatusBadge } from '@gggs/shared/ui';
  */
 @Component({
   selector: 'gggs-leave-setup-page',
-  imports: [RouterLink, HasPermissionDirective, PageHeader, StatusBadge, FormDialog],
+  imports: [HasPermissionDirective, PageHeader, StatusBadge, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Leave types" subtitle="The kinds of leave that exist. Their rules are set in leave policies.">
-      <div class="toolbar">
-        <a class="btn" routerLink="../policies">Leave policies</a>
-        <button type="button" class="btn" *gggsHasPermission="'leave.policy.manage'" (click)="openAccrual()">Run accrual</button>
-      </div>
-    </gggs-page-header>
+    <gggs-page-header title="Leave types" subtitle="The kinds of leave that exist. Their rules are set in leave policies." />
 
     <div class="stack">
       <section class="panel stack">
         <div class="toolbar">
           <h2 class="setup__heading">Leave types</h2>
-          <button type="button" class="btn btn--primary btn--sm" *gggsHasPermission="'leave.type.manage'" (click)="openType(null)">Add type</button>
+          <div class="toolbar">
+            <select class="setup__status" aria-label="Status" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+              <option value="">All</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+            <button type="button" class="btn btn--sm" *gggsHasPermission="'leave.policy.manage'" (click)="openAccrual()">Run accrual</button>
+            <button type="button" class="btn btn--primary btn--sm" *gggsHasPermission="'leave.type.manage'" (click)="openType(null)">Add type</button>
+          </div>
         </div>
         <table class="table grid">
           <thead>
@@ -39,7 +41,7 @@ import { FormDialog, PageHeader, StatusBadge } from '@gggs/shared/ui';
             </tr>
           </thead>
           <tbody>
-            @for (type of types(); track type.id) {
+            @for (type of shownTypes(); track type.id) {
               <tr>
                 <td><span class="setup__dot" [style.background]="type.color" aria-hidden="true"></span> <strong>{{ type.name }}</strong> <span class="muted">{{ type.code }}</span></td>
                 <td>{{ type.isPaid ? 'Paid' : 'Unpaid' }}</td>
@@ -49,6 +51,10 @@ import { FormDialog, PageHeader, StatusBadge } from '@gggs/shared/ui';
                   <button type="button" class="btn btn--link btn--sm" (click)="openType(type)">Edit</button>
                   <button type="button" class="btn btn--link btn--sm" (click)="toggleType(type)">{{ type.isActive ? 'Retire' : 'Restore' }}</button>
                 </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="muted">No leave types match this status.</td>
               </tr>
             }
           </tbody>
@@ -103,11 +109,17 @@ import { FormDialog, PageHeader, StatusBadge } from '@gggs/shared/ui';
       font-size: var(--gggs-font-size-md);
     }
 
+    .setup__status {
+      width: auto;
+      min-width: 9rem;
+    }
+
     .setup__dot {
       display: inline-block;
       width: 0.6rem;
       height: 0.6rem;
       border-radius: 50%;
+      margin-right: 0.3em;
     }
 
     .setup__message {
@@ -131,6 +143,12 @@ export class LeaveSetupPage {
   private readonly api = inject(LeaveApi);
 
   protected readonly types = signal<readonly LeaveType[]>([]);
+  /** Active by default, like the other setup lists; retired types are a choice away. */
+  protected readonly statusFilter = signal<'' | 'active' | 'inactive'>('active');
+  protected readonly shownTypes = computed(() => {
+    const status = this.statusFilter();
+    return status ? this.types().filter((type) => type.isActive === (status === 'active')) : this.types();
+  });
   protected readonly error = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly busy = signal(false);

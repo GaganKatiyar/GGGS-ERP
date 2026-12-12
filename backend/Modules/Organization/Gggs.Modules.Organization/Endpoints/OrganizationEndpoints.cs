@@ -54,12 +54,16 @@ public sealed record SaveDesignationRequest(string Code, string Name, Guid? Leve
 /// <summary>A department, or a function when <see cref="ParentDepartmentId"/> names its department.</summary>
 public sealed record DepartmentItem(
     Guid Id, string Code, string Name, Guid? ParentDepartmentId, Guid? BusinessUnitId, Guid? HeadEmployeeId,
-    Guid? CostCenterId, Guid? LocationId, DateOnly EffectiveFrom, DateOnly? EffectiveTo, bool IsActive);
+    Guid? CostCenterId, Guid? LocationId, DateOnly EffectiveFrom, DateOnly? EffectiveTo, bool IsActive, bool HasDefaultProject);
 
-/// <summary>Leave <see cref="ParentDepartmentId"/> empty for a department; set it to make a function of that department.</summary>
+/// <summary>
+/// Leave <see cref="ParentDepartmentId"/> empty for a department; set it to make a function of that department.
+/// <see cref="HasDefaultProject"/> is for departments only; left out, it keeps what it has, and a new department
+/// gets a default project. Functions always book to their department's.
+/// </summary>
 public sealed record SaveDepartmentRequest(
     string Code, string Name, Guid? ParentDepartmentId, Guid? BusinessUnitId, Guid? HeadEmployeeId,
-    Guid? CostCenterId, Guid? LocationId, DateOnly? EffectiveFrom);
+    Guid? CostCenterId, Guid? LocationId, DateOnly? EffectiveFrom, bool? HasDefaultProject = null);
 
 public sealed record CloseRequest(DateOnly EffectiveTo);
 
@@ -486,7 +490,7 @@ public static class OrganizationEndpoints
         OrgEndpointKit.MapStandardRoutes(group, "Departments", db => db.Departments,
             unit => new DepartmentItem(
                 unit.Id, unit.Code, unit.Name, unit.ParentDepartmentId, unit.BusinessUnitId, unit.HeadEmployeeId,
-                unit.CostCenterId, unit.LocationId, unit.EffectiveFrom, unit.EffectiveTo, unit.IsActive),
+                unit.CostCenterId, unit.LocationId, unit.EffectiveFrom, unit.EffectiveTo, unit.IsActive, unit.HasDefaultProject),
             Permissions.Organization.View, Permissions.Organization.DepartmentManage);
 
         group.MapGet("/tree", async (AppDbContext db, IEmployeeDirectory employees, CancellationToken ct) =>
@@ -516,9 +520,11 @@ public static class OrganizationEndpoints
                 Department department = Department.Create(
                     body.Code, body.Name, body.EffectiveFrom ?? DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime));
                 await PlaceAsync(department, body, db, employees, ct);
+                department.SetDefaultProject(body.HasDefaultProject ?? true);
 
                 db.Departments.Add(department);
                 PublishHeadChange(publisher, department.Id, null, department.HeadEmployeeId);
+                publisher.Publish(new DepartmentChangedIntegrationEvent(department.Id));
                 await unitOfWork.SaveChangesAsync(ct);
                 return TypedResults.Created($"{Base}/departments/{department.Id}", new { department.Id });
             })
@@ -532,7 +538,11 @@ public static class OrganizationEndpoints
                 Guid? previousHead = department.HeadEmployeeId;
                 department.Rename(body.Name);
                 await PlaceAsync(department, body, db, employees, ct);
+                // A department made into a function loses its own; otherwise it keeps what it has unless told.
+                department.SetDefaultProject(body.HasDefaultProject ?? department.HasDefaultProject);
+
                 PublishHeadChange(publisher, department.Id, previousHead, department.HeadEmployeeId);
+                publisher.Publish(new DepartmentChangedIntegrationEvent(department.Id));
                 await unitOfWork.SaveChangesAsync(ct);
                 return TypedResults.NoContent();
             })
@@ -649,7 +659,8 @@ public static class OrganizationEndpoints
                 unit.Id, unit.Code, unit.Name, unit.JobFamilyCode, unit.LevelId, unit.DepartmentId,
                 unit.MinimumExperienceYears, unit.MaximumExperienceYears, unit.Description, unit.RequiredSkills, unit.IsActive),
             Permissions.Organization.View, Permissions.Organization.Manage,
-            activeChanged: async (db, role, ct) => await RoleDesignations.SyncAsync(db, [role], ct));
+            activeChanged: async (db, role, ct) => await RoleDesignations.SyncAsync(db, [role], ct),
+            listFilter: (rows, query) => query.DepartmentId is { } departmentId ? rows.Where(role => role.DepartmentId == departmentId) : rows);
 
         group.MapPost("/", async (SaveOrgRoleRequest body, AppDbContext db, IMasterDataLookup lookups, IUnitOfWork unitOfWork, CancellationToken ct) =>
             {

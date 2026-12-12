@@ -70,7 +70,7 @@ const PAGE = 25;
           @for (sub of subTypes(); track sub.id) { <option [value]="sub.id">{{ sub.name }}</option> }
         </select>
         <select aria-label="Priority" [value]="priority()" (change)="priority.set($any($event.target).value)">
-          <option value="">Any priority</option>
+          <option value="">All</option>
           <option>Urgent</option><option>High</option><option>Medium</option><option>Low</option>
         </select>
         <select aria-label="Status" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">

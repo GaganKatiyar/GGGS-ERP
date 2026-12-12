@@ -573,6 +573,10 @@ export class ProjectsApi {
     await firstValueFrom(this.http.post(`${this.base}/roles/${id}/${active ? 'activate' : 'deactivate'}`, {}));
   }
 
+  async deleteRole(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete(`${this.base}/roles/${id}`));
+  }
+
   defaultProjects(): Promise<readonly DefaultProjectRow[]> {
     return firstValueFrom(this.http.get<readonly DefaultProjectRow[]>(`${this.base}/default-projects`));
   }

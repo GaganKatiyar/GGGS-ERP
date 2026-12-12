@@ -48,7 +48,7 @@ const blankForm = (): RequestForm => ({
       <label class="field">
         <span class="field__label">Project</span>
         <select [value]="form().projectId" [disabled]="!!request()" (change)="patch({ projectId: $any($event.target).value })">
-          <option value="">Choose a project</option>
+          <option value="">Select</option>
           @for (project of projects(); track project.id) {
             <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
           }

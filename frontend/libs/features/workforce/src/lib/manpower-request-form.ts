@@ -74,15 +74,15 @@ const fromItem = (request: ManpowerRequestItem): ManpowerRequestInput => ({
         </label>
         <label class="field">
           <span class="field__label">Department</span>
-          <gggs-org-select kind="departments" placeholder="Choose" ariaLabel="Department" [ngModel]="form().departmentId || null" (ngModelChange)="chooseDepartment($event)" />
+          <gggs-org-select kind="departments" placeholder="Select" ariaLabel="Department" [ngModel]="form().departmentId || null" (ngModelChange)="chooseDepartment($event)" />
         </label>
         <label class="field">
           <span class="field__label">Role</span>
-          <gggs-org-select kind="roles" placeholder="Any" ariaLabel="Role" [where]="roleFilter()" [ngModel]="form().roleId" (ngModelChange)="patch({ roleId: $event })" />
+          <gggs-org-select kind="roles" placeholder="Select" ariaLabel="Role" [where]="roleFilter()" [ngModel]="form().roleId" (ngModelChange)="patch({ roleId: $event })" />
         </label>
         <label class="field">
           <span class="field__label">Location</span>
-          <gggs-org-select kind="locations" placeholder="Any" ariaLabel="Location" [ngModel]="form().locationId" (ngModelChange)="patch({ locationId: $event })" />
+          <gggs-org-select kind="locations" placeholder="Select" ariaLabel="Location" [ngModel]="form().locationId" (ngModelChange)="patch({ locationId: $event })" />
         </label>
         <label class="field">
           <span class="field__label">Positions</span>

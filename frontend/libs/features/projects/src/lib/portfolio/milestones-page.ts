@@ -21,7 +21,7 @@ import {
 
 const STATUS_LABEL: Record<MilestoneStatus, string> = { Planned: 'Planned', InProgress: 'In progress', Achieved: 'Achieved', Cancelled: 'Cancelled' };
 const STATUS_TONE: Record<MilestoneStatus, string> = { Planned: 'idle', InProgress: 'wait', Achieved: 'ok', Cancelled: 'idle' };
-const MODEL_SHORT: Record<string, string> = { FixedPrice: 'FP', Milestone: 'Milestone', TimeAndMaterial: 'T&M' };
+const MODEL_SHORT: Record<string, string> = { FixedPrice: 'FP', TimeAndMaterial: 'T&M' };
 
 /**
  * Project Milestones (spec §46): every milestone across the portfolio with its delivery and its billing in one list -
@@ -90,7 +90,7 @@ const MODEL_SHORT: Record<string, string> = { FixedPrice: 'FP', Milestone: 'Mile
           }
         </select>
         <select aria-label="Owner" [value]="owner()" (change)="owner.set($any($event.target).value)">
-          <option value="">Any owner</option>
+          <option value="">All</option>
           @for (option of owners(); track option.id) {
             <option [value]="option.id">{{ option.name }}</option>
           }

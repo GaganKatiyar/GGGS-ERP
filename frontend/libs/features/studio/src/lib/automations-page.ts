@@ -91,7 +91,7 @@ const STATUS_VARIANTS: Readonly<Record<string, BadgeVariant>> = { succeeded: 'su
         <label class="field">
           <span class="field__label">This happens *</span>
           <select (change)="chooseTrigger($any($event.target).value)">
-            <option value="" [selected]="!triggerCode()">Choose…</option>
+            <option value="" [selected]="!triggerCode()">Select</option>
             @for (group of triggerGroups(); track group.category) {
               <optgroup [label]="group.category">
                 @for (option of group.triggers; track option.code) {
@@ -136,7 +136,7 @@ const STATUS_VARIANTS: Readonly<Record<string, BadgeVariant>> = { succeeded: 'su
           <label class="field">
             <span class="field__label">Through *</span>
             <select (change)="chooseConnection($any($event.target).value)">
-              <option value="" [selected]="!connectionId()">Choose…</option>
+              <option value="" [selected]="!connectionId()">Select</option>
               @for (option of connections(); track option.id) {
                 <option [value]="option.id" [selected]="option.id === connectionId()">{{ option.name }} ({{ option.adapterName }}){{ option.isActive ? '' : ' - switched off' }}</option>
               }

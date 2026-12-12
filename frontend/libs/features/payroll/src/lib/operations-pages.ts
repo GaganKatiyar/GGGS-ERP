@@ -56,7 +56,7 @@ import { financialYearLabel, financialYearOf, message, recentFinancialYears, thi
       <label class="field">
         <span class="field__label">What it is</span>
         <select [value]="componentId()" (change)="componentId.set($any($event.target).value)">
-          <option value="">Choose</option>
+          <option value="">Select</option>
           @for (component of inputComponents(); track component.id) {
             <option [value]="component.id">{{ component.name }} ({{ humanize(component.kind) }})</option>
           }
@@ -181,7 +181,7 @@ export class PayrollInputsPage {
       <label class="field">
         <span class="field__label">Status</span>
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
-          <option value="">Any</option>
+          <option value="">All</option>
           <option value="Submitted">Waiting for verification</option>
           <option value="Verified">Verified</option>
           <option value="Draft">Draft</option>

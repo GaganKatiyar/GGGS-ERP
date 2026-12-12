@@ -310,7 +310,7 @@ export class CrmLeadsPage {
               @if (!activeSequence() && canManage && !closed() && !l.suppressed && l.row.ownerEmployeeId) {
                 <div class="crm-log" style="grid-template-columns: minmax(0, 1fr) auto; margin: 0.6rem 0 0">
                   <select [ngModel]="sequenceId()" (ngModelChange)="sequenceId.set($event)" aria-label="Sequence">
-                    <option value="">Choose a sequence</option>
+                    <option value="">Select</option>
                     @for (item of options()?.sequences ?? []; track item.id) {
                       <option [value]="item.id">{{ item.name }}</option>
                     }

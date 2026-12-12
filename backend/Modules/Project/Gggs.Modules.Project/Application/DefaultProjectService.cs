@@ -10,16 +10,24 @@ using ProjectEntity = Gggs.Modules.Project.Domain.Project;
 
 namespace Gggs.Modules.Project.Application;
 
-/// <summary>A row of Project settings: the organisation or a department, and the default project its people book to.</summary>
+/// <summary>
+/// A row of Project settings: the organisation or a department, and the default project its people book
+/// to. Functions are not listed: they always book to their department's.
+/// </summary>
 public sealed record DefaultProjectRow(
     Guid? DepartmentId,
     string Name,
+    string? DepartmentCode,
+    bool HasDefaultProject,
     Guid? ProjectId,
     string? ProjectCode,
     string? ProjectName,
     bool IsInherited,
     Guid? ManagerEmployeeId,
     string? ManagerName);
+
+/// <summary>What <see cref="DefaultProjectService.EnsureAllAsync"/> changed.</summary>
+public sealed record DefaultProjectSync(int Created, int Reopened, int Closed);
 
 /// <summary>Creates default projects, and works out which one each person books to on a given day.</summary>
 public sealed class DefaultProjectService(AppDbContext dbContext, IOrgStructure org, IEmployeeDirectory employees, IOrganisationClock clock, TimeProvider timeProvider)
@@ -57,54 +65,86 @@ public sealed class DefaultProjectService(AppDbContext dbContext, IOrgStructure 
         Dictionary<Guid, string> managers = (await employees.GetManyAsync(open.Select(row => row.ManagerEmployeeId).OfType<Guid>(), cancellationToken))
             .ToDictionary(person => person.Id, person => person.DisplayName);
 
-        DefaultProjectRow Row(Guid? departmentId, string name)
+        DefaultProjectRow Row(DepartmentNode? department)
         {
+            Guid? departmentId = department?.Id;
             Guid? projectId = DefaultProjects.Resolve(departmentId, parents, byDepartment, organization);
             OpenDefault? project = projectId is { } id ? byProject.GetValueOrDefault(id) : null;
             return new DefaultProjectRow(
-                departmentId, name, project?.ProjectId, project?.Code, project?.Name, project is not null && project.DepartmentId != departmentId, project?.ManagerEmployeeId,
+                departmentId, department?.Name ?? "Whole organisation", department?.Code, department?.HasDefaultProject ?? true,
+                project?.ProjectId, project?.Code, project?.Name, project is not null && project.DepartmentId != departmentId, project?.ManagerEmployeeId,
                 project?.ManagerEmployeeId is { } manager ? managers.GetValueOrDefault(manager) : null);
         }
 
-        return [Row(null, "Whole organisation"), .. departments.Where(department => department.IsActive).Select(department => Row(department.Id, department.Name))];
+        return [Row(null), .. departments.Where(department => department.IsActive && department.ParentDepartmentId is null).Select(Row)];
     }
 
     /// <summary>
-    /// Gives the organisation and every open department a default project if it has never had one. One
-    /// that was closed or deleted is left that way: someone chose to, and its people fall back up the tree.
+    /// Brings default projects in line with what each department is set to have. The organisation gets
+    /// one if it never had one. An open department set to have one gets it: its closed one reopened, else
+    /// a new one. A department set not to have one, and any function, has its open project closed; time
+    /// already booked stays on it, and its people book up the tree from then on. Safe to run any number
+    /// of times: on every department change, from Project settings and overnight.
     /// </summary>
-    public async Task<int> EnsureAllAsync(CancellationToken cancellationToken = default)
+    public async Task<DefaultProjectSync> EnsureAllAsync(CancellationToken cancellationToken = default)
     {
         var existing = await dbContext.Projects.IgnoreQueryFilters([QueryFilters.SoftDelete])
             .Select(project => new { project.Code, project.Type, project.DepartmentId })
             .ToListAsync(cancellationToken);
         HashSet<string> taken = [.. existing.Select(project => project.Code)];
-        HashSet<Guid?> covered = [.. existing.Where(project => project.Type == ProjectType.DepartmentDefault).Select(project => project.DepartmentId)];
+        List<ProjectEntity> defaults = await dbContext.Projects.Where(project => project.Type == ProjectType.DepartmentDefault).ToListAsync(cancellationToken);
         DateOnly today = await clock.TodayAsync(cancellationToken);
-        int created = 0;
+        DateTime now = timeProvider.GetUtcNow().UtcDateTime;
+        int created = 0, reopened = 0, closed = 0;
 
-        if (!covered.Contains(null))
+        if (!existing.Any(project => project.Type == ProjectType.DepartmentDefault && project.DepartmentId is null))
         {
             string code = taken.Contains(DefaultProjects.OrganizationCode) ? DefaultProjects.CodeFor(DefaultProjects.OrganizationCode, taken) : DefaultProjects.OrganizationCode;
             taken.Add(code);
-            Create(code, "General (default)", null, null, today);
+            Create(code, DefaultProjects.OrganizationName, null, null, today);
             created++;
         }
 
-        foreach (DepartmentNode department in (await org.DepartmentsAsync(cancellationToken)).Where(department => department.IsActive && !covered.Contains(department.Id)))
+        foreach (DepartmentNode department in (await org.DepartmentsAsync(cancellationToken)).Where(department => department.IsActive))
         {
-            string code = DefaultProjects.CodeFor(department.Code, taken);
-            taken.Add(code);
-            Create(code, $"{department.Name} (default)", department.Id, await org.GetDepartmentHeadAsync(department.Id, cancellationToken), today);
-            created++;
+            List<ProjectEntity> own = [.. defaults.Where(project => project.DepartmentId == department.Id).OrderByDescending(project => project.CreatedDate)];
+            ProjectEntity? open = own.FirstOrDefault(project => project.IsOpen);
+            bool wanted = department.HasDefaultProject && department.ParentDepartmentId is null;
+
+            if (wanted && open is null)
+            {
+                if (own.FirstOrDefault() is { } previous)
+                {
+                    SetStatus(previous, ProjectStatus.Active, $"{department.Name} has a default project again", today, now);
+                    reopened++;
+                }
+                else
+                {
+                    string code = DefaultProjects.CodeFor(department.Code, taken);
+                    taken.Add(code);
+                    Create(code, DefaultProjects.NameFor(department.Name), department.Id, await org.GetDepartmentHeadAsync(department.Id, cancellationToken), today);
+                    created++;
+                }
+            }
+            else if (!wanted && open is not null)
+            {
+                SetStatus(open, ProjectStatus.Completed, $"{department.Name} no longer has a default project of its own", today, now);
+                closed++;
+            }
         }
 
-        if (created > 0)
+        if (created + reopened + closed > 0)
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
-        return created;
+        return new DefaultProjectSync(created, reopened, closed);
+    }
+
+    private void SetStatus(ProjectEntity project, ProjectStatus status, string reason, DateOnly today, DateTime now)
+    {
+        ProjectStatus previous = project.SetStatus(status, today);
+        dbContext.ProjectStatusHistory.Add(ProjectStatusHistory.Record(project.Id, "Status", previous.ToString(), status.ToString(), reason, null, now));
     }
 
     private void Create(string code, string name, Guid? departmentId, Guid? managerEmployeeId, DateOnly today)

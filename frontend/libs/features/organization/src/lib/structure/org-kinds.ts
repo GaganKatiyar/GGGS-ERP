@@ -26,6 +26,15 @@ export interface OrgField {
   readonly fullWidth?: boolean;
 }
 
+/** A dropdown above the list that narrows it to one related record (roles of a department). */
+export interface OrgListFilter {
+  /** Query parameter sent to the list endpoint. */
+  readonly key: 'departmentId';
+  readonly label: string;
+  readonly orgKind: OrgKind;
+  readonly topLevelOnly?: boolean;
+}
+
 /** Everything the generic organization page needs to know about one kind. */
 export interface OrgKindConfig {
   readonly kind: OrgKind;
@@ -39,6 +48,7 @@ export interface OrgKindConfig {
   readonly closable?: boolean;
   /** Columns that hold another record's id, shown by that record's name. */
   readonly references?: Readonly<Partial<Record<ReferenceColumn, OrgKind>>>;
+  readonly listFilters?: readonly OrgListFilter[];
 }
 
 /** The id columns {@link OrgKindConfig.references} can show by name. */
@@ -211,6 +221,7 @@ export const ORG_KINDS: Readonly<Record<string, OrgKindConfig>> = {
     managePermission: MANAGE,
     columns: [...codeName, { field: 'departmentId', header: 'Department' }, { field: 'jobFamilyCode', header: 'Family', hidden: true }, status],
     references: { departmentId: 'departments' },
+    listFilters: [{ key: 'departmentId', label: 'Department', orgKind: 'departments', topLevelOnly: true }],
     fields: [
       ...identity,
       {

@@ -171,7 +171,7 @@ export interface ContactInput {
 // ----- Contracts -----------------------------------------------------------------------------
 
 export type ContractType = 'Msa' | 'Sow' | 'PurchaseOrder' | 'Sla' | 'Retainer' | 'TimeAndMaterial';
-export type BillingModel = 'FixedPrice' | 'TimeAndMaterial' | 'Milestone' | 'Retainer' | 'NonBillable' | 'DedicatedTeam' | 'ManagedService' | 'OutcomeBased';
+export type BillingModel = 'FixedPrice' | 'TimeAndMaterial' | 'Retainer' | 'NonBillable' | 'ManagedService';
 export type ContractStatus = 'Draft' | 'PendingApproval' | 'Active' | 'Expired' | 'Terminated';
 
 export const CONTRACT_TYPE_LABELS: Readonly<Record<ContractType, string>> = {
@@ -186,12 +186,9 @@ export const CONTRACT_TYPE_LABELS: Readonly<Record<ContractType, string>> = {
 export const BILLING_MODEL_LABELS: Readonly<Record<BillingModel, string>> = {
   FixedPrice: 'Fixed price',
   TimeAndMaterial: 'Time & material',
-  Milestone: 'Milestone',
   Retainer: 'Retainer',
   NonBillable: 'Non-billable',
-  DedicatedTeam: 'Dedicated team',
   ManagedService: 'Managed service',
-  OutcomeBased: 'Outcome based',
 };
 
 export interface ContractItem {
@@ -467,7 +464,6 @@ export interface HistoryItem {
 export type TeamMemberStatus = 'Active' | 'Released';
 
 export interface TeamMember {
-  readonly monthlyRate?: number;
   /** What the rate is per when not per hour: "Per server", "Per environment". */
   readonly billingUnit?: string;
   readonly id: string;
@@ -490,7 +486,6 @@ export interface TeamMember {
 }
 
 export interface TeamMemberInput {
-  readonly monthlyRate?: number | null;
   readonly billingUnit?: string | null;
   readonly employeeId: string;
   readonly projectRoleId: string;
@@ -858,6 +853,9 @@ export interface TaskInput {
 export interface DefaultProjectRow {
   readonly departmentId?: string;
   readonly name: string;
+  readonly departmentCode?: string;
+  /** Set in the department form. Functions are not listed: they book to their department's project. */
+  readonly hasDefaultProject?: boolean;
   readonly projectId?: string;
   readonly projectCode?: string;
   readonly projectName?: string;

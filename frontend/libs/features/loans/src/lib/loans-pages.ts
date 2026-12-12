@@ -237,7 +237,7 @@ export class MyLoansPage {
         <label class="field">
           <span class="field__label">Status</span>
           <select (change)="status.set($any($event.target).value); load()">
-            <option value="">Any</option>
+            <option value="">All</option>
             @for (option of statuses; track option) {
               <option [value]="option" [selected]="option === status()">{{ humanize(option) }}</option>
             }

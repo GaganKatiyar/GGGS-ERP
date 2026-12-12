@@ -68,7 +68,7 @@ export class ContactsPage {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly search = signal('');
-  private query: DataTableQuery = { page: 1, pageSize: 25 };
+  private query: DataTableQuery = { page: 1, pageSize: 100 };
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {

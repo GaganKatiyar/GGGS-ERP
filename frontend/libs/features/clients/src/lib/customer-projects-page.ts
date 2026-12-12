@@ -38,25 +38,25 @@ const DENSITY_KEY = 'gggs.customer-projects.density';
       <div class="dl-bar">
         <label class="dl-search"><i class="pi pi-search" aria-hidden="true"></i><input type="search" placeholder="Search project, code or customer" aria-label="Search projects" [value]="search()" (input)="search.set($any($event.target).value)" /></label>
         <select aria-label="Customer" [value]="customer()" (change)="customer.set($any($event.target).value)">
-          <option value="">Any customer</option>
+          <option value="">All</option>
           @for (option of customers(); track option.id) {
             <option [value]="option.id">{{ option.name }}</option>
           }
         </select>
         <select aria-label="Category" [value]="category()" (change)="category.set($any($event.target).value)">
-          <option value="">Any category</option>
+          <option value="">All</option>
           @for (option of categories(); track option.code) {
             <option [value]="option.code">{{ option.label }}</option>
           }
         </select>
         <select aria-label="Delivery manager" [value]="manager()" (change)="manager.set($any($event.target).value)">
-          <option value="">Any delivery manager</option>
+          <option value="">All</option>
           @for (option of managers(); track option.id) {
             <option [value]="option.id">{{ option.name }}</option>
           }
         </select>
         <select aria-label="Status" [value]="status()" (change)="status.set($any($event.target).value)">
-          <option value="">Any status</option>
+          <option value="">All</option>
           <option value="Active">Active</option>
           <option value="OnHold">On hold</option>
           <option value="Completed">Completed</option>

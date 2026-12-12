@@ -71,7 +71,6 @@ internal sealed class BillingService(
     IProjectPermissions projectPermissions,
     IContractDirectory contracts,
     IClientDirectory clients,
-    IEmployeeDirectory employees,
     IOrganisationClock clock)
 {
     public async Task<BillingPreview> PreviewAsync(Guid projectId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
@@ -302,12 +301,9 @@ internal sealed class BillingService(
         {
             Terms = profile?.Terms ?? new CommercialTerms(),
             ServiceCredits = (await projects.ServiceCreditsAsync([id], cancellationToken)).ToDictionary(row => row.Month, row => row.Percent),
-            OutcomeUnits = await dbContext.ProjectOutcomeUnits.AsNoTracking().Where(row => row.ProjectId == id).ToListAsync(cancellationToken),
         };
 
-        Dictionary<Guid, string> names = (await employees.GetManyAsync(fact.Team.Select(seat => seat.EmployeeId).Distinct(), cancellationToken))
-            .ToDictionary(person => person.Id, person => person.DisplayName);
-        return BillingPlanner.Plan(input, from, to, await AlreadyBilledAsync(id, cancellationToken), employee => names.GetValueOrDefault(employee) ?? "Unknown");
+        return BillingPlanner.Plan(input, from, to, await AlreadyBilledAsync(id, cancellationToken));
     }
 
     private async Task<AlreadyBilled> AlreadyBilledAsync(Guid projectId, CancellationToken cancellationToken)
@@ -318,11 +314,8 @@ internal sealed class BillingService(
             .Where(row => live.Contains(row.InvoiceId) && row.CreditNoteId == null)
             .Select(row => new { row.InvoiceId, row.Kind, row.Month, row.ReferenceId, row.Amount })
             .ToListAsync(cancellationToken);
-        List<Guid> built = await dbContext.ProjectInvoiceLines.AsNoTracking().Where(row => live.Contains(row.InvoiceId)).Select(row => row.InvoiceId).Distinct().ToListAsync(cancellationToken);
-        // A milestone named on an invoice typed by hand has been billed too.
-        IEnumerable<(InvoiceLineKind, DateOnly?, Guid?)> typedMilestones = invoices.Where(row => row.MilestoneId is not null && !built.Contains(row.Id)).Select(row => (InvoiceLineKind.Milestone, (DateOnly?)null, row.MilestoneId));
         return new AlreadyBilled(
-            lines.Select(row => (row.Kind, row.Month, row.ReferenceId)).Concat(typedMilestones).ToHashSet(),
+            lines.Select(row => (row.Kind, row.Month, row.ReferenceId)).ToHashSet(),
             invoices.Sum(row => row.OpenAmount))
         {
             Overage = lines.Where(row => row.Kind == InvoiceLineKind.Overage && row.Month is not null).GroupBy(row => row.Month!.Value).ToDictionary(group => group.Key, group => group.Sum(row => row.Amount)),

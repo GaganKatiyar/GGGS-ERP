@@ -54,7 +54,7 @@ internal static class SalesDemo
                     new BookingMilestone("MVP release", 50m, MilestoneDueRule.Immediate, today.AddMonths(3)),
                     new BookingMilestone("Go-live and hypercare", 30m, MilestoneDueRule.Immediate, today.AddMonths(5)),
                 ], po: "NW-PO-2026-118"), CancellationToken.None)).Booking.Id,
-            (await bookings.SaveAsync(null, Body("ADDITIONAL_RESOURCES", ananya, rahul, "ASTER", "Aster data platform - two more engineers", EngagementModel.TimeAndMaterial, "USD", 168_000m, null, "OFFSHORE",
+            (await bookings.SaveAsync(null, Body("ADDITIONAL_SCOPE_OR_MODULE", ananya, rahul, "ASTER", "Aster data platform - two more engineers", EngagementModel.TimeAndMaterial, "USD", 168_000m, null, "OFFSHORE",
                 ["INDUSTRY_RETAIL"], rates: [new BookingRate("Senior engineer", BillingUnit.PerHour, 42m, 160m, null, 2000m), new BookingRate("QA engineer", BillingUnit.PerHour, 30m, 160m, null, 2800m)]), CancellationToken.None)).Booking.Id,
             (await bookings.SaveAsync(null, Body("CONTRACT_EXTENSION", karthik, rahul, "HALCYON", "Halcyon freight portal - support extension", EngagementModel.TimeAndMaterial, "USD", 96_000m, null, "HYBRID",
                 ["INDUSTRY_MANUFACTURING_AND_LOGISTICS"], rates: [new BookingRate("Support engineer", BillingUnit.PerHour, 32m, 160m, null, 3000m)]), CancellationToken.None)).Booking.Id,

@@ -91,7 +91,7 @@ interface CertificationForm {
       <label class="field">
         <span class="field__label">Skill</span>
         <select [value]="skillForm().skillId" [disabled]="editingSkill()" (change)="patchSkill({ skillId: $any($event.target).value })">
-          <option value="">Choose a skill</option>
+          <option value="">Select</option>
           @for (skill of available(); track skill.id) {
             <option [value]="skill.id">{{ skill.name }} ({{ skill.category }})</option>
           }

@@ -31,7 +31,7 @@ const HEALTH: Record<string, { label: string; tone: string }> = {
   Green: { label: 'Green', tone: 'ok' },
   NotAssessed: { label: 'Not assessed', tone: 'idle' },
 };
-const MODEL_SHORT: Record<string, string> = { FixedPrice: 'FP', TimeAndMaterial: 'T&M', Milestone: 'Milestone' };
+const MODEL_SHORT: Record<string, string> = { FixedPrice: 'FP', TimeAndMaterial: 'T&M' };
 const PAGE = 200;
 
 /**
@@ -99,25 +99,25 @@ const PAGE = 200;
           }
         </select>
         <select aria-label="Engagement" [value]="model()" (change)="model.set($any($event.target).value)">
-          <option value="">Any engagement</option>
+          <option value="">All</option>
           @for (option of models(); track option) {
             <option [value]="option">{{ modelLabel(option) }}</option>
           }
         </select>
         <select aria-label="Project manager" [value]="manager()" (change)="manager.set($any($event.target).value)">
-          <option value="">Any manager</option>
+          <option value="">All</option>
           @for (option of managers(); track option.id) {
             <option [value]="option.id">{{ option.name }}</option>
           }
         </select>
         <select aria-label="Stage" [value]="stage()" (change)="stage.set($any($event.target).value)">
-          <option value="">Any stage</option>
+          <option value="">All</option>
           @for (option of stages; track option) {
             <option [value]="option">{{ stageLabels[option] }}</option>
           }
         </select>
         <select aria-label="Health" [value]="health()" (change)="health.set($any($event.target).value)">
-          <option value="">Any health</option>
+          <option value="">All</option>
           <option value="atrisk">Red or amber</option>
           <option value="Red">Red</option>
           <option value="Amber">Amber</option>
@@ -126,7 +126,7 @@ const PAGE = 200;
         </select>
         @if (finance()) {
           <select aria-label="Margin" [value]="margin()" (change)="margin.set($any($event.target).value)">
-            <option value="">Any margin</option>
+            <option value="">All</option>
             <option value="high">40% and over</option>
             <option value="mid">20–40%</option>
             <option value="low">Under 20%</option>
@@ -139,7 +139,7 @@ const PAGE = 200;
           <option value="OnHold">On hold</option>
           <option value="Completed">Completed</option>
           <option value="Cancelled">Cancelled</option>
-          <option value="all">Any status</option>
+          <option value="all">All</option>
         </select>
         <label class="p-mine"><input type="checkbox" [checked]="onlyMine()" (change)="toggleMine()" /> Only mine</label>
         @if (filtered()) {

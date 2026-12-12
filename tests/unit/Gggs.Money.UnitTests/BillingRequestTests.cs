@@ -58,7 +58,7 @@ public sealed class BillingRequestTests
         BillingRules.IsReady("FixedPrice", Milestone("Build", OctTo), OctTo, new DateOnly(2026, 12, 1)).ShouldBeFalse("not delivered yet");
         BillingRules.IsReady("FixedPrice", Milestone("Build", OctTo, "Achieved", acceptance: true), OctTo, OctTo).ShouldBeFalse("waiting for the client");
         BillingRules.IsReady("FixedPrice", Milestone("Build", OctTo, "Achieved", acceptance: true, accepted: OctTo), OctTo, OctTo).ShouldBeTrue();
-        BillingRules.IsReady("Milestone", Milestone("Build", OctTo, "Achieved"), OctTo, OctTo).ShouldBeTrue();
+        BillingRules.IsReady("FixedPrice", Milestone("Build", OctTo, "Achieved"), OctTo, OctTo).ShouldBeTrue("no acceptance asked for");
         BillingRules.DaysLate(OctTo, new DateOnly(2026, 11, 26)).ShouldBe(26);
         BillingRules.DaysLate(OctTo, OctFrom).ShouldBe(0);
     }

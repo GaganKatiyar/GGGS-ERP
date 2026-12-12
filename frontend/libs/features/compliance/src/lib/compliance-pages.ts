@@ -120,11 +120,7 @@ export class ComplianceDashboardPage {
   imports: [DatePipe, PageHeader, StatusBadge, EmptyState, Drawer, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Statutory rules" subtitle="EPF, ESI, professional tax, income tax, gratuity and labour welfare - versioned by the date they apply from.">
-      @if (canManage) {
-        <button type="button" class="btn btn--primary" (click)="openNew()"><i class="pi pi-plus" aria-hidden="true"></i> New rule</button>
-      }
-    </gggs-page-header>
+    <gggs-page-header title="Statutory rules" subtitle="EPF, ESI, professional tax, income tax, gratuity and labour welfare - versioned by the date they apply from." />
     <section class="panel toolbar cmp__filters">
       <label class="field">
         <span class="field__label">Scheme</span>
@@ -135,6 +131,9 @@ export class ComplianceDashboardPage {
           }
         </select>
       </label>
+      @if (canManage) {
+        <button type="button" class="btn btn--primary cmp__new" (click)="openNew()"><i class="pi pi-plus" aria-hidden="true"></i> New rule</button>
+      }
     </section>
     <section class="panel stack">
       @for (rule of rules(); track rule.code) {
@@ -436,13 +435,13 @@ export class StatutoryRulesPage {
             <option value="Pending">Pending</option>
             <option value="Filed">Filed</option>
             <option value="Waived">Waived</option>
-            <option value="">Any</option>
+            <option value="">All</option>
           </select>
         </label>
         <label class="field">
           <span class="field__label">Kind</span>
           <select [value]="kind()" (change)="kind.set($any($event.target).value); load()">
-            <option value="">Any</option>
+            <option value="">All</option>
             @for (option of kinds; track option) {
               <option [value]="option">{{ humanize(option) }}</option>
             }

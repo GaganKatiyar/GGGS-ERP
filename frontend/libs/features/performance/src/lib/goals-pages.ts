@@ -231,7 +231,7 @@ export class GoalForm {
       <label class="field">
         <span class="field__label">Status</span>
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
-          <option value="">Any</option>
+          <option value="">All</option>
           <option value="Active">Active</option>
           <option value="Draft">Draft</option>
           <option value="Completed">Completed</option>

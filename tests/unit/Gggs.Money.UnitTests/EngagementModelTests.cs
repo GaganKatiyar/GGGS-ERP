@@ -11,8 +11,8 @@ public sealed class EngagementModelTests
     private static readonly DateOnly Feb = new(2026, 2, 1);
     private static readonly DateOnly Mar = new(2026, 3, 1);
 
-    private static ProjectAllocation Seat(DateOnly start, DateOnly? end, decimal? monthlyRate, bool billable = true, Guid? person = null) => new(
-        Guid.NewGuid(), Guid.NewGuid(), "P1", "Project", "Active", person ?? Person, Guid.NewGuid(), "Developer", 100, start, end, billable, 2000m, 1000m, true, monthlyRate);
+    private static ProjectAllocation Seat(DateOnly start, DateOnly? end, bool billable = true, Guid? person = null) => new(
+        Guid.NewGuid(), Guid.NewGuid(), "P1", "Project", "Active", person ?? Person, Guid.NewGuid(), "Developer", 100, start, end, billable, 2000m, 1000m, true);
 
     private static ProjectFinancialFacts Project(string billing, IReadOnlyList<ProjectAllocation>? team = null, int doneTasks = 0, int donePoints = 0) => new(
         Guid.NewGuid(), "P1", "Project", "Active", billing, "INR", null, null, null, null, null, null, null, Jan, new DateOnly(2026, 6, 30), 0, [], team ?? [], doneTasks, donePoints);
@@ -112,49 +112,6 @@ public sealed class EngagementModelTests
         summary.ForecastRevenue.ShouldBe(1800000m);
     }
 
-    // ----- Dedicated teams ------------------------------------------------------------------------
-
-    [Fact]
-    public void AWholeMonthOfASeat_EarnsItsRate()
-        => CommercialRules.SeatRevenueByMonth(Seat(Jan, null, 300000m), Jan, new DateOnly(2026, 1, 31))[Jan].ShouldBe(300000m);
-
-    [Fact]
-    public void APartMonth_EarnsItsShareOfTheMonthsDays()
-        => CommercialRules.SeatRevenueByMonth(Seat(new DateOnly(2026, 2, 15), null, 280000m), Feb, new DateOnly(2026, 2, 28))[Feb].ShouldBe(140000m);
-
-    [Fact]
-    public void AReplacementMidMonth_SplitsTheFeeRatherThanDoublingIt()
-    {
-        decimal leaver = CommercialRules.SeatRevenueByMonth(Seat(Jan, new DateOnly(2026, 2, 14), 280000m), Feb, new DateOnly(2026, 2, 28))[Feb];
-        decimal joiner = CommercialRules.SeatRevenueByMonth(Seat(new DateOnly(2026, 2, 15), null, 280000m), Feb, new DateOnly(2026, 2, 28))[Feb];
-
-        (leaver + joiner).ShouldBe(280000m);
-    }
-
-    [Fact]
-    public void ANonBillableSeat_OrOneWithNoRate_EarnsNothing()
-    {
-        CommercialRules.SeatRevenueByMonth(Seat(Jan, null, 300000m, billable: false), Jan, Feb).ShouldBeEmpty();
-        CommercialRules.SeatRevenueByMonth(Seat(Jan, null, null), Jan, Feb).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void ASeatOutsideTheWindow_EarnsNothing()
-        => CommercialRules.SeatRevenueByMonth(Seat(Mar, null, 300000m), Jan, new DateOnly(2026, 1, 31)).ShouldBeEmpty();
-
-    [Fact]
-    public void DedicatedTeam_EarnsSeatsToDate_ForecastsToTheEnd_AndCountsUnpricedSeats()
-    {
-        FinanceSummary summary = FinanceCalculator.Calculate(Input(
-            Project("DedicatedTeam", [Seat(Jan, null, 300000m), Seat(Jan, null, null, person: Guid.NewGuid())]),
-            new DateOnly(2026, 2, 28)));
-
-        summary.Revenue.ShouldBe(600000m, "two whole months");
-        summary.ForecastRevenue.ShouldBe(1800000m, "six months to the end of June");
-        summary.UnpricedSeats.ShouldBe(1);
-        summary.Months.Single(month => month.Month == Feb).Revenue.ShouldBe(300000m);
-    }
-
     // ----- Time and material ----------------------------------------------------------------------
 
     private static ProjectFinancialFacts TimeAndMaterial()
@@ -209,33 +166,13 @@ public sealed class EngagementModelTests
         summary.PoBalance.ShouldBe(40000m, "a draft has not been billed");
     }
 
-    // ----- Milestones -----------------------------------------------------------------------------
-
-    [Fact]
-    public void AMilestoneNeedingAcceptance_EarnsOnlyOnceAccepted_InTheMonthItWasAccepted()
-    {
-        var waiting = new MilestoneFact(Guid.NewGuid(), "Design", Jan, Jan, "Achieved", true, RequiresAcceptance: true);
-        var accepted = new MilestoneFact(Guid.NewGuid(), "Build", Jan, Jan, "Achieved", true, RequiresAcceptance: true, AcceptedOn: Feb);
-        var plain = new MilestoneFact(Guid.NewGuid(), "Test", Jan, Jan, "Achieved", true);
-        ProjectFinancialFacts project = Project("Milestone") with { Milestones = [waiting, accepted, plain] };
-        FinanceInput input = Input(project, new DateOnly(2026, 3, 1)) with
-        {
-            MilestoneAmounts = new Dictionary<Guid, decimal> { [waiting.Id] = 100m, [accepted.Id] = 200m, [plain.Id] = 400m },
-        };
-
-        FinanceSummary summary = FinanceCalculator.Calculate(input);
-
-        summary.Revenue.ShouldBe(600m);
-        summary.Months.Single(month => month.Month == Feb).Revenue.ShouldBe(200m);
-    }
-
     // ----- Cost per deliverable -------------------------------------------------------------------
 
     [Fact]
     public void CostPerDeliverable_SharesActualCostOverWhatIsDone()
     {
         FinanceSummary summary = FinanceCalculator.Calculate(Input(
-            Project("FixedPrice", [Seat(Jan, null, null)], doneTasks: 4, donePoints: 20),
+            Project("FixedPrice", [Seat(Jan, null)], doneTasks: 4, donePoints: 20),
             new DateOnly(2026, 3, 1),
             hours: [Hours(new DateOnly(2026, 1, 10), 40m)]));
 

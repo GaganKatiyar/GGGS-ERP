@@ -61,7 +61,7 @@ import { EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge } from '@gggs
         <label class="field">
           <span class="field__label">Document type *</span>
           <select formControlName="documentTypeId">
-            <option value="">Choose a type</option>
+            <option value="">Select</option>
             @for (type of types(); track type.id) {
               <option [value]="type.id">{{ type.name }}</option>
             }

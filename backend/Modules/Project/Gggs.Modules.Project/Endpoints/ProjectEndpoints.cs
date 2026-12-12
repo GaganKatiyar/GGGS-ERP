@@ -415,6 +415,12 @@ internal static class ProjectEndpoints
                 return TypedResults.NoContent();
             })
             .WithName("DeactivateProjectRole").RequirePermission(Permissions.Project.SettingsManage);
+        group.MapDelete("/roles/{roleId:guid}", async (Guid roleId, ProjectService projects, CancellationToken ct) =>
+            {
+                await projects.DeleteRoleAsync(roleId, ct);
+                return TypedResults.NoContent();
+            })
+            .WithName("DeleteProjectRole").RequirePermission(Permissions.Project.SettingsManage);
         group.MapGet("/templates", async (ProjectTemplateService templates, CancellationToken ct) => TypedResults.Ok(await templates.ListAsync(ct)))
             .WithName("ListProjectTemplates").RequirePermission(Permissions.Project.View);
         group.MapPut("/templates/{templateId:guid}", async (Guid templateId, ProjectTemplateBody body, ProjectTemplateService templates, CancellationToken ct) =>

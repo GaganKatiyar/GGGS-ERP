@@ -38,7 +38,7 @@ const message = (error: unknown, fallback: string) => (error instanceof ApiError
         </div>
 
         @if (preview(); as p) {
-          @if (p.billingType === 'FixedPrice' || p.billingType === 'Milestone') {
+          @if (p.billingType === 'FixedPrice') {
             <p class="muted bill__note">This engagement bills what it has earned so far, whatever the period.</p>
           }
           @if (p.lines.length) {

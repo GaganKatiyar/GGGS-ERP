@@ -184,7 +184,6 @@ public sealed record TeamMemberItem(
     string? Notes,
     int TotalAllocationPercent,
     bool OverAllocated,
-    decimal? MonthlyRate = null,
     string? BillingUnit = null);
 
 public sealed record TeamMemberBody(
@@ -197,7 +196,6 @@ public sealed record TeamMemberBody(
     decimal? BillingRate,
     decimal? CostRate,
     string? Notes,
-    decimal? MonthlyRate = null,
     string? BillingUnit = null);
 
 public sealed record ReleaseBody(DateOnly On);
@@ -861,6 +859,19 @@ internal sealed class ProjectService(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>Removes a role nobody is on any more. One still on a team can only be retired.</summary>
+    public async Task DeleteRoleAsync(Guid id, CancellationToken cancellationToken)
+    {
+        ProjectRole role = await dbContext.ProjectRoles.FirstOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw new NotFoundException(nameof(ProjectRole), id);
+        if (await dbContext.ProjectTeamMembers.AnyAsync(member => member.ProjectRoleId == id, cancellationToken))
+        {
+            throw new DomainRuleException("PROJECT_ROLE_IN_USE", $"{role.Name} is on a project team, so it cannot be deleted. Retire it instead.");
+        }
+
+        dbContext.ProjectRoles.Remove(role);
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<ProjectHealthThresholds> ThresholdsAsync(CancellationToken cancellationToken)
         => (await dbContext.ProjectHealthSettings.AsNoTracking().FirstOrDefaultAsync(cancellationToken))?.ToThresholds() ?? ProjectHealthThresholds.Default;
 
@@ -987,7 +998,7 @@ internal sealed class ProjectService(
             ?? throw new NotFoundException(nameof(ProjectTeamMember), memberId);
 
     private static TeamAssignment ToAssignment(TeamMemberBody body)
-        => new(body.ProjectRoleId, body.StartDate, body.EndDate, body.AllocationPercent, body.Billable, body.BillingRate, body.CostRate, body.Notes, body.MonthlyRate, body.BillingUnit);
+        => new(body.ProjectRoleId, body.StartDate, body.EndDate, body.AllocationPercent, body.Billable, body.BillingRate, body.CostRate, body.Notes, body.BillingUnit);
 
     private static PhasePlan ToPlan(PhaseBody body, int sortOrder)
         => new(body.Name, sortOrder, body.StartDate, body.EndDate, body.OwnerEmployeeId, body.Budget, body.Status, body.Progress);
@@ -1018,7 +1029,7 @@ internal sealed class ProjectService(
             return new TeamMemberItem(
                 member.Id, member.EmployeeId, person?.DisplayName, person?.EmployeeCode, person?.Designation, member.ProjectRoleId,
                 roles.GetValueOrDefault(member.ProjectRoleId), member.StartDate, member.EndDate, member.AllocationPercent, member.Billable,
-                seeRates ? member.BillingRate : null, seeRates ? member.CostRate : null, member.Status, member.Notes, total, total > 100, seeRates ? member.MonthlyRate : null, member.BillingUnit);
+                seeRates ? member.BillingRate : null, seeRates ? member.CostRate : null, member.Status, member.Notes, total, total > 100, member.BillingUnit);
         })];
     }
 

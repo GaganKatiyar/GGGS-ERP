@@ -67,7 +67,7 @@ const message = (error: unknown, fallback: string) => (error instanceof Error &&
         <label class="field">
           <span class="field__label">Type *</span>
           <select [value]="typeId()" (change)="onType($any($event.target).value)">
-            <option value="">Choose a type</option>
+            <option value="">Select</option>
             @for (type of offered(); track type.id) {
               <option [value]="type.id">{{ type.name }}</option>
             }

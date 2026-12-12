@@ -32,7 +32,7 @@ import { ATTACHMENT_TYPES, attachmentProblem, fileSize, hoursText, message, targ
         <label class="field">
           <span class="field__label">Type <b class="hd-req">*</b></span>
           <select [value]="typeId()" (change)="pickType($any($event.target).value)" [class.is-invalid]="tried() && !typeId()">
-            <option value="">Choose</option>
+            <option value="">Select</option>
             @for (type of types(); track type.id) {
               <option [value]="type.id">{{ type.name }}</option>
             }
@@ -42,7 +42,7 @@ import { ATTACHMENT_TYPES, attachmentProblem, fileSize, hoursText, message, targ
         <label class="field">
           <span class="field__label">Sub type @if (subTypes().length) {<b class="hd-req">*</b>}</span>
           <select [value]="subId()" (change)="subId.set($any($event.target).value); answers.set({})" [disabled]="!subTypes().length" [class.is-invalid]="tried() && needsSub() && !subId()">
-            <option value="">{{ !typeId() ? 'Choose a type first' : subTypes().length ? 'Choose' : 'None for this type' }}</option>
+            <option value="">{{ !typeId() ? 'Choose a type first' : subTypes().length ? 'Select' : 'None for this type' }}</option>
             @for (sub of subTypes(); track sub.id) {
               <option [value]="sub.id">{{ sub.name }}</option>
             }
@@ -86,13 +86,13 @@ import { ATTACHMENT_TYPES, attachmentProblem, fileSize, hoursText, message, targ
                 @switch (field.kind) {
                   @case ('Choice') {
                     <select [attr.aria-label]="field.label" [value]="answer(field)" (change)="setAnswer(field, $any($event.target).value)">
-                      <option value="">Choose</option>
+                      <option value="">Select</option>
                       @for (option of field.options ?? []; track option) { <option [value]="option">{{ option }}</option> }
                     </select>
                   }
                   @case ('YesNo') {
                     <select [attr.aria-label]="field.label" [value]="answer(field)" (change)="setAnswer(field, $any($event.target).value)">
-                      <option value="">Choose</option><option>Yes</option><option>No</option>
+                      <option value="">Select</option><option>Yes</option><option>No</option>
                     </select>
                   }
                   @default {
@@ -123,7 +123,7 @@ import { ATTACHMENT_TYPES, attachmentProblem, fileSize, hoursText, message, targ
           <label class="field">
             <span class="field__label">Project <b class="hd-req">*</b></span>
             <select [value]="projectId()" (change)="projectId.set($any($event.target).value)">
-              <option value="">Choose</option>
+              <option value="">Select</option>
               @for (project of context()?.projects ?? []; track project.id) { <option [value]="project.id">{{ project.name }}</option> }
             </select>
             @if (context() && !context()!.projects.length) {

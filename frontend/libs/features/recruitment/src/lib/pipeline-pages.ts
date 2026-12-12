@@ -255,7 +255,7 @@ const noRequirementFilters = (): RequirementFilters => ({ departmentId: '', prio
         <label class="field">
           <span class="field__label">Priority</span>
           <select [value]="draft().priority" (change)="patchDraft({ priority: $any($event.target).value })">
-            <option value="">Any</option>
+            <option value="">All</option>
             @for (option of priorities; track option) {
               <option [value]="option">{{ option }}</option>
             }
@@ -720,7 +720,7 @@ const noCandidateFilters = (): CandidateFilters => ({ stages: [], sources: [], e
           <label class="field">
             <span class="field__label">Notice period at most</span>
             <select [value]="draft().notice" (change)="patchDraft({ notice: $any($event.target).value })">
-              <option value="">Any</option>
+              <option value="">All</option>
               @for (days of ['15', '30', '60', '90']; track days) {
                 <option [value]="days">{{ days }} days</option>
               }

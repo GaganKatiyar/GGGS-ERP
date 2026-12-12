@@ -382,7 +382,7 @@ export class CoursesPage {
       <label class="field">
         <span class="field__label">Status</span>
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
-          <option value="">Any</option>
+          <option value="">All</option>
           @for (option of statuses; track option) {
             <option [value]="option">{{ humanize(option) }}</option>
           }

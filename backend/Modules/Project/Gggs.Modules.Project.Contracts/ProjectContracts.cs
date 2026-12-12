@@ -113,7 +113,6 @@ public sealed record ProjectAllocation(
     decimal? BillingRate,
     decimal? CostRate,
     bool IsActive,
-    decimal? MonthlyRate = null,
     string? BillingUnit = null);
 
 /// <summary>One person's planned effort on a project for one day: their allocated share of a working day.</summary>

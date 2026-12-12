@@ -8,17 +8,14 @@ namespace Gggs.Money.UnitTests;
 public sealed class BillingTests
 {
     private static readonly Guid Person = Guid.NewGuid();
-    private static readonly Guid Other = Guid.NewGuid();
     private static readonly DateOnly Jan = new(2026, 1, 1);
     private static readonly DateOnly JanEnd = new(2026, 1, 31);
     private static readonly DateOnly Feb = new(2026, 2, 1);
     private static readonly DateOnly FebEnd = new(2026, 2, 28);
     private static readonly DateOnly Mar = new(2026, 3, 1);
 
-    private static string NameOf(Guid id) => id == Person ? "Asha" : "Ravi";
-
-    private static ProjectAllocation Seat(Guid person, decimal? billingRate = 2000m, decimal? monthlyRate = null, DateOnly? start = null, DateOnly? end = null) => new(
-        Guid.NewGuid(), Guid.NewGuid(), "P1", "Project", "Active", person, Guid.NewGuid(), "Developer", 100, start ?? Jan, end, true, billingRate, 1000m, true, monthlyRate);
+    private static ProjectAllocation Seat(Guid person, decimal? billingRate = 2000m, DateOnly? start = null, DateOnly? end = null) => new(
+        Guid.NewGuid(), Guid.NewGuid(), "P1", "Project", "Active", person, Guid.NewGuid(), "Developer", 100, start ?? Jan, end, true, billingRate, 1000m, true);
 
     private static ProjectFinancialFacts Project(string billing, IReadOnlyList<ProjectAllocation>? team = null, decimal progress = 0, IReadOnlyList<MilestoneFact>? milestones = null) => new(
         Guid.NewGuid(), "P1", "Project", "Active", billing, "INR", null, null, null, null, null, null, null, Jan, new DateOnly(2026, 6, 30), progress, milestones ?? [], team ?? []);
@@ -38,7 +35,7 @@ public sealed class BillingTests
         };
 
     private static BillingPlan Plan(FinanceInput input, DateOnly from, DateOnly to, AlreadyBilled? billed = null)
-        => BillingPlanner.Plan(input, from, to, billed ?? AlreadyBilled.Nothing, NameOf);
+        => BillingPlanner.Plan(input, from, to, billed ?? AlreadyBilled.Nothing);
 
     private static AlreadyBilled BilledLines(params (InvoiceLineKind Kind, DateOnly? Month, Guid? Reference)[] lines)
         => new(lines.ToHashSet(), 0);
@@ -74,30 +71,6 @@ public sealed class BillingTests
             new AlreadyBilled(new HashSet<(InvoiceLineKind, DateOnly?, Guid?)>(), 250000m));
 
         plan.Lines.ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void Milestones_AreBilledOnceEarned_AndOnlyOnce()
-    {
-        Guid done = Guid.NewGuid();
-        Guid waitingForClient = Guid.NewGuid();
-        Guid accepted = Guid.NewGuid();
-        Guid planned = Guid.NewGuid();
-        Guid billed = Guid.NewGuid();
-        MilestoneFact[] milestones =
-        [
-            new(done, "Design", Jan, Jan, "Achieved", true),
-            new(waitingForClient, "Pilot", Jan, Jan, "Achieved", true, RequiresAcceptance: true),
-            new(accepted, "Model", Jan, Jan, "Achieved", true, RequiresAcceptance: true, AcceptedOn: Jan),
-            new(planned, "Rollout", Mar, null, "Planned", true),
-            new(billed, "Kickoff", Jan, Jan, "Achieved", true),
-        ];
-        var amounts = new Dictionary<Guid, decimal> { [done] = 100m, [waitingForClient] = 200m, [accepted] = 300m, [planned] = 400m, [billed] = 500m };
-
-        BillingPlan plan = Plan(Input(Project("Milestone", milestones: milestones), milestoneAmounts: amounts), Jan, JanEnd, BilledLines((InvoiceLineKind.Milestone, null, billed)));
-
-        plan.Lines.Select(line => line.ReferenceId).ShouldBe([done, accepted]);
-        plan.Amount.ShouldBe(400m);
     }
 
     // ----- Monthly fees ---------------------------------------------------------------------------
@@ -195,35 +168,6 @@ public sealed class BillingTests
 
         summary.Revenue.ShouldBe(95000m);
         summary.RetainerMonths!.Single().Credit.ShouldBe(5000m);
-    }
-
-    // ----- Dedicated team -------------------------------------------------------------------------
-
-    [Fact]
-    public void Seats_BillEachMonthInThePeriod_ProratedAtTheEnds()
-    {
-        ProjectAllocation asha = Seat(Person, null, 310000m);
-        ProjectAllocation ravi = Seat(Other, null, 280000m, start: new DateOnly(2026, 2, 15));
-
-        BillingPlan plan = Plan(Input(Project("DedicatedTeam", [asha, ravi])), Feb, FebEnd);
-
-        plan.Lines.Count.ShouldBe(2);
-        plan.Lines[0].ReferenceId.ShouldBe(asha.MemberId);
-        plan.Lines[0].Amount.ShouldBe(310000m);
-        plan.Lines[1].ReferenceId.ShouldBe(ravi.MemberId);
-        plan.Lines[1].Amount.ShouldBeLessThan(280000m);
-        plan.Lines[1].Amount.ShouldBeGreaterThan(0m);
-    }
-
-    [Fact]
-    public void ASeatAlreadyBilledForTheMonth_IsNotBilledAgain()
-    {
-        ProjectAllocation asha = Seat(Person, null, 310000m);
-        ProjectAllocation ravi = Seat(Other, null, 280000m);
-
-        BillingPlan plan = Plan(Input(Project("DedicatedTeam", [asha, ravi])), Feb, FebEnd, BilledLines((InvoiceLineKind.Seat, Feb, asha.MemberId)));
-
-        plan.Lines.Single().ReferenceId.ShouldBe(ravi.MemberId);
     }
 
     [Fact]

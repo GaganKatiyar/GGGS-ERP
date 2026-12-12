@@ -96,7 +96,7 @@ export class EmployeeDirectoryPage {
   protected readonly search = signal('');
   protected readonly status = signal('');
   protected readonly department = new FormControl<string | null>(null);
-  private query: DataTableQuery = { page: 1, pageSize: 25 };
+  private query: DataTableQuery = { page: 1, pageSize: 100 };
 
   constructor() {
     this.department.valueChanges.subscribe(() => this.reload());

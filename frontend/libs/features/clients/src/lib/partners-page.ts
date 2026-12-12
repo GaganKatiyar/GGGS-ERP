@@ -37,7 +37,7 @@ import { message } from './customer-shared';
         <label class="field grow"><span class="field__label">Search</span><input type="search" placeholder="Partner name or code" [value]="search()" (input)="search.set($any($event.target).value)" /></label>
         <label class="field">
           <span class="field__label">Partner status</span>
-          <select [value]="status()" (change)="status.set($any($event.target).value)"><option value="">Any</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+          <select [value]="status()" (change)="status.set($any($event.target).value)"><option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
         </label>
         <label class="field">
           <span class="field__label">Count customers</span>

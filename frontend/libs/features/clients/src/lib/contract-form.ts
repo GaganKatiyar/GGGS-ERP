@@ -19,7 +19,7 @@ import { FormDialog } from '@gggs/shared/ui';
         <label class="field">
           <span class="field__label">Customer *</span>
           <select formControlName="clientId" (change)="onClient()">
-            <option value="">Choose a customer</option>
+            <option value="">Select</option>
             @for (client of clients(); track client.id) {
               <option [value]="client.id">{{ client.name }}</option>
             }

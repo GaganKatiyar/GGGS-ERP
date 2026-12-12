@@ -332,6 +332,12 @@ public sealed class Department : OrgUnit
 
     public DateOnly? EffectiveTo { get; private set; }
 
+    /// <summary>
+    /// Whether the department has a default project, for time that belongs to no other project.
+    /// Functions never have one of their own: their people book to their department's.
+    /// </summary>
+    public bool HasDefaultProject { get; private set; }
+
     public static Department Create(string code, string name, DateOnly effectiveFrom)
     {
         var department = new Department();
@@ -355,6 +361,8 @@ public sealed class Department : OrgUnit
         CostCenterId = costCenterId;
         LocationId = locationId;
     }
+
+    public void SetDefaultProject(bool hasDefaultProject) => HasDefaultProject = hasDefaultProject && !IsFunction;
 
     /// <summary>Ends the department on <paramref name="effectiveTo"/>; it stays for history.</summary>
     public void Close(DateOnly effectiveTo)

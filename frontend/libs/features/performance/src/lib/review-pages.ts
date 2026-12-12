@@ -516,7 +516,7 @@ export class ReviewForm {
         <label class="field">
           <span class="field__label">Calibrated rating</span>
           <select [value]="calibrated() ?? ''" (change)="calibrated.set(+$any($event.target).value || null)">
-            <option value="">Choose</option>
+            <option value="">Select</option>
             @for (score of scores; track score) {
               <option [value]="score">{{ score }} · {{ labels[score] }}</option>
             }
