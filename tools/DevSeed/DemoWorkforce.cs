@@ -373,7 +373,7 @@ internal static class DemoPersonas
         new(DemoAdministrator, "Demonstration administrator: sees every screen, but cannot change access, settings, security or integrations.",
             () => RoleTemplates.For(RoleTemplates.TenantAdministratorTemplateCode).Where(permission => !WithheldFromDemoAdministrator.Contains(permission.PermissionCode))),
         new(SalesManager, "Wins and books deals and follows them into delivery: CRM leads, pipeline, proposals and marketing campaigns, sales bookings, customers, contracts and the delivery portfolio.",
-            () => RoleTemplates.For("DELIVERY_MANAGER")
+            () => RoleTemplates.For(RoleTemplates.SalesHeadTemplateCode)
                 .Concat(
                 [
                     new PermissionAssignment(Permissions.Sales.BookingCreate, DataScope.Tenant),
@@ -395,14 +395,14 @@ internal static class DemoPersonas
 
     public static IReadOnlyList<Definition> All { get; } =
     [
-        new("admin", "Demo Administrator", "priya.menon", "Priya Menon", "EMP00007", ["EMPLOYEE", "PAYROLL_ADMIN"], [DemoAdministrator]),
-        new("hr", "HR Manager", "kavya.reddy", "Kavya Reddy", "EMP00101", ["EMPLOYEE", "HR_ADMIN"], []),
-        new("finance", "Finance Manager", "kavita.sharma", "Kavita Sharma", "EMP00110", ["EMPLOYEE", "FINANCE_USER", "PAYROLL_ADMIN"], [BillingApprover]),
+        new("admin", "Demo Administrator", "priya.menon", "Priya Menon", "EMP00007", ["EMPLOYEE", "ACCOUNTS_HEAD"], [DemoAdministrator]),
+        new("hr", "HR Manager", "kavya.reddy", "Kavya Reddy", "EMP00101", ["EMPLOYEE", "HR_HEAD"], []),
+        new("finance", "Finance Manager", "kavita.sharma", "Kavita Sharma", "EMP00110", ["EMPLOYEE", "ACCOUNTS_HEAD"], [BillingApprover]),
         new("sales", "Sales Manager", "rahul.verma", "Rahul Verma", "EMP00120", ["EMPLOYEE"], [SalesManager]),
-        new("delivery", "Delivery & Project Manager", "vikram.shah", "Vikram Shah", "EMP00002", ["EMPLOYEE", "DELIVERY_MANAGER", "PROJECT_MANAGER", "RESOURCE_MANAGER"], []),
-        new("recruiter", "Recruiter", "sneha.kapoor", "Sneha Kapoor", "EMP00102", ["EMPLOYEE", "RECRUITER"], []),
-        new("it", "IT & Asset Administrator", "deepak.joshi", "Deepak Joshi", "EMP00130", ["EMPLOYEE", "IT_ADMIN", "ASSET_ADMIN"], []),
-        new("executive", "Executive (read-only)", "anita.rao", "Anita Rao", "EMP00001", ["EMPLOYEE", "EXECUTIVE"], []),
+        new("delivery", "Delivery & Project Manager", "vikram.shah", "Vikram Shah", "EMP00002", ["EMPLOYEE", "PROJECT_MANAGER"], []),
+        new("recruiter", "Recruiter", "sneha.kapoor", "Sneha Kapoor", "EMP00102", ["EMPLOYEE", "HR_HEAD"], []),
+        new("it", "IT & Asset Administrator", "deepak.joshi", "Deepak Joshi", "EMP00130", ["EMPLOYEE", "HR_HEAD"], []),
+        new("executive", "Executive (read-only)", "anita.rao", "Anita Rao", "EMP00001", ["EMPLOYEE", "CLIENT_PARTNER"], []),
         new("employee", "Employee", "meera.iyer", "Meera Iyer", "EMP00003", ["EMPLOYEE"], []),
     ];
 }

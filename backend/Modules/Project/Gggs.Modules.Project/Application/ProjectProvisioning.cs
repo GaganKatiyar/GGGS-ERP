@@ -48,7 +48,7 @@ internal sealed class ProjectProvisioning(ProjectService projects, AppDbContext 
             ProjectStage.Planning,
             TemplateId: null,
             new ProjectClassification(
-                project.TechStackCodes, project.SubTechStackCodes, project.OfferingCodes, project.ServiceTypeCode, AlignmentCodes: null,
+                project.TechStackCodes, project.SubTechStackCodes, project.OfferingCodes, project.ServiceTypeCode,
                 team.ProgramManagerEmployeeId, team.OnsiteManagerEmployeeId, team.ProjectLeadEmployeeId));
 
         ProjectEntity created = await projects.ProvisionAsync(request, cancellationToken);

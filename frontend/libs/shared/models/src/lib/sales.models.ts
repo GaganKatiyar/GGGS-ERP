@@ -72,7 +72,6 @@ export interface BookingInput {
   readonly poDate: string | null;
   readonly departmentId: string | null;
   readonly model: EngagementModel;
-  readonly deliveryLocationCode: string | null;
   readonly offeringCodes: readonly string[];
   readonly currency: string;
   readonly paymentTermDays: number;
@@ -246,7 +245,6 @@ export interface BookingDetail {
   readonly poDate: string | null;
   readonly departmentId: string | null;
   readonly model: EngagementModel;
-  readonly deliveryLocationCode: string | null;
   readonly offeringCodes: readonly string[];
   readonly currency: string;
   readonly paymentTermDays: number;

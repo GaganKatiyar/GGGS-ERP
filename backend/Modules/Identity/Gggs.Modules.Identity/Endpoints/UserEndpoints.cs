@@ -77,6 +77,7 @@ public static class UserEndpoints
         group.MapPost("/{userId:guid}/disable", DisableAsync).WithName("DisableUser").RequirePermission(Permissions.Admin.UserLock);
         group.MapPost("/{userId:guid}/enable", EnableAsync).WithName("EnableUser").RequirePermission(Permissions.Admin.UserLock);
         group.MapPost("/{userId:guid}/unlock", UnlockAsync).WithName("UnlockUser").RequirePermission(Permissions.Admin.UserLock);
+        group.MapDelete("/{userId:guid}", DeleteAsync).WithName("DeleteUser").RequirePermission(Permissions.Admin.UserManage);
         group.MapGet("/{userId:guid}/roles", GetRolesAsync).WithName("GetUserRoles").RequirePermission(Permissions.Admin.UserView);
         group.MapPut("/{userId:guid}/roles", SetRolesAsync).WithName("SetUserRoles").RequirePermission(Permissions.Admin.UserManage);
         group.MapGet("/{userId:guid}/automatic-roles", GetAutomaticRolesAsync).WithName("GetUserAutomaticRoles").RequirePermission(Permissions.Admin.UserView);
@@ -266,6 +267,17 @@ public static class UserEndpoints
         CancellationToken cancellationToken)
     {
         await users.DisableAsync(userId, cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<NoContent> DeleteAsync(
+        Guid userId,
+        UserManagementService users,
+        BffSessionStore sessions,
+        CancellationToken cancellationToken)
+    {
+        await users.DeleteAsync(userId, cancellationToken);
+        await sessions.EndAllForUserAsync(userId, cancellationToken: cancellationToken);
         return TypedResults.NoContent();
     }
 

@@ -23,6 +23,6 @@ public sealed record ManpowerRequestApprovedIntegrationEvent(
     decimal? SalaryMax,
     IReadOnlyList<string> Skills,
     DateOnly? RequiredBy,
-    Guid RequesterEmployeeId,
+    Guid? RequesterEmployeeId,
     string Priority,
     string? Justification) : IntegrationEvent;

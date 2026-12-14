@@ -188,7 +188,7 @@ internal static class BillingDemo
         DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         // Cloud hosting billed per environment on Data platform support.
-        db.Add(ProjectTeamMember.Add(dps.Id, people["EMP00007"], new TeamAssignment(roles["DEV"], dps.StartDate, dps.EndDate, 10, true, 450m, 120m, "Cloud hosting: two environments", null, "Per environment")));
+        db.Add(ProjectTeamMember.Add(dps.Id, people["EMP00007"], new TeamAssignment(roles["DEV"], dps.StartDate, dps.EndDate, 10, true, 450m, 120m, "Cloud hosting: two environments", "Per environment")));
 
         var dpsPlan = new (string Code, decimal Hours, string[] Tasks)[]
         {

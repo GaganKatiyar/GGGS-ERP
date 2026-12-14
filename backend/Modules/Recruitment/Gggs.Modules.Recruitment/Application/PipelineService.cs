@@ -750,7 +750,8 @@ internal sealed class PipelineService(
         }
 
         StoredFile stored = await files.SaveAsync(
-            new FileToStore { Content = content, RelativeKey = $"recruitment/bgv/{check.Id:N}/{Guid.NewGuid():N}/{name}", ContentType = RecruitmentFiles.ContentTypeOf(name) },
+            // Storage keys allow no spaces; the readable name is kept with the report.
+            new FileToStore { Content = content, RelativeKey = $"recruitment/bgv/{check.Id:N}/{Guid.NewGuid():N}{Path.GetExtension(name).ToLowerInvariant()}", ContentType = RecruitmentFiles.ContentTypeOf(name) },
             cancellationToken);
         check.AttachReport(stored.StorageKey, name, checkName, await clock.TodayAsync(cancellationToken));
         await dbContext.SaveChangesAsync(cancellationToken);

@@ -74,11 +74,13 @@ public sealed class CandidateCvTests(PeopleOsApiFactory factory)
 
         var file = new ByteArrayContent(docx.ToArray());
         file.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-        using var form = new MultipartFormDataContent { { file, "file", "arjun-nair.docx" } };
+        using var form = new MultipartFormDataContent { { file, "file", "Arjun Nair CV.docx" } };
         JsonElement read = await OkAsync(await admin.PostAsync("/api/v1/recruitment/cv/read", form, Ct));
 
         read.GetProperty("fields").GetProperty("firstName").GetString().ShouldBe("Arjun");
-        read.GetProperty("cvKey").GetString()!.ShouldEndWith("arjun-nair.docx");
+        // A name with spaces is kept for people to read; the storage key itself takes no spaces.
+        read.GetProperty("fileName").GetString().ShouldBe("Arjun Nair CV.docx");
+        read.GetProperty("cvKey").GetString()!.ShouldEndWith(".docx");
     }
 
     [Fact]

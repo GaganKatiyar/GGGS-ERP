@@ -105,7 +105,6 @@ public sealed record BookingDraft(
     DateOnly? PoDate,
     Guid? DepartmentId,
     EngagementModel Model,
-    string? DeliveryLocationCode,
     IReadOnlyList<string> OfferingCodes,
     string Currency,
     int PaymentTermDays,
@@ -218,8 +217,6 @@ public sealed class SalesBooking : AuditedAggregateRoot
     public Guid? DepartmentId { get; private set; }
 
     public EngagementModel Model { get; private set; }
-
-    public string? DeliveryLocationCode { get; private set; }
 
     public string OfferingCodes { get; private set; }
 
@@ -355,7 +352,6 @@ public sealed class SalesBooking : AuditedAggregateRoot
         PoDate = draft.PoDate;
         DepartmentId = draft.DepartmentId;
         Model = draft.Model;
-        DeliveryLocationCode = Text(draft.DeliveryLocationCode, 64)?.ToUpperInvariant();
         OfferingCodes = Guard.MaxLength(string.Join(',', draft.OfferingCodes.Where(code => !string.IsNullOrWhiteSpace(code)).Select(code => code.Trim().ToUpperInvariant()).Distinct()), 2000);
         Currency = Guard.MaxLength(Guard.NotNullOrWhiteSpace(draft.Currency).Trim().ToUpperInvariant(), 3);
         PaymentTermDays = draft.PaymentTermDays;

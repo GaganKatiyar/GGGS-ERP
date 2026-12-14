@@ -197,7 +197,6 @@ public static class BookingFormDefaults
             Standard("project.po", "Project", "PO number and date", FormFieldType.Text, false, true),
             Core("project.department", "Project", "Department", FormFieldType.Dropdown),
             Core("project.model", "Project", "Engagement model", FormFieldType.Dropdown),
-            Standard("project.location", "Project", "Delivery location", FormFieldType.Dropdown, true, true),
             Standard("project.offering", "Project", "Offering", FormFieldType.MultiSelect, true, true),
             Core("billing.terms", "Billing", "Currency and payment terms", FormFieldType.Money),
             Core("billing.value", "Billing", "Booked value or rate card", FormFieldType.Money),

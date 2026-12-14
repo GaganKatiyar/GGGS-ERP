@@ -153,7 +153,7 @@ internal static class MoneyDemo
         AppDbContext db = scope.GetRequiredService<AppDbContext>();
         User? admin = await scope.GetRequiredService<IUserRepository>().FindByEmailAsync(User.NormalizeEmailForLookup(adminEmail));
         IReadOnlyDictionary<string, Role> templates = await scope.GetRequiredService<IRoleRepository>().GetTemplateRolesAsync();
-        if (admin is null || !templates.TryGetValue("PAYROLL_ADMIN", out Role? role))
+        if (admin is null || !templates.TryGetValue(RoleTemplates.AccountsHeadTemplateCode, out Role? role))
         {
             return;
         }
@@ -162,7 +162,7 @@ internal static class MoneyDemo
         // Administrator role without the payroll grants. Topped up from the template, as the
         // administrator role is - development only.
         int before = role.Permissions.Count;
-        foreach (PermissionAssignment permission in RoleTemplates.For("PAYROLL_ADMIN"))
+        foreach (PermissionAssignment permission in RoleTemplates.For(RoleTemplates.AccountsHeadTemplateCode))
         {
             role.Grant(permission.PermissionCode, permission.Scope);
         }

@@ -18,6 +18,9 @@ public sealed record SalaryInfo(
     decimal MonthlyBasic,
     IReadOnlyList<SalaryLine> Lines);
 
+/// <summary>A CTC laid out on a salary structure before anyone is paid it - an offer's salary annexure.</summary>
+public sealed record SalaryBreakup(Guid StructureId, string StructureName, decimal AnnualCtc, decimal MonthlyGross, IReadOnlyList<SalaryLine> Lines);
+
 /// <summary>A new CTC from a day - a revision, promotion or correction decided elsewhere (Compensation).</summary>
 public sealed record SalaryRevisionRequest(
     Guid EmployeeId,
@@ -36,6 +39,12 @@ public interface IPayrollSalaries
 
     /// <summary>Records a new salary from the request's date, closing the one before it. Returns the new salary's id.</summary>
     Task<Guid> ReviseAsync(SalaryRevisionRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The CTC laid out on a structure (the standard one when null) by the rules in force on the day, with
+    /// PF on. Null when there is no such active structure.
+    /// </summary>
+    Task<SalaryBreakup?> BreakupAsync(decimal annualCtc, Guid? structureId, DateOnly day, CancellationToken cancellationToken = default);
 }
 
 /// <summary>What a one-off payroll input pays or recovers.</summary>

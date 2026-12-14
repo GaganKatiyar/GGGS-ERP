@@ -77,7 +77,6 @@ const LABELS: Readonly<Record<string, string>> = {
             </div>
             <div class="field"><span class="field__label">Offering <b class="cf-req">*</b></span><gggs-lookup-multi-select [list]="lists.projectOffering" formControlName="offerings" placeholder="Select" ariaLabel="Offering" /></div>
             <div class="field"><span class="field__label">Project type</span><gggs-lookup-select [list]="lists.projectServiceType" formControlName="serviceType" ariaLabel="Project type" placeholder="Select" /></div>
-            <div class="field"><span class="field__label">Product / service alignment</span><gggs-lookup-multi-select [list]="lists.productAlignment" formControlName="alignments" placeholder="Select" ariaLabel="Product or service alignment" /></div>
           </div>
         </section>
 
@@ -149,7 +148,6 @@ export class ProjectPanel {
     subTechStacks: new FormControl<readonly string[]>([], { nonNullable: true }),
     offerings: new FormControl<readonly string[]>([], { nonNullable: true, validators: Validators.required }),
     serviceType: new FormControl<string | null>(null),
-    alignments: new FormControl<readonly string[]>([], { nonNullable: true }),
     category: new FormControl<string | null>(null, Validators.required),
     billingType: new FormControl<ProjectBillingType>('TimeAndMaterial', { nonNullable: true }),
     programManager: new FormControl<string | null>(null),
@@ -199,7 +197,6 @@ export class ProjectPanel {
       subTechStacks: project?.subTechStackCodes ?? [],
       offerings: project?.offeringCodes ?? [],
       serviceType: project?.serviceTypeCode ?? null,
-      alignments: project?.alignmentCodes ?? [],
       category: project?.category ?? null,
       billingType: project?.billingType ?? 'TimeAndMaterial',
       programManager: project?.programManagerEmployeeId ?? null,
@@ -262,7 +259,6 @@ export class ProjectPanel {
         subTechStackCodes: value.subTechStacks,
         offeringCodes: value.offerings,
         serviceTypeCode: value.serviceType,
-        alignmentCodes: value.alignments,
         programManagerEmployeeId: value.programManager,
         onsiteManagerEmployeeId: value.onsiteManager,
         projectLeadEmployeeId: value.projectLead,

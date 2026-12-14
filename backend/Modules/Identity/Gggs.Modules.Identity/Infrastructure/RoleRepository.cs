@@ -80,4 +80,6 @@ public sealed class RoleRepository(AppDbContext dbContext, TimeProvider timeProv
     public void Add(Role role) => dbContext.Roles.Add(role);
 
     public void AddGrant(UserRole grant) => dbContext.UserRoles.Add(grant);
+
+    public void RemoveGrant(UserRole grant) => dbContext.UserRoles.Remove(grant);
 }

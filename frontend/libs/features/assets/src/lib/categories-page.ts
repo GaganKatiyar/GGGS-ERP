@@ -28,6 +28,8 @@ interface CategoryForm {
   styleUrls: ['./inv-base.css'],
   styles: `
     :host { display: grid; gap: var(--gggs-space-4, 1.25rem); }
+    gggs-page-header { position: absolute; }
+    .ct-add { margin-inline-start: auto; }
     .ct-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.5rem; }
     .ct-choice label { position: relative; display: grid; gap: 0.1rem; padding: 0.6rem 0.75rem; border: 1px solid var(--gggs-color-border-strong); border-radius: var(--gggs-radius-md, 0.5rem); cursor: pointer; font-size: 0.875rem; }
     .ct-choice small { color: var(--gggs-color-text-muted); font-size: 0.75rem; }
@@ -37,11 +39,7 @@ interface CategoryForm {
     .ct-fieldset legend { padding: 0 0.35rem; font-size: 0.75rem; font-weight: 500; color: var(--gggs-color-text-muted); }
   `,
   template: `
-    <gggs-page-header title="Inventory categories" subtitle="Each category belongs to IT equipment or Admin, and is tracked one by one or counted by quantity.">
-      @if (canManage) {
-        <button type="button" class="btn btn--primary" (click)="edit(null)"><i class="pi pi-plus" aria-hidden="true"></i> Add category</button>
-      }
-    </gggs-page-header>
+    <gggs-page-header title="Inventory categories" subtitle="Each category belongs to IT equipment or Admin, and is tracked one by one or counted by quantity." />
 
     <section class="iv-panel">
       <div class="iv-filters">
@@ -50,6 +48,9 @@ interface CategoryForm {
           <option value="It">IT equipment</option>
           <option value="Admin">Admin</option>
         </select>
+        @if (canManage) {
+          <button type="button" class="btn btn--primary ct-add" (click)="edit(null)"><i class="pi pi-plus" aria-hidden="true"></i> Add category</button>
+        }
       </div>
       @if (loaded()) {
         <div class="iv-table-wrap">

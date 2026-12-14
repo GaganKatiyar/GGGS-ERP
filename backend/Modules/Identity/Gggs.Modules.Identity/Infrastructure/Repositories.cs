@@ -20,6 +20,12 @@ public sealed class UserRepository(AppDbContext dbContext) : IUserRepository
         => await dbContext.Users.AnyAsync(user => user.NormalizedEmail == normalizedEmail, cancellationToken);
 
     public void Add(User user) => dbContext.Users.Add(user);
+
+    /// <summary>
+    /// Marks the account deleted. Not <c>DbSet.Remove</c>: that would also delete its owned JSON collections
+    /// (password history, external logins), which cannot then be turned back into the soft delete's update.
+    /// </summary>
+    public void Remove(User user) => dbContext.Entry(user).Property(entity => entity.IsDeleted).CurrentValue = true;
 }
 
 /// <summary>

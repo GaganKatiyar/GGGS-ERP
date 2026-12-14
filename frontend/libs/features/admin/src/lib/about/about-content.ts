@@ -105,7 +105,7 @@ export const ACCESS: readonly Row[] = [
   { cells: ['Identity server', 'OpenIddict (OpenID Connect) inside the Identity module'] },
   { cells: ['Browser session', 'BFF pattern: an httpOnly cookie, tokens kept on the server'] },
   { cells: ['Single sign-on', 'Federation to Entra ID and other OIDC providers'] },
-  { cells: ['Permissions', 'Fine-grained permission catalogue, roles, automatic Manager and Department Head roles'] },
+  { cells: ['Permissions', 'Fine-grained permission catalogue, roles, eight ready-made roles from Tenant Admin to Sales Head'] },
   { cells: ['Step-up', 'Re-enter the password before sensitive actions'] },
   { cells: ['Rate limiting', 'Limits per user and per address on sensitive endpoints'] },
   { cells: ['Keys', 'Sequential GUIDs, clustered on Id'] },

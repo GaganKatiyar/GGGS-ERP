@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Notification.Domain;
@@ -165,6 +166,37 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
 
         string body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         body.ShouldContain("CANNOT_DISABLE_SELF");
+    }
+
+    [Fact]
+    public async Task DeletingAUser_SignsThemOut_LeavesTheList_AndFreesTheEmail()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        const string password = "a scoped test passphrase";
+        string email = $"{Guid.NewGuid():N}@delete.example";
+        using HttpClient theirs = await factory.CreateScopedUserClientAsync(email, null, (Permissions.Notification.InboxView, DataScope.Own));
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        async Task<JsonElement[]> FindAsync()
+            => [.. (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/users?search={email}", ct)).GetProperty("items").EnumerateArray()];
+        Guid id = (await FindAsync()).ShouldHaveSingleItem().GetProperty("id").GetGuid();
+
+        (await theirs.DeleteAsync($"/api/v1/users/{id}", ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden, "deleting accounts needs the manage users permission");
+        (await admin.DeleteAsync($"/api/v1/users/{id}", ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await FindAsync()).ShouldBeEmpty();
+        (await theirs.GetAsync("/api/v1/me/notification-preferences", ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await admin.DeleteAsync($"/api/v1/users/{id}", ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        await Should.ThrowAsync<Exception>(() => factory.CreateSignedInClientAsync(email, password));
+        (await InviteAsync(admin, email, "Back Again")).UserId.ShouldNotBe(id);
+    }
+
+    [Fact]
+    public async Task AnAdministratorCannotDeleteTheirOwnAccount()
+    {
+        using HttpClient client = await factory.CreateAdminClientAsync();
+        HttpResponseMessage response = await client.DeleteAsync($"/api/v1/users/{PeopleOsApiFactory.AdminUserId}", TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.UnprocessableContent);
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("CANNOT_DELETE_SELF");
     }
 
     [Fact]

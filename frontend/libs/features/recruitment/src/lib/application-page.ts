@@ -31,12 +31,12 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
       <gggs-page-header [title]="v.candidate.fullName" [subtitle]="v.application.requisitionNumber + ' · ' + v.application.requisitionTitle">
         <gggs-status-badge [status]="v.application.stage" />
         @if (v.canManage && open()) {
-          <select class="rec__stage" aria-label="Move to stage" [value]="v.application.stage" (change)="move($any($event.target).value)">
+          <select class="rec__stage" aria-label="Move to stage" (change)="move($any($event.target).value)">
             @for (stage of movable; track stage) {
-              <option [value]="stage">{{ humanize(stage) }}</option>
+              <option [value]="stage" [selected]="stage === v.application.stage">{{ humanize(stage) }}</option>
             }
             @if (v.application.stage === 'Offer') {
-              <option value="Offer">Offer</option>
+              <option value="Offer" selected>Offer</option>
             }
           </select>
           <button type="button" class="btn" (click)="openInterview()">Schedule interview</button>
@@ -125,6 +125,52 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
                 @if (offer.declineReason) {
                   <p class="muted">Declined: {{ offer.declineReason }}</p>
                 }
+                <div class="toolbar rec__letter">
+                  <i class="pi pi-file" aria-hidden="true"></i>
+                  @if (offer.letterFileName) {
+                    <button type="button" class="btn btn--link btn--sm" (click)="openLetter(offer)">{{ offer.letterSource === 'Generated' ? 'Offer letter (from template)' : offer.letterFileName }}</button>
+                    <span class="muted rec__small">{{ offer.letterDate | date: 'd MMM y, h:mm a' }}</span>
+                  } @else {
+                    <span class="muted">No offer letter yet.</span>
+                  }
+                  @if (canOffer && !isClosed(offer)) {
+                    <span class="rec__spacer"></span>
+                    <button type="button" class="btn btn--sm" [disabled]="busy()" (click)="generateLetter(offer)">{{ offer.letterFileName ? 'Regenerate' : 'Generate from template' }}</button>
+                    <label class="btn btn--sm" [class.is-disabled]="busy()">
+                      Upload letter
+                      <input type="file" class="rec__file" accept=".pdf,.docx" [disabled]="busy()" (change)="uploadLetter(offer, $event)" />
+                    </label>
+                  }
+                </div>
+                @if (offer.status === 'Accepted') {
+                  <div class="toolbar rec__letter">
+                    <i class="pi pi-verified" aria-hidden="true"></i>
+                    @if (offer.signedCopyFileName) {
+                      <button type="button" class="btn btn--link btn--sm" (click)="openSignedCopy(offer)">Signed copy</button>
+                      <span class="muted rec__small">{{ offer.signedCopyDate | date: 'd MMM y, h:mm a' }}</span>
+                    } @else {
+                      <span class="muted">No signed copy yet.</span>
+                    }
+                    @if (canOffer && !v.candidate.employeeId) {
+                      <span class="rec__spacer"></span>
+                      <label class="btn btn--sm" [class.is-disabled]="busy()">
+                        {{ offer.signedCopyFileName ? 'Replace signed copy' : 'Upload signed copy' }}
+                        <input type="file" class="rec__file" accept=".pdf,.docx,.jpg,.jpeg,.png" [disabled]="busy()" (change)="uploadSignedCopy(offer, $event)" />
+                      </label>
+                    }
+                  </div>
+                }
+                @if (offer.sentToEmail) {
+                  <p class="muted rec__small">Emailed to {{ offer.sentToEmail }} on {{ offer.sentDate | date: 'd MMM y, h:mm a' }} · {{ offer.viewedDate ? 'opened ' + (offer.viewedDate | date: 'd MMM, h:mm a') : 'not opened yet' }}{{ offer.reminderSentDate ? ' · reminded ' + (offer.reminderSentDate | date: 'd MMM') : '' }}</p>
+                } @else if (offer.sentDate) {
+                  <p class="muted rec__small">Marked as sent on {{ offer.sentDate | date: 'd MMM y' }} (not emailed from here).</p>
+                }
+                @if (offer.status === 'Expired') {
+                  <p class="muted rec__small">Expired unanswered{{ offer.expiresOn ? ' on ' + (offer.expiresOn | date: 'd MMM y') : '' }}. Make a new offer or close the application.</p>
+                }
+                @if (offer.responseName) {
+                  <p class="muted rec__small">{{ offer.status === 'Accepted' ? 'Accepted' : 'Declined' }} online by {{ offer.responseName }} on {{ offer.respondedDate | date: 'd MMM y, h:mm a' }}.</p>
+                }
                 @if (canOffer) {
                   <div class="toolbar">
                     @if (offer.status === 'Draft' || offer.status === 'Rejected') {
@@ -132,15 +178,16 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
                       <button type="button" class="btn btn--primary btn--sm" (click)="offerAction(offer, 'submit')">Submit for approval</button>
                     }
                     @if (offer.status === 'Approved') {
-                      <button type="button" class="btn btn--primary btn--sm" (click)="offerAction(offer, 'send')">Mark as sent</button>
+                      <button type="button" class="btn btn--primary btn--sm" (click)="openSend(offer)"><i class="pi pi-send" aria-hidden="true"></i> Send to candidate</button>
                     }
                     @if (offer.status === 'Sent') {
+                      <button type="button" class="btn btn--sm" (click)="openSend(offer)">Resend</button>
                       <button type="button" class="btn btn--primary btn--sm" (click)="openRespond(offer)">Record response</button>
                     }
                     @if (offer.status === 'Accepted' && !v.candidate.employeeId) {
                       <button type="button" class="btn btn--primary btn--sm" (click)="openHire(offer)"><i class="pi pi-user-plus" aria-hidden="true"></i> Hire</button>
                     }
-                    @if (offer.status !== 'Accepted' && offer.status !== 'Declined' && offer.status !== 'Withdrawn') {
+                    @if (!isClosed(offer)) {
                       <button type="button" class="btn btn--link btn--sm" (click)="offerAction(offer, 'withdraw')">Withdraw</button>
                     }
                   </div>
@@ -296,6 +343,34 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
         }
       </gggs-form-dialog>
 
+      <gggs-form-dialog [(visible)]="sendOpen" [title]="sendingOffer()?.status === 'Sent' ? 'Resend the offer' : 'Send the offer to the candidate'" [saveLabel]="markOnly() ? 'Mark as sent' : 'Send email'" [busy]="busy()" [error]="formError()" [saveDisabled]="!markOnly() && (!sendTo().trim() || !sendingOffer()?.letterFileName)" (save)="sendOffer()">
+        @if (sendingOffer()?.status === 'Approved') {
+          <label class="rec__flag"><input type="checkbox" [checked]="markOnly()" (change)="markOnly.set($any($event.target).checked)" /> <span>Already sent outside the system: only mark it as sent</span></label>
+        }
+        @if (!markOnly()) {
+          @if (!sendingOffer()?.letterFileName) {
+            <p class="alert alert--warning" role="alert">Add the offer letter first: generate it from the template or upload it.</p>
+          }
+          <label class="field">
+            <span class="field__label">To</span>
+            <input type="email" maxlength="256" [value]="sendTo()" (input)="sendTo.set($any($event.target).value)" />
+          </label>
+          <label class="field">
+            <span class="field__label">Cc (optional, separate addresses with commas)</span>
+            <input type="text" maxlength="1000" [value]="sendCc()" (input)="sendCc.set($any($event.target).value)" />
+          </label>
+          <label class="field">
+            <span class="field__label">Subject</span>
+            <input type="text" maxlength="200" [value]="sendSubject()" (input)="sendSubject.set($any($event.target).value)" />
+          </label>
+          <label class="field">
+            <span class="field__label">Message</span>
+            <textarea rows="4" maxlength="4000" [value]="sendMessage()" (input)="sendMessage.set($any($event.target).value)"></textarea>
+          </label>
+          <p class="muted rec__small">The email opens with "Hi {{ v.candidate.firstName }}," and ends with a private link where they read the letter and accept or decline it. The link works for 60 days; sending again replaces it.</p>
+        }
+      </gggs-form-dialog>
+
       <gggs-form-dialog [(visible)]="rejectOpen" title="Take out of the pipeline" [saveLabel]="dropKind() === 'RejectedByUs' ? 'Reject' : 'Record'" [busy]="busy()" [error]="formError()" [saveDisabled]="dropKind() === 'RejectedByUs' && !reasonCode() && !reason().trim()" (save)="close()">
         <fieldset class="rec__fieldset">
           <legend class="field__label">What happened</legend>
@@ -339,7 +414,7 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
       </gggs-form-dialog>
 
       <gggs-form-dialog [(visible)]="hireOpen" title="Hire" saveLabel="Create employee" [busy]="busy()" [error]="formError()" (save)="hire()">
-        <p>Creates {{ v.candidate.fullName }}'s employee record joining {{ hiringOffer()?.joiningDate | date: 'd MMM y' }} at {{ hiringOffer()?.annualCtc ?? 0 | gggsMoney }}, records the salary in payroll and starts onboarding.</p>
+        <p>Creates {{ v.candidate.fullName }}'s employee record joining {{ hiringOffer()?.joiningDate | date: 'd MMM y' }} at {{ hiringOffer()?.annualCtc ?? 0 | gggsMoney }}, records the salary in payroll and starts onboarding.{{ hiringOffer()?.letterFileName ? ' The offer letter' + (hiringOffer()?.signedCopyFileName ? ' and its signed copy go' : ' goes') + ' into their documents.' : '' }}</p>
         <label class="field">
           <span class="field__label">Reports to (defaults to the hiring manager)</span>
           <gggs-employee-select ariaLabel="Manager" [ngModel]="managerId()" (ngModelChange)="managerId.set($event)" />
@@ -398,7 +473,7 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
       <p class="alert alert--danger" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ error() }}</span></p>
     }
   `,
-  styleUrls: ['./recruitment.css', './bgv.css'],
+  styleUrls: ['./recruitment.css', './bgv.css', './offer.css'],
 })
 export class ApplicationPage {
   private readonly api = inject(RecruitmentApi);
@@ -422,6 +497,13 @@ export class ApplicationPage {
   protected readonly rejectOpen = signal(false);
   protected readonly respondOpen = signal(false);
   protected readonly hireOpen = signal(false);
+  protected readonly sendOpen = signal(false);
+  protected readonly sendingOffer = signal<OfferItem | null>(null);
+  protected readonly markOnly = signal(false);
+  protected readonly sendTo = signal('');
+  protected readonly sendCc = signal('');
+  protected readonly sendSubject = signal('');
+  protected readonly sendMessage = signal('');
   protected readonly checkOpen = signal(false);
   protected readonly resultOpen = signal(false);
 
@@ -465,7 +547,7 @@ export class ApplicationPage {
     const stage = this.view()?.application.stage;
     return stage !== undefined && PIPELINE_STAGES.includes(stage);
   });
-  protected readonly liveOffer = computed(() => (this.view()?.offers ?? []).some((offer) => !['Declined', 'Withdrawn', 'Rejected'].includes(offer.status)));
+  protected readonly liveOffer = computed(() => (this.view()?.offers ?? []).some((offer) => !['Declined', 'Withdrawn', 'Rejected', 'Expired'].includes(offer.status)));
   protected readonly openCheck = computed(() => (this.view()?.backgroundChecks ?? []).some((check) => check.status === 'Initiated' || check.status === 'InProgress'));
   protected readonly history = computed<readonly TimelineEntry[]>(() =>
     [...(this.view()?.history ?? [])].reverse().map((change) => ({
@@ -589,7 +671,136 @@ export class ApplicationPage {
     }
   }
 
-  protected async offerAction(offer: OfferItem, action: 'submit' | 'send' | 'withdraw'): Promise<void> {
+  protected isClosed(offer: OfferItem): boolean {
+    return offer.status === 'Accepted' || offer.status === 'Declined' || offer.status === 'Withdrawn' || offer.status === 'Expired';
+  }
+
+  protected async generateLetter(offer: OfferItem): Promise<void> {
+    if (offer.letterFileName && !confirm('Replace the current offer letter with a fresh one from the template?')) {
+      return;
+    }
+
+    await this.offerStep(() => this.api.generateOfferLetter(offer.id), 'The offer letter could not be generated.');
+  }
+
+  protected async uploadLetter(offer: OfferItem, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      this.error.set('The offer letter must be smaller than 10 MB.');
+      return;
+    }
+
+    await this.offerStep(() => this.api.uploadOfferLetter(offer.id, file), 'The offer letter could not be uploaded.');
+  }
+
+  protected async uploadSignedCopy(offer: OfferItem, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      this.error.set('The signed copy must be smaller than 10 MB.');
+      return;
+    }
+
+    await this.offerStep(() => this.api.uploadSignedOffer(offer.id, file), 'The signed copy could not be uploaded.');
+  }
+
+  protected openLetter(offer: OfferItem): Promise<void> {
+    return this.openFile(() => this.api.offerLetter(offer.id), offer.letterFileName ?? 'offer-letter', 'The offer letter could not be opened.');
+  }
+
+  protected openSignedCopy(offer: OfferItem): Promise<void> {
+    return this.openFile(() => this.api.signedOffer(offer.id), offer.signedCopyFileName ?? 'signed-offer', 'The signed copy could not be opened.');
+  }
+
+  /** Fetched with the signed-in session: a page, PDF or picture opens in a new tab, a Word file downloads. */
+  private async openFile(load: () => Promise<Blob>, fileName: string, failure: string): Promise<void> {
+    this.error.set(null);
+    try {
+      const url = URL.createObjectURL(await load());
+      const link = document.createElement('a');
+      link.href = url;
+      if (/\.(pdf|html|png|jpe?g)$/i.test(fileName)) {
+        link.target = '_blank';
+        link.rel = 'noopener';
+      } else {
+        link.download = fileName;
+      }
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      this.error.set(errorText(error, failure));
+    }
+  }
+
+  protected async openSend(offer: OfferItem): Promise<void> {
+    this.sendingOffer.set(offer);
+    this.markOnly.set(false);
+    this.sendCc.set('');
+    this.formError.set(null);
+    this.error.set(null);
+    try {
+      const draft = await this.api.offerEmailDraft(offer.id);
+      this.sendTo.set(offer.sentToEmail ?? draft.to);
+      this.sendSubject.set(draft.subject);
+      this.sendMessage.set(draft.message);
+      this.sendOpen.set(true);
+    } catch (error) {
+      this.error.set(errorText(error, 'The offer email could not be prepared.'));
+    }
+  }
+
+  protected async sendOffer(): Promise<void> {
+    const offer = this.sendingOffer();
+    if (!offer) {
+      return;
+    }
+
+    this.busy.set(true);
+    this.formError.set(null);
+    try {
+      await this.api.sendOffer(
+        offer.id,
+        this.markOnly()
+          ? { to: null, cc: [], subject: null, message: null, markOnly: true }
+          : {
+              to: this.sendTo().trim(),
+              cc: this.sendCc().split(/[,;\s]+/).map((address) => address.trim()).filter(Boolean),
+              subject: this.sendSubject().trim() || null,
+              message: this.sendMessage().trim() || null,
+            },
+      );
+      this.sendOpen.set(false);
+      await this.reload();
+    } catch (error) {
+      this.formError.set(errorText(error, 'The offer could not be sent.'));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async offerStep(action: () => Promise<OfferItem>, failure: string): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await action();
+      await this.reload();
+    } catch (error) {
+      this.error.set(errorText(error, failure));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async offerAction(offer: OfferItem, action: 'submit' | 'withdraw'): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
     try {

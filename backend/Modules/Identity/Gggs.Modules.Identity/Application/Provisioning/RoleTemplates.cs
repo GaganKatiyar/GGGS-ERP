@@ -15,16 +15,18 @@ namespace Gggs.Modules.Identity.Application.Provisioning;
 /// Two rules shape every list below. First, least privilege at the point of creation: a role gets
 /// what its job needs on day one and nothing held in reserve. Second, and the reason several
 /// obvious-looking permissions are missing: <b>bank details, identity documents and bulk export go
-/// to nobody, not even the Tenant Administrator</b>. §8.5 of the architecture lists sensitive
+/// to nobody, not even the Tenant Admin</b>. §8.5 of the architecture lists sensitive
 /// employee access against HR Admin, and this deliberately withholds it at seeding - a customer
 /// should reach those by deciding to, which is one edit away for anyone holding
 /// <c>admin.role.manage</c>, rather than discovering after a breach that every HR user could read
 /// bank accounts because we shipped it that way.
 /// </para>
 /// <para>
-/// Expense and travel permissions are absent because those modules do not exist yet. Payroll's
-/// sensitive permissions (salaries, runs, declarations, reports) go to the Payroll Administrator,
-/// scoped to their company, and reading runs and reports to Finance.
+/// An organisation starts with eight roles: Tenant Admin, HR Head, Accounts Head, Project Manager,
+/// Employee, Consultant, Client Partner and Sales Head. Payroll's sensitive permissions (salaries,
+/// runs, declarations, reports) and finance go to the Accounts Head. Line management rides on the
+/// Project Manager: whoever holds it sees and approves for the people reporting to them. A
+/// Consultant is contract staff - projects, leave, attendance and tickets, but no pay or benefits.
 /// </para>
 /// </summary>
 public static class RoleTemplates
@@ -34,6 +36,18 @@ public static class RoleTemplates
 
     /// <summary>The role the first administrator is given, and the only one that can grant the rest.</summary>
     public const string TenantAdministratorTemplateCode = "TENANT_ADMIN";
+
+    public const string HrHeadTemplateCode = "HR_HEAD";
+
+    public const string AccountsHeadTemplateCode = "ACCOUNTS_HEAD";
+
+    public const string ProjectManagerTemplateCode = "PROJECT_MANAGER";
+
+    public const string ConsultantTemplateCode = "CONSULTANT";
+
+    public const string ClientPartnerTemplateCode = "CLIENT_PARTNER";
+
+    public const string SalesHeadTemplateCode = "SALES_HEAD";
 
     /// <summary>The people and structure a delivery role plans with.</summary>
     private static IReadOnlyList<PermissionAssignment> DeliveryBaseline(DataScope peopleScope) =>
@@ -90,29 +104,7 @@ public static class RoleTemplates
         new(Permissions.Project.RaidManage, scope),
     ];
 
-    /// <summary>Seeing every client, contract and project without changing any.</summary>
-    private static PermissionAssignment[] DeliveryReadOnly() =>
-    [
-        new(Permissions.Client.View, DataScope.Tenant),
-        new(Permissions.Contract.View, DataScope.Tenant),
-        new(Permissions.Project.View, DataScope.Tenant),
-        new(Permissions.Project.TaskView, DataScope.Tenant),
-        new(Permissions.Project.MilestoneView, DataScope.Tenant),
-        new(Permissions.Project.SprintView, DataScope.Tenant),
-        new(Permissions.Project.ChangeRequestView, DataScope.Tenant),
-        new(Permissions.Project.RaidView, DataScope.Tenant),
-    ];
 
-    /// <summary>Seeing skills and resourcing across the company without changing them.</summary>
-    private static PermissionAssignment[] ResourceReadOnly() =>
-    [
-        new(Permissions.Skill.View, DataScope.Tenant),
-        new(Permissions.Skill.EmployeeSkillView, DataScope.Tenant),
-        new(Permissions.Resource.ProfileView, DataScope.Tenant),
-        new(Permissions.Resource.RequestView, DataScope.Tenant),
-        new(Permissions.Resource.AllocationView, DataScope.Tenant),
-        new(Permissions.Resource.UtilizationView, DataScope.Tenant),
-    ];
 
     /// <summary>Running resourcing (spec section 57-69): profiles and rates, requests, allocation, transfers.</summary>
     private static PermissionAssignment[] ResourceManagement() =>
@@ -251,14 +243,22 @@ public static class RoleTemplates
                 .. SelfService(),
             ],
 
-            ["HR_ADMIN"] =
+            // Runs HR end to end: people, structure, time, hiring, appraisals, learning, rewards,
+            // helpdesk, assets, exits, policies and compliance. Pay belongs to the Accounts Head,
+            // but the HR Head sees salaries and decides revisions. Account roles stay with the Tenant Admin.
+            [HrHeadTemplateCode] =
             [
+                new(Permissions.Report.View, DataScope.Tenant),
                 new(Permissions.Report.ScheduleManage, DataScope.Tenant),
+                new(Permissions.Report.ExecutiveView, DataScope.Tenant),
                 new(Permissions.DataHub.ImportRun, DataScope.Tenant),
-                // Creates accounts for new hires, but cannot decide what those accounts may do -
-                // role management stays with the Tenant Administrator.
+                new(Permissions.Audit.LogView, DataScope.Tenant),
+
+                // Creates accounts for new hires and can lock one out, but cannot decide what an
+                // account may do - roles stay with the Tenant Admin.
                 new(Permissions.Admin.UserView, DataScope.Tenant),
                 new(Permissions.Admin.UserInvite, DataScope.Tenant),
+                new(Permissions.Admin.UserLock, DataScope.Tenant),
 
                 new(Permissions.Organization.View, DataScope.Tenant),
                 new(Permissions.Organization.Manage, DataScope.Tenant),
@@ -287,9 +287,12 @@ public static class RoleTemplates
                 new(Permissions.Attendance.ShiftManage, DataScope.Tenant),
                 new(Permissions.Attendance.RosterManage, DataScope.Tenant),
                 new(Permissions.Attendance.PolicyManage, DataScope.Tenant),
+                new(Permissions.Attendance.DeviceManage, DataScope.Tenant),
 
                 new(Permissions.Workflow.TaskView, DataScope.Own),
                 new(Permissions.Workflow.TaskAct, DataScope.Own),
+                new(Permissions.Workflow.TaskReassign, DataScope.Tenant),
+                new(Permissions.Workflow.DelegationManage, DataScope.Tenant),
                 new(Permissions.Workflow.DefinitionView, DataScope.Tenant),
                 new(Permissions.Workflow.InstanceViewAll, DataScope.Tenant),
 
@@ -301,6 +304,7 @@ public static class RoleTemplates
                 new(Permissions.Policy.View, DataScope.Tenant),
                 new(Permissions.Policy.Manage, DataScope.Tenant),
                 new(Permissions.Policy.AcknowledgementView, DataScope.Tenant),
+                .. ComplianceManagement(),
 
                 new(Permissions.Skill.View, DataScope.Tenant),
                 new(Permissions.Skill.Manage, DataScope.Tenant),
@@ -308,8 +312,11 @@ public static class RoleTemplates
                 new(Permissions.Skill.EmployeeSkillManage, DataScope.Tenant),
 
                 .. BenefitManagement(),
+                new(Permissions.Payroll.EmployeeSalaryView, DataScope.Tenant),
                 new(Permissions.Compensation.BandView, DataScope.Tenant),
                 new(Permissions.Compensation.BandManage, DataScope.Tenant),
+                new(Permissions.Compensation.RevisionView, DataScope.Tenant),
+                new(Permissions.Compensation.RevisionManage, DataScope.Tenant),
                 new(Permissions.Compensation.VariablePayView, DataScope.Tenant),
                 new(Permissions.Compensation.VariablePayManage, DataScope.Tenant),
                 new(Permissions.Compensation.EquityView, DataScope.Tenant),
@@ -320,170 +327,66 @@ public static class RoleTemplates
 
                 new(Permissions.Notification.TemplateView, DataScope.Tenant),
 
-                new(Permissions.Report.View, DataScope.Tenant),
-
                 .. SelfService(),
             ],
 
-            // Branch-scoped on purpose: the same template serves every site's HR, each grant
-            // anchored to their own branch through UserRole.ScopeId.
-            ["HR_MANAGER"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-
-                new(Permissions.Employee.View, DataScope.Branch),
-                new(Permissions.Employee.Edit, DataScope.Branch),
-                new(Permissions.Employee.HistoryView, DataScope.Branch),
-
-                new(Permissions.Leave.BalanceView, DataScope.Branch),
-                new(Permissions.Leave.RequestView, DataScope.Branch),
-                new(Permissions.Leave.RequestCreateOnBehalf, DataScope.Branch),
-
-                new(Permissions.Attendance.View, DataScope.Branch),
-                new(Permissions.Attendance.Manage, DataScope.Branch),
-                new(Permissions.Attendance.RegularizationView, DataScope.Branch),
-
-                new(Permissions.Workflow.TaskView, DataScope.Own),
-                new(Permissions.Workflow.TaskAct, DataScope.Own),
-                new(Permissions.Workflow.InstanceViewAll, DataScope.Branch),
-
-                new(Permissions.Document.View, DataScope.Branch),
-                new(Permissions.Document.Upload, DataScope.Branch),
-
-                new(Permissions.Report.View, DataScope.Branch),
-
-                .. SelfService(),
-            ],
-
-            // Company, not organisation: the company is the payroll boundary, so a payroll
-            // administrator for one registered company has no reach into another.
-            ["PAYROLL_ADMIN"] =
+            // The money side: payroll from set-up to finalising runs, salaries and tax declarations,
+            // loans, expense and travel payouts, exit settlements, project financials and approving
+            // the billing project managers raise. Reads bookings, customers and projects to follow revenue.
+            [AccountsHeadTemplateCode] =
             [
                 new(Permissions.DataHub.ImportRun, DataScope.Tenant),
                 new(Permissions.DataHub.IntegrationView, DataScope.Tenant),
                 new(Permissions.DataHub.IntegrationManage, DataScope.Tenant),
                 new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Company),
-                new(Permissions.Employee.HistoryView, DataScope.Company),
-                new(Permissions.Leave.BalanceView, DataScope.Company),
-                new(Permissions.Attendance.View, DataScope.Company),
+                new(Permissions.Employee.View, DataScope.Tenant),
+                new(Permissions.Employee.HistoryView, DataScope.Tenant),
+                new(Permissions.Leave.BalanceView, DataScope.Tenant),
+                new(Permissions.Attendance.View, DataScope.Tenant),
                 new(Permissions.Workflow.TaskView, DataScope.Own),
                 new(Permissions.Workflow.TaskAct, DataScope.Own),
-                new(Permissions.Report.View, DataScope.Company),
+                new(Permissions.Report.View, DataScope.Tenant),
+                new(Permissions.Report.ScheduleManage, DataScope.Tenant),
 
                 .. PayrollSetup(),
-                new(Permissions.Payroll.EmployeeSalaryView, DataScope.Company),
-                new(Permissions.Payroll.EmployeeSalaryManage, DataScope.Company),
-                new(Permissions.Payroll.InputManage, DataScope.Company),
-                new(Permissions.Payroll.TaxDeclarationView, DataScope.Company),
-                new(Permissions.Payroll.TaxDeclarationVerify, DataScope.Company),
-                new(Permissions.Payroll.RunView, DataScope.Company),
-                new(Permissions.Payroll.RunProcess, DataScope.Company),
-                new(Permissions.Payroll.RunFinalize, DataScope.Company),
-                new(Permissions.Payroll.ReportView, DataScope.Company),
+                new(Permissions.Payroll.EmployeeSalaryView, DataScope.Tenant),
+                new(Permissions.Payroll.EmployeeSalaryManage, DataScope.Tenant),
+                new(Permissions.Payroll.InputManage, DataScope.Tenant),
+                new(Permissions.Payroll.TaxDeclarationView, DataScope.Tenant),
+                new(Permissions.Payroll.TaxDeclarationVerify, DataScope.Tenant),
+                new(Permissions.Payroll.RunView, DataScope.Tenant),
+                new(Permissions.Payroll.RunProcess, DataScope.Tenant),
+                new(Permissions.Payroll.RunFinalize, DataScope.Tenant),
+                new(Permissions.Payroll.ReportView, DataScope.Tenant),
                 new(Permissions.Compliance.RuleView, DataScope.Tenant),
                 new(Permissions.Compliance.FilingView, DataScope.Tenant),
                 new(Permissions.Compliance.FilingManage, DataScope.Tenant),
                 new(Permissions.Benefit.PlanView, DataScope.Tenant),
-                new(Permissions.Benefit.EnrollmentView, DataScope.Company),
+                new(Permissions.Benefit.EnrollmentView, DataScope.Tenant),
                 new(Permissions.Compensation.BandView, DataScope.Tenant),
-                new(Permissions.Compensation.RevisionView, DataScope.Company),
-                new(Permissions.Compensation.RevisionManage, DataScope.Company),
-                new(Permissions.Compensation.VariablePayView, DataScope.Company),
+                new(Permissions.Compensation.RevisionView, DataScope.Tenant),
+                new(Permissions.Compensation.RevisionManage, DataScope.Tenant),
+                new(Permissions.Compensation.VariablePayView, DataScope.Tenant),
                 .. LoanManagement(),
 
-                .. SelfService(),
-            ],
-
-            ["FINANCE_USER"] =
-            [
-                new(Permissions.DataHub.IntegrationView, DataScope.Tenant),
                 new(Permissions.Spend.ClaimView, DataScope.Tenant),
                 new(Permissions.Spend.TravelView, DataScope.Tenant),
                 new(Permissions.Spend.TravelAdvanceManage, DataScope.Tenant),
                 new(Permissions.Spend.ClaimPay, DataScope.Tenant),
                 new(Permissions.Spend.CategoryManage, DataScope.Tenant),
-                .. LoanManagement(),
                 new(Permissions.Separation.CaseView, DataScope.Tenant),
                 new(Permissions.Separation.ClearanceManage, DataScope.Tenant),
                 new(Permissions.Separation.SettlementManage, DataScope.Tenant),
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Company),
+
                 new(Permissions.Client.View, DataScope.Tenant),
                 new(Permissions.Contract.View, DataScope.Tenant),
                 new(Permissions.Project.View, DataScope.Tenant),
-                new(Permissions.Resource.ProfileView, DataScope.Tenant),
-                new(Permissions.Resource.UtilizationView, DataScope.Tenant),
-                new(Permissions.Workflow.TaskView, DataScope.Own),
-                new(Permissions.Workflow.TaskAct, DataScope.Own),
-                new(Permissions.Report.View, DataScope.Company),
-
                 new(Permissions.Project.FinancialsView, DataScope.Tenant),
                 new(Permissions.Project.FinancialsManage, DataScope.Tenant),
-                new(Permissions.Payroll.RunView, DataScope.Company),
-                new(Permissions.Payroll.ReportView, DataScope.Company),
-                new(Permissions.Compliance.RuleView, DataScope.Tenant),
-                new(Permissions.Compliance.FilingView, DataScope.Tenant),
-                new(Permissions.Benefit.PlanView, DataScope.Tenant),
-                new(Permissions.Compensation.BandView, DataScope.Tenant),
-                new(Permissions.Compensation.VariablePayView, DataScope.Tenant),
-
-                .. SelfService(),
-            ],
-
-            ["DEPARTMENT_MANAGER"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-
-                new(Permissions.Employee.View, DataScope.Department),
-
-                new(Permissions.Leave.BalanceView, DataScope.Department),
-                new(Permissions.Leave.RequestView, DataScope.Department),
-
-                new(Permissions.Attendance.View, DataScope.Department),
-                new(Permissions.Attendance.RegularizationView, DataScope.Department),
-
-                new(Permissions.Skill.EmployeeSkillView, DataScope.Department),
-
-                new(Permissions.Workforce.PlanView, DataScope.Department),
-                new(Permissions.Workforce.RequestView, DataScope.Department),
-                new(Permissions.Workforce.RequestManage, DataScope.Department),
-                new(Permissions.Recruitment.RequisitionView, DataScope.Department),
-                new(Permissions.Recruitment.ApplicationView, DataScope.Department),
-                new(Permissions.Onboarding.CaseView, DataScope.Department),
-                .. TalentLeadership(DataScope.Department),
-
-                new(Permissions.Workflow.TaskView, DataScope.Own),
-                new(Permissions.Workflow.TaskAct, DataScope.Own),
-                new(Permissions.Workflow.DelegationManage, DataScope.Own),
-
-                new(Permissions.Report.View, DataScope.Department),
-
-                .. SelfService(),
-            ],
-
-            ["TEAM_LEAD"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-
-                new(Permissions.Employee.View, DataScope.DirectReports),
-
-                new(Permissions.Leave.BalanceView, DataScope.DirectReports),
-                new(Permissions.Leave.RequestView, DataScope.DirectReports),
-
-                new(Permissions.Attendance.View, DataScope.DirectReports),
-                new(Permissions.Attendance.RegularizationView, DataScope.DirectReports),
-
-                new(Permissions.Skill.EmployeeSkillView, DataScope.DirectReports),
-                new(Permissions.Skill.EmployeeSkillManage, DataScope.DirectReports),
-                new(Permissions.Workforce.RequestView, DataScope.Own),
-                new(Permissions.Workforce.RequestManage, DataScope.Own),
-                new(Permissions.Onboarding.CaseView, DataScope.DirectReports),
-                .. TalentLeadership(DataScope.DirectReports),
-
-                new(Permissions.Workflow.TaskView, DataScope.Own),
-                new(Permissions.Workflow.TaskAct, DataScope.Own),
-                new(Permissions.Workflow.DelegationManage, DataScope.Own),
+                new(Permissions.Project.BillingApprove, DataScope.Tenant),
+                new(Permissions.Sales.BookingViewAll, DataScope.Tenant),
+                new(Permissions.Resource.ProfileView, DataScope.Tenant),
+                new(Permissions.Resource.UtilizationView, DataScope.Tenant),
 
                 .. SelfService(),
             ],
@@ -511,86 +414,10 @@ public static class RoleTemplates
                 .. SelfService(),
             ],
 
-            // Nuts and Bolts roles (spec section 9). Grants cover the modules that exist today; each later
-            // milestone extends the role it concerns as its permissions are released. Templates are
-            // seeded as editable copies, so an organisation set up before that keeps what it was given.
-            ["HR_EXECUTIVE"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Branch),
-                new(Permissions.Employee.Create, DataScope.Branch),
-                new(Permissions.Employee.Edit, DataScope.Branch),
-                new(Permissions.Leave.BalanceView, DataScope.Branch),
-                new(Permissions.Leave.RequestView, DataScope.Branch),
-                new(Permissions.Attendance.View, DataScope.Branch),
-                new(Permissions.Workflow.TaskView, DataScope.Own),
-                new(Permissions.Workflow.TaskAct, DataScope.Own),
-
-                .. SelfService(),
-            ],
-
-            // An HR business partner looks after a company's people without administering HR.
-            ["HRBP"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Company),
-                new(Permissions.Employee.HistoryView, DataScope.Company),
-                new(Permissions.Leave.BalanceView, DataScope.Company),
-                new(Permissions.Leave.RequestView, DataScope.Company),
-                new(Permissions.Attendance.View, DataScope.Company),
-                new(Permissions.Performance.CycleView, DataScope.Company),
-                new(Permissions.Performance.ReviewView, DataScope.Company),
-                new(Permissions.Performance.PipView, DataScope.Company),
-                new(Permissions.Learning.EnrollmentView, DataScope.Company),
-                new(Permissions.Career.PathView, DataScope.Tenant),
-                new(Permissions.Career.PromotionView, DataScope.Company),
-                new(Permissions.Career.SuccessionView, DataScope.Company),
-                new(Permissions.Workflow.TaskView, DataScope.Own),
-                new(Permissions.Workflow.TaskAct, DataScope.Own),
-                new(Permissions.Report.View, DataScope.Company),
-
-                .. SelfService(),
-            ],
-
-            ["RECRUITER"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Recruitment.RequisitionView, DataScope.Tenant),
-                new(Permissions.Recruitment.PostingView, DataScope.Tenant),
-                new(Permissions.Recruitment.PostingManage, DataScope.Tenant),
-                new(Permissions.Recruitment.ApplicationView, DataScope.Tenant),
-                new(Permissions.Recruitment.ApplicationManage, DataScope.Tenant),
-                new(Permissions.Recruitment.OfferView, DataScope.Tenant),
-                new(Permissions.Recruitment.OfferManage, DataScope.Tenant),
-                new(Permissions.Recruitment.RequisitionManage, DataScope.Tenant),
-                new(Permissions.Recruitment.AnalyticsView, DataScope.Tenant),
-                new(Permissions.Workforce.RequestView, DataScope.Tenant),
-                new(Permissions.Onboarding.CaseView, DataScope.Tenant),
-                new(Permissions.Workflow.TaskView, DataScope.Own),
-                new(Permissions.Workflow.TaskAct, DataScope.Own),
-
-                .. SelfService(),
-            ],
-
-            // Raises requisitions and judges candidates for their own department's openings.
-            ["HIRING_MANAGER"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Recruitment.RequisitionView, DataScope.Department),
-                new(Permissions.Recruitment.RequisitionManage, DataScope.Department),
-                new(Permissions.Recruitment.ApplicationView, DataScope.Department),
-                new(Permissions.Recruitment.OfferView, DataScope.Department),
-                new(Permissions.Workforce.RequestView, DataScope.Department),
-                new(Permissions.Workforce.RequestManage, DataScope.Department),
-                new(Permissions.Workflow.TaskView, DataScope.Own),
-                new(Permissions.Workflow.TaskAct, DataScope.Own),
-
-                .. SelfService(),
-            ],
-
-            // Delivery roles (M5): a project manager runs their own projects; delivery and program
-            // managers the whole portfolio. Resource management arrives with M6.
-            ["PROJECT_MANAGER"] =
+            // Runs their own projects (team, tasks, milestones, billing, risks) and finds people for
+            // them. Also the line-management role: whoever holds it sees and looks after the people
+            // reporting to them - their leave, attendance, appraisals, learning and promotions.
+            [ProjectManagerTemplateCode] =
             [
                 .. DeliveryBaseline(DataScope.Department),
                 .. ProjectLead(DataScope.Own),
@@ -598,184 +425,132 @@ public static class RoleTemplates
                 // Finding people for their projects: who has which skills, who is free, and asking for them.
                 new(Permissions.Skill.View, DataScope.Tenant),
                 new(Permissions.Skill.EmployeeSkillView, DataScope.Tenant),
+                new(Permissions.Skill.EmployeeSkillManage, DataScope.AllReports),
                 new(Permissions.Resource.ProfileView, DataScope.Tenant),
                 new(Permissions.Resource.AllocationView, DataScope.Tenant),
                 new(Permissions.Resource.RequestView, DataScope.Own),
                 new(Permissions.Resource.RequestManage, DataScope.Own),
                 new(Permissions.Project.FinancialsView, DataScope.Own),
+
+                // Their reporting line.
+                new(Permissions.Leave.BalanceView, DataScope.AllReports),
+                new(Permissions.Attendance.View, DataScope.AllReports),
+                new(Permissions.Attendance.RegularizationView, DataScope.AllReports),
+                new(Permissions.Onboarding.CaseView, DataScope.AllReports),
+                new(Permissions.Workforce.RequestView, DataScope.Own),
+                new(Permissions.Workforce.RequestManage, DataScope.Own),
+                new(Permissions.Workflow.DelegationManage, DataScope.Own),
+                .. TalentLeadership(DataScope.AllReports),
             ],
-            ["DELIVERY_MANAGER"] =
+
+            // Contract staff billed on client projects: their projects and tasks, their leave,
+            // attendance, documents and tickets. No payslips, tax, loans, benefits or rewards.
+            [ConsultantTemplateCode] =
             [
-                .. DeliveryBaseline(DataScope.Tenant),
-                .. ProjectLead(DataScope.Tenant),
+                new(Permissions.Organization.View, DataScope.Tenant),
+                new(Permissions.MasterData.View, DataScope.Tenant),
+
+                new(Permissions.Self.ProfileView, DataScope.Own),
+                new(Permissions.Self.ProfileEdit, DataScope.Own),
+                new(Permissions.Self.AttendanceView, DataScope.Own),
+                new(Permissions.Self.AttendancePunch, DataScope.Own),
+                new(Permissions.Self.LeaveView, DataScope.Own),
+                new(Permissions.Self.LeaveApply, DataScope.Own),
+                new(Permissions.Self.DocumentView, DataScope.Own),
+                new(Permissions.Self.PolicyView, DataScope.Own),
+                new(Permissions.Self.ShiftSwapRequest, DataScope.Own),
+                new(Permissions.Self.CheckInSubmit, DataScope.Own),
+                new(Permissions.Self.SkillManage, DataScope.Own),
+                new(Permissions.Self.OnboardingView, DataScope.Own),
+                new(Permissions.Self.TicketCreate, DataScope.Own),
+                new(Permissions.Self.AssetView, DataScope.Own),
+                new(Permissions.Self.ExpenseClaimCreate, DataScope.Own),
+                new(Permissions.Self.TravelRequestCreate, DataScope.Own),
+                new(Permissions.Ai.AssistantUse, DataScope.Own),
+                new(Permissions.Notification.InboxView, DataScope.Own),
+                new(Permissions.Notification.InboxManage, DataScope.Own),
+
+                new(Permissions.Leave.RequestCreate, DataScope.Own),
+                new(Permissions.Leave.RequestCancel, DataScope.Own),
+                new(Permissions.Attendance.RegularizationCreate, DataScope.Own),
+                new(Permissions.Workflow.TaskView, DataScope.Own),
+                new(Permissions.Workflow.TaskAct, DataScope.Own),
+                new(Permissions.Document.View, DataScope.Own),
+                new(Permissions.Document.Upload, DataScope.Own),
+
+                .. ProjectMember(),
+            ],
+
+            // Owns client accounts: their leads, deals and proposals, bookings for their customers,
+            // and the customers, contracts and projects (with their numbers) to follow the account.
+            [ClientPartnerTemplateCode] =
+            [
+                new(Permissions.Organization.View, DataScope.Tenant),
+
+                new(Permissions.Crm.ProspectView, DataScope.Tenant),
+                new(Permissions.Crm.ProspectManage, DataScope.Own),
+                new(Permissions.Crm.LeadView, DataScope.Own),
+                new(Permissions.Crm.LeadManage, DataScope.Own),
+                new(Permissions.Crm.DealView, DataScope.Own),
+                new(Permissions.Crm.DealManage, DataScope.Own),
+                new(Permissions.Crm.PresalesView, DataScope.Own),
+                new(Permissions.Crm.ProposalView, DataScope.Own),
+                new(Permissions.Crm.ProposalManage, DataScope.Own),
+                new(Permissions.Sales.BookingCreate, DataScope.Own),
+
+                new(Permissions.Client.View, DataScope.Tenant),
+                new(Permissions.Client.ContactManage, DataScope.Tenant),
+                new(Permissions.Contract.View, DataScope.Tenant),
+                new(Permissions.Project.View, DataScope.Tenant),
+                new(Permissions.Project.FinancialsView, DataScope.Tenant),
+
+                new(Permissions.Workflow.TaskView, DataScope.Own),
+                new(Permissions.Workflow.TaskAct, DataScope.Own),
+                new(Permissions.Document.View, DataScope.Own),
+                new(Permissions.Document.Upload, DataScope.Own),
+
+                .. SelfService(),
+            ],
+
+            // Runs sales: the whole CRM and its set-up, every booking including approving them,
+            // customers and contracts, and the delivery portfolio with its numbers.
+            [SalesHeadTemplateCode] =
+            [
+                new(Permissions.Organization.View, DataScope.Tenant),
+                new(Permissions.Employee.View, DataScope.Department),
+
+                new(Permissions.Crm.ProspectView, DataScope.Tenant),
+                new(Permissions.Crm.ProspectManage, DataScope.Tenant),
+                new(Permissions.Crm.LeadView, DataScope.Tenant),
+                new(Permissions.Crm.LeadManage, DataScope.Tenant),
+                new(Permissions.Crm.LeadAssign, DataScope.Tenant),
+                new(Permissions.Crm.DealView, DataScope.Tenant),
+                new(Permissions.Crm.DealManage, DataScope.Tenant),
+                new(Permissions.Crm.PresalesView, DataScope.Tenant),
+                new(Permissions.Crm.PresalesManage, DataScope.Tenant),
+                new(Permissions.Crm.ProposalView, DataScope.Tenant),
+                new(Permissions.Crm.ProposalManage, DataScope.Tenant),
+                new(Permissions.Crm.CampaignView, DataScope.Tenant),
+                new(Permissions.Crm.CampaignManage, DataScope.Tenant),
+                new(Permissions.Crm.SettingsManage, DataScope.Tenant),
+                new(Permissions.Sales.BookingCreate, DataScope.Tenant),
+                new(Permissions.Sales.BookingViewAll, DataScope.Tenant),
+                new(Permissions.Sales.BookingApprove, DataScope.Tenant),
+                new(Permissions.Sales.BookingDelete, DataScope.Tenant),
+
+                new(Permissions.Client.View, DataScope.Tenant),
                 new(Permissions.Client.Manage, DataScope.Tenant),
                 new(Permissions.Client.ContactManage, DataScope.Tenant),
+                new(Permissions.Contract.View, DataScope.Tenant),
                 new(Permissions.Contract.Manage, DataScope.Tenant),
-                new(Permissions.Project.SettingsManage, DataScope.Tenant),
-                .. ResourceReadOnly(),
-                new(Permissions.Resource.RequestManage, DataScope.Tenant),
+                new(Permissions.Project.View, DataScope.Tenant),
                 new(Permissions.Project.FinancialsView, DataScope.Tenant),
-                new(Permissions.Project.FinancialsManage, DataScope.Tenant),
-            ],
-            ["PROGRAM_MANAGER"] =
-            [
-                .. DeliveryBaseline(DataScope.Tenant),
-                .. ProjectLead(DataScope.Tenant),
-                .. ResourceReadOnly(),
-                new(Permissions.Project.FinancialsView, DataScope.Tenant),
-            ],
-            ["RESOURCE_MANAGER"] = [.. DeliveryBaseline(DataScope.Tenant), .. DeliveryReadOnly(), .. ResourceManagement()],
 
-            ["PERFORMANCE_ADMIN"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Tenant),
-                new(Permissions.Performance.CycleView, DataScope.Tenant),
-                new(Permissions.Performance.CycleManage, DataScope.Tenant),
-                new(Permissions.Performance.GoalManage, DataScope.Tenant),
-                new(Permissions.Performance.ReviewView, DataScope.Tenant),
-                new(Permissions.Performance.CalibrationManage, DataScope.Tenant),
-                new(Permissions.Performance.PipView, DataScope.Tenant),
-                new(Permissions.Performance.PipManage, DataScope.Tenant),
-                new(Permissions.Career.PathView, DataScope.Tenant),
-                new(Permissions.Career.PathManage, DataScope.Tenant),
-                new(Permissions.Career.PromotionView, DataScope.Tenant),
-                new(Permissions.Career.SuccessionView, DataScope.Tenant),
-                new(Permissions.Career.SuccessionManage, DataScope.Tenant),
-                new(Permissions.Career.TalentReviewManage, DataScope.Tenant),
-                new(Permissions.Report.View, DataScope.Tenant),
-
-                .. SelfService(),
-            ],
-
-            ["LEARNING_ADMIN"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Tenant),
-                new(Permissions.Learning.CourseView, DataScope.Tenant),
-                new(Permissions.Learning.CourseManage, DataScope.Tenant),
-                new(Permissions.Learning.EnrollmentView, DataScope.Tenant),
-                new(Permissions.Learning.EnrollmentManage, DataScope.Tenant),
-                new(Permissions.Learning.CertificationView, DataScope.Tenant),
-                new(Permissions.Report.View, DataScope.Tenant),
-
-                .. SelfService(),
-            ],
-
-            // Reward permissions arrive with M10.
-            ["REWARD_ADMIN"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Tenant),
-                new(Permissions.Reward.CatalogView, DataScope.Tenant),
-                new(Permissions.Reward.CatalogManage, DataScope.Tenant),
-                new(Permissions.Reward.ProgramManage, DataScope.Tenant),
-                new(Permissions.Reward.RecognitionView, DataScope.Tenant),
-                new(Permissions.Reward.RedemptionManage, DataScope.Tenant),
-                new(Permissions.Engagement.SurveyView, DataScope.Tenant),
-                new(Permissions.Engagement.ResultsView, DataScope.Tenant),
-                new(Permissions.Report.View, DataScope.Tenant),
-
-                .. SelfService(),
-            ],
-
-            ["COMPLIANCE_ADMIN"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Tenant),
-                new(Permissions.Audit.LogView, DataScope.Tenant),
-                new(Permissions.Document.View, DataScope.Tenant),
-                new(Permissions.Policy.View, DataScope.Tenant),
-                new(Permissions.Policy.Manage, DataScope.Tenant),
-                new(Permissions.Policy.AcknowledgementView, DataScope.Tenant),
-                new(Permissions.Report.View, DataScope.Tenant),
-                .. ComplianceManagement(),
-
-                .. SelfService(),
-            ],
-
-            // Accounts and equipment: who can sign in, and what they have been issued.
-            ["IT_ADMIN"] =
-            [
-                new(Permissions.DataHub.ImportRun, DataScope.Tenant),
-                new(Permissions.DataHub.IntegrationView, DataScope.Tenant),
-                new(Permissions.DataHub.IntegrationManage, DataScope.Tenant),
-                new(Permissions.Admin.UserView, DataScope.Tenant),
-                new(Permissions.Admin.UserLock, DataScope.Tenant),
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Tenant),
-                new(Permissions.Asset.View, DataScope.Tenant),
-                new(Permissions.Asset.Manage, DataScope.Tenant),
-                new(Permissions.Onboarding.CaseView, DataScope.Tenant),
-                new(Permissions.Onboarding.TaskComplete, DataScope.Tenant),
-                new(Permissions.Helpdesk.TicketView, DataScope.Tenant),
-                new(Permissions.Helpdesk.TicketManage, DataScope.Tenant),
-                new(Permissions.Helpdesk.KnowledgeManage, DataScope.Tenant),
-                new(Permissions.Separation.CaseView, DataScope.Tenant),
-                new(Permissions.Separation.ClearanceManage, DataScope.Tenant),
-
-                .. SelfService(),
-            ],
-
-            ["ASSET_ADMIN"] =
-            [
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Tenant),
-                new(Permissions.Asset.CategoryManage, DataScope.Tenant),
-                new(Permissions.Asset.View, DataScope.Tenant),
-                new(Permissions.Asset.Manage, DataScope.Tenant),
-                new(Permissions.Separation.CaseView, DataScope.Tenant),
-                new(Permissions.Separation.ClearanceManage, DataScope.Tenant),
-                new(Permissions.Helpdesk.TicketView, DataScope.Tenant),
-                new(Permissions.Helpdesk.TicketManage, DataScope.Tenant),
-
-                .. SelfService(),
-            ],
-
-            // Leadership: the whole picture, read-only.
-            ["EXECUTIVE"] =
-            [
-                new(Permissions.Report.ExecutiveView, DataScope.Tenant),
-                new(Permissions.Report.ScheduleManage, DataScope.Tenant),
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Tenant),
-                new(Permissions.Leave.BalanceView, DataScope.Tenant),
-                new(Permissions.Attendance.View, DataScope.Tenant),
-                new(Permissions.Performance.CycleView, DataScope.Tenant),
-                new(Permissions.Report.View, DataScope.Tenant),
-                .. DeliveryReadOnly(),
-                .. ResourceReadOnly(),
-                .. MoneyReadOnly(),
-
-                .. SelfService(),
-            ],
-
-            // Read-only by construction: nothing here ends in manage, create, edit or delete.
-            // Auditor grants are also time-boxed when handed out (UserRole.ValidTo).
-            ["AUDITOR"] =
-            [
-                new(Permissions.Admin.UserView, DataScope.Tenant),
-                new(Permissions.Admin.RoleView, DataScope.Tenant),
-                new(Permissions.Admin.SettingView, DataScope.Tenant),
-
-                new(Permissions.Organization.View, DataScope.Tenant),
-                new(Permissions.Employee.View, DataScope.Tenant),
-                new(Permissions.Employee.HistoryView, DataScope.Tenant),
-
-                new(Permissions.Leave.BalanceView, DataScope.Tenant),
-                new(Permissions.Leave.RequestView, DataScope.Tenant),
-                new(Permissions.Attendance.View, DataScope.Tenant),
-                new(Permissions.Attendance.RegularizationView, DataScope.Tenant),
-
-                new(Permissions.Workflow.DefinitionView, DataScope.Tenant),
-                new(Permissions.Workflow.InstanceViewAll, DataScope.Tenant),
-
-                new(Permissions.Document.View, DataScope.Tenant),
-                new(Permissions.Audit.LogView, DataScope.Tenant),
-                new(Permissions.Report.View, DataScope.Tenant),
-                .. DeliveryReadOnly(),
-                .. ResourceReadOnly(),
-                .. MoneyReadOnly(),
+                new(Permissions.Workflow.TaskView, DataScope.Own),
+                new(Permissions.Workflow.TaskAct, DataScope.Own),
+                new(Permissions.Workflow.DelegationManage, DataScope.Own),
+                new(Permissions.Document.View, DataScope.Own),
+                new(Permissions.Document.Upload, DataScope.Own),
 
                 .. SelfService(),
             ],
@@ -795,30 +570,14 @@ public static class RoleTemplates
     /// </summary>
     public static IReadOnlyList<RoleTemplate> Definitions { get; } =
     [
-        new(TenantAdministratorTemplateCode, "Tenant Administrator", "Full administrative control of this organization.", IsAssignedToFirstAdministrator: true),
-        new("HR_ADMIN", "HR Administrator", "Manages employees, organization structure and HR policies."),
-        new("HR_MANAGER", "HR Manager", "Manages employees and approvals within their branch."),
-        new("HR_EXECUTIVE", "HR Executive", "Maintains employee records and day-to-day HR operations for a branch."),
-        new("HRBP", "HR Business Partner", "Partners with a company's leadership on its people."),
-        new("PAYROLL_ADMIN", "Payroll Administrator", "Runs payroll and manages salary structures."),
-        new("FINANCE_USER", "Finance", "Approves expenses and reviews payroll and project cost reports."),
-        new("RECRUITER", "Recruiter", "Runs job postings, candidates, interviews and offers."),
-        new("HIRING_MANAGER", "Hiring Manager", "Raises requisitions and evaluates candidates for their department."),
-        new("DEPARTMENT_MANAGER", "Department Head", "Manages their department: approvals, goals and reports.", AutoAssign: RoleAutoAssign.DepartmentHeads),
-        new("TEAM_LEAD", "Manager", "Approves leave and attendance for their direct reports.", AutoAssign: RoleAutoAssign.PeopleManagers),
+        new(TenantAdministratorTemplateCode, "Tenant Admin", "Full administrative control of this organization.", IsAssignedToFirstAdministrator: true),
+        new(HrHeadTemplateCode, "HR Head", "Runs HR: people, structure, time, hiring, appraisals, learning, rewards, assets, exits and compliance."),
+        new(AccountsHeadTemplateCode, "Accounts Head", "Runs payroll, loans, expense payouts, settlements, project financials and billing approval."),
+        new(ProjectManagerTemplateCode, "Project Manager", "Runs their projects and looks after the people reporting to them."),
         new(EmployeeTemplateCode, "Employee", "Self-service access to their own records.", IsDefaultForNewEmployees: true),
-        new("PROJECT_MANAGER", "Project Manager", "Plans and runs projects: team, tasks, milestones, risks."),
-        new("DELIVERY_MANAGER", "Delivery Manager", "Oversees delivery, health and margin across a portfolio of projects."),
-        new("RESOURCE_MANAGER", "Resource Manager", "Decides who works on what, when, at what capacity and cost."),
-        new("PROGRAM_MANAGER", "Program Manager", "Coordinates related projects towards a shared outcome."),
-        new("PERFORMANCE_ADMIN", "Performance Administrator", "Runs performance cycles, goals and calibration."),
-        new("LEARNING_ADMIN", "Learning Administrator", "Manages courses, learning paths and certifications."),
-        new("REWARD_ADMIN", "Reward Administrator", "Manages the reward catalog, rules, budgets and redemptions."),
-        new("COMPLIANCE_ADMIN", "Compliance Administrator", "Owns statutory rules, filings, policies and audits."),
-        new("IT_ADMIN", "IT Administrator", "Manages user access and IT equipment."),
-        new("ASSET_ADMIN", "Asset Administrator", "Manages the asset register and assignments."),
-        new("AUDITOR", "Auditor", "Read-only access across the organization, including the audit log."),
-        new("EXECUTIVE", "Executive", "Read-only view of the whole organization's people, delivery and cost."),
+        new(ConsultantTemplateCode, "Consultant", "Contract staff on client projects: their projects, tasks, leave and attendance."),
+        new(ClientPartnerTemplateCode, "Client Partner", "Owns client accounts: their leads, deals, proposals and bookings, and the customers' projects."),
+        new(SalesHeadTemplateCode, "Sales Head", "Runs sales: the CRM, every booking and its approval, customers and contracts."),
     ];
 
     /// <summary>Every template this service knows how to seed, keyed by the template code.</summary>
@@ -860,18 +619,6 @@ public static class RoleTemplates
         new(Permissions.Benefit.EnrollmentManage, DataScope.Tenant),
     ];
 
-    /// <summary>Margins, rules and plans for those who oversee but do not run them - nothing personal or sensitive.</summary>
-    private static PermissionAssignment[] MoneyReadOnly() =>
-    [
-        new(Permissions.Project.FinancialsView, DataScope.Tenant),
-        new(Permissions.Compliance.RuleView, DataScope.Tenant),
-        new(Permissions.Compliance.FilingView, DataScope.Tenant),
-        new(Permissions.Benefit.PlanView, DataScope.Tenant),
-        new(Permissions.Compensation.BandView, DataScope.Tenant),
-        new(Permissions.Workforce.PlanView, DataScope.Tenant),
-        new(Permissions.Workforce.RequestView, DataScope.Tenant),
-        new(Permissions.Recruitment.AnalyticsView, DataScope.Tenant),
-    ];
 
     /// <summary>Workforce plans, manpower requests, recruitment end to end, and onboarding.</summary>
     /// <summary>Rewards, engagement, helpdesk, assets, expenses and separation end to end.</summary>

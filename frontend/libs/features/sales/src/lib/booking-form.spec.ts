@@ -30,7 +30,7 @@ function complete() {
 }
 
 describe('booking form', () => {
-  const context = { asked: asked(['customer.website', 'project.offering', 'project.location', 'billing.hours', 'documents.delivery']), customFields: [] as FormFieldItem[], attachments: [file('Contract', 'MSA'), file('Delivery')] };
+  const context = { asked: asked(['customer.website', 'project.offering', 'billing.hours', 'documents.delivery']), customFields: [] as FormFieldItem[], attachments: [file('Contract', 'MSA'), file('Delivery')] };
 
   it('has nothing missing when complete', () => {
     expect(bookingProblems(complete().getRawValue(), context)).toEqual([]);
@@ -96,7 +96,7 @@ describe('booking form', () => {
       bookingDate: '2026-11-21', typeCode: 'NEW_ORDER', ownerEmployeeId: 'e-1', supportingOwnerEmployeeId: null, partnerId: 'pt-1', contractCompanyId: null,
       existingClientId: null, customer: { name: 'Seaboard', code: null, website: null, geographyCode: null, domainCode: null, subDomainCode: null, leadSourceCode: null, leadProcessingCode: null, address: null, city: null, stateCode: null, postalCode: null, countryCode: null, phone: null, newsletterOptOut: true },
       contacts: [], existingProjectId: null, projectTitle: 'New project', startDate: null, endDate: null, poNumber: null, poDate: null, departmentId: null, model: 'FixedPrice',
-      deliveryLocationCode: null, offeringCodes: [], currency: 'INR', paymentTermDays: 45, bookedValue: 0, budgetedHours: null, billingPeriod: null, milestones: [], rates: [],
+      offeringCodes: [], currency: 'INR', paymentTermDays: 45, bookedValue: 0, budgetedHours: null, billingPeriod: null, milestones: [], rates: [],
       notesToDelivery: null, notesToAccounts: null, customValues: { 'custom.9': 'Event' },
     } as unknown as BookingDetail);
     const value = form.getRawValue();

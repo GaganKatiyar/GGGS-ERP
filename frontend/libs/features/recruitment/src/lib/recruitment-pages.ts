@@ -580,7 +580,7 @@ export class OffersPage {
   private readonly api = inject(RecruitmentApi);
 
   protected readonly humanize = humanize;
-  protected readonly statuses: readonly OfferStatus[] = ['Draft', 'PendingApproval', 'Approved', 'Sent', 'Accepted', 'Declined', 'Rejected', 'Withdrawn'];
+  protected readonly statuses: readonly OfferStatus[] = ['Draft', 'PendingApproval', 'Approved', 'Sent', 'Accepted', 'Declined', 'Expired', 'Rejected', 'Withdrawn'];
   protected readonly offers = signal<readonly OfferItem[]>([]);
   protected readonly status = signal<OfferStatus | ''>('');
   protected readonly error = signal<string | null>(null);

@@ -23,9 +23,11 @@ import type {
   ManpowerRequestItem,
   ManpowerRequestStatus,
   MyInterviewView,
+  OfferEmailDraft,
   OfferItem,
   OfferStatus,
   OfferTermsInput,
+  SendOfferInput,
   OnboardingCaseItem,
   OnboardingCaseStatus,
   OnboardingCaseView,
@@ -286,8 +288,43 @@ export class RecruitmentApi {
     return firstValueFrom(this.http.put<OfferItem>(`${this.base}/offers/${id}`, terms));
   }
 
-  offerAction(id: string, action: 'submit' | 'send' | 'withdraw'): Promise<OfferItem> {
+  offerAction(id: string, action: 'submit' | 'withdraw'): Promise<OfferItem> {
     return firstValueFrom(this.http.post<OfferItem>(`${this.base}/offers/${id}/${action}`, {}));
+  }
+
+  /** Emails the offer with the candidate's link, or (markOnly) records that it went out some other way. */
+  sendOffer(id: string, body: SendOfferInput): Promise<OfferItem> {
+    return firstValueFrom(this.http.post<OfferItem>(`${this.base}/offers/${id}/send`, body));
+  }
+
+  offerEmailDraft(id: string): Promise<OfferEmailDraft> {
+    return firstValueFrom(this.http.get<OfferEmailDraft>(`${this.base}/offers/${id}/email-draft`));
+  }
+
+  /** Fills the Offer letter template in for this offer; replaces any letter it had. */
+  generateOfferLetter(id: string): Promise<OfferItem> {
+    return firstValueFrom(this.http.post<OfferItem>(`${this.base}/offers/${id}/letter/generate`, {}));
+  }
+
+  uploadOfferLetter(id: string, file: File): Promise<OfferItem> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return firstValueFrom(this.http.post<OfferItem>(`${this.base}/offers/${id}/letter`, form));
+  }
+
+  offerLetter(id: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${this.base}/offers/${id}/letter`, { responseType: 'blob' }));
+  }
+
+  /** A signed copy for an offer accepted on paper or by email. */
+  uploadSignedOffer(id: string, file: File): Promise<OfferItem> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return firstValueFrom(this.http.post<OfferItem>(`${this.base}/offers/${id}/signed-copy`, form));
+  }
+
+  signedOffer(id: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${this.base}/offers/${id}/signed-copy`, { responseType: 'blob' }));
   }
 
   respond(id: string, accepted: boolean, reason: string | null, reasonCode: string | null = null): Promise<OfferItem> {

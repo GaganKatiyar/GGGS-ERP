@@ -38,33 +38,33 @@ internal static class SalesDemo
         DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
         BookingService bookings = scope.GetRequiredService<BookingService>();
 
-        BookingBody Body(string type, Guid owner, Guid? support, string client, string title, EngagementModel model, string currency, decimal value, decimal? hours, string location, string[] offerings,
+        BookingBody Body(string type, Guid owner, Guid? support, string client, string title, EngagementModel model, string currency, decimal value, decimal? hours, string[] offerings,
             BookingMilestone[]? milestones = null, BookingRate[]? rates = null, string? po = null) => new(
             type, owner, support, null, null, clients[client], null, null, null, title, today.AddDays(14), today.AddMonths(model == EngagementModel.FixedPrice ? 5 : 12),
-            po, po is null ? null : today.AddDays(-3), delivery, model, location, offerings, currency, 30, value, hours,
+            po, po is null ? null : today.AddDays(-3), delivery, model, offerings, currency, 30, value, hours,
             model == EngagementModel.TimeAndMaterial ? BillingPeriod.Monthly : BillingPeriod.OneTime, milestones, rates,
             "Kick-off with the customer's product owner in the first week.", "Invoice to the accounts payable contact on the customer record.", null);
 
         var saved = new List<Guid>
         {
-            (await bookings.SaveAsync(null, Body("NEW_ORDER", rahul, ananya, "NORTHWIND", "Northwind loyalty and rewards platform", EngagementModel.FixedPrice, "INR", 9_600_000m, 2400m, "OFFSHORE",
+            (await bookings.SaveAsync(null, Body("NEW_ORDER", rahul, ananya, "NORTHWIND", "Northwind loyalty and rewards platform", EngagementModel.FixedPrice, "INR", 9_600_000m, 2400m,
                 ["INDUSTRY_RETAIL"], milestones:
                 [
                     new BookingMilestone("Discovery and design sign-off", 20m, MilestoneDueRule.Immediate, today.AddMonths(1)),
                     new BookingMilestone("MVP release", 50m, MilestoneDueRule.Immediate, today.AddMonths(3)),
                     new BookingMilestone("Go-live and hypercare", 30m, MilestoneDueRule.Immediate, today.AddMonths(5)),
                 ], po: "NW-PO-2026-118"), CancellationToken.None)).Booking.Id,
-            (await bookings.SaveAsync(null, Body("ADDITIONAL_SCOPE_OR_MODULE", ananya, rahul, "ASTER", "Aster data platform - two more engineers", EngagementModel.TimeAndMaterial, "USD", 168_000m, null, "OFFSHORE",
+            (await bookings.SaveAsync(null, Body("ADDITIONAL_SCOPE_OR_MODULE", ananya, rahul, "ASTER", "Aster data platform - two more engineers", EngagementModel.TimeAndMaterial, "USD", 168_000m, null,
                 ["INDUSTRY_RETAIL"], rates: [new BookingRate("Senior engineer", BillingUnit.PerHour, 42m, 160m, null, 2000m), new BookingRate("QA engineer", BillingUnit.PerHour, 30m, 160m, null, 2800m)]), CancellationToken.None)).Booking.Id,
-            (await bookings.SaveAsync(null, Body("CONTRACT_EXTENSION", karthik, rahul, "HALCYON", "Halcyon freight portal - support extension", EngagementModel.TimeAndMaterial, "USD", 96_000m, null, "HYBRID",
+            (await bookings.SaveAsync(null, Body("CONTRACT_EXTENSION", karthik, rahul, "HALCYON", "Halcyon freight portal - support extension", EngagementModel.TimeAndMaterial, "USD", 96_000m, null,
                 ["INDUSTRY_MANUFACTURING_AND_LOGISTICS"], rates: [new BookingRate("Support engineer", BillingUnit.PerHour, 32m, 160m, null, 3000m)]), CancellationToken.None)).Booking.Id,
-            (await bookings.SaveAsync(null, Body("NEW_ORDER", rahul, karthik, "BRIGHTWAVE", "Brightwave claims automation - phase 2", EngagementModel.FixedPrice, "INR", 6_200_000m, 1800m, "OFFSHORE",
+            (await bookings.SaveAsync(null, Body("NEW_ORDER", rahul, karthik, "BRIGHTWAVE", "Brightwave claims automation - phase 2", EngagementModel.FixedPrice, "INR", 6_200_000m, 1800m,
                 ["INDUSTRY_INSURANCE"], milestones:
                 [
                     new BookingMilestone("Solution design", 30m, MilestoneDueRule.Immediate, today.AddMonths(1)),
                     new BookingMilestone("User acceptance", 70m, MilestoneDueRule.Immediate, today.AddMonths(4)),
                 ], po: "BW/IT/2026/044"), CancellationToken.None)).Booking.Id,
-            (await bookings.SaveAsync(null, Body("CHANGE_REQUEST", ananya, null, "NORTHWIND", "Northwind commerce - gift cards change request", EngagementModel.FixedPrice, "INR", 600_000m, 160m, "OFFSHORE",
+            (await bookings.SaveAsync(null, Body("CHANGE_REQUEST", ananya, null, "NORTHWIND", "Northwind commerce - gift cards change request", EngagementModel.FixedPrice, "INR", 600_000m, 160m,
                 ["INDUSTRY_RETAIL"], milestones: [new BookingMilestone("Gift cards live", 100m, MilestoneDueRule.Immediate, today.AddMonths(2))]), CancellationToken.None)).Booking.Id,
         };
 

@@ -146,6 +146,10 @@ public static class NotificationTemplates
     public const string ProjectTaskCommented = "project.task-commented";
     public const string InterviewScheduled = "recruitment.interview-scheduled";
     public const string ReferralUpdate = "recruitment.referral-update";
+    public const string OfferSent = "recruitment.offer-sent";
+    public const string OfferResponded = "recruitment.offer-responded";
+    public const string OfferReminder = "recruitment.offer-reminder";
+    public const string OfferExpired = "recruitment.offer-expired";
     public const string OnboardingTaskAssigned = "onboarding.task-assigned";
     public const string OnboardingTaskOverdue = "onboarding.task-overdue";
     public const string OnboardingWelcome = "onboarding.welcome";

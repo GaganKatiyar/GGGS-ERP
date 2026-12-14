@@ -26,6 +26,7 @@ public sealed class RecruitmentModule : IModule
         services.AddScoped<PipelineService>();
         services.AddScoped<CvService>();
         services.AddScoped<OfferService>();
+        services.AddScoped<OfferLetterService>();
         services.AddScoped<IDocumentOwnerAccess, CandidateDocumentAccess>();
         services.AddWorkflowSubject(OfferService.Subject);
     }
@@ -37,6 +38,7 @@ public sealed class RecruitmentModule : IModule
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, RejectOfferOnRejection>();
         services.AddGggsEventConsumer<WorkflowSentBackIntegrationEvent, ReturnOfferOnSendBack>();
         services.AddScoped<ReferralBonusJob>();
+        services.AddScoped<OfferSweepJob>();
         services.AddHostedService<RecruitmentJobRegistration>();
     }
 
@@ -155,8 +157,43 @@ public sealed class RecruitmentModule : IModule
             .WithName("UpdateOffer").RequirePermission(Permissions.Recruitment.OfferManage);
         group.MapPost("/offers/{id:guid}/submit", async (Guid id, OfferService offers, CancellationToken ct) => TypedResults.Ok(await offers.SubmitAsync(id, ct)))
             .WithName("SubmitOffer").RequirePermission(Permissions.Recruitment.OfferManage);
-        group.MapPost("/offers/{id:guid}/send", async (Guid id, OfferService offers, CancellationToken ct) => TypedResults.Ok(await offers.ActAsync(id, "send", null, ct)))
+        // No body marks the offer as sent (it went out some other way); a body emails it with the candidate's link.
+        group.MapPost("/offers/{id:guid}/send", async (
+                Guid id,
+                [Microsoft.AspNetCore.Mvc.FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] SendOfferBody? body,
+                OfferLetterService letters,
+                CancellationToken ct) => TypedResults.Ok(await letters.SendAsync(id, body, ct)))
             .WithName("SendOffer").RequirePermission(Permissions.Recruitment.OfferManage);
+        group.MapGet("/offers/{id:guid}/email-draft", async (Guid id, OfferLetterService letters, CancellationToken ct) => TypedResults.Ok(await letters.EmailDraftAsync(id, ct)))
+            .WithName("GetOfferEmailDraft").RequirePermission(Permissions.Recruitment.OfferManage);
+        group.MapPost("/offers/{id:guid}/letter/generate", async (Guid id, OfferLetterService letters, CancellationToken ct) => TypedResults.Ok(await letters.GenerateLetterAsync(id, ct)))
+            .WithName("GenerateOfferLetter").RequirePermission(Permissions.Recruitment.OfferManage);
+        group.MapPost("/offers/{id:guid}/letter", async (Guid id, IFormFile file, OfferLetterService letters, CancellationToken ct) =>
+            {
+                ArgumentNullException.ThrowIfNull(file);
+                await using Stream content = file.OpenReadStream();
+                return TypedResults.Ok(await letters.UploadLetterAsync(id, content, file.FileName, file.Length, ct));
+            })
+            .WithName("UploadOfferLetter").RequirePermission(Permissions.Recruitment.OfferManage).DisableAntiforgery();
+        group.MapGet("/offers/{id:guid}/letter", async (Guid id, OfferLetterService letters, CancellationToken ct) =>
+            {
+                (Stream content, string fileName, string contentType) = await letters.LetterAsync(id, ct);
+                return TypedResults.File(content, contentType, fileName);
+            })
+            .WithName("DownloadOfferLetter").RequirePermission(Permissions.Recruitment.OfferView);
+        group.MapPost("/offers/{id:guid}/signed-copy", async (Guid id, IFormFile file, OfferLetterService letters, CancellationToken ct) =>
+            {
+                ArgumentNullException.ThrowIfNull(file);
+                await using Stream content = file.OpenReadStream();
+                return TypedResults.Ok(await letters.UploadSignedCopyAsync(id, content, file.FileName, file.Length, ct));
+            })
+            .WithName("UploadSignedOffer").RequirePermission(Permissions.Recruitment.OfferManage).DisableAntiforgery();
+        group.MapGet("/offers/{id:guid}/signed-copy", async (Guid id, OfferLetterService letters, CancellationToken ct) =>
+            {
+                (Stream content, string fileName, string contentType) = await letters.SignedCopyAsync(id, ct);
+                return TypedResults.File(content, contentType, fileName);
+            })
+            .WithName("DownloadSignedOffer").RequirePermission(Permissions.Recruitment.OfferView);
         group.MapPost("/offers/{id:guid}/respond", async (Guid id, RespondBody body, OfferService offers, CancellationToken ct) => TypedResults.Ok(await offers.ActAsync(id, "respond", body, ct)))
             .WithName("RecordOfferResponse").RequirePermission(Permissions.Recruitment.OfferManage);
         group.MapPost("/offers/{id:guid}/withdraw", async (Guid id, OfferService offers, CancellationToken ct) => TypedResults.Ok(await offers.ActAsync(id, "withdraw", null, ct)))
@@ -179,6 +216,33 @@ public sealed class RecruitmentModule : IModule
             .WithName("RecruitmentAnalytics").RequirePermission(Permissions.Recruitment.AnalyticsView);
 
         // Self-service: the internal job board, referrals and interview feedback.
+        // Public: the candidate has no account, so the emailed token is the only credential.
+        RouteGroupBuilder offerLink = endpoints.MapGroup("/api/v1/public/offers").WithTags("Recruitment").AllowAnonymous().RequireRateLimiting(RateLimitPolicies.Webhook);
+        offerLink.MapGet("/{token}", async (string token, OfferLetterService letters, CancellationToken ct) => TypedResults.Ok(await letters.PublicOfferAsync(token, ct)))
+            .WithName("GetPublicOffer");
+        offerLink.MapGet("/{token}/letter", async (string token, bool? download, HttpContext http, OfferLetterService letters, CancellationToken ct) =>
+            {
+                (Stream content, string fileName, string contentType) = await letters.PublicLetterAsync(token, ct);
+                // Shown inside the offer page (our own origin only). A letter page may run no script of its own;
+                // a PDF is left to the browser's viewer, which a sandbox would block.
+                http.Response.Headers.XFrameOptions = "SAMEORIGIN";
+                http.Response.Headers.ContentSecurityPolicy = contentType.StartsWith("text/html", StringComparison.OrdinalIgnoreCase)
+                    ? "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'"
+                    : "default-src 'self'; object-src 'self'; frame-ancestors 'self'";
+                return download == true ? Results.File(content, contentType, fileName) : Results.File(content, contentType);
+            })
+            .WithName("GetPublicOfferLetter");
+        offerLink.MapGet("/{token}/signed-copy", async (string token, HttpContext http, OfferLetterService letters, CancellationToken ct) =>
+            {
+                (Stream content, string fileName, string contentType) = await letters.PublicSignedCopyAsync(token, ct);
+                http.Response.Headers.ContentSecurityPolicy = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:";
+                return Results.File(content, contentType, fileName);
+            })
+            .WithName("GetPublicSignedOffer");
+        offerLink.MapPost("/{token}/respond", async (string token, PublicResponseBody body, HttpContext http, OfferLetterService letters, CancellationToken ct) =>
+                TypedResults.Ok(await letters.PublicRespondAsync(token, body, http.Connection.RemoteIpAddress?.ToString(), ct)))
+            .WithName("RespondToPublicOffer");
+
         RouteGroupBuilder me = endpoints.MapGroup("/api/v1/me").WithTags("Recruitment");
         me.MapGet("/jobs", async (RecruitmentService recruitment, CancellationToken ct) => TypedResults.Ok(await recruitment.JobBoardAsync(ct)))
             .WithName("MyJobBoard").RequirePermission(Permissions.Self.ReferralCreate);

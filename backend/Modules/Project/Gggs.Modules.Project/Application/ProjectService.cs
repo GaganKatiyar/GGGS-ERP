@@ -99,7 +99,6 @@ public sealed record ProjectItem(
     IReadOnlyList<string>? SubTechStackCodes = null,
     IReadOnlyList<string>? OfferingCodes = null,
     string? ServiceTypeCode = null,
-    IReadOnlyList<string>? AlignmentCodes = null,
     Guid? ProgramManagerEmployeeId = null,
     string? ProgramManagerName = null,
     Guid? OnsiteManagerEmployeeId = null,
@@ -403,7 +402,7 @@ internal sealed class ProjectService(
             project.RevenueTarget, project.CostBudget, project.Description, project.LocationId, project.WorkModeCode, project.Confidentiality, project.Methodology));
         project.Classify(new ProjectClassification(
             ProjectEntity.SplitCodes(project.TechStackCodes), ProjectEntity.SplitCodes(project.SubTechStackCodes), ProjectEntity.SplitCodes(project.OfferingCodes),
-            project.ServiceTypeCode, ProjectEntity.SplitCodes(project.AlignmentCodes),
+            project.ServiceTypeCode,
             programManager ?? project.ProgramManagerEmployeeId, onsiteManager ?? project.OnsiteManagerEmployeeId, projectLead ?? project.ProjectLeadEmployeeId));
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -442,7 +441,6 @@ internal sealed class ProjectService(
         await CheckAsync(LookupLists.TechStack, classification.TechStackCodes, "technology stack");
         await CheckAsync(LookupLists.SubTechStack, classification.SubTechStackCodes, "sub technology stack");
         await CheckAsync(LookupLists.ProjectOffering, classification.OfferingCodes, "offering");
-        await CheckAsync(LookupLists.ProductAlignment, classification.AlignmentCodes, "product or service alignment");
         await CheckAsync(LookupLists.ProjectServiceType, classification.ServiceTypeCode is { } type ? [type] : null, "project type");
 
         Guid?[] people = [classification.ProgramManagerEmployeeId, classification.OnsiteManagerEmployeeId, classification.ProjectLeadEmployeeId];
@@ -1079,7 +1077,7 @@ internal sealed class ProjectService(
                 project.WorkModeCode, project.Confidentiality, project.Methodology, project.ClientSatisfaction, progress,
                 teamSizes.GetValueOrDefault(project.Id), mine.Count(task => !task.Done && task.Type != TaskType.Epic),
                 ProjectEntity.SplitCodes(project.TechStackCodes), ProjectEntity.SplitCodes(project.SubTechStackCodes),
-                ProjectEntity.SplitCodes(project.OfferingCodes), project.ServiceTypeCode, ProjectEntity.SplitCodes(project.AlignmentCodes),
+                ProjectEntity.SplitCodes(project.OfferingCodes), project.ServiceTypeCode,
                 project.ProgramManagerEmployeeId, Name(project.ProgramManagerEmployeeId),
                 project.OnsiteManagerEmployeeId, Name(project.OnsiteManagerEmployeeId),
                 project.ProjectLeadEmployeeId, Name(project.ProjectLeadEmployeeId));

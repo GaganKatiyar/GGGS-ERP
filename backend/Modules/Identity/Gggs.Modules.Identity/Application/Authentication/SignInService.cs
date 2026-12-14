@@ -175,6 +175,8 @@ public interface IUserRepository
     Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken cancellationToken = default);
 
     void Add(User user);
+
+    void Remove(User user);
 }
 
 /// <summary>The organisation's password policy, created on first use if they have never set one.</summary>

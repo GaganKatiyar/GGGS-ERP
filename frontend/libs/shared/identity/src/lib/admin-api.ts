@@ -113,6 +113,11 @@ export class AdminApi {
     );
   }
 
+  /** Deletes the account for good; the email address can be invited again. */
+  deleteUser(userId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/api/v1/users/${userId}`));
+  }
+
   unlockUser(userId: string): Promise<void> {
     return firstValueFrom(
       this.http.post<void>(`/api/v1/users/${userId}/unlock`, {}),

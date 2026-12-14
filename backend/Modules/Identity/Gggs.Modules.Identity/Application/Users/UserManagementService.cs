@@ -233,6 +233,46 @@ public sealed class UserManagementService(
         logger.LogWarning("User {UserId} disabled by {ActorId}.", userId, currentUser.UserId);
     }
 
+    /// <summary>
+    /// Deletes an account for good: it can no longer sign in, leaves every list, and its email address
+    /// can be invited again. The row is kept, marked deleted, so the audit trail still names who did what.
+    /// Refuses the caller's own account and the last administrator, as disabling does.
+    /// </summary>
+    public async Task DeleteAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        if (userId == currentUser.UserId)
+        {
+            throw new DomainRuleException(
+                "CANNOT_DELETE_SELF",
+                "You cannot delete your own account. Ask another administrator to do it.");
+        }
+
+        User user = await users.GetAsync(userId, cancellationToken)
+            ?? throw new NotFoundException(nameof(User), userId);
+
+        if (user.UserType == UserType.ApiClient)
+        {
+            throw new DomainRuleException("USER_IS_API_KEY", "This account belongs to an API key. Revoke the key instead.");
+        }
+
+        await EnsureNotLastAdministratorAsync(userId, cancellationToken);
+
+        if (user.Status != UserStatus.Disabled)
+        {
+            user.Disable();
+        }
+
+        foreach (UserRole grant in await roles.GetGrantsForUserAsync(userId, cancellationToken))
+        {
+            roles.RemoveGrant(grant);
+        }
+
+        users.Remove(user);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        logger.LogWarning("User {UserId} deleted by {ActorId}.", userId, currentUser.UserId);
+    }
+
     public async Task EnableAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         User user = await users.GetAsync(userId, cancellationToken)
@@ -389,6 +429,8 @@ public interface IRoleRepository
     void Add(Role role);
 
     void AddGrant(UserRole grant);
+
+    void RemoveGrant(UserRole grant);
 }
 
 /// <summary>

@@ -1035,10 +1035,15 @@ const GUIDES: Record<string, HelpGuide> = {
     steps: [
       'Open [[Recruitment]] › [[Offers]] and open the candidate.',
       'Prepare the offer with the salary and joining date, and send it for approval.',
-      'Once approved, send it. Record whether it was accepted; an accepted offer moves on to onboarding.',
+      'Once approved, add the letter: [[Generate from template]] fills in the Offer letter template (edit it under Documents › Letter templates) and adds a salary breakup annexure from the standard salary structure, or [[Upload letter]] for a PDF or Word file.',
+      'Press [[Send to candidate]]. The email carries a private link where the candidate reads the letter and the salary breakup, and accepts or declines it, typing their name to sign. Their answer is recorded on the offer and you are notified.',
+      'When they accept online, a signed copy is kept: the letter with their typed name, the time and where they answered from. Open it from [[Signed copy]] on the offer.',
+      'Two days before the offer expires, a candidate who has not answered gets a reminder with the same link. An offer still unanswered after its date becomes Expired and you are told, so you can make a new offer or close the application.',
+      'If the offer went out some other way, tick [[Already sent outside the system]], use [[Record response]] for their answer, and [[Upload signed copy]] once they return it signed.',
+      'Press [[Hire]] on an accepted offer. The offer letter and the signed copy go into the new employee\'s documents, where they can read them.',
     ],
     related: ['/recruitment/candidates', '/onboarding'],
-    keywords: ['offer', 'offer letter', 'ctc offer', 'accept offer', 'joining date'],
+    keywords: ['offer', 'offer letter', 'ctc offer', 'accept offer', 'joining date', 'signed offer', 'salary breakup', 'annexure', 'offer expiry', 'offer reminder'],
   },
 
   // ----- Finance -----

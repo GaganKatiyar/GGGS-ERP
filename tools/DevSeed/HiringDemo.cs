@@ -24,7 +24,7 @@ namespace Gggs.DevSeed;
 /// </summary>
 internal static class HiringDemo
 {
-    private static readonly string[] Roles = ["TENANT_ADMIN", "HR_ADMIN", "RECRUITER", "HIRING_MANAGER", "DEPARTMENT_MANAGER", "TEAM_LEAD", "IT_ADMIN", "EMPLOYEE"];
+    private static readonly string[] Roles = ["TENANT_ADMIN", "HR_HEAD", "PROJECT_MANAGER", "EMPLOYEE"];
 
     public static async Task SeedAsync(IServiceProvider scope)
     {

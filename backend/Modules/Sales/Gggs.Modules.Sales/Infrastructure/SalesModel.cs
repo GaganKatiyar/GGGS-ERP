@@ -24,7 +24,6 @@ internal sealed class SalesModel : IModuleModel
             entity.Property(booking => booking.CustomerName).HasMaxLength(200).IsRequired();
             entity.Property(booking => booking.ProjectTitle).HasMaxLength(200).IsRequired();
             entity.Property(booking => booking.PoNumber).HasMaxLength(100);
-            entity.Property(booking => booking.DeliveryLocationCode).HasMaxLength(64);
             entity.Property(booking => booking.OfferingCodes).HasMaxLength(2000).IsRequired();
             entity.Property(booking => booking.Currency).HasMaxLength(3).IsRequired();
             entity.Property(booking => booking.BookedValue).HasPrecision(18, 2);

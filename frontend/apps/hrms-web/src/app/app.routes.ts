@@ -48,6 +48,13 @@ export const appRoutes: Route[] = [
     title: 'Choose a new password',
   },
   {
+    // Outside the shell and the guard: a candidate reads and answers their offer with no account; the
+    // emailed token is the credential the server checks.
+    path: 'offer/:token',
+    loadComponent: () => import('./pages/offer-page').then((m) => m.OfferPage),
+    title: 'Your offer',
+  },
+  {
     // Public: people must be able to read these before they sign in.
     path: 'privacy',
     loadComponent: () => import('./pages/privacy-page').then((m) => m.PrivacyPage),

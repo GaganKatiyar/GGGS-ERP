@@ -36,12 +36,10 @@ public static class LookupLists
     public const string SubTechStack = "sub-tech-stack";
     public const string ProjectOffering = "project-offering";
     public const string ProjectServiceType = "project-service-type";
-    public const string ProductAlignment = "product-alignment";
     public const string ProjectCategory = "project-category";
 
     // Sales bookings
     public const string BookingType = "booking-type";
-    public const string DeliveryLocation = "delivery-location";
     public const string BookingDocumentType = "booking-document-type";
 }
 

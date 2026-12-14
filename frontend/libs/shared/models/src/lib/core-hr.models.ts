@@ -56,10 +56,8 @@ export const LOOKUP_LISTS = {
   subTechStack: 'sub-tech-stack',
   projectOffering: 'project-offering',
   projectServiceType: 'project-service-type',
-  productAlignment: 'product-alignment',
   projectCategory: 'project-category',
   bookingType: 'booking-type',
-  deliveryLocation: 'delivery-location',
   bookingDocumentType: 'booking-document-type',
 } as const;
 

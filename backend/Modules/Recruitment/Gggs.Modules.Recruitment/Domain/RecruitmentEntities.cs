@@ -858,9 +858,19 @@ public enum OfferStatus
     Accepted = 6,
     Declined = 7,
     Withdrawn = 8,
+
+    /// <summary>Sent, and not answered by its expiry date.</summary>
+    Expired = 9,
 }
 
 public sealed record OfferTerms(decimal AnnualCtc, string Currency, DateOnly JoiningDate, string Designation, Guid? LevelId, DateOnly? ExpiresOn, string? Notes);
+
+/// <summary>Where an offer's letter came from: filled in from the letter template, or uploaded as made elsewhere.</summary>
+public enum OfferLetterSource
+{
+    Generated = 1,
+    Uploaded = 2,
+}
 
 /// <summary>An offer (spec §12): approved through the workflow, sent, then accepted or declined by the candidate.</summary>
 public sealed class Offer : AuditedAggregateRoot
@@ -903,6 +913,50 @@ public sealed class Offer : AuditedAggregateRoot
     public DateTime? RespondedDate { get; private set; }
 
     public string? DeclineReason { get; private set; }
+
+    /// <summary>The letter the candidate reads, kept in file storage.</summary>
+    public string? LetterStorageKey { get; private set; }
+
+    public string? LetterFileName { get; private set; }
+
+    public OfferLetterSource? LetterSource { get; private set; }
+
+    public DateTime? LetterDate { get; private set; }
+
+    /// <summary>The address the offer was last emailed to; empty when it was only marked as sent.</summary>
+    public string? SentToEmail { get; private set; }
+
+    /// <summary>SHA-256 of the candidate's link token; the token itself is only ever in the email.</summary>
+    public string? LinkTokenHash { get; private set; }
+
+    public DateTime? LinkExpiresDate { get; private set; }
+
+    /// <summary>When the candidate first opened their link.</summary>
+    public DateTime? ViewedDate { get; private set; }
+
+    /// <summary>The name the candidate typed when answering through their link, and where from.</summary>
+    public string? ResponseName { get; private set; }
+
+    public string? ResponseIp { get; private set; }
+
+    /// <summary>The current link's token, encrypted, so a reminder can carry the same link as the offer email.</summary>
+    public string? LinkTokenSealed { get; private set; }
+
+    /// <summary>When the candidate was reminded that the offer is about to expire.</summary>
+    public DateTime? ReminderSentDate { get; private set; }
+
+    /// <summary>
+    /// The accepted offer as signed: the letter with the candidate's typed name, time and address added
+    /// when they accept through their link, or a signed copy uploaded when they accept some other way.
+    /// </summary>
+    public string? SignedCopyStorageKey { get; private set; }
+
+    public string? SignedCopyFileName { get; private set; }
+
+    public DateTime? SignedCopyDate { get; private set; }
+
+    /// <summary>Accepted, declined, withdrawn or expired: nothing about it changes any more.</summary>
+    public bool IsClosed => Status is OfferStatus.Accepted or OfferStatus.Declined or OfferStatus.Withdrawn or OfferStatus.Expired;
 
     public static Offer Draft(string number, Guid applicationId, Guid candidateId, Guid requisitionId, OfferTerms terms)
     {
@@ -985,6 +1039,92 @@ public sealed class Offer : AuditedAggregateRoot
         SentDate = now;
     }
 
+    /// <summary>Sets the letter the candidate will read; a new one replaces the old.</summary>
+    public void AttachLetter(string storageKey, string fileName, OfferLetterSource source, DateTime now)
+    {
+        if (IsClosed)
+        {
+            throw new DomainRuleException("OFFER_STATE", $"The offer is already {Status.ToString().ToLowerInvariant()}; its letter cannot change.");
+        }
+
+        LetterStorageKey = Guard.MaxLength(Guard.NotNullOrWhiteSpace(storageKey), 500);
+        LetterFileName = Guard.MaxLength(Guard.NotNullOrWhiteSpace(fileName), 200);
+        LetterSource = source;
+        LetterDate = now;
+    }
+
+    /// <summary>
+    /// Emails the offer to the candidate with a link to read and answer it. Sending again (a corrected
+    /// address, a new letter) replaces the link, so an older email stops working.
+    /// </summary>
+    public void SendTo(string email, string linkTokenHash, string? linkTokenSealed, DateTime linkExpires, DateTime now)
+    {
+        if (Status is not (OfferStatus.Approved or OfferStatus.Sent))
+        {
+            throw new DomainRuleException("OFFER_STATE", "Only an approved offer can be sent.");
+        }
+
+        if (LetterStorageKey is null)
+        {
+            throw new DomainRuleException("OFFER_NO_LETTER", "Add the offer letter before sending the offer.");
+        }
+
+        SentToEmail = Guard.MaxLength(Guard.NotNullOrWhiteSpace(email).Trim(), 256);
+        LinkTokenHash = Guard.MaxLength(Guard.NotNullOrWhiteSpace(linkTokenHash), 64);
+        LinkTokenSealed = linkTokenSealed is null ? null : Guard.MaxLength(linkTokenSealed, 1000);
+        LinkExpiresDate = linkExpires;
+        ReminderSentDate = null;
+        Status = OfferStatus.Sent;
+        SentDate = now;
+    }
+
+    /// <summary>Whether a link token is this offer's current one and still works.</summary>
+    public bool LinkWorks(DateTime now) => LinkTokenHash is not null && LinkExpiresDate is { } expires && expires > now;
+
+    public void Viewed(DateTime now) => ViewedDate ??= now;
+
+    /// <summary>A sent offer still unanswered after its expiry date expires. Returns whether it did.</summary>
+    public bool ExpireIfDue(DateOnly today)
+    {
+        if (Status != OfferStatus.Sent || ExpiresOn is not { } expires || expires >= today)
+        {
+            return false;
+        }
+
+        Status = OfferStatus.Expired;
+        return true;
+    }
+
+    /// <summary>
+    /// Whether the candidate should be reminded today: emailed through the system, unanswered, expiring
+    /// within <paramref name="leadDays"/> days, and not reminded since it was last sent.
+    /// </summary>
+    public bool NeedsReminder(DateOnly today, int leadDays, DateTime now)
+        => Status == OfferStatus.Sent && SentToEmail is not null && ReminderSentDate is null && LinkWorks(now)
+            && ExpiresOn is { } expires && expires >= today && expires <= today.AddDays(leadDays);
+
+    public void RecordReminder(DateTime now) => ReminderSentDate = now;
+
+    /// <summary>Keeps the signed copy of an accepted offer; a new one replaces the old.</summary>
+    public void AttachSignedCopy(string storageKey, string fileName, DateTime now)
+    {
+        if (Status != OfferStatus.Accepted)
+        {
+            throw new DomainRuleException("OFFER_STATE", "Only an accepted offer has a signed copy.");
+        }
+
+        SignedCopyStorageKey = Guard.MaxLength(Guard.NotNullOrWhiteSpace(storageKey), 500);
+        SignedCopyFileName = Guard.MaxLength(Guard.NotNullOrWhiteSpace(fileName), 200);
+        SignedCopyDate = now;
+    }
+
+    /// <summary>Who answered through the candidate's link: the name they typed and where they answered from.</summary>
+    public void NoteResponder(string name, string? ipAddress)
+    {
+        ResponseName = Guard.MaxLength(Guard.NotNullOrWhiteSpace(name).Trim(), 200);
+        ResponseIp = string.IsNullOrWhiteSpace(ipAddress) ? null : Guard.MaxLength(ipAddress.Trim(), 64);
+    }
+
     public void Respond(bool accepted, string? reason, DateTime now, DateOnly today)
     {
         if (Status != OfferStatus.Sent)
@@ -1004,7 +1144,7 @@ public sealed class Offer : AuditedAggregateRoot
 
     public void Withdraw()
     {
-        if (Status is OfferStatus.Accepted or OfferStatus.Declined or OfferStatus.Withdrawn)
+        if (IsClosed)
         {
             throw new DomainRuleException("OFFER_STATE", $"The offer is already {Status.ToString().ToLowerInvariant()}.");
         }
@@ -1012,7 +1152,7 @@ public sealed class Offer : AuditedAggregateRoot
         Status = OfferStatus.Withdrawn;
     }
 
-    public bool IsLive => Status is not (OfferStatus.Declined or OfferStatus.Withdrawn or OfferStatus.Rejected);
+    public bool IsLive => Status is not (OfferStatus.Declined or OfferStatus.Withdrawn or OfferStatus.Rejected or OfferStatus.Expired);
 }
 
 /// <summary>A recruitment agency (spec §12) and the fee it charges on a hire's CTC.</summary>

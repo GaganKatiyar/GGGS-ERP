@@ -31,7 +31,7 @@ public sealed class SalesRuleTests
         bool withDepartment = true)
         => new(
             new DateOnly(2026, 11, 21), "NEW_ORDER", Owner, null, null, signed ? Company : null, client, client is null ? NewCustomer() : null, contacts ?? [Delivery],
-            project, "Support AS 400 ERP", new DateOnly(2026, 11, 1), new DateOnly(2029, 10, 31), null, null, withDepartment ? Guid.NewGuid() : null, model, "OFFSHORE", ["INDUSTRY_RETAIL"],
+            project, "Support AS 400 ERP", new DateOnly(2026, 11, 1), new DateOnly(2029, 10, 31), null, null, withDepartment ? Guid.NewGuid() : null, model, ["INDUSTRY_RETAIL"],
             "USD", 30, value, 5760m, model == EngagementModel.TimeAndMaterial ? BillingPeriod.Monthly : null,
             milestones ?? [new("Year 1 advance", 40m, MilestoneDueRule.Immediate, null), new("Year 2 advance", 60m, MilestoneDueRule.SpecificDate, new DateOnly(2027, 11, 1))],
             rates ?? [], null, null, new Dictionary<string, string>());

@@ -287,7 +287,7 @@ internal sealed class BookingService(
             booking.SupportingOwnerEmployeeId, booking.SupportingOwnerEmployeeId is { } supporting ? names.GetValueOrDefault(supporting) : null,
             booking.PartnerId, booking.ContractCompanyId, booking.ExistingClientId, booking.ClientId, booking.CustomerName, booking.Customer, booking.Contacts,
             booking.ExistingProjectId, booking.ProjectId, booking.ProjectTitle, booking.StartDate, booking.EndDate, booking.PoNumber, booking.PoDate,
-            booking.DepartmentId, booking.Model, booking.DeliveryLocationCode, booking.Offerings, booking.Currency, booking.PaymentTermDays,
+            booking.DepartmentId, booking.Model, booking.Offerings, booking.Currency, booking.PaymentTermDays,
             booking.BookedValue, booking.BudgetedHours, booking.BillingPeriod, booking.Milestones, booking.Rates, booking.NotesToDelivery, booking.NotesToAccounts,
             booking.CustomValues, approver ? booking.Setup : null, booking.SubmittedOn, booking.DecidedOn,
             booking.DeciderEmployeeId is { } decider ? names.GetValueOrDefault(decider) : null, booking.DecisionComment, booking.ValueUsd, booking.ValueInr);
@@ -337,7 +337,6 @@ internal sealed class BookingService(
 
         Need("team.supporting", booking.SupportingOwnerEmployeeId is not null, "Choose the supporting sales owner");
         Need("project.po", !string.IsNullOrWhiteSpace(booking.PoNumber), "Fill in the PO number");
-        Need("project.location", !string.IsNullOrWhiteSpace(booking.DeliveryLocationCode), "Choose the delivery location");
         Need("project.offering", booking.Offerings.Count > 0, "Pick at least one offering");
         Need("billing.hours", booking.Model != EngagementModel.FixedPrice || booking.BudgetedHours > 0, "Enter the budgeted hours");
         Need("notes.delivery", !string.IsNullOrWhiteSpace(booking.NotesToDelivery), "Add the notes to delivery");
@@ -620,7 +619,6 @@ internal sealed class BookingService(
 
         await CheckAsync(LookupLists.BookingType, body.TypeCode, "booking type", cancellationToken);
         await CheckAsync(LookupLists.Currency, body.Currency, "currency", cancellationToken);
-        await CheckAsync(LookupLists.DeliveryLocation, body.DeliveryLocationCode, "delivery location", cancellationToken);
         foreach (string offering in body.OfferingCodes ?? [])
         {
             await CheckAsync(LookupLists.ProjectOffering, offering, "offering", cancellationToken);
@@ -664,7 +662,7 @@ internal sealed class BookingService(
         return new BookingDraft(
             bookingDate, body.TypeCode, owner, body.SupportingOwnerEmployeeId, body.PartnerId, body.ContractCompanyId, body.ExistingClientId,
             body.ExistingClientId is null ? body.Customer : null, body.Contacts ?? [], body.ExistingProjectId, body.ProjectTitle ?? string.Empty,
-            body.StartDate, body.EndDate, body.PoNumber, body.PoDate, body.DepartmentId, body.Model, body.DeliveryLocationCode, body.OfferingCodes ?? [],
+            body.StartDate, body.EndDate, body.PoNumber, body.PoDate, body.DepartmentId, body.Model, body.OfferingCodes ?? [],
             body.Currency, body.PaymentTermDays, body.BookedValue, body.BudgetedHours, body.BillingPeriod, body.Milestones ?? [], body.Rates ?? [],
             body.NotesToDelivery, body.NotesToAccounts, body.CustomValues ?? new Dictionary<string, string>());
     }

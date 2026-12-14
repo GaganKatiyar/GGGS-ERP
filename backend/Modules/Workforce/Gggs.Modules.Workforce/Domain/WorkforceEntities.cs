@@ -247,7 +247,8 @@ public sealed class ManpowerRequest : AuditedAggregateRoot
 
     public string? Justification { get; private set; }
 
-    public Guid RequesterEmployeeId { get; private set; }
+    /// <summary>The employee who raised it; empty when an administrator with no employee record raised it.</summary>
+    public Guid? RequesterEmployeeId { get; private set; }
 
     public ManpowerRequestStatus Status { get; private set; }
 
@@ -257,12 +258,12 @@ public sealed class ManpowerRequest : AuditedAggregateRoot
 
     public IReadOnlyList<string> Skills => JsonSerializer.Deserialize<List<string>>(SkillsJson) ?? [];
 
-    public static ManpowerRequest Raise(string number, Guid requesterEmployeeId, RequestDetails details)
+    public static ManpowerRequest Raise(string number, Guid? requesterEmployeeId, RequestDetails details)
     {
         var request = new ManpowerRequest
         {
             Number = Guard.MaxLength(Guard.NotNullOrWhiteSpace(number), 30),
-            RequesterEmployeeId = Guard.NotEmpty(requesterEmployeeId),
+            RequesterEmployeeId = requesterEmployeeId is { } requester ? Guard.NotEmpty(requester) : null,
             Status = ManpowerRequestStatus.Draft,
         };
         request.Update(details);

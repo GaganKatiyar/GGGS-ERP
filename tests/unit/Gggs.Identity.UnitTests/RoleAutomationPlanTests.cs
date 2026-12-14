@@ -95,10 +95,10 @@ public sealed class RoleAutomationPlanTests
     }
 
     [Fact]
-    public void TheBuiltInManagerAndDepartmentHeadRoles_FollowTheOrgChart_AndNoOtherDoes()
+    public void NoBuiltInRole_FollowsTheOrgChart()
     {
-        RoleTemplates.Definitions.Single(template => template.Code == "TEAM_LEAD").AutoAssign.ShouldBe(RoleAutoAssign.PeopleManagers);
-        RoleTemplates.Definitions.Single(template => template.Code == "DEPARTMENT_MANAGER").AutoAssign.ShouldBe(RoleAutoAssign.DepartmentHeads);
-        RoleTemplates.Definitions.Count(template => template.AutoAssign != RoleAutoAssign.None).ShouldBe(2);
+        // Line management comes with the Project Manager role, given by hand; an organisation can still
+        // make a role of its own follow the org chart.
+        RoleTemplates.Definitions.ShouldAllBe(template => template.AutoAssign == RoleAutoAssign.None);
     }
 }

@@ -150,9 +150,7 @@ internal sealed class SalaryService(
         }
 
         IReadOnlyDictionary<Guid, ResolvedStructure> structures = await catalog.StructuresAsync(salaries.Select(salary => salary.StructureId), cancellationToken);
-        IReadOnlyList<StatutoryRuleVersion> rules = await catalog.RulesInForceAsync(on, cancellationToken);
-        RulesInForce national = PayrollCatalog.RulesFor(rules, null);
-        var ctcRules = new CtcRules(national.ProvidentFund?.Read<ProvidentFundConfig>(), national.StateInsurance?.Read<StateInsuranceConfig>(), national.Gratuity?.Read<GratuityConfig>(), true);
+        CtcRules ctcRules = await CtcRulesAsync(on, cancellationToken);
 
         var result = new Dictionary<Guid, SalaryInfo>();
         foreach (EmployeeSalary salary in salaries)
@@ -190,7 +188,34 @@ internal sealed class SalaryService(
         return await RecordAsync(request.EmployeeId, structureId, request.AnnualCtc, request.EffectiveFrom, reason, request.Source, request.SourceId, current?.PfEnabled, current?.Currency, null, cancellationToken);
     }
 
+    public async Task<SalaryBreakup?> BreakupAsync(decimal annualCtc, Guid? structureId, DateOnly day, CancellationToken cancellationToken = default)
+    {
+        if (annualCtc <= 0)
+        {
+            return null;
+        }
+
+        Guid id = structureId
+            ?? await dbContext.SalaryStructures.AsNoTracking().Where(structure => structure.Code == PayrollDefaults.StandardStructureCode && structure.IsActive).Select(structure => structure.Id).FirstOrDefaultAsync(cancellationToken);
+        if (id == Guid.Empty || (await catalog.StructuresAsync([id], cancellationToken)).GetValueOrDefault(id) is not { } structure || !structure.Structure.IsActive)
+        {
+            return null;
+        }
+
+        Breakdown breakdown = SalaryBreakdown.Calculate(annualCtc, structure.Rules, await CtcRulesAsync(day, cancellationToken));
+        return new SalaryBreakup(
+            id, structure.Structure.Name, annualCtc, breakdown.Gross,
+            [.. breakdown.Lines.Select(line => new SalaryLine(line.Component.Code, line.Component.Name, line.Component.Kind.ToString(), line.Monthly, line.Annual))]);
+    }
+
     // ----- Internals ----------------------------------------------------------------------------
+
+    /// <summary>The national PF, ESI and gratuity rules a CTC is laid out by on a day, with PF on.</summary>
+    private async Task<CtcRules> CtcRulesAsync(DateOnly day, CancellationToken cancellationToken)
+    {
+        RulesInForce national = PayrollCatalog.RulesFor(await catalog.RulesInForceAsync(day, cancellationToken), null);
+        return new CtcRules(national.ProvidentFund?.Read<ProvidentFundConfig>(), national.StateInsurance?.Read<StateInsuranceConfig>(), national.Gratuity?.Read<GratuityConfig>(), true);
+    }
 
     private async Task<Guid> RecordAsync(Guid employeeId, Guid structureId, decimal annualCtc, DateOnly effectiveFrom, SalaryReason reason, string source, Guid? sourceId, bool? pfEnabled, string? currency, string? notes, CancellationToken cancellationToken)
     {

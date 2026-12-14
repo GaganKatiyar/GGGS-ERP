@@ -103,6 +103,15 @@ public sealed class AuditSaveChangesInterceptor(
                     SetIfPresent(entry, nameof(IAuditable.ModifiedBy), actingUserId);
                     SetIfPresent(entry, nameof(IAuditable.ModifiedDate), now);
                     PreventCreatedColumnTampering(entry);
+
+                    // A soft delete made by setting IsDeleted directly records who and when, as a Remove does.
+                    if (entry.Entity is ISoftDeletable && entry.Properties.Any(property => property.Metadata.Name == nameof(ISoftDeletable.IsDeleted))
+                        && entry.Property(nameof(ISoftDeletable.IsDeleted)) is { IsModified: true, CurrentValue: true })
+                    {
+                        SetIfPresent(entry, nameof(ISoftDeletable.DeletedBy), actingUserId);
+                        SetIfPresent(entry, nameof(ISoftDeletable.DeletedDate), now);
+                    }
+
                     break;
 
                 case EntityState.Deleted when entry.Entity is ISoftDeletable:

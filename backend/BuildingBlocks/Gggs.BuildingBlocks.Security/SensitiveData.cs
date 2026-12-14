@@ -36,6 +36,9 @@ public static class SensitiveDataPurposes
     /// <summary>A half-filled Hire form, kept whole: it holds Aadhaar, PAN, passport and bank details.</summary>
     public const string HireDraft = "employee.hire-draft";
 
+    /// <summary>An offer's private link token, kept so a reminder can carry the same link as the offer email.</summary>
+    public const string OfferLink = "recruitment.offer-link";
+
     /// <summary>The password of an organisation's dedicated database, set in the platform console.</summary>
     public const string TenantDatabasePassword = "platform.tenant-database-password";
 }

@@ -131,25 +131,38 @@ public sealed class RoleTemplateTests
     }
 
     [Fact]
-    public void TheAuditorTemplate_ChangesNothingBeyondItsOwnAccount()
+    public void TheOrganisationStartsWithItsEightRoles()
     {
-        string[] writeVerbs = ["manage", "create", "edit", "delete", "adjust", "apply", "cancel", "act", "punch"];
-
-        IEnumerable<string> writes = RoleTemplates.For("AUDITOR")
-            .Select(permission => permission.PermissionCode)
-
-            // Self-service is excluded: an auditor is still a person who has to edit their own
-            // profile and apply for their own leave. So is their own inbox - marking a notification
-            // read changes nothing anyone else sees.
-            .Where(code => !code.StartsWith("self.", StringComparison.Ordinal))
-            .Where(code => !code.StartsWith("notification.inbox.", StringComparison.Ordinal))
-            .Where(code => writeVerbs.Any(verb => code.EndsWith('.' + verb, StringComparison.Ordinal)));
-
-        writes.ShouldBeEmpty();
+        RoleTemplates.Definitions.Select(template => template.Name).ShouldBe(
+            ["Tenant Admin", "HR Head", "Accounts Head", "Project Manager", "Employee", "Consultant", "Client Partner", "Sales Head"]);
     }
 
     [Fact]
-    public void EveryTemplate_CarriesSelfService()
+    public void AConsultant_ReachesOnlyTheirOwnRecords_AndNoPay()
+    {
+        IReadOnlyList<PermissionAssignment> consultant = RoleTemplates.For(RoleTemplates.ConsultantTemplateCode);
+
+        consultant
+            .Where(permission => permission.Scope != DataScope.Own)
+            .Select(permission => permission.PermissionCode)
+            .ShouldBe([Permissions.Organization.View, Permissions.MasterData.View], ignoreOrder: true);
+
+        string[] pay = [Permissions.Self.PayslipView, Permissions.Self.TaxDeclarationManage, Permissions.Self.LoanApply, Permissions.Self.BenefitManage, Permissions.Self.CompensationView];
+        consultant.ShouldNotContain(permission => pay.Contains(permission.PermissionCode));
+    }
+
+    [Fact]
+    public void AProjectManager_SeesTheirReportingLine_ButNotTheWholeCompany()
+    {
+        IReadOnlyList<PermissionAssignment> manager = RoleTemplates.For(RoleTemplates.ProjectManagerTemplateCode);
+
+        manager.ShouldContain(permission => permission.PermissionCode == Permissions.Performance.ReviewManageAsManager && permission.Scope == DataScope.AllReports);
+        manager.ShouldContain(permission => permission.PermissionCode == Permissions.Attendance.View && permission.Scope == DataScope.AllReports);
+        manager.ShouldNotContain(permission => permission.PermissionCode.StartsWith("payroll.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void EveryTemplate_CanApplyForLeave()
     {
         foreach (RoleTemplate template in RoleTemplates.Definitions)
         {

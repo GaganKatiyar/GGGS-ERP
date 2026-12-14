@@ -58,7 +58,10 @@ const blankType = (): HelpdeskCategoryInput => ({ code: '', name: '', descriptio
     .su-form__head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     .su-form__head h2 { margin: 0; font-size: var(--gggs-font-size-md); font-weight: 600; }
     .su-off { color: var(--gggs-color-text-muted); }
-    .su-tabs { padding-inline: 0; border-block-end: 1px solid var(--gggs-color-border); }
+    .su-top { min-width: 0; display: flex; align-items: center; gap: 0.75rem; border-block-end: 1px solid var(--gggs-color-border); }
+    .su-top gggs-page-header { position: absolute; }
+    .su-top > .btn { flex: none; }
+    .su-tabs { flex: 1 1 auto; min-width: 0; padding-inline: 0; margin-block-end: -1px; border-block-end: 0; }
     .su-fields { border: 1px solid var(--gggs-color-border); border-radius: var(--gggs-radius-md, 0.5rem); padding: 0.85rem; margin: 0; display: grid; gap: 0.6rem; }
     .su-fields legend { padding: 0 0.35rem; font-size: 0.75rem; font-weight: 500; color: var(--gggs-color-text-muted); }
     .su-field { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto; gap: 0.5rem; align-items: center; }
@@ -70,13 +73,13 @@ const blankType = (): HelpdeskCategoryInput => ({ code: '', name: '', descriptio
     @media (max-width: 60rem) { .su { grid-template-columns: minmax(0, 1fr); } .su-field { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   `,
   template: `
-    <gggs-page-header title="Helpdesk setup" subtitle="Types and sub types decide who gets each ticket, how fast it must be answered and who approves it first.">
-      <a class="btn" routerLink="/helpdesk">Back to helpdesk</a>
-    </gggs-page-header>
-
-    <div class="hd-tabs su-tabs" role="tablist" aria-label="Setup">
-      <button type="button" role="tab" [attr.aria-selected]="tab() === 'types'" (click)="tab.set('types')">Types &amp; sub types</button>
-      <button type="button" role="tab" [attr.aria-selected]="tab() === 'teams'" (click)="tab.set('teams')">Resolver teams<small>{{ teams().length }}</small></button>
+    <div class="su-top">
+      <gggs-page-header title="Helpdesk setup" subtitle="Types and sub types decide who gets each ticket, how fast it must be answered and who approves it first." />
+      <div class="hd-tabs su-tabs" role="tablist" aria-label="Setup">
+        <button type="button" role="tab" [attr.aria-selected]="tab() === 'types'" (click)="tab.set('types')">Types &amp; sub types</button>
+        <button type="button" role="tab" [attr.aria-selected]="tab() === 'teams'" (click)="tab.set('teams')">Resolver teams<small>{{ teams().length }}</small></button>
+      </div>
+      <a class="btn btn--sm" routerLink="/helpdesk">Back to helpdesk</a>
     </div>
 
     @if (error()) {

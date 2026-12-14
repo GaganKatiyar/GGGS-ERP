@@ -130,6 +130,26 @@ internal static class DocumentCatalog
             <p>For the company,<br />Human Resources</p>
             """),
         new(
+            "OFFER_LETTER",
+            "Offer letter",
+            "Offers a candidate a position: the role, joining date and CTC. Generated from the candidate's offer in Recruitment.",
+            "OFFER_LETTER",
+            """
+            <h1>Offer of employment</h1>
+            <p>{{today}}</p>
+            <p>Dear {{candidateName}},</p>
+            <p>We are pleased to offer you the position of <strong>{{designation}}</strong> in {{department}} at {{companyName}},
+            based at {{location}}. We would like you to join us on <strong>{{joiningDate}}</strong>.</p>
+            <p>Your annual cost to company (CTC) will be <strong>{{annualCtc}}</strong>. The detailed salary structure will be
+            shared with your appointment letter.</p>
+            <p>You will report to {{reportingManager}}. This offer is subject to satisfactory background verification and to the
+            documents you provide when you join.</p>
+            <p>Please confirm your acceptance by {{expiresOn}}, after which this offer lapses.</p>
+            <p>We look forward to welcoming you.</p>
+            <p>For {{companyName}},<br />Human Resources</p>
+            <p><small>Offer reference: {{offerNumber}}</small></p>
+            """),
+        new(
             "EXPERIENCE_LETTER",
             "Experience letter",
             "States the period someone worked here and the role they held.",

@@ -98,6 +98,7 @@ export class DataTableCell {
       <button type="button" class="btn btn--sm btn--success" [disabled]="rows().length === 0 || isExporting()" (click)="exportCsv()">
         <i class="pi pi-download" aria-hidden="true"></i> {{ isExporting() ? 'Exporting…' : 'Export' }}
       </button>
+      <ng-content select="[tableAction]" />
     </div>
 
     <div class="data-table__frame">

@@ -72,11 +72,28 @@ internal sealed class ReferralBonusJob(OfferService offers, ILogger<ReferralBonu
     }
 }
 
+/// <summary>Each morning: expires unanswered offers past their date and reminds candidates whose offer is about to expire.</summary>
+internal sealed class OfferSweepJob(OfferLetterService letters, ILogger<OfferSweepJob> logger)
+{
+    public const string RecurringJobName = "offer-sweep";
+
+    public async Task RunAsync()
+    {
+        (int expired, int reminded) = await letters.SweepAsync(CancellationToken.None);
+        if (expired + reminded > 0)
+        {
+            logger.LogInformation("Offer sweep: {Expired} expired, {Reminded} reminder(s) sent.", expired, reminded);
+        }
+    }
+}
+
 internal sealed class RecruitmentJobRegistration(IRecurringJobManager recurringJobs) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
         recurringJobs.AddOrUpdate<ReferralBonusJob>(ReferralBonusJob.RecurringJobName, job => job.RunAsync(), "30 2 * * *");
+        // 03:00 UTC is the morning in India, so reminders arrive in working hours.
+        recurringJobs.AddOrUpdate<OfferSweepJob>(OfferSweepJob.RecurringJobName, job => job.RunAsync(), "0 3 * * *");
         return Task.CompletedTask;
     }
 

@@ -198,7 +198,8 @@ internal sealed class CvService(AppDbContext dbContext, IFileStorage files, ISki
 
         buffer.Position = 0;
         StoredFile stored = await files.SaveAsync(
-            new FileToStore { Content = buffer, RelativeKey = $"{KeyPrefix}{Guid.NewGuid():N}/{name}", ContentType = ContentTypeOf(name, contentType) },
+            // Storage keys allow no spaces ("Asha Rao CV.pdf"); the readable name travels with the key.
+            new FileToStore { Content = buffer, RelativeKey = $"{KeyPrefix}{Guid.NewGuid():N}{Path.GetExtension(name).ToLowerInvariant()}", ContentType = ContentTypeOf(name, contentType) },
             cancellationToken);
 
         DateOnly today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);

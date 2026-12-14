@@ -1,9 +1,11 @@
 using System.Globalization;
 using Gggs.BuildingBlocks.Domain.Exceptions;
+using Gggs.BuildingBlocks.Files;
 using Gggs.BuildingBlocks.Messaging;
 using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
+using Gggs.Modules.Documents.Contracts;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Notification.Contracts;
 using Gggs.Modules.Payroll.Contracts;
@@ -37,7 +39,16 @@ public sealed record OfferItem(
     DateTime? RespondedDate,
     string? DeclineReason,
     DateTime CreatedDate,
-    bool WithinBudget);
+    bool WithinBudget,
+    string? LetterFileName,
+    OfferLetterSource? LetterSource,
+    DateTime? LetterDate,
+    string? SentToEmail,
+    DateTime? ViewedDate,
+    string? ResponseName,
+    string? SignedCopyFileName,
+    DateTime? SignedCopyDate,
+    DateTime? ReminderSentDate);
 
 public sealed record OfferBody(Guid ApplicationId, OfferTerms Terms, bool Submit);
 
@@ -97,10 +108,16 @@ internal sealed class OfferService(
     IEmployeeDirectory employees,
     INotifier notifier,
     IIntegrationEventPublisher publisher,
+    IFileStorage files,
+    IEmployeeDocumentFiling employeeDocuments,
+    ILogger<OfferService> logger,
     IOrganisationClock clock,
     TimeProvider timeProvider)
 {
     public const string SubjectType = "recruitment.offer";
+
+    /// <summary>The document type the offer letter and its signed copy are filed under at hire.</summary>
+    public const string OfferLetterDocumentType = "OFFER_LETTER";
     public const string ReferralBonusSource = "recruitment.referral";
 
     public static WorkflowSubject Subject { get; } = new(
@@ -179,7 +196,7 @@ internal sealed class OfferService(
             throw new DomainRuleException("APPLICATION_CLOSED", $"The application is {application.Stage.ToString().ToLowerInvariant()}.");
         }
 
-        if (await dbContext.Offers.AnyAsync(row => row.ApplicationId == application.Id && row.Status != OfferStatus.Declined && row.Status != OfferStatus.Withdrawn && row.Status != OfferStatus.Rejected, cancellationToken))
+        if (await dbContext.Offers.AnyAsync(row => row.ApplicationId == application.Id && row.Status != OfferStatus.Declined && row.Status != OfferStatus.Withdrawn && row.Status != OfferStatus.Rejected && row.Status != OfferStatus.Expired, cancellationToken))
         {
             throw new DomainRuleException("OFFER_EXISTS", "The application already has a live offer; withdraw it to make another.");
         }
@@ -237,17 +254,7 @@ internal sealed class OfferService(
                 break;
             case "respond":
                 ArgumentNullException.ThrowIfNull(response);
-                offer.Respond(response.Accepted, response.Reason, Now, await clock.TodayAsync(cancellationToken));
-                if (!response.Accepted)
-                {
-                    JobApplication application = await dbContext.JobApplications.FirstAsync(row => row.Id == offer.ApplicationId, cancellationToken);
-                    application.Drop(DropKind.OfferDeclined, response.ReasonCode, response.Reason, access.Me, Now);
-                }
-                else
-                {
-                    await StartVerificationIfSetAsync(offer, cancellationToken);
-                }
-
+                await RespondAsync(offer, response, access.Me, cancellationToken);
                 break;
             case "withdraw":
                 if (offer.Status == OfferStatus.PendingApproval)
@@ -263,6 +270,25 @@ internal sealed class OfferService(
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return await OfferAsync(id, cancellationToken);
+    }
+
+    /// <summary>
+    /// Records the candidate's answer - by the recruiter, or by the candidate through their link (no
+    /// employee acting): a decline closes the application, an acceptance may start verification.
+    /// Saves nothing.
+    /// </summary>
+    internal async Task RespondAsync(Offer offer, RespondBody response, Guid? byEmployeeId, CancellationToken cancellationToken)
+    {
+        offer.Respond(response.Accepted, response.Reason, Now, await clock.TodayAsync(cancellationToken));
+        if (!response.Accepted)
+        {
+            JobApplication application = await dbContext.JobApplications.FirstAsync(row => row.Id == offer.ApplicationId, cancellationToken);
+            application.Drop(DropKind.OfferDeclined, response.ReasonCode, response.Reason, byEmployeeId, Now);
+        }
+        else
+        {
+            await StartVerificationIfSetAsync(offer, cancellationToken);
+        }
     }
 
     public async Task DecideAsync(Guid id, bool? approved, CancellationToken cancellationToken)
@@ -321,6 +347,7 @@ internal sealed class OfferService(
 
         candidate.BecameEmployee(employeeId);
         application.Hire(access.Me, Now);
+        await FileLettersAsync(offer, employeeId, cancellationToken);
         bool filled = requisition.RecordHire(today);
 
         Referral? referral = await dbContext.Referrals.FirstOrDefaultAsync(row => row.CandidateId == candidate.Id, cancellationToken);
@@ -395,7 +422,47 @@ internal sealed class OfferService(
     internal static OfferItem Item(Offer offer, string candidateName, Requisition requisition) => new(
         offer.Id, offer.Number, offer.ApplicationId, offer.CandidateId, candidateName, requisition.Id, requisition.Number, requisition.Title, offer.AnnualCtc, offer.Currency,
         offer.JoiningDate, offer.Designation, offer.LevelId, offer.ExpiresOn, offer.Notes, offer.Status, offer.WorkflowInstanceId, offer.SentDate, offer.RespondedDate,
-        offer.DeclineReason, offer.CreatedDate, requisition.SalaryMax is not { } max || offer.AnnualCtc <= max);
+        offer.DeclineReason, offer.CreatedDate, requisition.SalaryMax is not { } max || offer.AnnualCtc <= max,
+        offer.LetterFileName, offer.LetterSource, offer.LetterDate, offer.SentToEmail, offer.ViewedDate, offer.ResponseName,
+        offer.SignedCopyFileName, offer.SignedCopyDate, offer.ReminderSentDate);
+
+    /// <summary>
+    /// Files the offer letter and its signed copy in the new employee's documents, where they can read
+    /// them. Saved with the rest of the hire.
+    /// </summary>
+    private async Task FileLettersAsync(Offer offer, Guid employeeId, CancellationToken cancellationToken)
+    {
+        if (offer.LetterStorageKey is { } letterKey && offer.LetterFileName is { } letterName)
+        {
+            await FileAsync(employeeId, letterKey, letterName, $"Offer letter {offer.Number}", offer.LetterSource == OfferLetterSource.Generated, "The offer letter sent to them as a candidate", cancellationToken);
+        }
+
+        if (offer.SignedCopyStorageKey is { } signedKey && offer.SignedCopyFileName is { } signedName)
+        {
+            await FileAsync(employeeId, signedKey, signedName, $"Signed offer {offer.Number}", generated: false, "The offer as they accepted it", cancellationToken);
+        }
+    }
+
+    /// <summary>Files one document; a letter that cannot be filed is logged rather than stopping the hire.</summary>
+    private async Task FileAsync(Guid employeeId, string key, string fileName, string title, bool generated, string note, CancellationToken cancellationToken)
+    {
+        using var content = new MemoryStream();
+        try
+        {
+            await using (Stream stored = await files.OpenReadAsync(key, cancellationToken))
+            {
+                await stored.CopyToAsync(content, cancellationToken);
+            }
+
+            content.Position = 0;
+            string contentType = OfferLetterService.IsPage(fileName) ? "text/html" : RecruitmentFiles.ContentTypeOf(fileName);
+            await employeeDocuments.FileAsync(new EmployeeFile(employeeId, OfferLetterDocumentType, title, fileName, contentType, content, generated, note), cancellationToken);
+        }
+        catch (Exception exception) when (exception is IOException or DomainRuleException or NotFoundException)
+        {
+            logger.LogWarning(exception, "{Title} could not be filed in the new employee's documents.", title);
+        }
+    }
 
     private static DateOnly Min(DateOnly first, DateOnly second) => first < second ? first : second;
 

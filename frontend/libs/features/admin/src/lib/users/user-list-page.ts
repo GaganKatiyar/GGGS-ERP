@@ -1,116 +1,86 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { HasPermissionDirective } from '@gggs/core/permissions';
-import { DataTable, type DataTableColumn, type DataTableQuery } from '@gggs/shared/data-table';
-import { Button, PageHeader } from '@gggs/shared/ui';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ConfirmationService } from 'primeng/api';
+import { SessionStore } from '@gggs/core/auth';
+import { ApiError } from '@gggs/core/http';
+import { PermissionStore } from '@gggs/core/permissions';
+import { DataTable, DataTableCell, type DataTableColumn, type DataTableQuery } from '@gggs/shared/data-table';
+import { PageHeader } from '@gggs/shared/ui';
 import type { PagedResult, UserListItem, UserStatus } from '@gggs/shared/models';
 import { AdminApi } from '@gggs/shared/identity';
+
+/** A user as a table row; the last column holds the buttons. */
+type UserRow = UserListItem & { readonly actions: string };
 
 /** Everyone who can sign in. */
 @Component({
   selector: 'gggs-user-list-page',
-  imports: [HasPermissionDirective, PageHeader, DataTable, Button],
+  imports: [RouterLink, PageHeader, DataTable, DataTableCell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Users" subtitle="Everyone who can sign in.">
-      <gggs-button link="/admin/users/invite" *gggsHasPermission="'admin.user.invite'">
-        Invite user
-      </gggs-button>
-    </gggs-page-header>
-
-    <label class="filter">
-      <span class="filter__label">Status</span>
-      <select [value]="statusFilter()" (change)="onStatusChange($event)">
-        <option value="">All</option>
-        <option value="Invited">Invited</option>
-        <option value="Active">Active</option>
-        <option value="Locked">Locked</option>
-        <option value="Disabled">Disabled</option>
-      </select>
-    </label>
+    <gggs-page-header title="Users" subtitle="Everyone who can sign in." />
 
     @if (actionError()) {
       <p class="alert alert--danger" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ actionError() }}</span></p>
     }
 
     <gggs-data-table
-      [result]="result()"
+      [result]="rows()"
       [columns]="columns"
       [loading]="isLoading()"
+      exportName="users"
       emptyTitle="No users yet"
       emptyDescription="Invite the first one to see them here."
       (queryChange)="load($event)"
-    />
+    >
+      <label tableToolbar class="filter">
+        <span class="filter__label">Status</span>
+        <select [value]="statusFilter()" (change)="onStatusChange($event)">
+          <option value="">All</option>
+          <option value="Invited">Invited</option>
+          <option value="Active">Active</option>
+          <option value="Locked">Locked</option>
+          <option value="Disabled">Disabled</option>
+        </select>
+      </label>
 
-    @if (result(); as result) {
-      <table class="table action-table">
-        <thead>
-          <tr>
-            <th scope="col">User</th>
-            <th scope="col">Access</th>
-            <th scope="col" *gggsHasPermission="'admin.user.manage'">Roles</th>
-            <th scope="col" *gggsHasPermission="'admin.user.lock'">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (user of result.items; track user.id) {
-            <tr>
-              <td>{{ user.displayName }} · {{ user.email }}</td>
-              <td>
-                <gggs-button variant="secondary" size="sm" [link]="['/admin/users', user.id, 'access']">View access</gggs-button>
-              </td>
-              <td *gggsHasPermission="'admin.user.manage'">
-                <gggs-button
-                  variant="secondary"
-                  size="sm"
-                  [link]="['/admin/users', user.id, 'roles']"
-                >
-                  Manage roles
-                </gggs-button>
-              </td>
-              <td *gggsHasPermission="'admin.user.lock'">
-                @if (user.status === 'Locked') {
-                  <gggs-button
-                    variant="secondary"
-                    size="sm"
-                    [disabled]="isActing()"
-                    (click)="unlock(user)"
-                  >
-                    Unlock
-                  </gggs-button>
-                }
-                @if (user.status === 'Disabled') {
-                  <gggs-button
-                    variant="secondary"
-                    size="sm"
-                    [disabled]="isActing()"
-                    (click)="enable(user)"
-                  >
-                    Enable
-                  </gggs-button>
-                }
-                @if (user.status === 'Active' || user.status === 'Invited') {
-                  <gggs-button
-                    variant="danger"
-                    size="sm"
-                    [disabled]="isActing()"
-                    (click)="disable(user)"
-                  >
-                    Disable
-                  </gggs-button>
-                }
-              </td>
-            </tr>
+      <span tableAction>
+        @if (canInvite) {
+          <a class="btn btn--primary btn--sm" routerLink="/admin/users/invite"><i class="pi pi-plus" aria-hidden="true"></i> Invite user</a>
+        }
+      </span>
+
+      <ng-template gggsCell="actions" let-user>
+        <div class="row-actions">
+          <a class="btn btn--sm" [routerLink]="['/admin/users', user.id, 'access']" [attr.aria-label]="'View access of ' + user.displayName">Access</a>
+          @if (canManage) {
+            <a class="btn btn--sm" [routerLink]="['/admin/users', user.id, 'roles']" [attr.aria-label]="'Manage roles of ' + user.displayName">Roles</a>
           }
-        </tbody>
-      </table>
-    }
+          @if (canLock) {
+            @switch (user.status) {
+              @case ('Locked') {
+                <button type="button" class="btn btn--sm" [disabled]="isActing()" (click)="unlock(user)" [attr.aria-label]="'Unlock ' + user.displayName">Unlock</button>
+              }
+              @case ('Disabled') {
+                <button type="button" class="btn btn--sm" [disabled]="isActing()" (click)="enable(user)" [attr.aria-label]="'Enable ' + user.displayName">Enable</button>
+              }
+              @default {
+                <button type="button" class="btn btn--sm" [disabled]="isActing() || isMe(user)" [title]="isMe(user) ? 'You cannot disable your own account' : ''" (click)="disable(user)" [attr.aria-label]="'Disable ' + user.displayName">Disable</button>
+              }
+            }
+          }
+          @if (canManage) {
+            <button type="button" class="btn btn--sm btn--danger" [disabled]="isActing() || isMe(user)" [title]="isMe(user) ? 'You cannot delete your own account' : ''" (click)="confirmDelete(user)" [attr.aria-label]="'Delete ' + user.displayName">Delete</button>
+          }
+        </div>
+      </ng-template>
+    </gggs-data-table>
   `,
   styles: `
     .filter {
       display: flex;
       align-items: center;
       gap: var(--gggs-space-2, 0.5rem);
-      margin-block-end: var(--gggs-space-4, 1rem);
       font-size: var(--gggs-font-size-base, 0.875rem);
     }
 
@@ -118,34 +88,24 @@ import { AdminApi } from '@gggs/shared/identity';
       font-weight: var(--gggs-font-weight-semibold, 600);
     }
 
-    .filter select {
-      font: inherit;
-      color: var(--gggs-color-text);
-      background: var(--gggs-color-surface-raised);
-      border: 1px solid var(--gggs-color-border);
-      border-radius: var(--gggs-radius-sm, 0.375rem);
-      padding: var(--gggs-space-1, 0.25rem) var(--gggs-space-2, 0.5rem);
+    .row-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.35rem;
+      white-space: nowrap;
     }
-
-    .field__error {
-      margin: 0 0 var(--gggs-space-4, 1rem);
-      color: var(--gggs-color-danger);
-      font-size: var(--gggs-font-size-base, 0.875rem);
-    }
-
-    /* The data-table's own columns are read-only (see DataTableColumn); actions that need a
-       button or a link live in this second, plain table right below it, keyed by the same rows. */
-    .action-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-block-start: -1px;
-    }
-
   `,
 })
 export class UserListPage {
   private readonly api = inject(AdminApi);
+  private readonly confirmation = inject(ConfirmationService);
+  private readonly session = inject(SessionStore);
+  private readonly permissions = inject(PermissionStore);
   private lastQuery: DataTableQuery = { page: 1, pageSize: 100 };
+
+  protected readonly canInvite = this.permissions.has('admin.user.invite');
+  protected readonly canManage = this.permissions.has('admin.user.manage');
+  protected readonly canLock = this.permissions.has('admin.user.lock');
 
   protected readonly isLoading = signal(false);
   protected readonly isActing = signal(false);
@@ -153,16 +113,27 @@ export class UserListPage {
   protected readonly result = signal<PagedResult<UserListItem> | null>(null);
   protected readonly statusFilter = signal<UserStatus | ''>('');
 
-  protected readonly columns: readonly DataTableColumn<UserListItem>[] = [
+  protected readonly rows = computed<PagedResult<UserRow> | null>(() => {
+    const result = this.result();
+    return result && { ...result, items: result.items.map((user) => ({ ...user, actions: '' })) };
+  });
+
+  protected readonly columns: readonly DataTableColumn<UserRow>[] = [
     { field: 'displayName', header: 'Name', sortable: true },
     { field: 'email', header: 'Email' },
-    { field: 'status', header: 'Status', width: '8rem' },
-    { field: 'userType', header: 'Type', width: '8rem' },
+    { field: 'status', header: 'Status', width: '6rem' },
+    { field: 'userType', header: 'Type', width: '7rem' },
     { field: 'lastLoginDate', header: 'Last sign-in', width: '11rem', format: 'datetime' },
+    { field: 'actions', header: 'Actions', align: 'right', width: '19rem' },
   ];
 
   constructor() {
     void this.load(this.lastQuery);
+  }
+
+  /** Nobody can disable or delete the account they are signed in with. */
+  protected isMe(user: UserListItem): boolean {
+    return user.id === this.session.user()?.userId;
   }
 
   protected onStatusChange(event: Event): void {
@@ -199,6 +170,21 @@ export class UserListPage {
     await this.runAction(() => this.api.unlockUser(user.id));
   }
 
+  protected confirmDelete(user: UserListItem): void {
+    this.confirmation.confirm({
+      header: `Delete ${user.displayName}?`,
+      message: `${user.displayName} (${user.email}) is signed out, loses every role and can no longer sign in. This cannot be undone, but the same email can be invited again. To only block sign-in for now, disable the account instead.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete',
+      rejectLabel: 'Keep it',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      defaultFocus: 'reject',
+      closeOnEscape: true,
+      accept: () => void this.runAction(() => this.api.deleteUser(user.id)),
+    });
+  }
+
   private async runAction(action: () => Promise<void>): Promise<void> {
     this.isActing.set(true);
     this.actionError.set(null);
@@ -206,10 +192,8 @@ export class UserListPage {
     try {
       await action();
       await this.load(this.lastQuery);
-    } catch {
-      this.actionError.set(
-        'That could not be completed - you may be trying to disable your own account or the last remaining administrator.',
-      );
+    } catch (error) {
+      this.actionError.set(error instanceof ApiError ? error.message : 'That could not be completed. Try again.');
     } finally {
       this.isActing.set(false);
     }

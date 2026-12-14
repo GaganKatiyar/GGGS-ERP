@@ -89,7 +89,7 @@ public sealed class CustomerRuleTests
             "Wealth portal", ProjectType.Implementation, "DELIVERY", null, null, null, null, null, null, null, new DateOnly(2026, 1, 1), new DateOnly(2026, 6, 30), null,
             WorkPriority.Medium, ProjectBillingType.TimeAndMaterial, "USD", null, null, null, null, null, null, Confidentiality.Internal, DeliveryMethodology.Agile), ProjectStage.Planning);
 
-        project.Classify(new ProjectClassification(["java", "PYTHON", "java", " "], null, ["INDUSTRY_INSURANCE"], "implementation", null, null, null, null));
+        project.Classify(new ProjectClassification(["java", "PYTHON", "java", " "], null, ["INDUSTRY_INSURANCE"], "implementation", null, null, null));
 
         ProjectEntity.SplitCodes(project.TechStackCodes).ShouldBe(["JAVA", "PYTHON"]);
         project.SubTechStackCodes.ShouldBeNull();

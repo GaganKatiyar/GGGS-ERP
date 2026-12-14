@@ -39,7 +39,6 @@ export const CUSTOMER_LISTS: readonly { readonly group: string; readonly code: s
   { group: 'Projects', code: LOOKUP_LISTS.subTechStack, label: 'Sub technology stack', parent: LOOKUP_LISTS.techStack, usedOn: 'Project › Sub technology stack (follows Technology stack)' },
   { group: 'Projects', code: LOOKUP_LISTS.projectOffering, label: 'Offering', usedOn: 'Project › Offering' },
   { group: 'Projects', code: LOOKUP_LISTS.projectServiceType, label: 'Project type', usedOn: 'Project › Project type' },
-  { group: 'Projects', code: LOOKUP_LISTS.productAlignment, label: 'Product / service alignment', usedOn: 'Project › Product / service alignment' },
   { group: 'Projects', code: LOOKUP_LISTS.projectCategory, label: 'Project category', usedOn: 'Project › Category' },
   { group: 'Billing', code: LOOKUP_LISTS.currency, label: 'Currencies', usedOn: 'Customer and partner › Currency' },
 ];

@@ -11,6 +11,6 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
   selector: 'gggs-confirm-dialog-host',
   imports: [ConfirmDialogModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<p-confirmdialog closeAriaLabel="Close" />`,
+  template: `<p-confirmdialog closeAriaLabel="Close" [style]="{ width: 'min(30rem, calc(100vw - 2rem))' }" />`,
 })
 export class ConfirmDialogHost {}

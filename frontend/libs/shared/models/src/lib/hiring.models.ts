@@ -102,7 +102,8 @@ export interface ManpowerRequestItem {
   readonly replacementForEmployeeId?: string;
   readonly replacementForName?: string;
   readonly justification?: string;
-  readonly requesterEmployeeId: string;
+  /** Absent when the Tenant Admin raised it without an employee record. */
+  readonly requesterEmployeeId?: string;
   readonly requesterName?: string;
   readonly status: ManpowerRequestStatus;
   readonly workflowInstanceId?: string;
@@ -164,7 +165,7 @@ export type ApplicationStage = 'Applied' | 'Screening' | 'Shortlisted' | 'Interv
 export type InterviewMode = 'InPerson' | 'Video' | 'Phone';
 export type InterviewStatus = 'Scheduled' | 'Completed' | 'Cancelled' | 'NoShow';
 export type Recommendation = 'StrongNo' | 'No' | 'Yes' | 'StrongYes';
-export type OfferStatus = 'Draft' | 'PendingApproval' | 'Approved' | 'Rejected' | 'Sent' | 'Accepted' | 'Declined' | 'Withdrawn';
+export type OfferStatus = 'Draft' | 'PendingApproval' | 'Approved' | 'Rejected' | 'Sent' | 'Accepted' | 'Declined' | 'Withdrawn' | 'Expired';
 export type BackgroundCheckStatus = 'Initiated' | 'InProgress' | 'Clear' | 'Discrepancy' | 'Failed';
 /** How an application left the pipeline without a hire. */
 export type DropKind = 'RejectedByUs' | 'BackedOut' | 'OfferDeclined' | 'NoShow';
@@ -517,6 +518,73 @@ export interface OfferItem {
   readonly declineReason?: string;
   readonly createdDate: string;
   readonly withinBudget: boolean;
+  /** The letter the candidate reads; absent until it is generated or uploaded. */
+  readonly letterFileName?: string;
+  readonly letterSource?: OfferLetterSource;
+  readonly letterDate?: string;
+  /** Where the offer was last emailed; absent when it was only marked as sent. */
+  readonly sentToEmail?: string;
+  /** When the candidate first opened their link. */
+  readonly viewedDate?: string;
+  /** The name the candidate typed when answering through their link. */
+  readonly responseName?: string;
+  /** The accepted offer as signed: kept when they accept online, or uploaded. */
+  readonly signedCopyFileName?: string;
+  readonly signedCopyDate?: string;
+  /** When the candidate was reminded that the offer is about to expire. */
+  readonly reminderSentDate?: string;
+}
+
+export type OfferLetterSource = 'Generated' | 'Uploaded';
+
+/** What the send form starts from. */
+export interface OfferEmailDraft {
+  readonly to: string;
+  readonly subject: string;
+  readonly message: string;
+}
+
+/** Emails the offer with the candidate's link; markOnly records it went out some other way. */
+export interface SendOfferInput {
+  readonly to: string | null;
+  readonly cc: readonly string[];
+  readonly subject: string | null;
+  readonly message: string | null;
+  readonly markOnly?: boolean;
+}
+
+/** An offer as the candidate sees it through their emailed link. */
+export interface PublicOffer {
+  readonly companyName: string;
+  readonly candidateName: string;
+  readonly number: string;
+  readonly designation: string;
+  readonly department?: string;
+  readonly location?: string;
+  readonly joiningDate: string;
+  readonly annualCtc: number;
+  readonly currency: string;
+  readonly expiresOn?: string;
+  readonly status: OfferStatus;
+  readonly letterFileName?: string;
+  /** The letter is a page that can be shown inline (generated from the template). */
+  readonly letterIsPage: boolean;
+  readonly canRespond: boolean;
+  readonly respondedDate?: string;
+  readonly responseName?: string;
+  /** The salary annexure: the CTC laid out on the salary structure (rupee offers only). */
+  readonly monthlyGross?: number;
+  readonly breakup?: readonly OfferSalaryLine[];
+  readonly hasSignedCopy: boolean;
+}
+
+/** One line of an offer's salary annexure. */
+export interface OfferSalaryLine {
+  readonly code: string;
+  readonly name: string;
+  readonly kind: 'Earning' | 'Reimbursement' | 'Perquisite' | 'EmployerContribution' | 'Deduction';
+  readonly monthly: number;
+  readonly annual: number;
 }
 
 export interface OfferTermsInput {

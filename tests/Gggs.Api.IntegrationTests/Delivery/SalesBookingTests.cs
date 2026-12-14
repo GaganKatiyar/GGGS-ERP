@@ -68,7 +68,6 @@ public sealed class SalesBookingTests(PeopleOsApiFactory factory)
             EndDate = Iso(new DateOnly(2021, 7, 31)),
             DepartmentId = bookedDepartment,
             Model = model,
-            DeliveryLocationCode = "OFFSHORE",
             OfferingCodes = new[] { "INDUSTRY_INSURANCE" },
             Currency = "USD",
             PaymentTermDays = 30,

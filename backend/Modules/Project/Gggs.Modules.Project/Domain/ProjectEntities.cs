@@ -11,7 +11,6 @@ public sealed record ProjectClassification(
     IReadOnlyList<string>? SubTechStackCodes,
     IReadOnlyList<string>? OfferingCodes,
     string? ServiceTypeCode,
-    IReadOnlyList<string>? AlignmentCodes,
     Guid? ProgramManagerEmployeeId,
     Guid? OnsiteManagerEmployeeId,
     Guid? ProjectLeadEmployeeId);
@@ -234,8 +233,6 @@ public sealed class Project : AuditedAggregateRoot
     /// <summary>Product development, implementation, support and so on (master data <c>project-service-type</c>).</summary>
     public string? ServiceTypeCode { get; private set; }
 
-    public string? AlignmentCodes { get; private set; }
-
     public Guid? ProgramManagerEmployeeId { get; private set; }
 
     public Guid? OnsiteManagerEmployeeId { get; private set; }
@@ -282,7 +279,6 @@ public sealed class Project : AuditedAggregateRoot
         SubTechStackCodes = JoinCodes(classification.SubTechStackCodes);
         OfferingCodes = JoinCodes(classification.OfferingCodes);
         ServiceTypeCode = string.IsNullOrWhiteSpace(classification.ServiceTypeCode) ? null : classification.ServiceTypeCode.Trim().ToUpperInvariant();
-        AlignmentCodes = JoinCodes(classification.AlignmentCodes);
         ProgramManagerEmployeeId = classification.ProgramManagerEmployeeId;
         OnsiteManagerEmployeeId = classification.OnsiteManagerEmployeeId;
         ProjectLeadEmployeeId = classification.ProjectLeadEmployeeId;

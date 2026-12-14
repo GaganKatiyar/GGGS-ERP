@@ -151,7 +151,20 @@ internal sealed class RecruitmentModel : IModuleModel
             entity.HasOne<JobApplication>().WithMany().HasForeignKey(row => row.ApplicationId).OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(row => row.Number).HasDatabaseName("UX_Offer_Number").IsUnique().HasFilter("[IsDeleted] = 0");
             entity.HasIndex(row => row.ApplicationId).HasDatabaseName("IX_Offer_Application");
+            entity.Property(row => row.LetterStorageKey).HasMaxLength(500);
+            entity.Property(row => row.LetterFileName).HasMaxLength(200);
+            entity.Property(row => row.LetterSource).HasConversion<byte?>();
+            entity.Property(row => row.SentToEmail).HasMaxLength(256);
+            entity.Property(row => row.LinkTokenHash).HasMaxLength(64);
+            entity.Property(row => row.ResponseName).HasMaxLength(200);
+            entity.Property(row => row.ResponseIp).HasMaxLength(64);
+            entity.Property(row => row.LinkTokenSealed).HasMaxLength(1000);
+            entity.Property(row => row.SignedCopyStorageKey).HasMaxLength(500);
+            entity.Property(row => row.SignedCopyFileName).HasMaxLength(200);
+            entity.HasIndex(row => new { row.Status, row.ExpiresOn }).HasDatabaseName("IX_Offer_Status_Expires");
+            entity.HasIndex(row => row.LinkTokenHash).HasDatabaseName("UX_Offer_LinkToken").IsUnique().HasFilter("[LinkTokenHash] IS NOT NULL");
             entity.Ignore(row => row.IsLive);
+            entity.Ignore(row => row.IsClosed);
             entity.Ignore(row => row.DomainEvents);
         });
 

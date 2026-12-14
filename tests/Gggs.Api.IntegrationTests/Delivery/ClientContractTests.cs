@@ -113,7 +113,6 @@ public sealed class ClientContractTests(PeopleOsApiFactory factory)
                 TechStackCodes = new[] { "JAVA", "QA_TESTING_INSURANCE" },
                 OfferingCodes = new[] { "INDUSTRY_INSURANCE" },
                 ServiceTypeCode = "IMPLEMENTATION",
-                AlignmentCodes = new[] { "BROKEREDGE_CARIB" },
             },
         };
         JsonElement project = await CreateProjectAsync(admin, projectBody);

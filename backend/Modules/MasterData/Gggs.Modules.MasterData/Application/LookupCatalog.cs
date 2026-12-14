@@ -42,10 +42,8 @@ public static class LookupCatalog
         new(LookupLists.SubTechStack, "Sub technology stacks", LookupLists.TechStack, TenantExtensible: true),
         new(LookupLists.ProjectOffering, "Project offerings", null, TenantExtensible: true),
         new(LookupLists.ProjectServiceType, "Project types", null, TenantExtensible: true),
-        new(LookupLists.ProductAlignment, "Product and service alignment", null, TenantExtensible: true),
         new(LookupLists.ProjectCategory, "Project categories", null, TenantExtensible: true),
         new(LookupLists.BookingType, "Booking types", null, TenantExtensible: true),
-        new(LookupLists.DeliveryLocation, "Delivery locations", null, TenantExtensible: true),
         new(LookupLists.BookingDocumentType, "Booking document types", null, TenantExtensible: true),
     ];
 
@@ -195,12 +193,8 @@ public static class LookupCatalog
                 "Technology Implementation Services - ADI Low Code", "Technology Implementation Services - AI and Automation",
                 "Value Added Functional Services - BPO"),
             [LookupLists.ProjectServiceType] = Named("Product Development", "Implementation", "Support & AMC", "Services"),
-            [LookupLists.ProductAlignment] = Named(
-                "BrokerEdge-Asia", "BrokerEdge-CARIB", "Insurance-Portal", "InsureEdge-General 2.0-US", "InsureEdge-General 3.0-US",
-                "InsureEdge-General-CARIB", "InsureEdge-General-GCC", "InsureEdge-General-US"),
             [LookupLists.BookingType] = Named(
                 "New order", "Additional scope or module", "Contract extension", "Change request", "Licence revenue", "Expense reimbursement"),
-            [LookupLists.DeliveryLocation] = Named("Offshore", "Onsite", "Hybrid"),
             [LookupLists.BookingDocumentType] = Named("MSA", "SOW", "Proposal", "Email approval", "Purchase order", "Change request", "Other"),
             [LookupLists.ProjectCategory] =
             [

@@ -1,9 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Gggs.BuildingBlocks.Security;
+using Gggs.Data;
+using Gggs.Modules.Notification.Domain;
 using Gggs.Modules.Onboarding.Application;
 using Gggs.Modules.Recruitment.Application;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using static Gggs.Api.IntegrationTests.DeliveryApi;
@@ -155,6 +159,42 @@ public sealed class HiringTests(PeopleOsApiFactory factory)
         (await admin.GetFromJsonAsync<JsonElement[]>("/api/v1/workforce/requests", Ct))!.ShouldContain(row => row.GetProperty("id").GetGuid() == id);
 
         (await OkAsync(await lead.PostAsync($"/api/v1/workforce/requests/{id}/cancel", null, Ct))).GetProperty("status").GetString().ShouldBe("Cancelled");
+    }
+
+    [Fact]
+    public async Task An_administrator_with_no_employee_record_can_raise_a_request_but_a_scoped_user_without_one_cannot()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid department = await CoreHrApi.DepartmentAsync(admin);
+        object body = new
+        {
+            Details = new { Title = "Platform engineer", DepartmentId = department, Positions = 1, EmploymentTypeCode = "FULL_TIME", WorkModeCode = "HYBRID", Priority = "High", Reason = "NewRole" },
+            Submit = false,
+        };
+
+        using HttpClient tenantAdmin = await factory.CreateScopedUserClientAsync(
+            Email("noemp-admin"), null, (Permissions.Workforce.RequestView, DataScope.Tenant), (Permissions.Workforce.RequestManage, DataScope.Tenant));
+        JsonElement raised = await OkAsync(await tenantAdmin.PostAsJsonAsync("/api/v1/workforce/requests", body, Ct));
+        Guid id = raised.GetProperty("id").GetGuid();
+        raised.TryGetProperty("requesterEmployeeId", out _).ShouldBeFalse();
+        raised.GetProperty("requesterName").GetString().ShouldBe("Tenant Admin");
+        raised.GetProperty("canEdit").GetBoolean().ShouldBeTrue();
+        (await tenantAdmin.GetFromJsonAsync<JsonElement[]>("/api/v1/workforce/requests?mine=true", Ct))!.ShouldContain(row => row.GetProperty("id").GetGuid() == id);
+
+        // Someone who sees only their own team's requests does not see one with no requester.
+        Guid lead = await CoreHrApi.HireAsync(admin, department);
+        using HttpClient teamLead = await factory.CreateScopedUserClientAsync(Email("noemp-lead"), lead, (Permissions.Workforce.RequestView, DataScope.Own), (Permissions.Workforce.RequestManage, DataScope.Own));
+        (await teamLead.GetAsync($"/api/v1/workforce/requests/{id}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await teamLead.GetFromJsonAsync<JsonElement[]>("/api/v1/workforce/requests", Ct))!.ShouldNotContain(row => row.GetProperty("id").GetGuid() == id);
+
+        // Without an employee record, managing only one's own requests is not enough to raise one.
+        using HttpClient ownOnly = await factory.CreateScopedUserClientAsync(Email("noemp-own"), null, (Permissions.Workforce.RequestManage, DataScope.Own));
+        HttpResponseMessage refused = await ownOnly.PostAsJsonAsync("/api/v1/workforce/requests", body, Ct);
+        refused.StatusCode.ShouldBe(HttpStatusCode.UnprocessableContent);
+        (await refused.Content.ReadAsStringAsync(Ct)).ShouldContain("WORKFORCE_NO_EMPLOYEE");
+
+        JsonElement submitted = await OkAsync(await tenantAdmin.PostAsync($"/api/v1/workforce/requests/{id}/submit", null, Ct));
+        submitted.GetProperty("status").GetString().ShouldNotBe("Draft");
     }
 
     [Fact]
@@ -490,6 +530,197 @@ public sealed class HiringTests(PeopleOsApiFactory factory)
 
         JsonElement dashboard = await admin.GetFromJsonAsync<JsonElement>("/api/v1/onboarding/dashboard", Ct);
         dashboard.GetProperty("open").GetInt32().ShouldBeGreaterThanOrEqualTo(1);
+    }
+
+    [Fact]
+    public async Task An_offer_letter_goes_to_the_candidate_with_a_private_link_where_they_read_and_accept_it()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid department = await CoreHrApi.DepartmentAsync(admin);
+        Guid manager = await CoreHrApi.HireAsync(admin, department);
+        Guid requisitionId = (await OkAsync(await admin.PostAsJsonAsync("/api/v1/recruitment/requisitions", Requisition(department, hiringManager: manager), Ct))).GetProperty("id").GetGuid();
+        string first = CoreHrApi.Unique("Nisha");
+        string firstAddress = Email("nisha-old");
+        await OkAsync(await admin.PostAsJsonAsync("/api/v1/recruitment/candidates", new { Details = Candidate(first, firstAddress), Source = "Direct", RequisitionId = requisitionId }, Ct));
+        Guid applicationId = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/recruitment/applications?requisitionId={requisitionId}", Ct))!.ShouldHaveSingleItem().GetProperty("id").GetGuid();
+        JsonElement drafted = await OkAsync(await admin.PostAsJsonAsync("/api/v1/recruitment/offers", new
+        {
+            ApplicationId = applicationId,
+            Terms = new { AnnualCtc = 1_250_000m, Currency = "INR", JoiningDate = Iso(Today.AddDays(30)), Designation = "Backend Engineer", ExpiresOn = Iso(Today.AddDays(10)) },
+            Submit = true,
+        }, Ct));
+        Guid id = drafted.GetProperty("id").GetGuid();
+        string offers = $"/api/v1/recruitment/offers/{id}";
+
+        // No letter yet, so there is nothing to email.
+        HttpResponseMessage early = await admin.PostAsJsonAsync($"{offers}/send", new { To = firstAddress }, Ct);
+        early.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await early.Content.ReadAsStringAsync(Ct)).ShouldContain("OFFER_NO_LETTER");
+
+        // Filled in from the Offer letter template...
+        (await OkAsync(await admin.PostAsync($"{offers}/letter/generate", null, Ct))).GetProperty("letterSource").GetString().ShouldBe("Generated");
+        string page = await admin.GetStringAsync($"{offers}/letter", Ct);
+        page.ShouldContain(first);
+        page.ShouldContain("Backend Engineer");
+        page.ShouldContain("₹12,50,000");
+
+        // ...or replaced by a letter made elsewhere; only PDF or Word.
+        using (var wrong = new MultipartFormDataContent { { new ByteArrayContent("MZ"u8.ToArray()), "file", "letter.exe" } })
+        {
+            (await admin.PostAsync($"{offers}/letter", wrong, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        }
+
+        using (var pdf = new MultipartFormDataContent { { new ByteArrayContent("%PDF-1.4 signed offer"u8.ToArray()), "file", "Signed offer.pdf" } })
+        {
+            JsonElement uploaded = await OkAsync(await admin.PostAsync($"{offers}/letter", pdf, Ct));
+            uploaded.GetProperty("letterSource").GetString().ShouldBe("Uploaded");
+            uploaded.GetProperty("letterFileName").GetString().ShouldBe("Signed offer.pdf");
+        }
+
+        (await admin.GetFromJsonAsync<JsonElement>($"{offers}/email-draft", Ct)).GetProperty("to").GetString().ShouldBe(firstAddress);
+        string copy = Email("hr-copy");
+        JsonElement sent = await OkAsync(await admin.PostAsJsonAsync($"{offers}/send", new { To = firstAddress, Cc = new[] { copy }, Message = "please find your offer attached." }, Ct));
+        sent.GetProperty("status").GetString().ShouldBe("Sent");
+        sent.GetProperty("sentToEmail").GetString().ShouldBe(firstAddress);
+        string oldToken = await LinkTokenAsync(firstAddress);
+        (await LinkTokenAsync(copy)).ShouldBe(oldToken);
+
+        // Sending again to a corrected address replaces the link: the first email stops working.
+        string address = Email("nisha");
+        await OkAsync(await admin.PostAsJsonAsync($"{offers}/send", new { To = address }, Ct));
+        string token = await LinkTokenAsync(address);
+        token.ShouldNotBe(oldToken);
+
+        using HttpClient candidate = factory.CreateAnonymousClient();
+        (await candidate.GetAsync($"/api/v1/public/offers/{oldToken}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await candidate.GetAsync($"/api/v1/public/offers/{new string('x', 43)}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        JsonElement view = await candidate.GetFromJsonAsync<JsonElement>($"/api/v1/public/offers/{token}", Ct);
+        view.GetProperty("candidateName").GetString()!.ShouldStartWith(first);
+        view.GetProperty("designation").GetString().ShouldBe("Backend Engineer");
+        view.GetProperty("canRespond").GetBoolean().ShouldBeTrue();
+        view.GetProperty("letterIsPage").GetBoolean().ShouldBeFalse();
+        view.TryGetProperty("withinBudget", out _).ShouldBeFalse();
+        (await candidate.GetByteArrayAsync($"/api/v1/public/offers/{token}/letter", Ct)).Take(4).ShouldBe("%PDF"u8.ToArray());
+        (await admin.GetFromJsonAsync<JsonElement>(offers, Ct)).TryGetProperty("viewedDate", out _).ShouldBeTrue();
+
+        // The typed name is the signature: without it there is no answer.
+        HttpResponseMessage unsigned = await candidate.PostAsJsonAsync($"/api/v1/public/offers/{token}/respond", new { Accepted = true, FullName = " " }, Ct);
+        unsigned.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        JsonElement answered = await OkAsync(await candidate.PostAsJsonAsync($"/api/v1/public/offers/{token}/respond", new { Accepted = true, FullName = $"{first} Rao" }, Ct));
+        answered.GetProperty("status").GetString().ShouldBe("Accepted");
+        answered.GetProperty("canRespond").GetBoolean().ShouldBeFalse();
+        (await candidate.PostAsJsonAsync($"/api/v1/public/offers/{token}/respond", new { Accepted = false, FullName = first }, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        JsonElement accepted = await admin.GetFromJsonAsync<JsonElement>(offers, Ct);
+        accepted.GetProperty("status").GetString().ShouldBe("Accepted");
+        accepted.GetProperty("responseName").GetString().ShouldBe($"{first} Rao");
+
+        // An answered offer's letter stays as it was.
+        (await admin.PostAsync($"{offers}/letter/generate", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        // Accepting online keeps a signed copy: the acceptance with the typed name, naming the letter and its fingerprint.
+        accepted.GetProperty("signedCopyFileName").GetString()!.ShouldEndWith(".html");
+        string signed = await admin.GetStringAsync($"{offers}/signed-copy", Ct);
+        signed.ShouldContain("Acceptance");
+        signed.ShouldContain($"{first} Rao");
+        signed.ShouldContain("Signed offer.pdf (SHA-256 ");
+        answered.GetProperty("hasSignedCopy").GetBoolean().ShouldBeTrue();
+        (await candidate.GetStringAsync($"/api/v1/public/offers/{token}/signed-copy", Ct)).ShouldBe(signed);
+
+        // At hire, the letter and the signed copy go into the new employee's documents.
+        string number = accepted.GetProperty("number").GetString()!;
+        Guid employeeId = (await OkAsync(await admin.PostAsJsonAsync($"{offers}/hire", new { AcknowledgeBgv = true }, Ct))).GetProperty("employeeId").GetGuid();
+        JsonElement documents = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/documents?ownerType=Employee&ownerId={employeeId}", Ct);
+        List<string> titles = [.. documents.GetProperty("items").EnumerateArray().Select(document => document.GetProperty("title").GetString()!)];
+        titles.ShouldContain($"Offer letter {number}");
+        titles.ShouldContain($"Signed offer {number}");
+    }
+
+    [Fact]
+    public async Task An_offer_letter_carries_a_salary_breakup_and_an_unanswered_offer_is_reminded_once_then_expires()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid department = await CoreHrApi.DepartmentAsync(admin);
+        Guid requisitionId = (await OkAsync(await admin.PostAsJsonAsync("/api/v1/recruitment/requisitions", Requisition(department), Ct))).GetProperty("id").GetGuid();
+        string name = CoreHrApi.Unique("Kabir");
+        string address = Email("kabir");
+        await OkAsync(await admin.PostAsJsonAsync("/api/v1/recruitment/candidates", new { Details = Candidate(name, address), Source = "Direct", RequisitionId = requisitionId }, Ct));
+        Guid applicationId = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/recruitment/applications?requisitionId={requisitionId}", Ct))!.ShouldHaveSingleItem().GetProperty("id").GetGuid();
+        Guid id = (await OkAsync(await admin.PostAsJsonAsync("/api/v1/recruitment/offers", new
+        {
+            ApplicationId = applicationId,
+            Terms = new { AnnualCtc = 1_200_000m, Currency = "INR", JoiningDate = Iso(Today.AddDays(30)), Designation = "Data Engineer", ExpiresOn = Iso(Today.AddDays(2)) },
+            Submit = true,
+        }, Ct))).GetProperty("id").GetGuid();
+        string offers = $"/api/v1/recruitment/offers/{id}";
+
+        // The generated letter ends with the CTC laid out on the standard salary structure.
+        await OkAsync(await admin.PostAsync($"{offers}/letter/generate", null, Ct));
+        string letter = await admin.GetStringAsync($"{offers}/letter", Ct);
+        letter.ShouldContain("Annexure A: Salary breakup");
+        letter.ShouldContain("Total cost to company");
+        letter.ShouldContain("₹12,00,000");
+
+        await OkAsync(await admin.PostAsJsonAsync($"{offers}/send", new { To = address }, Ct));
+        string token = (await LinkTokensAsync(address)).ShouldHaveSingleItem();
+
+        using HttpClient candidate = factory.CreateAnonymousClient();
+        JsonElement view = await candidate.GetFromJsonAsync<JsonElement>($"/api/v1/public/offers/{token}", Ct);
+        JsonElement[] breakup = [.. view.GetProperty("breakup").EnumerateArray()];
+        breakup.ShouldContain(line => line.GetProperty("kind").GetString() == "Earning");
+        breakup.ShouldNotContain(line => line.GetProperty("kind").GetString() == "Deduction");
+        view.GetProperty("monthlyGross").GetDecimal().ShouldBeGreaterThan(0m);
+        view.GetProperty("hasSignedCopy").GetBoolean().ShouldBeFalse();
+
+        // Two days out the candidate is reminded once, with the same link.
+        (int, int) first = default;
+        await factory.RunAsWorkerAsync(async services => first = await services.GetRequiredService<OfferLetterService>().SweepAsync(Ct));
+        await factory.RunAsWorkerAsync(async services => await services.GetRequiredService<OfferLetterService>().SweepAsync(Ct));
+        first.Item2.ShouldBeGreaterThanOrEqualTo(1);
+        (await LinkTokensAsync(address)).ShouldBe([token, token]);
+        (await admin.GetFromJsonAsync<JsonElement>(offers, Ct)).TryGetProperty("reminderSentDate", out _).ShouldBeTrue();
+
+        // Unanswered past its date, it expires: the link shows it, and nothing more can be answered.
+        await factory.RunAsWorkerAsync(async services =>
+            await services.GetRequiredService<AppDbContext>().Database.ExecuteSqlAsync($"UPDATE rec.Offer SET ExpiresOn = {Today.AddDays(-1)} WHERE Id = {id}", Ct));
+        (int Expired, int Reminded) swept = default;
+        await factory.RunAsWorkerAsync(async services => swept = await services.GetRequiredService<OfferLetterService>().SweepAsync(Ct));
+        swept.Expired.ShouldBeGreaterThanOrEqualTo(1);
+        (await admin.GetFromJsonAsync<JsonElement>(offers, Ct)).GetProperty("status").GetString().ShouldBe("Expired");
+        JsonElement expired = await candidate.GetFromJsonAsync<JsonElement>($"/api/v1/public/offers/{token}", Ct);
+        expired.GetProperty("status").GetString().ShouldBe("Expired");
+        expired.GetProperty("canRespond").GetBoolean().ShouldBeFalse();
+        (await candidate.PostAsJsonAsync($"/api/v1/public/offers/{token}/respond", new { Accepted = true, FullName = name }, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        (await admin.PostAsync($"{offers}/withdraw", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
+        // An expired offer is not live, so the application can have a new one.
+        (await admin.PostAsJsonAsync("/api/v1/recruitment/offers", new
+        {
+            ApplicationId = applicationId,
+            Terms = new { AnnualCtc = 1_250_000m, Currency = "INR", JoiningDate = Iso(Today.AddDays(40)), Designation = "Data Engineer" },
+            Submit = false,
+        }, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    /// <summary>The link tokens in every email to this address, oldest first.</summary>
+    private async Task<List<string>> LinkTokensAsync(string address)
+    {
+        List<string> bodies = [];
+        await factory.RunAsWorkerAsync(async provider =>
+            bodies = await provider.GetRequiredService<AppDbContext>().Set<EmailMessage>().AsNoTracking().Where(row => row.ToAddress == address).OrderBy(row => row.CreatedDate).Select(row => row.Body).ToListAsync(Ct));
+        return [.. bodies.Select(body => Regex.Match(body, @"https://localhost/offer/([A-Za-z0-9_-]{43})")).Where(link => link.Success).Select(link => link.Groups[1].Value)];
+    }
+
+    /// <summary>The token in the link of the latest offer email to this address.</summary>
+    private async Task<string> LinkTokenAsync(string address)
+    {
+        string body = string.Empty;
+        await factory.RunAsWorkerAsync(async provider =>
+            body = (await provider.GetRequiredService<AppDbContext>().Set<EmailMessage>().AsNoTracking().Where(row => row.ToAddress == address).ToListAsync(Ct)).ShouldHaveSingleItem().Body);
+        Match link = Regex.Match(body, @"https://localhost/offer/([A-Za-z0-9_-]{43})");
+        link.Success.ShouldBeTrue(body);
+        return link.Groups[1].Value;
     }
 
     /// <summary>Drafts an offer joining on <paramref name="joining"/>, approves it (no chain configured), sends it and records acceptance.</summary>

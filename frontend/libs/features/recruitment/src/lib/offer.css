@@ -1,0 +1,30 @@
+/* The offer's letter row: the letter itself, then the buttons that make or replace it. */
+.rec__letter {
+  align-items: center;
+  padding: var(--gggs-space-2);
+  border-radius: var(--gggs-radius-md);
+  background: var(--gggs-color-surface-sunken);
+}
+
+.rec__letter > .pi {
+  color: var(--gggs-color-text-muted);
+}
+
+/* The upload button is a label around a hidden file input, so the whole button opens the picker. */
+.rec__file {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rec__letter label.btn {
+  position: relative;
+  cursor: pointer;
+}
+
+.rec__letter label.btn.is-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}

@@ -81,7 +81,7 @@ public sealed record RequestItem(
     Guid? ReplacementForEmployeeId,
     string? ReplacementForName,
     string? Justification,
-    Guid RequesterEmployeeId,
+    Guid? RequesterEmployeeId,
     string? RequesterName,
     ManpowerRequestStatus Status,
     Guid? WorkflowInstanceId,
@@ -311,17 +311,22 @@ internal sealed class WorkforceService(
         ArgumentNullException.ThrowIfNull(query);
         IQueryable<ManpowerRequest> rows = dbContext.ManpowerRequests.AsNoTracking();
         Guid? me = currentUser.EmployeeId;
+        Guid userId = currentUser.UserId;
         IReadOnlyCollection<Guid>? scope = await HasAsync(Permissions.Workforce.RequestView, cancellationToken)
             ? await employees.InScopeIdsAsync(Permissions.Workforce.RequestView, cancellationToken)
             : [];
         if (scope is not null)
         {
-            rows = rows.Where(row => scope.Contains(row.RequesterEmployeeId) || row.RequesterEmployeeId == me);
+            // A request with no requester was raised by an administrator: only they, and whoever sees every request, see it.
+            rows = rows.Where(row => (row.RequesterEmployeeId != null && (scope.Contains(row.RequesterEmployeeId.Value) || row.RequesterEmployeeId == me))
+                || (row.RequesterEmployeeId == null && row.CreatedBy == userId));
         }
 
         if (query.Mine == true)
         {
-            rows = rows.Where(row => row.RequesterEmployeeId == me);
+            rows = me is null
+                ? rows.Where(row => row.RequesterEmployeeId == null && row.CreatedBy == userId)
+                : rows.Where(row => row.RequesterEmployeeId == me);
         }
 
         if (query.Status is { } status)
@@ -343,7 +348,14 @@ internal sealed class WorkforceService(
     public async Task<RequestItem> RaiseAsync(RequestBody body, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
-        Guid me = currentUser.EmployeeId ?? throw new DomainRuleException("WORKFORCE_NO_EMPLOYEE", "Your account is not linked to an employee record.");
+        // An administrator with no employee record (the Tenant Admin) may still raise one, as long as
+        // they manage every request; approval then has no requester's manager to start from.
+        Guid? me = currentUser.EmployeeId;
+        if (me is null && !await ReachesEveryoneAsync(Permissions.Workforce.RequestManage, cancellationToken))
+        {
+            throw new DomainRuleException("WORKFORCE_NO_EMPLOYEE", "Your account is not linked to an employee record.");
+        }
+
         await ValidateAsync(body.Details, cancellationToken);
         var request = ManpowerRequest.Raise(await NextNumberAsync(cancellationToken), me, body.Details);
         dbContext.ManpowerRequests.Add(request);
@@ -537,16 +549,28 @@ internal sealed class WorkforceService(
     {
         IQueryable<ManpowerRequest> rows = tracked ? dbContext.ManpowerRequests : dbContext.ManpowerRequests.AsNoTracking();
         ManpowerRequest request = await rows.FirstOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw new NotFoundException(nameof(ManpowerRequest), id);
-        return request.RequesterEmployeeId == currentUser.EmployeeId || await employees.IsInScopeAsync(request.RequesterEmployeeId, Permissions.Workforce.RequestView, cancellationToken)
+        return IsMine(request) || await ReachesAsync(request, Permissions.Workforce.RequestView, cancellationToken)
             ? request
             : throw new NotFoundException(nameof(ManpowerRequest), id);
     }
 
+    /// <summary>Raised by the caller: as their employee record, or by their account when it was raised without one.</summary>
+    private bool IsMine(ManpowerRequest request)
+        => request.RequesterEmployeeId is { } requester ? requester == currentUser.EmployeeId : request.CreatedBy == currentUser.UserId;
+
+    /// <summary>Whether the caller's grant reaches the requester; a request with no requester needs an organisation-wide grant.</summary>
+    private async Task<bool> ReachesAsync(ManpowerRequest request, string permission, CancellationToken cancellationToken)
+        => request.RequesterEmployeeId is { } requester
+            ? await employees.IsInScopeAsync(requester, permission, cancellationToken)
+            : await ReachesEveryoneAsync(permission, cancellationToken);
+
+    private async Task<bool> ReachesEveryoneAsync(string permission, CancellationToken cancellationToken)
+        => await HasAsync(permission, cancellationToken) && await employees.InScopeIdsAsync(permission, cancellationToken) is null;
+
     private async Task<ManpowerRequest> EditableRequestAsync(Guid id, CancellationToken cancellationToken, bool allowApproved = false)
     {
         ManpowerRequest request = await VisibleRequestAsync(id, tracked: true, cancellationToken);
-        bool mine = request.RequesterEmployeeId == currentUser.EmployeeId;
-        if (!mine && !await employees.IsInScopeAsync(request.RequesterEmployeeId, Permissions.Workforce.RequestManage, cancellationToken))
+        if (!IsMine(request) && !await ReachesAsync(request, Permissions.Workforce.RequestManage, cancellationToken))
         {
             throw new ForbiddenException("REQUEST_FORBIDDEN", "Only the requester or someone who manages requests can change this request.");
         }
@@ -580,7 +604,7 @@ internal sealed class WorkforceService(
     private async Task<List<RequestItem>> ItemsAsync(IReadOnlyList<ManpowerRequest> requests, bool withFit, CancellationToken cancellationToken)
     {
         Names names = await OrgNamesAsync(requests.Select(row => row.DepartmentId), requests.Select(row => row.LocationId), requests.Select(row => row.RoleId), cancellationToken);
-        Dictionary<Guid, string> people = await NamesAsync(requests.Select(row => (Guid?)row.RequesterEmployeeId).Concat(requests.Select(row => row.ReplacementForEmployeeId)), cancellationToken);
+        Dictionary<Guid, string> people = await NamesAsync(requests.Select(row => row.RequesterEmployeeId).Concat(requests.Select(row => row.ReplacementForEmployeeId)), cancellationToken);
         bool canManage = await HasAsync(Permissions.Workforce.RequestManage, cancellationToken);
         var items = new List<RequestItem>();
         foreach (ManpowerRequest row in requests)
@@ -591,8 +615,8 @@ internal sealed class WorkforceService(
                 names.Location(row.LocationId), row.Positions, row.Skills, row.MinExperienceYears, row.MaxExperienceYears, row.EmploymentTypeCode, row.WorkModeCode,
                 row.SalaryMin, row.SalaryMax, row.Budget, row.Priority, row.RequiredBy, row.Reason, row.ReplacementForEmployeeId,
                 row.ReplacementForEmployeeId is { } replaced ? people.GetValueOrDefault(replaced) : null, row.Justification, row.RequesterEmployeeId,
-                people.GetValueOrDefault(row.RequesterEmployeeId), row.Status, row.WorkflowInstanceId, row.CreatedDate, fit,
-                row.Status is ManpowerRequestStatus.Draft or ManpowerRequestStatus.Rejected && (row.RequesterEmployeeId == currentUser.EmployeeId || canManage)));
+                row.RequesterEmployeeId is { } requester ? people.GetValueOrDefault(requester) : "Tenant Admin", row.Status, row.WorkflowInstanceId, row.CreatedDate, fit,
+                row.Status is ManpowerRequestStatus.Draft or ManpowerRequestStatus.Rejected && (IsMine(row) || canManage)));
         }
 
         return items;

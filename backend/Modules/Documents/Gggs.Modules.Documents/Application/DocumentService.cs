@@ -276,6 +276,18 @@ internal sealed partial class DocumentService(
         return (await GenerateFromAsync(template, employeeId, null, null, values, cancellationToken)).Id;
     }
 
+    /// <summary>Another module's file kept in an employee's documents; adds the rows and leaves saving to the caller.</summary>
+    internal async Task<Guid> FileForEmployeeAsync(EmployeeFile file, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        DocumentType type = await dbContext.DocumentTypes.FirstOrDefaultAsync(row => row.Code == file.DocumentTypeCode && row.IsActive, cancellationToken)
+            ?? throw new DomainRuleException("DOCUMENT_TYPE_UNKNOWN", $"There is no active document type {file.DocumentTypeCode}.");
+        var document = Document.Create(DocumentOwnerType.Employee, file.EmployeeId, type, file.Title, null, null, file.Generated ? DocumentSource.Generated : DocumentSource.Uploaded);
+        dbContext.Documents.Add(document);
+        await StoreVersionAsync(document, file.FileName, file.ContentType, Path.GetExtension(file.FileName), file.Content, file.Note, cancellationToken, save: false);
+        return document.Id;
+    }
+
     private async Task<Document> GenerateFromAsync(DocumentTemplate template, Guid employeeId, string? title, Guid? signerEmployeeId, IReadOnlyDictionary<string, string> extra, CancellationToken cancellationToken)
     {
         DocumentType type = await ActiveTypeAsync(template.DocumentTypeId, cancellationToken);

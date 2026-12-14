@@ -383,7 +383,6 @@ export interface ProjectItem {
   readonly subTechStackCodes?: readonly string[];
   readonly offeringCodes?: readonly string[];
   readonly serviceTypeCode?: string;
-  readonly alignmentCodes?: readonly string[];
   readonly programManagerEmployeeId?: string;
   readonly programManagerName?: string;
   readonly onsiteManagerEmployeeId?: string;
@@ -444,7 +443,6 @@ export interface ProjectClassification {
   readonly subTechStackCodes: readonly string[];
   readonly offeringCodes: readonly string[];
   readonly serviceTypeCode: string | null;
-  readonly alignmentCodes: readonly string[];
   readonly programManagerEmployeeId: string | null;
   readonly onsiteManagerEmployeeId: string | null;
   readonly projectLeadEmployeeId: string | null;

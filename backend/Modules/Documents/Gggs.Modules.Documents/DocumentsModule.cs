@@ -22,6 +22,8 @@ public sealed class DocumentsModule : IModule
         services.AddScoped<DocumentCatalogSeeder>();
         services.AddScoped<IDocumentDirectory, DocumentDirectory>();
         services.AddScoped<ILetterGenerator, LetterGenerator>();
+        services.AddScoped<ILetterTemplates, LetterTemplates>();
+        services.AddScoped<IEmployeeDocumentFiling, EmployeeDocumentFiling>();
         services.AddScoped<ISignatureProvider, BuiltInSignatureProvider>();
     }
 

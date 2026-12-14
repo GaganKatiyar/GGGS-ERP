@@ -25,6 +25,33 @@ public interface ILetterGenerator
     Task<Guid> GenerateAsync(Guid employeeId, string templateCode, IReadOnlyDictionary<string, string> values, CancellationToken cancellationToken = default);
 }
 
+/// <summary>A letter template filled in, as a page ready to store or show.</summary>
+public sealed record RenderedLetter(string TemplateName, string Html);
+
+/// <summary>
+/// Letter templates filled in for a record Documents does not hold - a candidate's offer letter. The
+/// calling module keeps the result; the template stays editable under Documents › Letter templates.
+/// </summary>
+public interface ILetterTemplates
+{
+    /// <summary>The active template with this code filled in with the values (each HTML-encoded); null when there is none.</summary>
+    Task<RenderedLetter?> RenderAsync(string templateCode, IReadOnlyDictionary<string, string> values, CancellationToken cancellationToken = default);
+}
+
+/// <summary>A file another module made or received, to keep in an employee's documents.</summary>
+public sealed record EmployeeFile(Guid EmployeeId, string DocumentTypeCode, string Title, string FileName, string ContentType, Stream Content, bool Generated, string? Note = null);
+
+/// <summary>
+/// Files documents in an employee's record for another module - the offer letter at hire. The calling
+/// module has already decided the employee should have it. Stores the file and adds the rows only: the
+/// caller saves, so the document lands with the rest of its change.
+/// </summary>
+public interface IEmployeeDocumentFiling
+{
+    /// <summary>Files the document under the active document type with this code. Returns the new document's id.</summary>
+    Task<Guid> FileAsync(EmployeeFile file, CancellationToken cancellationToken = default);
+}
+
 public interface IDocumentOwnerAccess
 {
     /// <summary>The kind of owner this answers for: <c>Project</c> or <c>Client</c>.</summary>

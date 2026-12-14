@@ -90,7 +90,6 @@ export function bookingForm() {
     poDate: new FormControl('', { nonNullable: true }),
     departmentId: new FormControl<string | null>(null),
     model: new FormControl<EngagementModel>('FixedPrice', { nonNullable: true }),
-    deliveryLocationCode: new FormControl<string | null>('OFFSHORE'),
     offeringCodes: new FormControl<string[]>([], { nonNullable: true }),
     currency: new FormControl<string | null>('USD'),
     paymentTermDays: new FormControl<number | null>(30),
@@ -170,7 +169,6 @@ export function toInput(value: BookingFormValue): BookingInput {
     poDate: blank(value.poDate),
     departmentId: value.departmentId,
     model: value.model,
-    deliveryLocationCode: value.deliveryLocationCode,
     offeringCodes: value.offeringCodes,
     currency: value.currency ?? 'USD',
     paymentTermDays: num(value.paymentTermDays) ?? 30,
@@ -268,7 +266,6 @@ export function patchForm(form: BookingForm, booking: BookingDetail): void {
       poDate: booking.poDate ?? '',
       departmentId: booking.departmentId,
       model: booking.model,
-      deliveryLocationCode: booking.deliveryLocationCode,
       offeringCodes: [...booking.offeringCodes],
       currency: booking.currency,
       paymentTermDays: booking.paymentTermDays,
@@ -362,7 +359,6 @@ export function bookingProblems(value: BookingFormValue, context: FormContext): 
   }
 
   need('project.po', !!value.poNumber.trim(), 'Fill in the PO number');
-  need('project.location', !!value.deliveryLocationCode, 'Choose the delivery location');
   need('project.offering', value.offeringCodes.length > 0, 'Pick at least one offering');
 
   if (bookedValueOf(value) <= 0) {
@@ -417,7 +413,7 @@ export function sectionsDone(value: BookingFormValue, problems: readonly string[
     booking: !!value.bookingDate && !!value.typeCode,
     team: !has('Choose the partner', 'Choose the supporting'),
     customer: !has('Choose the customer', 'Give the customer', "Choose the customer's", "Fill in the customer's", 'Choose the lead', 'Add a delivery contact', 'Give every contact', 'Check the contact'),
-    project: !has('Choose the project', 'Give the project', 'Set the project', 'The end date', 'Choose the department', 'Fill in the PO', 'Choose the delivery location', 'Pick at least one offering'),
+    project: !has('Choose the project', 'Give the project', 'Set the project', 'The end date', 'Choose the department', 'Fill in the PO', 'Pick at least one offering'),
     billing: !has('Enter the booked value', 'Add a rate card', 'Add the billing', 'Generate the billing', 'Describe every', 'Give a date', 'Make the milestone', 'Enter the budgeted'),
     documents: !has('Attach the'),
     notes: !has('Add the notes'),

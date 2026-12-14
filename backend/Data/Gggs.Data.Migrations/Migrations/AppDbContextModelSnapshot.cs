@@ -13275,10 +13275,6 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateOnly?>("ActualEndDate")
                         .HasColumnType("date");
 
-                    b.Property<string>("AlignmentCodes")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
                     b.Property<DateOnly?>("BaselineEndDate")
                         .HasColumnType("date");
 
@@ -17072,8 +17068,33 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateOnly>("JoiningDate")
                         .HasColumnType("date");
 
+                    b.Property<DateTime?>("LetterDate")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("LetterFileName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<byte?>("LetterSource")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("LetterStorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<Guid?>("LevelId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LinkExpiresDate")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("LinkTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("LinkTokenSealed")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<Guid?>("ModifiedBy")
                         .HasColumnType("uniqueidentifier");
@@ -17090,11 +17111,22 @@ namespace Gggs.Data.Migrations.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<DateTime?>("ReminderSentDate")
+                        .HasColumnType("datetime2(3)");
+
                     b.Property<Guid>("RequisitionId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("RespondedDate")
                         .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("ResponseIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ResponseName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -17104,8 +17136,26 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<DateTime?>("SentDate")
                         .HasColumnType("datetime2(3)");
 
+                    b.Property<string>("SentToEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("SignedCopyDate")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("SignedCopyFileName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SignedCopyStorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("ViewedDate")
+                        .HasColumnType("datetime2(3)");
 
                     b.Property<Guid?>("WorkflowInstanceId")
                         .HasColumnType("uniqueidentifier");
@@ -17115,10 +17165,18 @@ namespace Gggs.Data.Migrations.Migrations
                     b.HasIndex("ApplicationId")
                         .HasDatabaseName("IX_Offer_Application");
 
+                    b.HasIndex("LinkTokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Offer_LinkToken")
+                        .HasFilter("[LinkTokenHash] IS NOT NULL");
+
                     b.HasIndex("Number")
                         .IsUnique()
                         .HasDatabaseName("UX_Offer_Number")
                         .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("Status", "ExpiresOn")
+                        .HasDatabaseName("IX_Offer_Status_Expires");
 
                     b.ToTable("Offer", "rec");
                 });
@@ -18692,10 +18750,6 @@ namespace Gggs.Data.Migrations.Migrations
 
                     b.Property<DateTime?>("DeletedDate")
                         .HasColumnType("datetime2(3)");
-
-                    b.Property<string>("DeliveryLocationCode")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
 
                     b.Property<Guid?>("DepartmentId")
                         .HasColumnType("uniqueidentifier");
@@ -21394,7 +21448,7 @@ namespace Gggs.Data.Migrations.Migrations
                     b.Property<Guid?>("ReplacementForEmployeeId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("RequesterEmployeeId")
+                    b.Property<Guid?>("RequesterEmployeeId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateOnly?>("RequiredBy")

@@ -30,7 +30,6 @@ internal sealed class ProjectModel : IModuleModel
             entity.Property(project => project.SubTechStackCodes).HasMaxLength(2000);
             entity.Property(project => project.OfferingCodes).HasMaxLength(2000);
             entity.Property(project => project.ServiceTypeCode).HasMaxLength(64);
-            entity.Property(project => project.AlignmentCodes).HasMaxLength(2000);
             entity.Property(project => project.Budget).HasPrecision(18, 2);
             entity.Property(project => project.RevenueTarget).HasPrecision(18, 2);
             entity.Property(project => project.CostBudget).HasPrecision(18, 2);

@@ -359,9 +359,6 @@ const SECTIONS: readonly { id: SectionId; label: string; optional?: boolean }[] 
                   <label><input type="radio" formControlName="model" value="TimeAndMaterial" /><span>Time &amp; material</span></label>
                 </div>
               </div>
-              @if (shown('project.location')) {
-                <div class="s-f"><span>Delivery location @if (required('project.location')) {<b class="s-req">*</b>}</span><gggs-lookup-select placeholder="Select" [list]="lists.deliveryLocation" formControlName="deliveryLocationCode" ariaLabel="Delivery location" /></div>
-              }
               @if (shown('project.offering')) {
                 <div class="s-f s-span2"><span>Offering @if (required('project.offering')) {<b class="s-req">*</b>}</span><gggs-lookup-multi-select [list]="lists.projectOffering" formControlName="offeringCodes" placeholder="Select" ariaLabel="Offering" /></div>
               }
@@ -933,7 +930,6 @@ export class BookingPage {
         projectMode: source.projectId ? 'existing' : 'new',
         existingProjectId: source.projectId ?? '',
         departmentId: source.departmentId,
-        deliveryLocationCode: source.deliveryLocationCode,
         offeringCodes: [...source.offeringCodes],
         currency: source.currency,
         paymentTermDays: source.paymentTermDays,
