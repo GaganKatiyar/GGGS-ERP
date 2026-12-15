@@ -299,7 +299,8 @@ export interface TabItem {
 
 /**
  * A row of tabs. The content is the page's: it switches on the selected key. Keyboard support
- * follows the ARIA tabs pattern (arrow keys move between enabled tabs).
+ * follows the ARIA tabs pattern (arrow keys move between enabled tabs). Anything marked `tabsEnd`
+ * (the page's own buttons) sits at the right-hand end of the tab row.
  */
 @Component({
   selector: 'gggs-tabs',
@@ -307,6 +308,7 @@ export interface TabItem {
   // A block that never outgrows its container: extra tabs scroll inside the bar.
   host: { style: 'display: block; min-width: 0; max-width: 100%' },
   template: `
+    <div class="tabs-row">
     <div class="tabs-wrap">
       @if (canLeft()) {
         <button type="button" class="tabs__more tabs__more--left" tabindex="-1" aria-label="Show earlier tabs" (click)="page(-1)">
@@ -340,10 +342,38 @@ export interface TabItem {
         </button>
       }
     </div>
+    <div class="tabs__end"><ng-content select="[tabsEnd]" /></div>
+    </div>
   `,
   styles: `
+    .tabs-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
     .tabs-wrap {
       position: relative;
+      flex: 1 1 16rem;
+      min-width: 0;
+    }
+
+    /* The page's buttons, on the tab row's own bottom line so the line runs under them too. */
+    .tabs__end {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      align-self: stretch;
+      justify-content: flex-end;
+      gap: var(--gggs-space-2);
+      margin-block-end: var(--gggs-space-4);
+      padding-inline-start: var(--gggs-space-3);
+      padding-block-end: var(--gggs-space-1);
+      border-block-end: 1px solid var(--gggs-color-border);
+    }
+
+    .tabs__end:empty {
+      display: none;
     }
 
     /* Shown only while tabs are hidden on that side: a mouse has no other way to reach them. */

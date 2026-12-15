@@ -17,14 +17,7 @@ const today = () => localIsoDate();
   imports: [HasPermissionDirective, PageHeader, DataTable, DataTableCell, StatusBadge, EmptyState, FormDialog, PolicyFields],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Policies" subtitle="Write, version and publish company policies; see who has read them.">
-      <div class="toolbar">
-        <label class="policies__retired"><input type="checkbox" [checked]="includeRetired()" (change)="toggleRetired()" /> Show retired</label>
-        <button type="button" class="btn btn--primary" *gggsHasPermission="'policy.policy.manage'" (click)="openCreate()">
-          <i class="pi pi-plus" aria-hidden="true"></i> New policy
-        </button>
-      </div>
-    </gggs-page-header>
+    <gggs-page-header title="Policies" subtitle="Write, version and publish company policies; see who has read them." />
 
     @if (error()) {
       <gggs-empty-state icon="pi pi-exclamation-circle" title="Policies could not be loaded" [description]="error()!" />
@@ -38,6 +31,10 @@ const today = () => localIsoDate();
         emptyDescription="Create your first policy to publish it to employees."
         (rowClick)="open($event)"
       >
+        <label tableToolbar class="policies__retired"><input type="checkbox" [checked]="includeRetired()" (change)="toggleRetired()" /> Show retired</label>
+        <button tableAction type="button" class="btn btn--sm btn--primary" *gggsHasPermission="'policy.policy.manage'" (click)="openCreate()">
+          <i class="pi pi-plus" aria-hidden="true"></i> New policy
+        </button>
         <ng-template gggsCell="title" let-row>
           <strong>{{ row.title }}</strong>
           @if (!row.isActive) {

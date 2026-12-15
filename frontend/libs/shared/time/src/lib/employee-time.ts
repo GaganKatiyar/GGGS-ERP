@@ -102,9 +102,9 @@ export class EmployeeAttendance {
       <div class="e-leave__balances">
         @for (balance of balances(); track balance.leaveTypeId) {
           <div class="panel e-leave__balance" [style.border-inline-start-color]="balance.color">
-            <span class="muted">{{ balance.name }}</span>
-            <strong class="e-leave__value">{{ balance.available | number: '1.0-1' }}</strong>
-            <span class="muted">available · {{ balance.takenThisYear | number: '1.0-1' }} taken this year</span>
+            <span class="e-leave__name">{{ balance.name }}</span>
+            <span><strong class="e-leave__value">{{ balance.available | number: '1.0-1' }}</strong> <span class="muted">available</span></span>
+            <span class="muted e-leave__taken">{{ balance.takenThisYear | number: '1.0-1' }} taken this year</span>
           </div>
         }
       </div>
@@ -131,18 +131,33 @@ export class EmployeeAttendance {
 
     .e-leave__balances {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-      gap: var(--gggs-space-3);
+      grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+      gap: var(--gggs-space-2);
     }
 
-    .e-leave__balance {
+    /* Compact: name, then the balance beside "available", then what was taken. */
+    .panel.e-leave__balance {
       display: flex;
       flex-direction: column;
-      border-inline-start: 4px solid;
+      gap: 0.1rem;
+      padding: var(--gggs-space-2) var(--gggs-space-3);
+      border-inline-start: 3px solid;
+    }
+
+    .e-leave__name {
+      overflow: hidden;
+      color: var(--gggs-color-text-muted);
+      font-size: var(--gggs-font-size-sm);
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .e-leave__value {
-      font-size: var(--gggs-font-size-xl);
+      font-size: var(--gggs-font-size-lg);
+    }
+
+    .e-leave__taken {
+      font-size: var(--gggs-font-size-xs);
     }
 
     .e-leave__heading {

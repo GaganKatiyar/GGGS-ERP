@@ -97,13 +97,15 @@ export class LearningDashboardPage {
   imports: [FormsModule, PageHeader, StatusBadge, EmptyState, FormDialog, EmployeeSelect, Tabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Courses" subtitle="The catalogue and learning paths. Mandatory courses for joiners are assigned automatically on hire.">
+    <gggs-page-header title="Courses" subtitle="The catalogue and learning paths. Mandatory courses for joiners are assigned automatically on hire." />
+    <gggs-tabs [tabs]="tabs" [(selected)]="tab">
       @if (canManage) {
-        <button type="button" class="btn" (click)="editPath(null)">New path</button>
-        <button type="button" class="btn btn--primary" (click)="edit(null)"><i class="pi pi-plus" aria-hidden="true"></i> New course</button>
+        <span tabsEnd class="toolbar">
+          <button type="button" class="btn btn--sm" (click)="editPath(null)">New path</button>
+          <button type="button" class="btn btn--sm btn--primary" (click)="edit(null)"><i class="pi pi-plus" aria-hidden="true"></i> New course</button>
+        </span>
       }
-    </gggs-page-header>
-    <gggs-tabs [tabs]="tabs" [(selected)]="tab" />
+    </gggs-tabs>
     <section class="panel stack">
       @if (tab() === 'courses') {
         @for (course of courses(); track course.id) {

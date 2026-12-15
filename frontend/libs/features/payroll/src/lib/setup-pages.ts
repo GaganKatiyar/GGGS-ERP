@@ -44,15 +44,15 @@ const blankComponent = (): ComponentInput => ({
   imports: [MoneyPipe, PageHeader, Tabs, StatusBadge, EmptyState, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Salary structures" subtitle="Components and the structures that lay a CTC out.">
+    <gggs-page-header title="Salary structures" subtitle="Components and the structures that lay a CTC out." />
+    <gggs-tabs [tabs]="tabs" [(selected)]="tab">
       @if (tab() === 'structures' && canStructure) {
-        <button type="button" class="btn btn--primary" (click)="editStructure(null)"><i class="pi pi-plus" aria-hidden="true"></i> New structure</button>
+        <button tabsEnd type="button" class="btn btn--sm btn--primary" (click)="editStructure(null)"><i class="pi pi-plus" aria-hidden="true"></i> New structure</button>
       }
       @if (tab() === 'components' && canComponent) {
-        <button type="button" class="btn btn--primary" (click)="editComponent(null)"><i class="pi pi-plus" aria-hidden="true"></i> New component</button>
+        <button tabsEnd type="button" class="btn btn--sm btn--primary" (click)="editComponent(null)"><i class="pi pi-plus" aria-hidden="true"></i> New component</button>
       }
-    </gggs-page-header>
-    <gggs-tabs [tabs]="tabs" [(selected)]="tab" />
+    </gggs-tabs>
 
     @if (tab() === 'structures') {
       <div class="pay__two">

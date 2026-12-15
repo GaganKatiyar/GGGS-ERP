@@ -21,6 +21,7 @@ import { FamilyTab } from './tabs/family-tab';
 import { HistoryTab } from './tabs/history-tab';
 import { PersonalTab } from './tabs/personal-tab';
 import { StatutoryTab } from './tabs/statutory-tab';
+import { PROFILE_PARTS, foldProfile, tabFor } from './profile-sections';
 
 /**
  * Employee 360: one person, every module's view of them. Core HR sections are live; sections owned
@@ -104,43 +105,53 @@ import { StatutoryTab } from './tabs/statutory-tab';
           @case ('employment') {
             <gggs-employment-tab [profile]="p" (changed)="reload()" />
           }
-          @case ('organization') {
-            <section class="panel">
-              <dl class="definition-list">
-                <dt>Company</dt><dd>{{ p.assignment.company?.name ?? '—' }}</dd>
-                <dt>Business unit</dt><dd>{{ p.assignment.businessUnit?.name ?? '—' }}</dd>
-                <dt>Department</dt><dd>{{ (p.assignment.parentDepartment ?? p.assignment.department)?.name ?? '—' }}</dd>
-                <dt>Function</dt><dd>{{ p.assignment.parentDepartment ? p.assignment.department?.name : '—' }}</dd>
-                <dt>Role</dt><dd>{{ p.assignment.role?.name ?? '—' }}</dd>
-                <dt>Designation</dt><dd>{{ p.assignment.designation ?? '—' }}</dd>
-                <dt>Level</dt><dd>{{ p.assignment.level?.name ?? '—' }}</dd>
-                <dt>Cost center</dt><dd>{{ p.assignment.costCenter?.name ?? '—' }}</dd>
-                <dt>Manager</dt>
-                <dd>
-                  @if (p.assignment.manager; as manager) {
-                    <a [routerLink]="['/employees', manager.id]">{{ manager.name }}</a>
-                  } @else {
-                    —
-                  }
-                </dd>
-                <dt>HR business partner</dt><dd>{{ p.assignment.hrbp?.name ?? '—' }}</dd>
-              </dl>
-            </section>
-          }
-          @case ('personal') {
-            <gggs-personal-tab [profile]="p" (changed)="reload()" />
-          }
-          @case ('family') {
-            <gggs-family-tab [employeeId]="p.id" />
-          }
-          @case ('education') {
-            <section class="panel"><gggs-education-tab [employeeId]="p.id" [editable]="canEditProfile" /></section>
-          }
-          @case ('experience') {
-            <section class="panel"><gggs-experience-tab [employeeId]="p.id" [editable]="canEditProfile" /></section>
-          }
-          @case ('statutory') {
-            <gggs-statutory-tab [profile]="p" (changed)="reload()" />
+          @case ('profile') {
+            <div class="e360__profile">
+              <nav class="e360__jump" aria-label="Profile sections">
+                <span class="e360__jump-title">On this tab</span>
+                @for (part of profileParts; track part.id) {
+                  <button type="button" class="e360__jump-link" [class.e360__jump-link--current]="part.id === profilePart()" (click)="jump(part.id)">{{ part.label }}</button>
+                }
+              </nav>
+
+              <div class="e360__parts">
+                <section id="e360-organization" class="panel stack">
+                  <h2 class="e360__part-title">Organization</h2>
+                  <dl class="definition-list">
+                    <dt>Company</dt><dd>{{ p.assignment.company?.name ?? '—' }}</dd>
+                    <dt>Business unit</dt><dd>{{ p.assignment.businessUnit?.name ?? '—' }}</dd>
+                    <dt>Department</dt><dd>{{ (p.assignment.parentDepartment ?? p.assignment.department)?.name ?? '—' }}</dd>
+                    <dt>Function</dt><dd>{{ p.assignment.parentDepartment ? p.assignment.department?.name : '—' }}</dd>
+                    <dt>Role</dt><dd>{{ p.assignment.role?.name ?? '—' }}</dd>
+                    <dt>Designation</dt><dd>{{ p.assignment.designation ?? '—' }}</dd>
+                    <dt>Level</dt><dd>{{ p.assignment.level?.name ?? '—' }}</dd>
+                    <dt>Cost center</dt><dd>{{ p.assignment.costCenter?.name ?? '—' }}</dd>
+                    <dt>Manager</dt>
+                    <dd>
+                      @if (p.assignment.manager; as manager) {
+                        <a [routerLink]="['/employees', manager.id]">{{ manager.name }}</a>
+                      } @else {
+                        —
+                      }
+                    </dd>
+                    <dt>HR business partner</dt><dd>{{ p.assignment.hrbp?.name ?? '—' }}</dd>
+                  </dl>
+                </section>
+                <div id="e360-personal"><gggs-personal-tab [profile]="p" (changed)="reload()" /></div>
+                <div id="e360-family"><gggs-family-tab [employeeId]="p.id" /></div>
+                <div class="grid-2">
+                  <section id="e360-education" class="panel stack">
+                    <h2 class="e360__part-title">Education</h2>
+                    <gggs-education-tab [employeeId]="p.id" [editable]="canEditProfile" />
+                  </section>
+                  <section id="e360-experience" class="panel stack">
+                    <h2 class="e360__part-title">Experience</h2>
+                    <gggs-experience-tab [employeeId]="p.id" [editable]="canEditProfile" />
+                  </section>
+                </div>
+                <div id="e360-statutory"><gggs-statutory-tab [profile]="p" (changed)="reload()" /></div>
+              </div>
+            </div>
           }
           @case ('history') {
             <gggs-history-tab [employeeId]="p.id" />
@@ -278,6 +289,94 @@ import { StatutoryTab } from './tabs/statutory-tab';
     .e360__body {
       margin-block-start: var(--gggs-space-4);
     }
+
+    /* Profile: a short jump list beside the stacked sections; above them, in a row, on a phone. */
+    .e360__profile {
+      display: grid;
+      grid-template-columns: 12rem minmax(0, 1fr);
+      gap: var(--gggs-space-4);
+      align-items: start;
+    }
+
+    .e360__jump {
+      position: sticky;
+      top: var(--gggs-space-4);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: var(--gggs-space-2);
+      border: 1px solid var(--gggs-color-border);
+      border-radius: var(--gggs-radius-md);
+      background: var(--gggs-color-surface-raised);
+    }
+
+    .e360__jump-title {
+      padding: var(--gggs-space-1) var(--gggs-space-2);
+      color: var(--gggs-color-text-muted);
+      font-size: var(--gggs-font-size-xs);
+      font-weight: var(--gggs-font-weight-semibold);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .e360__jump-link {
+      padding: var(--gggs-space-2);
+      border: 0;
+      border-radius: var(--gggs-radius-sm);
+      background: none;
+      color: var(--gggs-color-text-muted);
+      font: inherit;
+      font-size: var(--gggs-font-size-sm);
+      text-align: start;
+      cursor: pointer;
+    }
+
+    .e360__jump-link:hover {
+      background: var(--gggs-color-surface-selected);
+      color: var(--gggs-color-text);
+    }
+
+    .e360__jump-link--current {
+      background: var(--gggs-color-surface-selected);
+      color: var(--gggs-color-primary);
+      font-weight: var(--gggs-font-weight-semibold);
+    }
+
+    .e360__parts {
+      display: flex;
+      flex-direction: column;
+      gap: var(--gggs-space-4);
+      min-width: 0;
+    }
+
+    .e360__parts [id] {
+      scroll-margin-top: var(--gggs-space-4);
+    }
+
+    .e360__part-title {
+      margin: 0;
+      font-size: var(--gggs-font-size-md);
+    }
+
+    @media (max-width: 760px) {
+      .e360__profile {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .e360__jump {
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+      }
+
+      .e360__jump-title {
+        display: none;
+      }
+
+      .e360__jump-link {
+        white-space: nowrap;
+      }
+    }
   `,
 })
 export class Employee360Page {
@@ -298,9 +397,13 @@ export class Employee360Page {
   protected readonly error = signal<string | null>(null);
   protected readonly selected = signal('overview');
 
+  /** The Profile tab's sections, in page order, for its jump list. */
+  protected readonly profileParts = PROFILE_PARTS;
+  protected readonly profilePart = signal<string>(PROFILE_PARTS[0].id);
+
   /** Sections the caller may open; history hides without its permission rather than failing. */
   private readonly sections = computed<readonly Employee360Section[]>(() =>
-    [...(this.data()?.sections ?? []), ...(this.data() && this.permissions.has('datahub.integration.view') ? [{ key: 'accounts', title: 'Accounts', available: true } as Employee360Section] : [])].filter(
+    [...foldProfile(this.data()?.sections ?? []), ...(this.data() && this.permissions.has('datahub.integration.view') ? [{ key: 'accounts', title: 'Accounts', available: true } as Employee360Section] : [])].filter(
       (section) =>
         (section.key !== 'history' || this.permissions.has('employee.history.view')) &&
         (section.key !== 'documents' || this.permissions.has('document.file.view')) &&
@@ -342,9 +445,14 @@ export class Employee360Page {
     effect(() => {
       const id = this.id();
       this.data.set(null);
-      this.selected.set(this.tab() ?? 'overview');
+      this.selected.set(tabFor(this.tab()));
       void this.load(id);
     });
+  }
+
+  protected jump(part: string): void {
+    this.profilePart.set(part);
+    document.getElementById(`e360-${part}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected reload(): void {

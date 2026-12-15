@@ -372,12 +372,8 @@ public sealed class EmployeeQueries(
         [
             Section("overview", "Overview", true, null, null),
             Section("employment", "Employment", true, null, null),
-            Section("organization", "Organization", true, null, null),
-            Section("personal", "Personal", true, null, null),
-            Section("family", "Family & emergency", true, null, null),
-            Section("education", "Education", true, null, null),
-            Section("experience", "Experience", true, null, null),
-            Section("statutory", "Statutory & bank", true, null, null),
+            // Organization, personal and contact, family, education, experience, statutory and bank.
+            Section("profile", "Profile", true, null, null),
             Section("history", "History", true, null, null),
             Section("onboarding", "Onboarding", true, Features.Onboarding, null),
             Section("attendance", "Attendance", true, Features.Time, null),

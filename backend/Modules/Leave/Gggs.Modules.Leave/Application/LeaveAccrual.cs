@@ -252,6 +252,22 @@ public sealed class LeaveAccrualService(
     private static string Period(int year, int month) => $"{year:D4}-{month:D2}";
 }
 
+/// <summary>
+/// Credits a new joiner's leave for this month as soon as they are hired, instead of at the next daily
+/// run, so the balance is there the day the profile is created. Only this month, as the daily run would:
+/// months before it are left to opening balances, which is how existing staff come in on an import.
+/// A joiner who starts in a later month gets nothing yet; the daily run credits them when it comes.
+/// </summary>
+internal sealed class CreditLeaveOnHire(LeaveAccrualService accrual, IOrganisationClock clock) : IIntegrationEventConsumer<EmployeeHiredIntegrationEvent>
+{
+    public async Task HandleAsync(EmployeeHiredIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(integrationEvent);
+        DateOnly today = await clock.TodayAsync(cancellationToken);
+        await accrual.RunAsync(today.Year, today.Month, cancellationToken, integrationEvent.EmployeeId);
+    }
+}
+
 internal sealed class LeaveAccrualJob(LeaveAccrualService accrual, LeaveCatalogSeeder seeder, IOrganisationClock clock)
 {
     public const string RecurringJobName = "leave-accrual";

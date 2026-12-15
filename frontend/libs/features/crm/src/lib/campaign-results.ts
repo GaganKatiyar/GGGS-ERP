@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, comp
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PermissionStore } from '@gggs/core/permissions';
-import { FormDialog } from '@gggs/shared/ui';
+import { FormDialog, SHORT_DATE_TIME, dateTime } from '@gggs/shared/ui';
 import type { CampaignDetail } from './crm-models';
 import { CrmChip, errorText, money } from './crm-shared';
 import { EmailPreview } from './email-editor';
@@ -265,7 +265,7 @@ export class CampaignResults {
   }
 
   protected time(local: string | null | undefined): string {
-    return local ? new Date(local).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—';
+    return local ? dateTime(new Date(local), SHORT_DATE_TIME) : '—';
   }
 
   private load(id: string, show: string, search: string, page: number): void {

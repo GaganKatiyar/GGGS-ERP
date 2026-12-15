@@ -1,6 +1,7 @@
 using Gggs.BuildingBlocks.Messaging;
 using Gggs.BuildingBlocks.Web.Modules;
 using Gggs.Modules.Ai.Contracts;
+using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Insight.Contracts;
 using Gggs.Modules.Leave.Application;
 using Gggs.Modules.Leave.Contracts;
@@ -39,6 +40,7 @@ public sealed class LeaveModule : IModule
         services.AddScoped<LeavePlanUpgradeJob>();
         services.AddHostedService<LeaveJobRegistration>();
         services.AddScoped<IInstallationSeeder, SeedLeaveCatalogOnInstallation>();
+        services.AddGggsEventConsumer<EmployeeHiredIntegrationEvent, CreditLeaveOnHire>();
         services.AddGggsEventConsumer<WorkflowApprovedIntegrationEvent, ApproveLeaveOnApproval>();
         services.AddGggsEventConsumer<WorkflowRejectedIntegrationEvent, RejectLeaveOnRejection>();
     }

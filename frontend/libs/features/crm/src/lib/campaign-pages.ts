@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, effect
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PermissionStore } from '@gggs/core/permissions';
-import { FormDialog, Skeleton } from '@gggs/shared/ui';
+import { FormDialog, SHORT_DATE_TIME, Skeleton, dateTime } from '@gggs/shared/ui';
 import { CampaignResults } from './campaign-results';
 import { CampaignWizard } from './campaign-wizard';
 import { CrmApi } from './crm-api';
@@ -208,7 +208,8 @@ export class CrmCampaignsPage {
   }
 
   private time(local: string): string {
-    return new Date(local).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    // A local time without a zone: as a Date it stays the viewer's own wall-clock time.
+    return dateTime(new Date(local), SHORT_DATE_TIME);
   }
 }
 

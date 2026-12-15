@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, model, o
 
 /**
  * The bar above every list: a debounced search box, room for filters, and a clear button that
- * appears once something is filtered. Filters are projected so each page keeps its own.
+ * appears once something is filtered. Filters are projected so each page keeps its own; anything marked
+ * `filterBarEnd` (a page's own buttons, such as Hire) sits at the right-hand end of the row.
  */
 @Component({
   selector: 'gggs-filter-bar',
@@ -23,11 +24,23 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, model, o
       @if (active()) {
         <button type="button" class="btn btn--link btn--sm" (click)="clear()">Clear filters</button>
       }
+      <div class="filter-bar__end"><ng-content select="[filterBarEnd]" /></div>
     </div>
   `,
   styles: `
     .filter-bar {
       margin-block-end: var(--gggs-space-4);
+    }
+
+    .filter-bar__end {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gggs-space-2);
+      margin-inline-start: auto;
+    }
+
+    .filter-bar__end:empty {
+      display: none;
     }
 
     .filter-bar__search {

@@ -397,11 +397,11 @@ export class TripPage {
   imports: [DatePipe, DecimalPipe, PageHeader, StatusBadge, EmptyState, FormDialog, Tabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="My expenses" subtitle="Claim what you spent, and request travel with an advance.">
-      <button type="button" class="btn" (click)="openTrip()">Request travel</button>
-      <button type="button" class="btn btn--primary" (click)="openClaim()"><i class="pi pi-plus" aria-hidden="true"></i> New claim</button>
-    </gggs-page-header>
-    <gggs-tabs [tabs]="tabs" [(selected)]="tab" />
+    <gggs-page-header title="My expenses" subtitle="Claim what you spent, and request travel with an advance." />
+    <gggs-tabs [tabs]="tabs" [(selected)]="tab">
+      <button tabsEnd type="button" class="btn btn--sm" (click)="openTrip()">Request travel</button>
+      <button tabsEnd type="button" class="btn btn--sm btn--primary" (click)="openClaim()"><i class="pi pi-plus" aria-hidden="true"></i> New claim</button>
+    </gggs-tabs>
     @if (tab() === 'claims') {
       <section class="panel stack">
         @for (claim of claims(); track claim.id) {

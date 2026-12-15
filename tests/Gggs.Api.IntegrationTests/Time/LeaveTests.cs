@@ -111,10 +111,14 @@ public sealed class LeaveTests(PeopleOsApiFactory factory)
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
         Guid casual = await LeaveTypeAsync(admin, "CL");
+
+        // A joiner's leave for this month is credited at hire; the days below are on top of it.
+        await factory.DeliverEventsAsync();
+        using HttpClient employee = await EmployeeAsync(factory, org.Requester);
+        decimal onHire = (await BalanceAsync(employee, "CL")).GetProperty("balance").GetDecimal();
         await GrantAsync(admin, org.Requester, casual, 4);
         await using ActiveDefinition definition = await DefinitionAsync(admin, [Stage("Manager", [Rule("ReportingManager")])], subject: "leave.request");
 
-        using HttpClient employee = await EmployeeAsync(factory, org.Requester);
         using HttpClient manager = await EmployeeAsync(factory, org.Manager);
         DateOnly tuesday = Next(DayOfWeek.Tuesday, daysAhead: 14);
 
@@ -123,22 +127,22 @@ public sealed class LeaveTests(PeopleOsApiFactory factory)
         Guid requestId = request.GetProperty("id").GetGuid();
 
         JsonElement held = await BalanceAsync(employee, "CL");
-        held.GetProperty("balance").GetDecimal().ShouldBe(4m);
+        held.GetProperty("balance").GetDecimal().ShouldBe(onHire + 4m);
         held.GetProperty("pending").GetDecimal().ShouldBe(2m);
-        held.GetProperty("available").GetDecimal().ShouldBe(2m);
+        held.GetProperty("available").GetDecimal().ShouldBe(onHire + 2m);
 
         await DecideAsync(manager, await TaskForAsync(manager, request.GetProperty("workflowInstanceId").GetGuid()), "approve");
         await factory.DeliverEventsAsync();
 
         JsonElement taken = await BalanceAsync(employee, "CL");
-        taken.GetProperty("balance").GetDecimal().ShouldBe(2m);
+        taken.GetProperty("balance").GetDecimal().ShouldBe(onHire + 2m);
         taken.GetProperty("pending").GetDecimal().ShouldBe(0m);
 
         (await employee.PostAsJsonAsync($"/api/v1/me/leave/requests/{requestId}/cancel", new { Reason = "Plans changed" }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        (await BalanceAsync(employee, "CL")).GetProperty("balance").GetDecimal().ShouldBe(4m, "cancelling approved leave gives the days back");
+        (await BalanceAsync(employee, "CL")).GetProperty("balance").GetDecimal().ShouldBe(onHire + 4m, "cancelling approved leave gives the days back");
 
         JsonElement[] ledger = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/leave/ledger?employeeId={org.Requester}&leaveTypeId={casual}", Ct))!;
-        ledger.Select(entry => entry.GetProperty("kind").GetString()).ShouldBe(["Restored", "Taken", "Grant"], ignoreOrder: true);
+        ledger.Select(entry => entry.GetProperty("kind").GetString()).Where(kind => kind != "Accrual").ShouldBe(["Restored", "Taken", "Grant"], ignoreOrder: true);
     }
 
     [Fact]
@@ -157,6 +161,21 @@ public sealed class LeaveTests(PeopleOsApiFactory factory)
 
         JsonElement[] ledger = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/leave/ledger?employeeId={org.Requester}&leaveTypeId={casual}", Ct))!;
         ledger.Where(entry => entry.GetProperty("kind").GetString() == "Accrual").ShouldHaveSingleItem()
+            .GetProperty("days").GetDecimal().ShouldBe(1m, "twelve days a year is one a month");
+    }
+
+    [Fact]
+    public async Task ANewJoiner_GetsThisMonthsLeave_WhenHired_NotAtTheNextDailyRun()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid casual = await LeaveTypeAsync(admin, "CL");
+        Guid joiner = await CoreHrApi.HireAsync(admin, await CoreHrApi.DepartmentAsync(admin));
+
+        await factory.DeliverEventsAsync();
+        await factory.DeliverEventsAsync();
+
+        JsonElement[] ledger = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/leave/ledger?employeeId={joiner}&leaveTypeId={casual}", Ct))!;
+        ledger.Where(entry => entry.GetProperty("kind").GetString() == "Accrual").ShouldHaveSingleItem("this month only, credited once however often the event is handled")
             .GetProperty("days").GetDecimal().ShouldBe(1m, "twelve days a year is one a month");
     }
 

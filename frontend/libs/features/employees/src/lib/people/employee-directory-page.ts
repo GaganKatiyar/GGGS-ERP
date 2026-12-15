@@ -17,14 +17,7 @@ import { FilterBar, PageHeader, StatusBadge } from '@gggs/shared/ui';
   imports: [ReactiveFormsModule, RouterLink, HasPermissionDirective, PageHeader, FilterBar, DataTable, DataTableCell, StatusBadge, OrgSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Employees" subtitle="Everyone you can see, with where they sit today.">
-      <div class="toolbar">
-        <a class="btn" routerLink="org-chart"><i class="pi pi-sitemap" aria-hidden="true"></i> Org chart</a>
-        <a class="btn" routerLink="import" *gggsHasPermission="'employee.profile.create'"><i class="pi pi-upload" aria-hidden="true"></i> Import</a>
-        <a class="btn" routerLink="drafts" *gggsHasPermission="'employee.profile.create'"><i class="pi pi-save" aria-hidden="true"></i> Draft hires</a>
-        <a class="btn btn--primary" routerLink="new" *gggsHasPermission="'employee.profile.create'"><i class="pi pi-user-plus" aria-hidden="true"></i> Hire</a>
-      </div>
-    </gggs-page-header>
+    <gggs-page-header title="Employees" subtitle="Everyone you can see, with where they sit today." />
 
     <gggs-filter-bar
       placeholder="Search by name, code or email"
@@ -42,6 +35,10 @@ import { FilterBar, PageHeader, StatusBadge } from '@gggs/shared/ui';
         <option value="OnNotice">On notice</option>
         <option value="Exited">Exited</option>
       </select>
+      <ng-container filterBarEnd *gggsHasPermission="'employee.profile.create'">
+        <a class="btn" routerLink="drafts"><i class="pi pi-save" aria-hidden="true"></i> Draft hires</a>
+        <a class="btn btn--primary" routerLink="new"><i class="pi pi-user-plus" aria-hidden="true"></i> Hire</a>
+      </ng-container>
     </gggs-filter-bar>
 
     <gggs-data-table

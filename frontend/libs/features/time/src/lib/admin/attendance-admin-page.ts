@@ -21,14 +21,12 @@ import { clockTime, EmptyState, FormDialog, PageHeader, StatusBadge, Tabs, timeR
   imports: [DatePipe, ReactiveFormsModule, RouterLink, HasPermissionDirective, PageHeader, Tabs, DataTable, DataTableCell, StatusBadge, OrgSelect, EmployeeSelect, EmptyState, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Attendance" subtitle="Days, corrections and devices.">
-      <div class="toolbar">
-        <a class="btn" routerLink="/attendance/shifts" *gggsHasPermission="['attendance.shift.manage', 'attendance.roster.manage']"><i class="pi pi-calendar-clock" aria-hidden="true"></i> Shifts &amp; rosters</a>
-        <button type="button" class="btn" *gggsHasPermission="'attendance.record.manage'" [disabled]="busy()" (click)="recompute()">Recalculate</button>
-      </div>
-    </gggs-page-header>
+    <gggs-page-header title="Attendance" subtitle="Days, corrections and devices." />
 
-    <gggs-tabs [tabs]="tabs" [(selected)]="tab" (selectedChange)="onTab()" />
+    <gggs-tabs [tabs]="tabs" [(selected)]="tab" (selectedChange)="onTab()">
+      <a tabsEnd class="btn btn--sm" routerLink="/attendance/shifts" *gggsHasPermission="['attendance.shift.manage', 'attendance.roster.manage']"><i class="pi pi-calendar-clock" aria-hidden="true"></i> Shifts &amp; rosters</a>
+      <button tabsEnd type="button" class="btn btn--sm" *gggsHasPermission="'attendance.record.manage'" [disabled]="busy()" (click)="recompute()">Recalculate</button>
+    </gggs-tabs>
 
     <div class="admin__body">
       @switch (tab()) {

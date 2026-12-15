@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, type OnChanges, ViewEncapsulation, 
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PermissionStore } from '@gggs/core/permissions';
-import { FormDialog } from '@gggs/shared/ui';
+import { FormDialog, dateTime } from '@gggs/shared/ui';
 import { errorText } from './crm-shared';
 import { EmailEditor, EmailPreview, type SamplePerson, hasText } from './email-editor';
 import { MarketingApi } from './marketing-api';
@@ -328,7 +328,7 @@ export class CampaignWizard implements OnChanges {
   }
 
   protected when(local: string | null | undefined): string {
-    return local ? new Date(local).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    return local ? dateTime(new Date(local)) : '';
   }
 
   protected fieldName(field: string): string {

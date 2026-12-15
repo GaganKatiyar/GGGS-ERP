@@ -420,12 +420,12 @@ export class StatutoryRulesPage {
   imports: [DatePipe, FormsModule, MoneyPipe, PageHeader, Tabs, StatusBadge, EmptyState, FormDialog, EmployeeSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Filing calendar" subtitle="Returns and payments due to the authorities, and proof they were made.">
+    <gggs-page-header title="Filing calendar" subtitle="Returns and payments due to the authorities, and proof they were made." />
+    <gggs-tabs [tabs]="tabs" [(selected)]="tab">
       @if (canManage && tab() === 'obligations') {
-        <button type="button" class="btn btn--primary" (click)="editObligation(null)"><i class="pi pi-plus" aria-hidden="true"></i> New obligation</button>
+        <button tabsEnd type="button" class="btn btn--sm btn--primary" (click)="editObligation(null)"><i class="pi pi-plus" aria-hidden="true"></i> New obligation</button>
       }
-    </gggs-page-header>
-    <gggs-tabs [tabs]="tabs" [(selected)]="tab" />
+    </gggs-tabs>
 
     @if (tab() === 'filings') {
       <section class="panel toolbar cmp__filters">

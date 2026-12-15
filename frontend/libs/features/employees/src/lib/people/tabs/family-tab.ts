@@ -17,7 +17,7 @@ const blank = (text: string | null | undefined) => (text?.trim() ? text.trim() :
   imports: [DatePipe, ReactiveFormsModule, HasPermissionDirective, FormDialog, LookupSelect, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="stack">
+    <div class="grid-2">
       <section class="panel stack">
         <div class="toolbar">
           <h2 class="family__heading">Emergency contacts</h2>

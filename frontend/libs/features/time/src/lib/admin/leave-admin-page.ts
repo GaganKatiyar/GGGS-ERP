@@ -19,15 +19,13 @@ import { EmptyState, FormDialog, PageHeader, StatusBadge, Tabs, type TabItem } f
   imports: [DatePipe, DecimalPipe, ReactiveFormsModule, RouterLink, HasPermissionDirective, PageHeader, Tabs, DataTable, DataTableCell, StatusBadge, EmployeeSelect, EmptyState, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Leave" subtitle="Requests, balances and adjustments.">
-      <div class="toolbar">
-        <a class="btn" routerLink="../policies" *gggsHasPermission="'leave.policy.manage'"><i class="pi pi-book" aria-hidden="true"></i> Leave policies</a>
-        <a class="btn" routerLink="../holidays" *gggsHasPermission="'leave.holiday.manage'"><i class="pi pi-sun" aria-hidden="true"></i> Holidays</a>
-        <button type="button" class="btn btn--primary" *gggsHasPermission="'leave.request.create-on-behalf'" (click)="openApply()">Apply for someone</button>
-      </div>
-    </gggs-page-header>
+    <gggs-page-header title="Leave" subtitle="Requests, balances and adjustments." />
 
-    <gggs-tabs [tabs]="tabs" [(selected)]="tab" />
+    <gggs-tabs [tabs]="tabs" [(selected)]="tab">
+      <a tabsEnd class="btn btn--sm" routerLink="../policies" *gggsHasPermission="'leave.policy.manage'"><i class="pi pi-book" aria-hidden="true"></i> Leave policies</a>
+      <a tabsEnd class="btn btn--sm" routerLink="../holidays" *gggsHasPermission="'leave.holiday.manage'"><i class="pi pi-sun" aria-hidden="true"></i> Holidays</a>
+      <button tabsEnd type="button" class="btn btn--sm btn--primary" *gggsHasPermission="'leave.request.create-on-behalf'" (click)="openApply()">Apply for someone</button>
+    </gggs-tabs>
 
     <div class="leave__body">
       @switch (tab()) {
@@ -75,7 +73,7 @@ import { EmptyState, FormDialog, PageHeader, StatusBadge, Tabs, type TabItem } f
               <gggs-employee-select ariaLabel="Employee" [formControl]="balanceEmployee" />
             </label>
             @if (balanceEmployee.value) {
-              <button type="button" class="btn" *gggsHasPermission="'leave.balance.adjust'" (click)="openAdjust()">Adjust balance</button>
+              <button type="button" class="btn" *gggsHasPermission="'leave.balance.adjust'" (click)="openAdjust()"><i class="pi pi-plus-circle" aria-hidden="true"></i> Add or deduct leave</button>
             }
           </section>
           @if (!balanceEmployee.value) {
@@ -181,8 +179,13 @@ import { EmptyState, FormDialog, PageHeader, StatusBadge, Tabs, type TabItem } f
       </div>
     </gggs-form-dialog>
 
-    <gggs-form-dialog [(visible)]="adjustOpen" title="Adjust balance" saveLabel="Adjust" [busy]="busy()" [error]="dialogError()" (save)="adjust()">
+    <gggs-form-dialog [(visible)]="adjustOpen" title="Add or deduct leave" [saveLabel]="adjustDeduct() ? 'Deduct' : 'Add'" [busy]="busy()" [error]="dialogError()" (save)="adjust()">
       <div class="form-grid">
+        <fieldset class="field form-grid__full leave__direction">
+          <legend class="field__label">What to do *</legend>
+          <label><input type="radio" name="adjustDirection" [checked]="!adjustDeduct()" (change)="adjustDeduct.set(false)" /> Add days</label>
+          <label><input type="radio" name="adjustDirection" [checked]="adjustDeduct()" (change)="adjustDeduct.set(true)" /> Deduct days</label>
+        </fieldset>
         <label class="field form-grid__full">
           <span class="field__label">Type *</span>
           <select [value]="adjustType()" (change)="adjustType.set($any($event.target).value)">
@@ -192,8 +195,8 @@ import { EmptyState, FormDialog, PageHeader, StatusBadge, Tabs, type TabItem } f
           </select>
         </label>
         <label class="field">
-          <span class="field__label">Days * <span class="muted">(negative to deduct)</span></span>
-          <input type="number" step="0.5" [value]="adjustDays()" (input)="adjustDays.set(+$any($event.target).value)" />
+          <span class="field__label">Days *</span>
+          <input type="number" min="0.5" step="0.5" [value]="adjustDays()" (input)="adjustDays.set(+$any($event.target).value)" />
         </label>
         <label class="field form-grid__full">
           <span class="field__label">Why *</span>
@@ -203,6 +206,26 @@ import { EmptyState, FormDialog, PageHeader, StatusBadge, Tabs, type TabItem } f
     </gggs-form-dialog>
   `,
   styles: `
+    .leave__direction {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gggs-space-2) var(--gggs-space-5);
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .leave__direction legend {
+      width: 100%;
+      padding: 0;
+    }
+
+    .leave__direction label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--gggs-space-2);
+    }
+
     .leave__body {
       margin-block-start: var(--gggs-space-3);
     }
@@ -288,6 +311,7 @@ export class LeaveAdminPage {
   protected readonly adjustOpen = signal(false);
   protected readonly adjustType = signal('');
   protected readonly adjustDays = signal(1);
+  protected readonly adjustDeduct = signal(false);
   protected readonly adjustNote = signal('');
 
   constructor() {
@@ -374,6 +398,7 @@ export class LeaveAdminPage {
   protected openAdjust(): void {
     this.adjustType.set(this.types()[0]?.id ?? '');
     this.adjustDays.set(1);
+    this.adjustDeduct.set(false);
     this.adjustNote.set('');
     this.dialogError.set(null);
     this.adjustOpen.set(true);
@@ -381,12 +406,14 @@ export class LeaveAdminPage {
 
   protected async adjust(): Promise<void> {
     const employeeId = this.balanceEmployee.value;
-    if (!employeeId || !this.adjustNote().trim() || !this.adjustDays()) {
+    // Days are entered as a positive number; deducting sends them negative.
+    const days = Math.abs(this.adjustDays());
+    if (!employeeId || !this.adjustNote().trim() || !days) {
       this.dialogError.set('Give the days and the reason.');
       return;
     }
     await this.inDialog(async () => {
-      await this.api.adjust({ employeeId, leaveTypeId: this.adjustType(), days: this.adjustDays(), note: this.adjustNote().trim() });
+      await this.api.adjust({ employeeId, leaveTypeId: this.adjustType(), days: this.adjustDeduct() ? -days : days, note: this.adjustNote().trim() });
       this.adjustOpen.set(false);
       await this.loadBalances();
     });

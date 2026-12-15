@@ -85,21 +85,22 @@ function message(error: unknown, fallback: string): string {
   imports: [DatePipe, FormsModule, RouterLink, PageHeader, KpiCard, EmptyState, Skeleton, StatusBadge, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header [title]="copy().title" [subtitle]="copy().subtitle">
-      <div class="toolbar">
-        <a class="btn" routerLink="/admin/notifications"><i class="pi pi-pencil" aria-hidden="true"></i> Edit wording</a>
-        <button type="button" class="btn btn--primary" [disabled]="due().length === 0" (click)="openSend(due())">
+    <gggs-page-header [title]="copy().title" [subtitle]="copy().subtitle" />
+
+    <div class="celebrations__bar">
+      <div class="celebrations__ranges" role="group" aria-label="Date range">
+        @for (option of ranges; track option.key) {
+          <button type="button" class="btn btn--sm" [class.btn--primary]="range() === option.key" [attr.aria-pressed]="range() === option.key" (click)="choose(option.key)">
+            {{ option.label }}
+          </button>
+        }
+      </div>
+      <div class="celebrations__actions">
+        <a class="btn btn--sm" routerLink="/admin/notifications"><i class="pi pi-pencil" aria-hidden="true"></i> Edit wording</a>
+        <button type="button" class="btn btn--sm btn--primary" [disabled]="due().length === 0" (click)="openSend(due())">
           <i [class]="copy().icon" aria-hidden="true"></i> Wish everyone due ({{ due().length }})
         </button>
       </div>
-    </gggs-page-header>
-
-    <div class="celebrations__ranges" role="group" aria-label="Date range">
-      @for (option of ranges; track option.key) {
-        <button type="button" class="btn btn--sm" [class.btn--primary]="range() === option.key" [attr.aria-pressed]="range() === option.key" (click)="choose(option.key)">
-          {{ option.label }}
-        </button>
-      }
     </div>
 
     <div class="xp__kpis">
@@ -206,7 +207,17 @@ function message(error: unknown, fallback: string): string {
     </gggs-form-dialog>
   `,
   styles: `
-    .celebrations__ranges {
+    .celebrations__bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--gggs-space-2);
+      margin-block-end: var(--gggs-space-3);
+    }
+
+    .celebrations__ranges,
+    .celebrations__actions {
       display: flex;
       flex-wrap: wrap;
       gap: var(--gggs-space-2);

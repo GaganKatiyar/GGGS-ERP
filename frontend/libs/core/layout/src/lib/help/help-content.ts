@@ -409,7 +409,7 @@ const GUIDES: Record<string, HelpGuide> = {
       'Work through the steps: [[Candidate & personal]], [[Contact & address]], [[Job & attendance]], [[Education & experience]], [[ID & documents]], [[Pay & bank]] and [[Login & roles]], pressing [[Next]] each time.',
       'Check everything on [[Review]] and press [[Hire]]. The employee record and everything they need on day one are created.',
     ],
-    tip: 'You can stop part-way: unfinished hires are kept under [[Draft hires]]. To add many people at once, use [[Import]].',
+    tip: 'You can stop part-way: unfinished hires are kept under [[Draft hires]]. To add many people at once, use [[Settings]] › [[Platform]] › [[Import employees]].',
     related: ['/employees/import', '/onboarding', '/admin/users'],
     keywords: ['add employee', 'new joiner', 'hire', 'joining', 'staff', 'people'],
   },

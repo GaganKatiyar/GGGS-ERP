@@ -108,9 +108,7 @@ function message(error: unknown, fallback: string): string {
   imports: [ReactiveFormsModule, RouterLink, DecimalPipe, NgTemplateOutlet, PageHeader, AssignmentFields, LookupSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Hire employee" subtitle="Creates the employee record and everything they need on day one.">
-      <a class="btn" routerLink="..">Cancel</a>
-    </gggs-page-header>
+    <gggs-page-header title="Hire employee" subtitle="Creates the employee record and everything they need on day one." />
 
     @if (hired(); as done) {
       <section class="panel stack">
@@ -170,9 +168,10 @@ function message(error: unknown, fallback: string): string {
                   @if (offer(); as o) {
                     Filled in from offer {{ o.offerNumber }} ({{ o.designation }}, {{ o.currency }} {{ o.annualCtc | number }}). Name, department, role and level come from the offer.
                   } @else if (offers().length === 0) {
-                    No accepted offers are waiting to be hired.
+                    No accepted offers are waiting to be hired. A candidate appears here once they accept their offer, online
+                    from the offer email or when you press Record response on their application in Recruitment.
                   } @else {
-                    Only candidates who accepted an offer are listed.
+                    Only candidates who accepted an offer are listed. An offer still waiting for an answer appears once it is accepted.
                   }
                 </span>
               </label>
@@ -426,20 +425,23 @@ function message(error: unknown, fallback: string): string {
       font-size: var(--gggs-font-size-md);
     }
 
+    /* One row; on a narrow screen it scrolls sideways rather than wrapping. */
     .hire__steps {
       display: flex;
-      flex-wrap: wrap;
-      gap: var(--gggs-space-2);
+      gap: var(--gggs-space-1);
       margin: 0;
-      padding: 0;
+      padding: 0 0 2px;
+      overflow-x: auto;
       list-style: none;
+      scrollbar-width: thin;
     }
 
     .hire__step {
       display: inline-flex;
       align-items: center;
-      gap: var(--gggs-space-2);
-      padding: var(--gggs-space-1) var(--gggs-space-3);
+      gap: 0.35rem;
+      padding: 0.2rem 0.6rem 0.2rem 0.25rem;
+      white-space: nowrap;
       border: 1px solid var(--gggs-color-border);
       border-radius: 999px;
       background: var(--gggs-color-surface);
@@ -468,8 +470,8 @@ function message(error: unknown, fallback: string): string {
     .hire__step-number {
       display: inline-grid;
       place-items: center;
-      width: 1.4rem;
-      height: 1.4rem;
+      width: 1.25rem;
+      height: 1.25rem;
       border-radius: 50%;
       background: var(--gggs-color-border);
       font-size: var(--gggs-font-size-xs);

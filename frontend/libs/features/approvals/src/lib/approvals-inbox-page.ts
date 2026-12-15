@@ -17,16 +17,14 @@ import { RequestView } from './request-view';
   imports: [DatePipe, RouterLink, PageHeader, Tabs, Skeleton, EmptyState, StatusBadge, Drawer, RequestView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Approvals" subtitle="Requests waiting for your decision.">
-      <div class="toolbar">
-        <a class="btn" routerLink="requests"><i class="pi pi-send" aria-hidden="true"></i> My requests</a>
-        @if (canDelegate) {
-          <a class="btn" routerLink="delegations"><i class="pi pi-arrow-right-arrow-left" aria-hidden="true"></i> Delegations</a>
-        }
-      </div>
-    </gggs-page-header>
+    <gggs-page-header title="Approvals" subtitle="Requests waiting for your decision." />
 
-    <gggs-tabs [tabs]="tabs" [selected]="view()" (selectedChange)="switchTo($event)" />
+    <gggs-tabs [tabs]="tabs" [selected]="view()" (selectedChange)="switchTo($event)">
+      <a tabsEnd class="btn btn--sm" routerLink="requests"><i class="pi pi-send" aria-hidden="true"></i> My requests</a>
+      @if (canDelegate) {
+        <a tabsEnd class="btn btn--sm" routerLink="delegations"><i class="pi pi-arrow-right-arrow-left" aria-hidden="true"></i> Delegations</a>
+      }
+    </gggs-tabs>
 
     <div class="inbox__body">
       @if (loading()) {

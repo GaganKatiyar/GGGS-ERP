@@ -20,13 +20,13 @@ const message = (error: unknown, fallback: string) => (error instanceof ApiError
   imports: [DecimalPipe, RouterLink, PageHeader, Tabs, StatusBadge, EmptyState, Drawer, FormDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <gggs-page-header title="Skills" subtitle="The skill catalogue and where the organisation's depth lies.">
-      @if (canManage() && tab() === 'catalog') {
-        <button type="button" class="btn btn--primary" (click)="edit(null)"><i class="pi pi-plus" aria-hidden="true"></i> New skill</button>
-      }
-    </gggs-page-header>
+    <gggs-page-header title="Skills" subtitle="The skill catalogue and where the organisation's depth lies." />
 
-    <gggs-tabs [tabs]="tabs" [(selected)]="tab" />
+    <gggs-tabs [tabs]="tabs" [(selected)]="tab">
+      @if (canManage() && tab() === 'catalog') {
+        <button tabsEnd type="button" class="btn btn--sm btn--primary" (click)="edit(null)"><i class="pi pi-plus" aria-hidden="true"></i> New skill</button>
+      }
+    </gggs-tabs>
 
     <section class="panel toolbar skills__filters">
       <label class="field">

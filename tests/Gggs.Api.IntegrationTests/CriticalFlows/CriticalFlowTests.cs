@@ -86,6 +86,11 @@ public sealed class CriticalFlowTests(PeopleOsApiFactory factory)
         using HttpClient admin = await factory.CreateAdminClientAsync();
         TestOrg org = await OrgAsync(admin);
         Guid casual = await TimeApi.LeaveTypeAsync(admin, "CL");
+
+        // A joiner's leave for this month is credited at hire; the days below are on top of it.
+        await factory.DeliverEventsAsync();
+        decimal onHire = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/leave/balances?employeeId={org.Requester}", Ct))!
+            .First(row => row.GetProperty("code").GetString() == "CL").GetProperty("balance").GetDecimal();
         await TimeApi.GrantAsync(admin, org.Requester, casual, 3);
         await using ActiveDefinition definition = await DefinitionAsync(admin, [Stage("Manager", [Rule("ReportingManager")])], subject: "leave.request");
 
@@ -117,7 +122,7 @@ public sealed class CriticalFlowTests(PeopleOsApiFactory factory)
         await factory.DeliverEventsAsync();
 
         JsonElement balance = await TimeApi.BalanceAsync(employee, "CL");
-        balance.GetProperty("balance").GetDecimal().ShouldBe(1m);
+        balance.GetProperty("balance").GetDecimal().ShouldBe(onHire + 1m);
         balance.GetProperty("pending").GetDecimal().ShouldBe(0m);
 
         // And it is on the HR calendar for everyone planning around it.
