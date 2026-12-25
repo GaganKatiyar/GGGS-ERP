@@ -207,6 +207,8 @@ export interface ProjectQuery {
   readonly managerEmployeeId?: string;
   readonly mine?: boolean;
   readonly includeClosed?: boolean;
+  /** Also the default project of the user's department. */
+  readonly includeMyDefault?: boolean;
   readonly page?: number;
   readonly pageSize?: number;
   readonly sort?: string;

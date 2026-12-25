@@ -42,6 +42,12 @@ describe('project dashboard', () => {
     expect(buildRows(projects, null, [])[0].allocatedFte).toBeUndefined();
   });
 
+  it('shows the default project of the user’s department with the internal ones, running without an end', () => {
+    const [mine, other] = buildRows([project('ts', { type: 'DepartmentDefault', clientId: undefined, clientName: undefined, endDate: '2099-12-31' }), project('dps')], null, []);
+    expect(mine).toMatchObject({ customerKey: 'internal', ongoing: true });
+    expect(other.ongoing).toBe(false);
+  });
+
   it('filters by status, health, margin, customer, engagement, manager and mine', () => {
     expect(ids({ status: 'open' })).toEqual(['dps', 'loy', 'clm']);
     expect(ids({ status: 'Completed' })).toEqual(['int']);

@@ -17,9 +17,21 @@ namespace Gggs.Modules.Project.Application;
 /// project outside the caller's reach answers 404, as though it did not exist; one they can see but
 /// may not change answers 403.
 /// </para>
+/// <para>
+/// Everyone may also read the default project their department gives them. That never lets them change it,
+/// and it is left out of <see cref="VisibleIdsAsync"/>, so it joins no portfolio list or figure by itself.
+/// </para>
 /// </summary>
-internal sealed class ProjectAccess(AppDbContext dbContext, IPermissionProvider permissions, ICurrentUser currentUser)
+internal sealed class ProjectAccess(AppDbContext dbContext, IPermissionProvider permissions, ICurrentUser currentUser, DefaultProjectService defaults)
 {
+    /// <summary>What reading a project takes: all that one's own default project gives.</summary>
+    private static readonly HashSet<string> Reading =
+    [
+        Permissions.Project.View, Permissions.Project.TaskView, Permissions.Project.MilestoneView,
+        Permissions.Project.SprintView, Permissions.Project.ChangeRequestView, Permissions.Project.RaidView,
+    ];
+
+    private HashSet<Guid>? _defaults;
     private readonly Dictionary<Guid, bool> _onProject = [];
     private HashSet<Guid>? _mine;
 
@@ -66,7 +78,8 @@ internal sealed class ProjectAccess(AppDbContext dbContext, IPermissionProvider 
         }
 
         bool canView = held.ScopeFor(Permissions.Project.View) == DataScope.Tenant
-            || (held.Has(Permissions.Project.View) && await IsOnProjectAsync(projectId, cancellationToken));
+            || (held.Has(Permissions.Project.View)
+                && (await IsOnProjectAsync(projectId, cancellationToken) || (await MyDefaultsAsync(cancellationToken)).Contains(projectId)));
         if (!canView)
         {
             throw new NotFoundException("Project", projectId);
@@ -79,6 +92,11 @@ internal sealed class ProjectAccess(AppDbContext dbContext, IPermissionProvider 
 
         DataScope? scope = held.ScopeFor(permission);
         if (scope == DataScope.Tenant || (scope is not null && await IsOnProjectAsync(projectId, cancellationToken)))
+        {
+            return;
+        }
+
+        if (scope is not null && Reading.Contains(permission) && (await MyDefaultsAsync(cancellationToken)).Contains(projectId))
         {
             return;
         }
@@ -124,6 +142,12 @@ internal sealed class ProjectAccess(AppDbContext dbContext, IPermissionProvider 
         return on;
     }
 
+    /// <summary>The default project the caller's department gives them; empty for an account without an employee.</summary>
+    public async Task<IReadOnlyCollection<Guid>> MyDefaultsAsync(CancellationToken cancellationToken)
+        => _defaults ??= currentUser.EmployeeId is { } me
+            ? [.. (await defaults.MembershipsAsync(me, cancellationToken)).Select(membership => membership.ProjectId)]
+            : [];
+
     /// <summary>The projects the caller manages or has been a team member of.</summary>
     private async Task<HashSet<Guid>> MineAsync(CancellationToken cancellationToken)
     {
@@ -154,6 +178,7 @@ internal sealed class ProjectAccess(AppDbContext dbContext, IPermissionProvider 
     public void Reset()
     {
         _mine = null;
+        _defaults = null;
         _onProject.Clear();
     }
 

@@ -17,7 +17,7 @@ import { ProjectsApi } from './delivery-apis';
         <gggs-kpi-card label="Allocated now" [value]="allocation() + '%'" />
         <gggs-kpi-card label="Projects to date" [value]="projectCount()" />
       </div>
-      @for (membership of memberships(); track membership.memberId) {
+      @for (membership of assigned(); track membership.memberId) {
         <div class="e-projects__row">
           <a [routerLink]="['/projects', membership.projectId]"><strong>{{ membership.projectCode }}</strong> {{ membership.projectName }}</a>
           <span>{{ membership.roleName }}</span>
@@ -26,7 +26,18 @@ import { ProjectsApi } from './delivery-apis';
           <gggs-status-badge [status]="membership.isActive ? 'Active' : 'Released'" />
         </div>
       } @empty {
-        <gggs-empty-state icon="pi pi-folder" title="Not on any project yet" />
+        @if (!defaults().length) {
+          <gggs-empty-state icon="pi pi-folder" title="Not on any project yet" />
+        }
+      }
+      @for (project of defaults(); track project.projectId) {
+        <div class="e-projects__row">
+          <span><strong>{{ project.projectCode }}</strong> {{ project.projectName }}</span>
+          <span>{{ project.roleName }}</span>
+          <span class="muted">Not allocated</span>
+          <span class="muted">From their department</span>
+          <gggs-status-badge status="Active" />
+        </div>
       }
       @if (error()) {
         <p class="alert alert--danger" role="alert"><i class="pi pi-exclamation-circle" aria-hidden="true"></i><span>{{ error() }}</span></p>
@@ -63,9 +74,12 @@ export class EmployeeProjects {
 
   protected readonly memberships = signal<readonly ProjectMembership[]>([]);
   protected readonly error = signal<string | null>(null);
-  protected readonly current = computed(() => this.memberships().filter((membership) => membership.isActive));
+  /** Projects they are or were on the team of. The default project is apart: it is no allocation, so no count includes it. */
+  protected readonly assigned = computed(() => this.memberships().filter((membership) => !membership.isDefault));
+  protected readonly defaults = computed(() => this.memberships().filter((membership) => membership.isDefault));
+  protected readonly current = computed(() => this.assigned().filter((membership) => membership.isActive));
   protected readonly allocation = computed(() => this.current().reduce((total, membership) => total + membership.allocationPercent, 0));
-  protected readonly projectCount = computed(() => new Set(this.memberships().map((membership) => membership.projectId)).size);
+  protected readonly projectCount = computed(() => new Set(this.assigned().map((membership) => membership.projectId)).size);
 
   constructor() {
     effect(() => {

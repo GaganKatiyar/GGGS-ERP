@@ -509,6 +509,8 @@ export interface ProjectMembership {
   readonly endDate?: string;
   readonly billable: boolean;
   readonly isActive: boolean;
+  /** Theirs through their department rather than a place on the team, so no share of their time. */
+  readonly isDefault?: boolean;
 }
 
 export type PhaseStatus = 'NotStarted' | 'InProgress' | 'Completed' | 'OnHold';

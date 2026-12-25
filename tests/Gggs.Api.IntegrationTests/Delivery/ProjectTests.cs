@@ -272,7 +272,7 @@ public sealed class ProjectTests(PeopleOsApiFactory factory)
         listed.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("id").GetGuid()).ShouldBe([mineId]);
 
         JsonElement[] memberships = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/projects/by-employee/{org.Requester}", Ct))!;
-        memberships.Single().GetProperty("projectId").GetGuid().ShouldBe(mineId);
+        memberships.Single(row => !row.GetProperty("isDefault").GetBoolean()).GetProperty("projectId").GetGuid().ShouldBe(mineId);
     }
 
     [Fact]

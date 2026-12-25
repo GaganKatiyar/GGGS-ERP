@@ -3,6 +3,7 @@ using Gggs.BuildingBlocks.Persistence;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Organization.Contracts;
+using Gggs.Modules.Project.Contracts;
 using Gggs.Modules.Project.Domain;
 using Gggs.Modules.Project.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +53,28 @@ public sealed class DefaultProjectService(AppDbContext dbContext, IOrgStructure 
         }
 
         return [.. departments.Select(department => DefaultProjects.Resolve(department, parents, byDepartment, organization)).OfType<Guid>().Distinct()];
+    }
+
+    /// <summary>
+    /// The default project the employee has now, as a place on a project; someone yet to join has the one
+    /// they will start with, and someone who has left has none. Worked out, so it is never an allocation.
+    /// </summary>
+    public async Task<IReadOnlyList<ProjectMembership>> MembershipsAsync(Guid employeeId, CancellationToken cancellationToken = default)
+    {
+        if (!await employees.IsActiveAsync(employeeId, cancellationToken) || await employees.GetAsync(employeeId, cancellationToken) is not { } person)
+        {
+            return [];
+        }
+
+        DateOnly today = await clock.TodayAsync(cancellationToken);
+        DateOnly joined = person.JoiningDate ?? today;
+        DateOnly day = joined > today ? joined : today;
+        IReadOnlyCollection<Guid> ids = await ForEmployeeAsync(employeeId, day, day, cancellationToken);
+        List<ProjectEntity> projects = await dbContext.Projects.AsNoTracking().Where(project => ids.Contains(project.Id)).ToListAsync(cancellationToken);
+
+        return [.. projects.Select(project => new ProjectMembership(
+            project.Id, project.Id, project.Code, project.Name, project.Status.ToString(), employeeId, "Default project", 0, joined, null,
+            Billable: false, IsActive: true, IsDefault: true))];
     }
 
     public async Task<IReadOnlyList<DefaultProjectRow>> ListAsync(CancellationToken cancellationToken = default)

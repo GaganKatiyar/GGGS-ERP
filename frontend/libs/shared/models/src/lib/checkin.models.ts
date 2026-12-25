@@ -111,6 +111,8 @@ export interface MyCheckInProject {
   readonly trend: readonly CheckInWeek[];
   readonly onTime: number;
   readonly expected: number;
+  /** The department's default project: check in when you like, nothing is ever due. */
+  readonly optional?: boolean;
 }
 
 export interface CheckInQuestions {

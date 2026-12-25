@@ -20,6 +20,7 @@ namespace Gggs.Modules.Project.Application;
 internal sealed class CheckInService(
     AppDbContext dbContext,
     ProjectAccess access,
+    DefaultProjectService defaults,
     IEmployeeDirectory employees,
     IClientDirectory clients,
     ILeaveCalendar leave,
@@ -91,8 +92,8 @@ internal sealed class CheckInService(
         DateTime localNow = await clock.ToLocalAsync(Now, cancellationToken);
         DateOnly today = DateOnly.FromDateTime(localNow);
 
-        List<Member> mine = [.. (await MembersAsync(null, me, cancellationToken)).Where(member => member.IsOn(today))];
-        List<ProjectEntityRow> projects = await OpenProjectsAsync([.. mine.Select(member => member.ProjectId).Distinct()], cancellationToken);
+        List<Member> mine = [.. (await MembersAsync(null, me, cancellationToken)).Where(member => member.IsOn(today)), .. await DefaultPlacesAsync(me, today, cancellationToken)];
+        List<ProjectEntityRow> projects = await OpenProjectsAsync([.. mine.Select(member => member.ProjectId).Distinct()], cancellationToken, includeDefaults: true);
         DateOnly from = CheckInPeriod.Of(CheckInCadence.Weekly, today).Start.AddDays(-7 * (TrendWeeks - 1));
 
         List<ProjectCheckIn> checkIns = await dbContext.ProjectCheckIns.AsNoTracking()
@@ -103,7 +104,7 @@ internal sealed class CheckInService(
         Away away = await AwayAsync([me], from, today.AddDays(7), cancellationToken);
 
         List<MyCheckInProject> rows = [];
-        foreach (ProjectEntityRow project in projects.OrderBy(row => row.Code, StringComparer.OrdinalIgnoreCase))
+        foreach (ProjectEntityRow project in projects.OrderBy(row => row.IsDefault).ThenBy(row => row.Code, StringComparer.OrdinalIgnoreCase))
         {
             CheckInCadence cadence = CheckInPolicy.CadenceOf(project.Entity, rules);
             CheckInPeriod current = CurrentPeriod(cadence, today);
@@ -118,7 +119,7 @@ internal sealed class CheckInService(
                 ProjectCheckIn? found = onProject.FirstOrDefault(row => row.PeriodStart == period.Start);
                 string state = found is not null
                     ? found.Status == CheckInStatus.Submitted ? "Sent" : found.Rating is not null ? "Rated" : "Seen"
-                    : !member.IsOn(period.Start) ? "None"
+                    : !member.IsOn(period.Start) || project.IsDefault ? "None"
                     : away.Excused(me, period) ? "Away"
                     : CheckInPolicy.IsPastDue(period, rules, localNow) ? "Missed"
                     : "Due";
@@ -126,7 +127,8 @@ internal sealed class CheckInService(
                 period = period.Previous();
             }
 
-            (int onTime, int expected) = Punctuality(onProject, member, cadence, from, today, rules, localNow, away);
+            // Checking in on a default project is a choice, so nothing is ever owed, late or missed there.
+            (int onTime, int expected) = project.IsDefault ? (0, 0) : Punctuality(onProject, member, cadence, from, today, rules, localNow, away);
             ProjectCheckIn? now = onProject.FirstOrDefault(row => row.PeriodStart == current.Start);
             rows.Add(new MyCheckInProject(
                 project.Id,
@@ -137,12 +139,13 @@ internal sealed class CheckInService(
                 current.Start,
                 current.End,
                 CheckInPolicy.DueOn(current, rules).ToDateTime(rules.DueTime),
-                CheckInPolicy.IsPastDue(current, rules, localNow) && !away.Excused(me, current),
+                !project.IsDefault && CheckInPolicy.IsPastDue(current, rules, localNow) && !away.Excused(me, current),
                 now is null ? null : ForOwner(now, project, rules, names),
                 periods,
                 [.. Weeks(onProject, today).Select(week => rules.FeedbackVisible ? week : week with { Rating = null, Fit = null })],
                 onTime,
-                expected));
+                expected,
+                project.IsDefault));
         }
 
         Dictionary<Guid, ProjectEntityRow> byId = projects.ToDictionary(row => row.Id);
@@ -157,7 +160,7 @@ internal sealed class CheckInService(
             names.TryAdd(id, name);
         }
 
-        List<ProjectEntityRow> otherProjects = await OpenProjectsAsync([.. reviewed.Select(row => row.ProjectId).Where(id => !byId.ContainsKey(id)).Distinct()], cancellationToken, includeClosed: true);
+        List<ProjectEntityRow> otherProjects = await OpenProjectsAsync([.. reviewed.Select(row => row.ProjectId).Where(id => !byId.ContainsKey(id)).Distinct()], cancellationToken, includeClosed: true, includeDefaults: true);
         foreach (ProjectEntityRow other in otherProjects)
         {
             byId[other.Id] = other;
@@ -179,7 +182,8 @@ internal sealed class CheckInService(
 
         Domain.Project project = await dbContext.Projects.AsNoTracking().FirstOrDefaultAsync(row => row.Id == body.ProjectId, cancellationToken)
             ?? throw new NotFoundException("Project", body.ProjectId);
-        if (!(await MembersAsync([project.Id], me, cancellationToken)).Any(member => member.IsOn(today)))
+        if (!(await MembersAsync([project.Id], me, cancellationToken)).Any(member => member.IsOn(today))
+            && !(await DefaultPlacesAsync(me, today, cancellationToken)).Any(member => member.ProjectId == project.Id))
         {
             throw new ForbiddenException("CHECKIN_NOT_ON_PROJECT", "You are not on this project's team.");
         }
@@ -203,7 +207,8 @@ internal sealed class CheckInService(
             .FirstOrDefaultAsync(row => row.ProjectId == project.Id && row.EmployeeId == me && row.Cadence == cadence && row.PeriodStart == period.Start, cancellationToken);
         if (existing is null)
         {
-            dbContext.ProjectCheckIns.Add(ProjectCheckIn.Submit(project.Id, me, period, answers, Now, CheckInPolicy.IsPastDue(period, rules, localNow)));
+            dbContext.ProjectCheckIns.Add(ProjectCheckIn.Submit(
+                project.Id, me, period, answers, Now, project.Type != ProjectType.DepartmentDefault && CheckInPolicy.IsPastDue(period, rules, localNow)));
         }
         else
         {
@@ -235,9 +240,10 @@ internal sealed class CheckInService(
             .ToListAsync(cancellationToken);
         HashSet<(Guid, Guid)> visible = [.. members.Select(member => (member.ProjectId, member.EmployeeId))];
         checkIns = [.. checkIns.Where(row => visible.Contains((row.ProjectId, row.EmployeeId)))];
+        List<(ProjectCheckIn CheckIn, ProjectEntityRow Project, EmployeeSummary? Person)> onDefaults = await OnDefaultProjectsAsync(scope, from, cancellationToken);
 
         Dictionary<Guid, string> roles = await RoleNamesAsync(members, cancellationToken);
-        Dictionary<Guid, string> names = await NamesAsync(checkIns.Select(row => row.ReviewedByEmployeeId).OfType<Guid>(), cancellationToken);
+        Dictionary<Guid, string> names = await NamesAsync(checkIns.Concat(onDefaults.Select(row => row.CheckIn)).Select(row => row.ReviewedByEmployeeId).OfType<Guid>(), cancellationToken);
         Away away = await AwayAsync(members.Select(member => member.EmployeeId), CheckInPeriod.Of(CheckInCadence.Weekly, from).Start, today, cancellationToken);
 
         List<CheckInItem> items = [];
@@ -267,6 +273,10 @@ internal sealed class CheckInService(
             }
         }
 
+        // Only what was sent: nobody owes a check-in on a default project, so none is missing.
+        items.AddRange(onDefaults.Select(row => ForReviewer(row.CheckIn, row.Project, row.Person, DefaultRole, rules, names,
+            row.CheckIn.Status == CheckInStatus.Submitted && row.CheckIn.EmployeeId != access.Me)));
+
         List<CheckInItem> ordered = [.. items
             .OrderBy(item => item.Status switch { "Submitted" => 0, "Missed" => 1, _ => 2 })
             .ThenByDescending(item => item.NeedsHelp)
@@ -275,7 +285,8 @@ internal sealed class CheckInService(
 
         return new CheckInReviewList(
             ordered,
-            [.. projects.OrderBy(row => row.Code, StringComparer.OrdinalIgnoreCase).Select(row => new CheckInProjectOption(row.Id, row.Code, row.Name))],
+            [.. projects.Concat(onDefaults.Select(row => row.Project).DistinctBy(row => row.Id)).OrderBy(row => row.IsDefault).ThenBy(row => row.Code, StringComparer.OrdinalIgnoreCase)
+                .Select(row => new CheckInProjectOption(row.Id, row.Code, row.Name))],
             rules.RatingRule,
             rules.AskFit,
             rules.PrivateNotes,
@@ -669,6 +680,8 @@ internal sealed class CheckInService(
 
     private static Guid? ReviewerOf(CheckInRules rules, ProjectEntityRow project, Guid? reportingManager) => rules.Reviewer switch
     {
+        // A default project is nobody's delivery: the person's own manager reads it, else the head of department who runs it.
+        _ when project.IsDefault => reportingManager ?? project.ProjectManagerId,
         CheckInReviewer.DeliveryManager => project.DeliveryManagerId ?? project.ProjectManagerId,
         CheckInReviewer.ReportingManager => reportingManager ?? project.ProjectManagerId,
         _ => project.ProjectManagerId,
@@ -688,7 +701,9 @@ internal sealed class CheckInService(
             ?? throw new NotFoundException("Check-in", checkInId);
         Scope scope = await ScopeAsync(rules, cancellationToken);
         EmployeeSummary? person = await employees.GetAsync(checkIn.EmployeeId, cancellationToken);
-        if (!scope.Sees(checkIn.ProjectId, person?.ManagerEmployeeId))
+        ProjectEntityRow project = (await OpenProjectsAsync([checkIn.ProjectId], cancellationToken, includeClosed: true, includeDefaults: true)).FirstOrDefault()
+            ?? throw new NotFoundException("Check-in", checkInId);
+        if (!scope.Sees(checkIn.ProjectId, person?.ManagerEmployeeId, project.IsDefault))
         {
             throw new NotFoundException("Check-in", checkInId);
         }
@@ -698,7 +713,6 @@ internal sealed class CheckInService(
             throw new ForbiddenException("CHECKIN_OWN", "You cannot review your own check-in.");
         }
 
-        ProjectEntityRow project = (await OpenProjectsAsync([checkIn.ProjectId], cancellationToken, includeClosed: true)).First();
         return (checkIn, project, rules, me);
     }
 
@@ -726,7 +740,7 @@ internal sealed class CheckInService(
         List<Member> member = await MembersAsync([checkIn.ProjectId], checkIn.EmployeeId, cancellationToken);
         Dictionary<Guid, string> roles = await RoleNamesAsync(member, cancellationToken);
         Dictionary<Guid, string> names = await NamesAsync(checkIn.ReviewedByEmployeeId is { } by ? [by] : [], cancellationToken);
-        return ForReviewer(checkIn, project, person, member.Count > 0 ? roles.GetValueOrDefault(member[0].RoleId) : null, rules, names, false);
+        return ForReviewer(checkIn, project, person, member.Count > 0 ? roles.GetValueOrDefault(member[0].RoleId) : project.IsDefault ? DefaultRole : null, rules, names, false);
     }
 
     private static CheckInItem ForReviewer(ProjectCheckIn row, ProjectEntityRow project, EmployeeSummary? person, string? role, CheckInRules rules, Dictionary<Guid, string> names, bool canReview) => new(
@@ -819,9 +833,47 @@ internal sealed class CheckInService(
             })];
     }
 
-    private async Task<List<ProjectEntityRow>> OpenProjectsAsync(IReadOnlyCollection<Guid>? ids, CancellationToken cancellationToken, bool includeClosed = false)
+    /// <summary>What someone's place on their department's default project is called, in place of a team role.</summary>
+    private const string DefaultRole = "Default project";
+
+    /// <summary>The person's place on their default project once they have joined; it is worked out, so there is no team row to read.</summary>
+    private async Task<List<Member>> DefaultPlacesAsync(Guid employeeId, DateOnly today, CancellationToken cancellationToken)
+        => [.. (await defaults.MembershipsAsync(employeeId, cancellationToken))
+            .Where(place => place.StartDate <= today)
+            .Select(place => new Member(place.ProjectId, employeeId, place.StartDate, null, Guid.Empty, 0))];
+
+    /// <summary>Check-ins sent on default projects that the caller reviews, with who sent them.</summary>
+    private async Task<List<(ProjectCheckIn CheckIn, ProjectEntityRow Project, EmployeeSummary? Person)>> OnDefaultProjectsAsync(Scope scope, DateOnly from, CancellationToken cancellationToken)
     {
-        IQueryable<Domain.Project> query = dbContext.Projects.AsNoTracking().Where(project => project.Type != ProjectType.DepartmentDefault);
+        if (!scope.AllProjects && scope.Me is null)
+        {
+            return [];
+        }
+
+        List<ProjectCheckIn> sent = await dbContext.ProjectCheckIns.AsNoTracking()
+            .Where(row => row.PeriodStart >= from && dbContext.Set<Domain.Project>().Any(project => project.Id == row.ProjectId && project.Type == ProjectType.DepartmentDefault))
+            .ToListAsync(cancellationToken);
+        if (sent.Count == 0)
+        {
+            return [];
+        }
+
+        Dictionary<Guid, ProjectEntityRow> projects = (await OpenProjectsAsync([.. sent.Select(row => row.ProjectId).Distinct()], cancellationToken, includeClosed: true, includeDefaults: true)).ToDictionary(row => row.Id);
+        Dictionary<Guid, EmployeeSummary> people = (await employees.GetManyAsync(sent.Select(row => row.EmployeeId).Distinct(), cancellationToken)).ToDictionary(person => person.Id);
+        return [.. sent
+            .Where(row => scope.Sees(row.ProjectId, people.GetValueOrDefault(row.EmployeeId)?.ManagerEmployeeId, onDefault: true))
+            .Select(row => (row, projects[row.ProjectId], people.GetValueOrDefault(row.EmployeeId)))];
+    }
+
+    /// <summary>Default projects are left out unless asked for: no one is expected to check in on them, so they are not chased or scored.</summary>
+    private async Task<List<ProjectEntityRow>> OpenProjectsAsync(IReadOnlyCollection<Guid>? ids, CancellationToken cancellationToken, bool includeClosed = false, bool includeDefaults = false)
+    {
+        IQueryable<Domain.Project> query = dbContext.Projects.AsNoTracking();
+        if (!includeDefaults)
+        {
+            query = query.Where(project => project.Type != ProjectType.DepartmentDefault);
+        }
+
         if (!includeClosed)
         {
             query = query.Where(project => project.Status == ProjectStatus.Active || project.Status == ProjectStatus.OnHold);
@@ -860,8 +912,9 @@ internal sealed class CheckInService(
         /// <summary>The projects to load: everything when reports count too, since a report may be on any project.</summary>
         public IReadOnlyCollection<Guid>? ProjectIds => ReportsToo ? null : Managed;
 
-        public bool Sees(Guid projectId, Guid? managerOfPerson)
-            => AllProjects || Managed.Contains(projectId) || (ReportsToo && Me is not null && managerOfPerson == Me);
+        /// <summary>On a default project the person's own manager reviews, whoever reviews elsewhere.</summary>
+        public bool Sees(Guid projectId, Guid? managerOfPerson, bool onDefault = false)
+            => AllProjects || Managed.Contains(projectId) || ((ReportsToo || onDefault) && Me is not null && managerOfPerson == Me);
     }
 
     private sealed record Member(Guid ProjectId, Guid EmployeeId, DateOnly Start, DateOnly? End, Guid RoleId, int AllocationPercent)
@@ -886,6 +939,8 @@ internal sealed record ProjectEntityRow(Domain.Project Entity)
     public Guid? ProjectManagerId => Entity.ProjectManagerEmployeeId;
 
     public Guid? DeliveryManagerId => Entity.DeliveryManagerEmployeeId;
+
+    public bool IsDefault => Entity.Type == ProjectType.DepartmentDefault;
 }
 
 public sealed record CheckInSettingsView(CheckInRules Rules, IReadOnlyList<ProjectCheckInRow> Projects);
@@ -922,7 +977,8 @@ public sealed record MyCheckInProject(
     IReadOnlyList<CheckInPeriodState> Periods,
     IReadOnlyList<CheckInWeek> Trend,
     int OnTime,
-    int Expected);
+    int Expected,
+    bool Optional = false);
 
 /// <summary><paramref name="State"/>: Sent, Rated, Seen, Missed, Due, Away (on leave or a holiday) or None (not on the project then).</summary>
 public sealed record CheckInPeriodState(DateOnly Start, DateOnly End, string State, int? Rating);

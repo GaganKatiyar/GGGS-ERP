@@ -121,7 +121,7 @@ const EMPTY: Draft = { done: '', next: '', blockers: '', needsHelp: false, mood:
                     </div>
                   </div>
                 }
-                <p class="s-note">Your check-ins are the record of your work on this project.</p>
+                <p class="s-note">{{ p.optional ? "For work that belongs to no other project: meetings, admin, learning or time between projects. Check in when it's useful; nothing here is ever overdue." : 'Your check-ins are the record of your work on this project.' }}</p>
                 <div class="ci-row" style="justify-content: flex-end">
                   @if (formError(); as e) {
                     <span class="s-error ci-end" style="margin-inline-end: auto; margin-inline-start: 0" role="alert">{{ e }}</span>
@@ -302,6 +302,9 @@ export class MyCheckInsPage {
     if (project.current) {
       return `${cadence} · ${project.current.status === 'Reviewed' ? 'Reviewed' : 'Sent, waiting for review'}`;
     }
+    if (project.optional) {
+      return 'Default project · Optional';
+    }
     return `${cadence} · ${project.pastDue ? 'Overdue' : 'Due ' + this.dueShort(project)}`;
   }
 
@@ -314,6 +317,9 @@ export class MyCheckInsPage {
   }
 
   protected dueText(project: MyCheckInProject): string {
+    if (project.optional) {
+      return project.current ? 'Sent' : 'Optional';
+    }
     if (project.current) {
       return project.current.late ? 'Sent late' : 'Sent on time';
     }

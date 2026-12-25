@@ -43,12 +43,16 @@ internal static class ProjectEndpoints
                 TypedResults.Ok(await governance.PortfolioRaidAsync(new RaidQuery { ProjectId = projectId, Kind = RaidKind.Issue }, ct)))
             .WithTags("Projects").WithName("ListPortfolioIssues").RequirePermission(Permissions.Project.RaidView);
 
-        endpoints.MapGet("/api/v1/me/projects", async (ProjectAccess access, IProjectDirectory directory, CancellationToken ct) =>
-                TypedResults.Ok(await directory.MembershipsAsync(access.RequireEmployee(), ct)))
+        endpoints.MapGet("/api/v1/me/projects", async (ProjectAccess access, IProjectDirectory directory, DefaultProjectService defaults, CancellationToken ct) =>
+                TypedResults.Ok(await WithDefaultAsync(access.RequireEmployee(), directory, defaults, ct)))
             .WithTags("Projects").WithName("ListMyProjects").RequirePermission(Permissions.Project.View);
 
         return endpoints;
     }
+
+    /// <summary>The projects someone is or was on, then the default project their department gives them.</summary>
+    private static async Task<IReadOnlyList<ProjectMembership>> WithDefaultAsync(Guid employeeId, IProjectDirectory directory, DefaultProjectService defaults, CancellationToken ct)
+        => [.. await directory.MembershipsAsync(employeeId, ct), .. await defaults.MembershipsAsync(employeeId, ct)];
 
     private static void MapTaskCollaboration(RouteGroupBuilder group)
     {
@@ -182,9 +186,9 @@ internal static class ProjectEndpoints
             .WithName("ProjectCalendar").RequirePermission(Permissions.Project.View);
 
         // Employee 360's projects tab: anyone who may see the person may see where they have worked.
-        group.MapGet("/by-employee/{employeeId:guid}", async (Guid employeeId, IEmployeeDirectory employees, IProjectDirectory directory, CancellationToken ct) =>
+        group.MapGet("/by-employee/{employeeId:guid}", async (Guid employeeId, IEmployeeDirectory employees, IProjectDirectory directory, DefaultProjectService defaults, CancellationToken ct) =>
                 await employees.IsInScopeAsync(employeeId, Permissions.Employee.View, ct)
-                    ? Results.Ok(await directory.MembershipsAsync(employeeId, ct))
+                    ? Results.Ok(await WithDefaultAsync(employeeId, directory, defaults, ct))
                     : Results.NotFound())
             .WithName("ProjectsByEmployee").RequirePermission(Permissions.Employee.View);
     }

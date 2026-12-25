@@ -215,7 +215,7 @@ const PAGE = 200;
                       }
                     </td>
                     <td>
-                      <span class="s-two">{{ day(row.startDate) }} – {{ day(row.endDate) }}</span>
+                      <span class="s-two">{{ row.ongoing ? 'Since ' + day(row.startDate) : day(row.startDate) + ' – ' + day(row.endDate) }}</span>
                       <span class="s-two" [class.p-soon]="soon(row)" [class.b-late]="overdue(row)">{{ remaining(row) }}</span>
                     </td>
                     <td class="r num h-md">
@@ -399,6 +399,9 @@ export class ProjectDashboardPage {
     if (row.status === 'Completed' || row.status === 'Cancelled') {
       return row.status;
     }
+    if (row.ongoing) {
+      return 'Default project, ongoing';
+    }
     const days = daysLeft(row.endDate, this.today);
     return days < 0 ? `${-days} ${days === -1 ? 'day' : 'days'} past end` : days === 0 ? 'Ends today' : days <= 45 ? `Ends in ${days} ${days === 1 ? 'day' : 'days'}` : `${days} days left`;
   }
@@ -420,7 +423,7 @@ export class ProjectDashboardPage {
   private async allProjects(query: { mine?: boolean } = {}): Promise<readonly ProjectItem[]> {
     const items: ProjectItem[] = [];
     for (let page = 1; page <= 25; page++) {
-      const result = await this.projectsApi.list({ ...query, includeClosed: true, page, pageSize: PAGE });
+      const result = await this.projectsApi.list({ ...query, includeClosed: true, includeMyDefault: true, page, pageSize: PAGE });
       items.push(...result.items);
       if ((result.totalCount !== undefined && items.length >= result.totalCount) || result.items.length < PAGE) {
         break;

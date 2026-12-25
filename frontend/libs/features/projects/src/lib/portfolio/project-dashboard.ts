@@ -27,6 +27,8 @@ export interface DashboardRow {
   readonly billedFte?: number;
   readonly margin?: number;
   readonly lateMilestones: number;
+  /** The department's default project: it runs until someone closes it, so it has no end to count down to. */
+  readonly ongoing: boolean;
 }
 
 export interface DashboardFilter {
@@ -81,6 +83,7 @@ export function buildRows(projects: readonly ProjectItem[], finance: readonly De
       billedFte: facts?.billedFte,
       margin: facts?.marginPercent ?? undefined,
       lateMilestones: late.get(project.id) ?? 0,
+      ongoing: project.type === 'DepartmentDefault',
     };
   });
 }

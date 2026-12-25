@@ -42,6 +42,9 @@ public sealed record ProjectListQuery
     /// <summary>Completed and cancelled projects are left out unless asked for (or filtered by status).</summary>
     public bool? IncludeClosed { get; init; }
 
+    /// <summary>Also lists the default project the caller's department gives them. Off by default, so it stays out of project pickers.</summary>
+    public bool? IncludeMyDefault { get; init; }
+
     public int? Page { get; init; }
 
     public int? PageSize { get; init; }
@@ -262,14 +265,19 @@ internal sealed class ProjectService(
     {
         ArgumentNullException.ThrowIfNull(query);
         PageRequest page = query.ToPageRequest();
-        IQueryable<ProjectEntity> rows = await access.ApplyAsync(dbContext.Projects.AsNoTracking(), Permissions.Project.View, cancellationToken);
+        IReadOnlyCollection<Guid> myDefaults = query.IncludeMyDefault == true ? await access.MyDefaultsAsync(cancellationToken) : [];
+        IQueryable<ProjectEntity> rows = dbContext.Projects.AsNoTracking();
+        if (await access.VisibleIdsAsync(Permissions.Project.View, cancellationToken) is { } visible)
+        {
+            rows = rows.Where(project => visible.Contains(project.Id) || myDefaults.Contains(project.Id));
+        }
 
         if (query.Mine == true)
         {
             Guid me = access.RequireEmployee();
             List<Guid> memberOf = await dbContext.ProjectTeamMembers.AsNoTracking().Where(row => row.EmployeeId == me).Select(row => row.ProjectId).ToListAsync(cancellationToken);
             rows = rows.Where(project => project.ProjectManagerEmployeeId == me || project.DeliveryManagerEmployeeId == me
-                || project.AccountManagerEmployeeId == me || memberOf.Contains(project.Id));
+                || project.AccountManagerEmployeeId == me || memberOf.Contains(project.Id) || myDefaults.Contains(project.Id));
         }
 
         if (!string.IsNullOrWhiteSpace(page.Search))
@@ -300,7 +308,7 @@ internal sealed class ProjectService(
         // Default projects are set up under Project settings; asked for by type, they can still be listed.
         rows = query.Type is { } type
             ? rows.Where(project => project.Type == type)
-            : rows.Where(project => project.Type != ProjectType.DepartmentDefault);
+            : rows.Where(project => project.Type != ProjectType.DepartmentDefault || myDefaults.Contains(project.Id));
 
         if (query.ClientId is { } clientId)
         {

@@ -15,7 +15,10 @@ public sealed record ProjectSummary(
     DateOnly EndDate,
     bool IsDefault = false);
 
-/// <summary>One person's place on one project: the role, the share of their time and the dates.</summary>
+/// <summary>
+/// One person's place on one project: the role, the share of their time and the dates. A default project
+/// (<paramref name="IsDefault"/>) is theirs through their department: no team row, and no share of their time.
+/// </summary>
 public sealed record ProjectMembership(
     Guid MemberId,
     Guid ProjectId,
@@ -28,7 +31,8 @@ public sealed record ProjectMembership(
     DateOnly StartDate,
     DateOnly? EndDate,
     bool Billable,
-    bool IsActive);
+    bool IsActive,
+    bool IsDefault = false);
 
 /// <summary>What a project's SLA breaches cost in a month, as a share of its monthly fee.</summary>
 public sealed record ServiceCreditMonth(Guid ProjectId, DateOnly Month, decimal Percent, int Breaches);

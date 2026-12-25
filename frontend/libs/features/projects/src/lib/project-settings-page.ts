@@ -31,7 +31,7 @@ interface ThresholdField {
         <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="ensureDefaults()">Create missing</button>
       </div>
       <p class="muted settings__hint">
-        Each department has a default project for time that belongs to no other: meetings, admin, learning, bench. Everyone can book to it from the day they join, without being allocated to it. A department's functions book to its project too. Whether a department has one is set in its department form; without one, its people book to Organization Support - General, the organisation's project. Create missing makes any that a department is set to have but lacks, and closes those turned off; it also runs overnight.
+        Each department has a default project for time that belongs to no other: meetings, admin, learning, bench. Everyone has it from the day they join, without being allocated to it: they can check in on it, but never have to. A department's functions use its project too. Whether a department has one is set in its department form; without one, its people use Organization Support - General, the organisation's project. Create missing makes any that a department is set to have but lacks, and closes those turned off; it also runs overnight.
       </p>
       @if (defaultsMessage()) {
         <p class="settings__message" role="status">{{ defaultsMessage() }}</p>

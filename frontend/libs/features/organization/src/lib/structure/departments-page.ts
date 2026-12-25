@@ -188,7 +188,7 @@ const today = () => localIsoDate();
             <input type="checkbox" [(ngModel)]="draft.hasDefaultProject" [disabled]="!canManage" />
             <span>
               <strong>Give this department a default project</strong>
-              <span class="muted">Where its people book meetings, admin, learning and bench time, from the day they join.</span>
+              <span class="muted">Where its people check in on meetings, admin, learning and bench time, from the day they join.</span>
             </span>
           </label>
           @if (draft.hasDefaultProject) {
@@ -197,9 +197,9 @@ const today = () => localIsoDate();
               <span><strong>Organization Support - {{ draft.name.trim() || 'the department' }}</strong>, run by the head of department, for everyone in the department and its functions. Starts with the shared tasks: Meetings, Administration, Learning and Bench.</span>
             </p>
           } @else if (editing()?.item?.hasDefaultProject) {
-            <p class="dp__note dp__note--warn">Its default project closes on save. Time already booked stays on it; from then on its people book to Organization Support - General.</p>
+            <p class="dp__note dp__note--warn">Its default project closes on save. Check-ins already sent stay on it; from then on its people use Organization Support - General.</p>
           } @else {
-            <p class="dp__note"><span>No project of its own: its people book to <strong>Organization Support - General</strong>, the organisation's project.</span></p>
+            <p class="dp__note"><span>No project of its own: its people use <strong>Organization Support - General</strong>, the organisation's project.</span></p>
           }
         </section>
 
