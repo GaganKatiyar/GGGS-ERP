@@ -67,6 +67,27 @@ public sealed class UserTests
     }
 
     [Fact]
+    public void OnceALockoutHasRunOut_TheRightPasswordSignsInAgain()
+    {
+        User user = ActiveUser();
+        PasswordPolicy policy = PasswordPolicy.CreateDefault();
+
+        for (int attempt = 0; attempt < policy.LockoutThreshold; attempt++)
+        {
+            user.RecordFailedSignIn(policy, Now);
+        }
+
+        Should.Throw<DomainRuleException>(() => user.RecordSuccessfulSignIn(Now))
+            .ErrorCode.ShouldBe("USER_CANNOT_SIGN_IN");
+
+        user.RecordSuccessfulSignIn(Now.Add(policy.LockoutDuration).AddMinutes(1));
+
+        user.Status.ShouldBe(UserStatus.Active);
+        user.AccessFailedCount.ShouldBe(0);
+        user.LockoutEndDate.ShouldBeNull();
+    }
+
+    [Fact]
     public void ASuccessfulSignIn_ClearsAccumulatedFailures()
     {
         // Without this, occasional typos spread over months would eventually lock out someone who

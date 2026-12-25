@@ -61,7 +61,7 @@ const PROMPTS = ['Thank you for stepping in when', 'Because of you, the client',
               @case (1) {
                 <label class="field">
                   <span class="field__label">Who do you want to recognise?</span>
-                  <gggs-employee-select [ngModel]="recipientId()" (ngModelChange)="pick($event)" />
+                  <gggs-employee-select everyone [ngModel]="recipientId()" (ngModelChange)="pick($event)" />
                 </label>
                 @if (options()?.recipient; as person) {
                   <div class="sr-recipient">

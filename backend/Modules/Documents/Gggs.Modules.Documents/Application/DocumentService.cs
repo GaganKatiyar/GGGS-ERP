@@ -128,6 +128,11 @@ internal sealed partial class DocumentService(
             }
 
             documents = documents.Where(document => document.OwnerType == DocumentOwnerType.Employee && document.OwnerId == ownerId);
+            if (await ReadsOwnFileAsEmployeeAsync(ownerId, Permissions.Document.View, cancellationToken))
+            {
+                Guid? uploader = currentUser.UserId;
+                documents = documents.Where(document => document.EmployeeVisible || document.CreatedBy == uploader);
+            }
         }
         else if (query.OwnerType is { } external && IsExternal(external) && query.OwnerId is { } externalId)
         {
@@ -551,7 +556,8 @@ internal sealed partial class DocumentService(
 
         bool allowed = document.OwnerType switch
         {
-            DocumentOwnerType.Employee => await employees.IsInScopeAsync(document.OwnerId!.Value, permission, cancellationToken),
+            DocumentOwnerType.Employee => await employees.IsInScopeAsync(document.OwnerId!.Value, permission, cancellationToken)
+                && (document.EmployeeVisible || document.CreatedBy == currentUser.UserId || !await ReadsOwnFileAsEmployeeAsync(document.OwnerId.Value, permission, cancellationToken)),
             DocumentOwnerType.Client or DocumentOwnerType.Project => permission == Permissions.Document.View
                 ? await AccessFor(document.OwnerType).CanReadAsync(document.OwnerId!.Value, cancellationToken)
                 : await AccessFor(document.OwnerType).CanWriteAsync(document.OwnerId!.Value, cancellationToken),
@@ -592,6 +598,13 @@ internal sealed partial class DocumentService(
     private IDocumentOwnerAccess AccessFor(DocumentOwnerType ownerType)
         => ownerAccess.FirstOrDefault(access => string.Equals(access.OwnerType, ownerType.ToString(), StringComparison.OrdinalIgnoreCase))
             ?? throw new ForbiddenException("DOCUMENT_OWNER_CLOSED", $"Documents cannot be held for a {ownerType.ToString().ToLowerInvariant()} here.");
+
+    /// <summary>
+    /// Whether this is the caller's own file and they do not run the document library. They then see what is marked
+    /// visible to the employee and what they uploaded; HR's notes about them stay with HR.
+    /// </summary>
+    private async Task<bool> ReadsOwnFileAsEmployeeAsync(Guid ownerId, string permission, CancellationToken cancellationToken)
+        => ownerId == currentUser.EmployeeId && (await permissions.GetCurrentAsync(cancellationToken)).ScopeFor(permission) != DataScope.Tenant;
 
     private async Task RequireTenantScopeAsync(string permission, CancellationToken cancellationToken)
     {

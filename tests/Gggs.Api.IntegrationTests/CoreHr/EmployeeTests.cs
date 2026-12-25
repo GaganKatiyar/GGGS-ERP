@@ -12,6 +12,32 @@ public sealed class EmployeeTests(PeopleOsApiFactory factory)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task AnyoneWhoMayNameAColleague_FindsThemByName_AndLearnsNothingElse()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid department = await CoreHrApi.DepartmentAsync(admin);
+        Guid elsewhere = await CoreHrApi.DepartmentAsync(admin);
+        Guid colleague = await CoreHrApi.HireAsync(admin, department);
+        Guid me = await CoreHrApi.HireAsync(admin, elsewhere);
+        string code = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/employees/{colleague}", Ct)).GetProperty("employeeCode").GetString()!;
+
+        using HttpClient giver = await factory.CreateScopedUserClientAsync($"{CoreHrApi.Unique("giver")}@example.com".ToLowerInvariant(), me, (Permissions.Self.RecognitionGive, DataScope.Own));
+        (await giver.GetAsync($"/api/v1/employees?search={code}", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        JsonElement found = (await giver.GetFromJsonAsync<JsonElement[]>($"/api/v1/employees/people?search={code}", Ct))!.ShouldHaveSingleItem();
+        found.GetProperty("id").GetGuid().ShouldBe(colleague);
+        found.EnumerateObject().Select(property => property.Name).ShouldBeSubsetOf(["id", "employeeCode", "displayName", "designation"]);
+        (await giver.GetFromJsonAsync<JsonElement[]>($"/api/v1/employees/people?id={colleague}", Ct))!.ShouldHaveSingleItem();
+        (await giver.GetFromJsonAsync<JsonElement[]>("/api/v1/employees/people?search=e", Ct))!.ShouldBeEmpty("one letter would list everyone");
+
+        // The Sales Head approves bookings for every department, so may name a project manager from any of them.
+        Guid salesHead = await CoreHrApi.HireAsync(admin, elsewhere);
+        using HttpClient sales = await factory.CreateScopedUserClientAsync($"{CoreHrApi.Unique("sales")}@example.com".ToLowerInvariant(), salesHead, (Permissions.Employee.View, DataScope.Department), (Permissions.Sales.BookingApprove, DataScope.Tenant));
+        (await sales.GetFromJsonAsync<JsonElement>($"/api/v1/employees?search={code}", Ct)).GetProperty("items").GetArrayLength().ShouldBe(0);
+        (await sales.GetFromJsonAsync<JsonElement[]>($"/api/v1/employees/people?search={code}", Ct))!.ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public async Task AHire_HasARoleDesignationAndLevel_AndWorksUnderTheOfficesCostCenter()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();

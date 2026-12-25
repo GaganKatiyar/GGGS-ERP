@@ -86,11 +86,17 @@ public interface IWorkflowStarter
 }
 
 /// <summary>
-/// Pending approval tasks by person, for a leaver's handover (Separation). Writes into the caller's
-/// unit of work and saves nothing itself.
+/// Approval tasks by person: a leaver's handover (Separation), and whether a record may be opened by
+/// its approver. Writes into the caller's unit of work and saves nothing itself.
 /// </summary>
 public interface IWorkflowTasks
 {
+    /// <summary>
+    /// Whether the signed-in person was ever asked to approve this record. Every role may act on
+    /// approvals, so the permission alone does not say whose approval a record is.
+    /// </summary>
+    Task<bool> IsMyApprovalAsync(string subjectType, Guid subjectId, CancellationToken cancellationToken = default);
+
     Task<int> PendingCountAsync(Guid employeeId, CancellationToken cancellationToken = default);
 
     /// <summary>

@@ -133,7 +133,7 @@ import { clockTime, EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui'
         </label>
         <label class="field">
           <span class="field__label">Owner</span>
-          <gggs-employee-select [formControl]="actionOwner" ariaLabel="Owner" />
+          <gggs-employee-select everyone [formControl]="actionOwner" ariaLabel="Owner" />
         </label>
         <label class="field">
           <span class="field__label">Due</span>

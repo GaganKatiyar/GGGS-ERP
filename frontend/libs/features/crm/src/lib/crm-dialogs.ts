@@ -46,7 +46,7 @@ export interface DealDialogSeed {
         <label class="field"><span class="field__label field__label--required">Amount</span><input type="number" min="0" step="1000" [ngModel]="amount()" (ngModelChange)="amount.set(+$event || 0)" /></label>
         <label class="field"><span class="field__label">Currency</span><input type="text" maxlength="3" [ngModel]="currency()" (ngModelChange)="currency.set($event.toUpperCase())" /></label>
         <label class="field"><span class="field__label field__label--required">Expected close</span><input type="date" [ngModel]="closeOn()" (ngModelChange)="closeOn.set($event)" /></label>
-        <label class="field"><span class="field__label">Owner</span><gggs-employee-select [ngModel]="ownerId()" (ngModelChange)="ownerId.set($event)" /></label>
+        <label class="field"><span class="field__label">Owner</span><gggs-employee-select everyone [ngModel]="ownerId()" (ngModelChange)="ownerId.set($event)" /></label>
         @if (!seed()?.dealId) {
           <label class="field">
             <span class="field__label">Stage</span>
@@ -299,7 +299,7 @@ export class CrmLostDialog {
         </label>
         <label class="field">
           <span class="field__label">Owner</span>
-          <gggs-employee-select [ngModel]="form().ownerEmployeeId" (ngModelChange)="set('ownerEmployeeId', $event)" />
+          <gggs-employee-select everyone [ngModel]="form().ownerEmployeeId" (ngModelChange)="set('ownerEmployeeId', $event)" />
           <span class="field__hint">Leave empty to put it in the inbound queue.</span>
         </label>
         <label class="field form-grid__full"><span class="field__label">What they asked for</span><textarea rows="3" maxlength="2000" [ngModel]="form().message" (ngModelChange)="set('message', $event)"></textarea></label>
@@ -395,7 +395,7 @@ function blankLead(): LeadInput {
             }
           </select>
         </label>
-        <label class="field"><span class="field__label">Owner</span><gggs-employee-select [ngModel]="form().ownerEmployeeId" (ngModelChange)="set('ownerEmployeeId', $event)" /></label>
+        <label class="field"><span class="field__label">Owner</span><gggs-employee-select everyone [ngModel]="form().ownerEmployeeId" (ngModelChange)="set('ownerEmployeeId', $event)" /></label>
         <label class="field"><span class="field__label">Renewal date</span><input type="date" [ngModel]="form().renewalOn" (ngModelChange)="set('renewalOn', $event || null)" /></label>
         <label class="field form-grid__full"><span class="field__label">Notes</span><textarea rows="3" maxlength="2000" [ngModel]="form().notes" (ngModelChange)="set('notes', $event)"></textarea></label>
       </div>

@@ -26,6 +26,18 @@ public static class EmployeeEndpoints
             .WithName("ListEmployees")
             .RequirePermission(Permissions.Employee.View);
 
+        // Names only, for a form where anyone may be named: a star, a shift swap, a project's manager.
+        group.MapGet("/people", async (string? search, Guid? id, EmployeeQueries queries, CancellationToken ct)
+                => TypedResults.Ok(await queries.PeopleAsync(search, id, ct)))
+            .WithName("FindPeople")
+            .RequirePermission(
+                Permissions.Employee.View,
+                Permissions.Self.RecognitionGive,
+                Permissions.Self.ShiftSwapRequest,
+                Permissions.Workflow.DelegationManage,
+                Permissions.Sales.BookingCreate,
+                Permissions.Sales.BookingApprove);
+
         group.MapGet("/org-chart", async (Guid? rootId, int? depth, EmployeeQueries queries, CancellationToken ct)
                 => TypedResults.Ok(await queries.OrgChartAsync(rootId, depth ?? 3, ct)))
             .WithName("GetOrgChart")

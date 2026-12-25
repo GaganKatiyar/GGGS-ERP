@@ -132,6 +132,8 @@ internal sealed class RunService(
     IAttendanceLedger attendance,
     IBenefitCharges benefits,
     IWorkflowStarter workflow,
+    IWorkflowTasks approvals,
+    IPermissionProvider permissions,
     INotifier notifier,
     IIntegrationEventPublisher publisher,
     ICurrentUser currentUser,
@@ -169,6 +171,12 @@ internal sealed class RunService(
         return [.. rows.Select(run => Item(run) with { EmployeeName = run.EmployeeId is { } leaver ? leavers.GetValueOrDefault(leaver) : null })];
     }
 
+    /// <summary>A run for whoever may see payroll runs, or was asked to approve this one.</summary>
+    public async Task<RunDetail> ReadAsync(Guid id, CancellationToken cancellationToken)
+        => (await permissions.GetCurrentAsync(cancellationToken)).Has(Permissions.Payroll.RunView) || await approvals.IsMyApprovalAsync(SubjectType, id, cancellationToken)
+            ? await GetAsync(id, cancellationToken)
+            : throw new NotFoundException(nameof(PayrollRun), id);
+
     public async Task<RunDetail> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         PayrollRun run = await RunAsync(id, tracked: false, cancellationToken);
@@ -193,7 +201,9 @@ internal sealed class RunService(
     {
         ArgumentNullException.ThrowIfNull(body);
         DateOnly period = new(body.Period.Year, body.Period.Month, 1);
-        if (await dbContext.PayrollRuns.AnyAsync(run => run.Kind == PayrollRunKind.Regular && run.Period == period && run.CompanyId == body.CompanyId && run.Status != RunStatus.Cancelled, cancellationToken))
+        // A run for everyone and one for a company would both pay that company's people.
+        if (await dbContext.PayrollRuns.AnyAsync(run => run.Kind == PayrollRunKind.Regular && run.Period == period && run.Status != RunStatus.Cancelled
+            && (run.CompanyId == body.CompanyId || run.CompanyId == null || body.CompanyId == null), cancellationToken))
         {
             throw new DomainRuleException("RUN_EXISTS", $"There is already a payroll run for {period:MMMM yyyy}.");
         }
@@ -370,6 +380,7 @@ internal sealed class RunService(
     {
         PayrollRun run = await RunAsync(id, tracked: true, cancellationToken);
         run.Submit();
+        await EnsureNobodyPaidTwiceAsync(run, cancellationToken);
         PayrollRun? previous = await dbContext.PayrollRuns.AsNoTracking()
             .Where(other => other.Period < run.Period && (other.Status == RunStatus.Finalized || other.Status == RunStatus.Paid))
             .OrderByDescending(other => other.Period)
@@ -437,6 +448,7 @@ internal sealed class RunService(
     {
         PayrollRun run = await RunAsync(id, tracked: true, cancellationToken);
         run.Finalize(currentUser.EmployeeId, Now);
+        await EnsureNobodyPaidTwiceAsync(run, cancellationToken);
 
         List<PayrollRunItem> items = await dbContext.PayrollRunItems.AsNoTracking().Where(item => item.RunId == run.Id).ToListAsync(cancellationToken);
         List<PayrollRunItem> paid = [.. items.Where(item => item.IsPayable)];
@@ -454,6 +466,8 @@ internal sealed class RunService(
                 input.Defer(run.Period.AddMonths(1));
             }
         }
+
+        await DeferLateInputsAsync(run, items, cancellationToken);
 
         PayrollSettings settings = await catalog.SettingsAsync(cancellationToken);
         IReadOnlyDictionary<Guid, PayrollIdentity> identities = await payrollDetails.GetAsync(paidIds, reveal: false, cancellationToken);
@@ -536,6 +550,58 @@ internal sealed class RunService(
     {
         IQueryable<PayrollRun> runs = tracked ? dbContext.PayrollRuns : dbContext.PayrollRuns.AsNoTracking();
         return await runs.FirstOrDefaultAsync(run => run.Id == id, cancellationToken) ?? throw new NotFoundException(nameof(PayrollRun), id);
+    }
+
+    /// <summary>
+    /// Refuses a month's run that would pay someone whose salary for the month another run already pays: a
+    /// leaver whose settlement was approved after this run was calculated, or someone in another company's run.
+    /// </summary>
+    private async Task EnsureNobodyPaidTwiceAsync(PayrollRun run, CancellationToken cancellationToken)
+    {
+        if (run.Kind != PayrollRunKind.Regular)
+        {
+            return;
+        }
+
+        IQueryable<PayrollRun> others = dbContext.PayrollRuns.Where(other => other.Id != run.Id && other.Period == run.Period && other.Status != RunStatus.Cancelled);
+        IQueryable<Guid?> settled = others.Where(other => other.Kind == PayrollRunKind.FullAndFinal && !other.SalaryExcluded).Select(other => other.EmployeeId);
+        IQueryable<Guid> finalized = others
+            .Where(other => other.Kind == PayrollRunKind.Regular && (other.Status == RunStatus.Finalized || other.Status == RunStatus.Paid)).Select(other => other.Id);
+        IQueryable<Guid> paid = dbContext.PayrollRunItems
+            .Where(item => finalized.Contains(item.RunId) && !item.OnHold && item.Status != ItemStatus.Error).Select(item => item.EmployeeId);
+        List<string> twice = await dbContext.PayrollRunItems
+            .Where(item => item.RunId == run.Id && !item.OnHold && item.Status != ItemStatus.Error && (settled.Contains(item.EmployeeId) || paid.Contains(item.EmployeeId)))
+            .OrderBy(item => item.EmployeeName)
+            .Select(item => item.EmployeeName)
+            .Take(5)
+            .ToListAsync(cancellationToken);
+        if (twice.Count > 0)
+        {
+            throw new DomainRuleException(
+                "RUN_ALREADY_PAID",
+                $"Another run pays {string.Join(", ", twice)} for {Label(run.Period)}. Calculate this run again (cancel it first if it is already approved).");
+        }
+    }
+
+    /// <summary>
+    /// Inputs that arrived after the run was calculated: the month is closed now, so they wait for the next
+    /// one instead of never being paid.
+    /// </summary>
+    private async Task DeferLateInputsAsync(PayrollRun run, List<PayrollRunItem> items, CancellationToken cancellationToken)
+    {
+        if (run.Kind != PayrollRunKind.Regular)
+        {
+            return;
+        }
+
+        List<Guid> inRun = [.. items.Select(item => item.EmployeeId)];
+        List<PayrollInput> late = await dbContext.PayrollInputs
+            .Where(input => input.Period == run.Period && input.Status == InputStatus.Pending && (run.CompanyId == null || inRun.Contains(input.EmployeeId)))
+            .ToListAsync(cancellationToken);
+        foreach (PayrollInput input in late)
+        {
+            input.Defer(run.Period.AddMonths(1));
+        }
     }
 
     /// <summary>

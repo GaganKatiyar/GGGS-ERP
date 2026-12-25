@@ -160,9 +160,13 @@ public sealed record Employee360(
 
 public sealed record OrgChartNode(Guid Id, string DisplayName, string? Designation, string? DepartmentName, int DirectReportCount, IReadOnlyList<OrgChartNode> Reports);
 
+/// <summary>Enough to tell one colleague from another when naming them, and nothing more.</summary>
+public sealed record PersonName(Guid Id, string EmployeeCode, string DisplayName, string? Designation);
+
 /// <summary>
 /// The read side of Core HR. Everything here goes through <see cref="EmployeeScope"/>, so a list,
-/// a profile and a history all agree on what the caller may see.
+/// a profile and a history all agree on what the caller may see. The one exception is
+/// <see cref="PeopleAsync"/>, which gives names only.
 /// </summary>
 public sealed class EmployeeQueries(
     AppDbContext dbContext,
@@ -181,6 +185,31 @@ public sealed class EmployeeQueries(
         ["status"] = employee => employee.Status,
         ["designation"] = employee => employee.Designation,
     };
+
+    /// <summary>
+    /// Working colleagues by name or code, across the whole organisation, so someone can name a person they
+    /// have no access to: at most ten, and none until two letters are typed. With an id, that person alone.
+    /// </summary>
+    public async Task<IReadOnlyList<PersonName>> PeopleAsync(string? search, Guid? id, CancellationToken cancellationToken = default)
+    {
+        string term = (search ?? string.Empty).Trim();
+        if (id is null && term.Length < 2)
+        {
+            return [];
+        }
+
+        IQueryable<EmployeeEntity> rows = dbContext.Employees.AsNoTracking();
+        rows = id is { } wanted
+            ? rows.Where(employee => employee.Id == wanted)
+            : rows.Where(employee => employee.Status != EmployeeStatus.Exited && (employee.DisplayName.Contains(term) || employee.EmployeeCode.Contains(term)));
+
+        return await rows
+            .OrderBy(employee => employee.DisplayName)
+            .ThenBy(employee => employee.EmployeeCode)
+            .Take(10)
+            .Select(employee => new PersonName(employee.Id, employee.EmployeeCode, employee.DisplayName, employee.Designation))
+            .ToListAsync(cancellationToken);
+    }
 
     public async Task<PagedResult<EmployeeListItem>> ListAsync(EmployeeListQuery query, CancellationToken cancellationToken = default)
     {

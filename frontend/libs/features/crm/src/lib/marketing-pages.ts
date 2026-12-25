@@ -23,7 +23,7 @@ import {
         <label class="field"><span class="field__label">Starts</span><input type="date" [(ngModel)]="form.startOn" name="start" /></label>
         <label class="field"><span class="field__label">Ends</span><input type="date" [(ngModel)]="form.endOn" name="end" /></label>
         <label class="field"><span class="field__label">Budget</span><input type="number" min="0" [(ngModel)]="form.budget" name="budget" /></label>
-        <label class="field"><span class="field__label">Owner</span><gggs-employee-select [(ngModel)]="form.ownerEmployeeId" name="owner" /></label>
+        <label class="field"><span class="field__label">Owner</span><gggs-employee-select everyone [(ngModel)]="form.ownerEmployeeId" name="owner" /></label>
         <label class="field"><span class="field__label">People reached</span><input type="number" min="0" [(ngModel)]="form.reached" name="reached" /></label>
         <label class="field"><span class="field__label">Opened or attended</span><input type="number" min="0" [(ngModel)]="form.opened" name="opened" /></label>
         <label class="field"><span class="field__label">Clicked or engaged</span><input type="number" min="0" [(ngModel)]="form.clicked" name="clicked" /></label>

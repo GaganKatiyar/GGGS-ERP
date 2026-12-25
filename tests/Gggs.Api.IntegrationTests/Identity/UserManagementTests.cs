@@ -289,6 +289,31 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
         body.ShouldContain("PERMISSION_UNKNOWN");
     }
 
+    [Fact]
+    public async Task InvitingSomeone_WithRoles_IsForWhoeverManagesAccounts()
+    {
+        // HR invites people but does not decide what an account may do: choosing the roles would let them invite
+        // an administrator, and the invitation is completed by whoever holds its link.
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid administrator = (await admin.GetFromJsonAsync<RoleBody[]>("/api/v1/roles", TestContext.Current.CancellationToken))!
+            .First(role => role.Name == "Tenant Administrator").Id;
+        using HttpClient hr = await factory.CreateScopedUserClientAsync(
+            $"{Guid.NewGuid():N}@testco.example", null, (Permissions.Admin.UserView, DataScope.Tenant), (Permissions.Admin.UserInvite, DataScope.Tenant));
+
+        HttpResponseMessage refused = await InviteWithRoleAsync(hr, administrator);
+        refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("INVITE_ROLES");
+
+        await InviteAsync(hr, $"{Guid.NewGuid():N}@testco.example", "Invited By Hr");
+        (await InviteWithRoleAsync(admin, administrator)).StatusCode.ShouldBe(HttpStatusCode.Created);
+    }
+
+    private static Task<HttpResponseMessage> InviteWithRoleAsync(HttpClient client, Guid roleId)
+        => client.PostAsJsonAsync(
+            "/api/v1/users/invite",
+            new { Email = $"{Guid.NewGuid():N}@testco.example", DisplayName = "Invited Person", RoleIds = new[] { roleId } },
+            TestContext.Current.CancellationToken);
+
     private async Task<InviteResponse> InviteAsync(HttpClient client, string email, string displayName)
     {
         HttpResponseMessage response = await client.PostAsJsonAsync(

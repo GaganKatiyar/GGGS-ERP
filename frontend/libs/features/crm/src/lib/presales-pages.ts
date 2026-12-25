@@ -111,7 +111,7 @@ type PresalesFilter = 'all' | 'need' | 'approval' | 'approved';
         </label>
         <label class="field form-grid__full"><span class="field__label field__label--required">What is needed</span><input type="text" maxlength="200" [(ngModel)]="draft.title" name="title" /></label>
         <label class="field form-grid__full"><span class="field__label">Requirements</span><textarea rows="4" maxlength="4000" [(ngModel)]="draft.requirements" name="requirements"></textarea></label>
-        <label class="field"><span class="field__label">Presales owner</span><gggs-employee-select [(ngModel)]="draft.ownerEmployeeId" name="owner" /></label>
+        <label class="field"><span class="field__label">Presales owner</span><gggs-employee-select everyone [(ngModel)]="draft.ownerEmployeeId" name="owner" /></label>
         <label class="field"><span class="field__label">Needed by</span><input type="date" [(ngModel)]="draft.dueOn" name="due" /></label>
         <label class="field"><span class="field__label">Priority</span>
           <select [(ngModel)]="draft.priority" name="priority">
@@ -326,7 +326,7 @@ function combine(requests: readonly PresalesRow[], estimates: readonly EstimateR
               <dt>Presales owner</dt>
               <dd>
                 @if (canManage) {
-                  <gggs-employee-select [ngModel]="r.row.ownerEmployeeId" (ngModelChange)="reassign(r, $event)" />
+                  <gggs-employee-select everyone [ngModel]="r.row.ownerEmployeeId" (ngModelChange)="reassign(r, $event)" />
                 } @else {
                   {{ r.row.ownerName ?? 'Not assigned' }}
                 }

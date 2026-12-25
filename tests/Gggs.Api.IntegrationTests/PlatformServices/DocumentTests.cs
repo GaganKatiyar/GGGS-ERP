@@ -63,6 +63,25 @@ public sealed class DocumentTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
+    public async Task ADocumentNotMarkedForTheEmployee_StaysHiddenFromThem()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        TestOrg org = await OrgAsync(admin);
+        Guid degree = await UploadedIdAsync(admin, org.Requester, await TypeAsync(admin, "EDUCATION"), "Degree");
+        Guid note = await UploadedIdAsync(admin, org.Requester, await TypeAsync(admin, "OTHER"), "Internal note");
+
+        using HttpClient self = await factory.CreateScopedUserClientAsync(
+            Email("doc-self"), org.Requester, (Permissions.Document.View, DataScope.Own), (Permissions.Document.Upload, DataScope.Own));
+        Guid own = await UploadedIdAsync(self, org.Requester, await TypeAsync(admin, "OTHER"), "My own file");
+
+        JsonElement listed = (await self.GetFromJsonAsync<JsonElement>($"/api/v1/documents?ownerType=Employee&ownerId={org.Requester}", Ct))!;
+        listed.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).ShouldBe([degree, own], ignoreOrder: true);
+        (await self.GetAsync($"/api/v1/documents/{note}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await self.GetAsync($"/api/v1/documents/{note}/versions/1/content", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await self.GetAsync($"/api/v1/documents/{own}/versions/1/content", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task AManagersDocumentAccess_ReachesTheirTeamOnly()
     {
         using HttpClient admin = await factory.CreateAdminClientAsync();

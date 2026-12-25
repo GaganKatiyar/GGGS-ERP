@@ -114,6 +114,7 @@ internal sealed class CareerService(
     IPerformanceRatings ratings,
     ISkillDirectory skills,
     IWorkflowStarter workflow,
+    IWorkflowTasks approvals,
     INotifier notifier,
     IPermissionProvider permissions,
     ICurrentUser currentUser,
@@ -208,9 +209,9 @@ internal sealed class CareerService(
         PromotionNomination nomination = await dbContext.Promotions.AsNoTracking().FirstOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw new NotFoundException(nameof(PromotionNomination), id);
 
         // An approver who acts on the nomination's workflow task may read it without career access.
-        if ((await permissions.GetCurrentAsync(cancellationToken)).Has(Permissions.Career.PromotionView)
-            && !await (await VisiblePromotionsAsync(cancellationToken)).AnyAsync(row => row.Id == id, cancellationToken)
-            && !(await permissions.GetCurrentAsync(cancellationToken)).Has(Permissions.Workflow.TaskAct))
+        if (!await (await VisiblePromotionsAsync(cancellationToken)).AnyAsync(row => row.Id == id, cancellationToken)
+            && !await employees.IsInScopeAsync(nomination.EmployeeId, Permissions.Career.PromotionManage, cancellationToken)
+            && !await approvals.IsMyApprovalAsync(SubjectType, id, cancellationToken))
         {
             throw new NotFoundException(nameof(PromotionNomination), id);
         }

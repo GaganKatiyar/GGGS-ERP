@@ -27,7 +27,7 @@ import { ACTIVITY_ICON, ACTIVITY_LABEL, errorText, relative, shortDate, today } 
       @if (kind() === 'Task') {
         <div class="crm-log" style="grid-template-columns: 10rem minmax(0, 1fr)">
           <input type="date" [ngModel]="dueOn()" (ngModelChange)="dueOn.set($event)" aria-label="Due on" />
-          <gggs-employee-select [ngModel]="assignee()" (ngModelChange)="assignee.set($event)" />
+          <gggs-employee-select everyone [ngModel]="assignee()" (ngModelChange)="assignee.set($event)" />
         </div>
       }
       @if (error()) {

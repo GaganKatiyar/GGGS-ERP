@@ -79,7 +79,7 @@ import { EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui';
       <div class="form-grid">
         <label class="field form-grid__full">
           <span class="field__label">Person *</span>
-          <gggs-employee-select [formControl]="person" ariaLabel="Person" />
+          <gggs-employee-select everyone [formControl]="person" ariaLabel="Person" />
         </label>
         <label class="field">
           <span class="field__label">Role *</span>

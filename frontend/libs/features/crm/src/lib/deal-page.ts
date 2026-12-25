@@ -148,7 +148,7 @@ import {
       <div class="form-grid">
         <label class="field form-grid__full"><span class="field__label field__label--required">What is needed</span><input type="text" maxlength="200" [(ngModel)]="request.title" name="title" /></label>
         <label class="field form-grid__full"><span class="field__label">Requirements</span><textarea rows="4" maxlength="4000" [(ngModel)]="request.requirements" name="requirements"></textarea></label>
-        <label class="field"><span class="field__label">Presales owner</span><gggs-employee-select [(ngModel)]="request.ownerEmployeeId" name="owner" /></label>
+        <label class="field"><span class="field__label">Presales owner</span><gggs-employee-select everyone [(ngModel)]="request.ownerEmployeeId" name="owner" /></label>
         <label class="field"><span class="field__label">Needed by</span><input type="date" [(ngModel)]="request.dueOn" name="due" /></label>
         <label class="field"><span class="field__label">Priority</span>
           <select [(ngModel)]="request.priority" name="priority">

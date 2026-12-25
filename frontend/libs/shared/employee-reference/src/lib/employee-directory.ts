@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   Injectable,
+  booleanAttribute,
   computed,
   forwardRef,
   inject,
@@ -65,6 +66,15 @@ export class EmployeeDirectoryApi {
     }
 
     return firstValueFrom(this.http.get<PagedResult<EmployeeRow>>(this.base, { params }));
+  }
+
+  /** Working colleagues by name or code, whoever the signed-in user may otherwise see. Names only. */
+  people(search: string): Promise<readonly PersonName[]> {
+    return firstValueFrom(this.http.get<readonly PersonName[]>(`${this.base}/people`, { params: { search } }));
+  }
+
+  person(id: string): Promise<PersonName | undefined> {
+    return firstValueFrom(this.http.get<readonly PersonName[]>(`${this.base}/people`, { params: { id } })).then((found) => found[0]);
   }
 
   get(id: string): Promise<EmployeeProfile> {
@@ -251,6 +261,15 @@ export class EmployeeDirectoryApi {
   }
 }
 
+/** Enough to tell one colleague from another when naming them. */
+export interface PersonName {
+  readonly id: string;
+  readonly employeeCode: string;
+  readonly displayName: string;
+  readonly designation?: string | null;
+  readonly departmentName?: string | null;
+}
+
 /**
  * Type-ahead employee search bound to a form control; the value is the employee's id. Shows the
  * chosen person's name, and lets the user clear it.
@@ -369,13 +388,15 @@ export class EmployeeSelect implements ControlValueAccessor {
   readonly ariaLabel = input<string | undefined>(undefined);
   /** Left out of the results - an employee cannot manage themselves. */
   readonly excludeId = input<string | null | undefined>(undefined);
+  /** Search the whole organisation by name, not only the people the signed-in user may open. */
+  readonly everyone = input(false, { transform: booleanAttribute });
 
   private static nextId = 0;
   protected readonly listboxId = `employee-select-${EmployeeSelect.nextId++}`;
 
   protected readonly value = signal<string | null>(null);
   protected readonly text = signal('');
-  protected readonly results = signal<readonly EmployeeRow[]>([]);
+  protected readonly results = signal<readonly PersonName[]>([]);
   protected readonly isOpen = signal(false);
   /** The option highlighted from the keyboard, or -1. */
   protected readonly active = signal(-1);
@@ -397,10 +418,13 @@ export class EmployeeSelect implements ControlValueAccessor {
       return;
     }
 
-    void this.api.get(value).then(
-      (employee) => this.text.set(employee.displayName),
-      () => this.text.set(''),
-    );
+    // A moment later: the form may hand over the value before the inputs are set.
+    void Promise.resolve()
+      .then(() => (this.everyone() ? this.api.person(value) : this.api.get(value)))
+      .then(
+        (employee) => this.text.set(employee?.displayName ?? ''),
+        () => this.text.set(''),
+      );
   }
 
   registerOnChange(fn: (value: string | null) => void): void {
@@ -419,9 +443,13 @@ export class EmployeeSelect implements ControlValueAccessor {
     const query = (event.target as HTMLInputElement).value;
     this.text.set(query);
     clearTimeout(this.timer);
+    if (this.everyone() && query.trim().length < 2) {
+      this.isOpen.set(false);
+      return;
+    }
+
     this.timer = setTimeout(async () => {
-      const page = await this.api.list({ search: query, pageSize: 10 });
-      this.results.set(page.items);
+      this.results.set(this.everyone() ? await this.api.people(query) : (await this.api.list({ search: query, pageSize: 10 })).items);
       this.active.set(-1);
       this.isOpen.set(true);
     }, 250);
@@ -445,7 +473,7 @@ export class EmployeeSelect implements ControlValueAccessor {
     }
   }
 
-  protected pick(employee: EmployeeRow): void {
+  protected pick(employee: PersonName): void {
     this.value.set(employee.id);
     this.text.set(employee.displayName);
     this.isOpen.set(false);

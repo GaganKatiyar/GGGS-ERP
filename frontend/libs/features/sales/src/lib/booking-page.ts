@@ -162,9 +162,9 @@ const SECTIONS: readonly { id: SectionId; label: string; optional?: boolean }[] 
           <section class="s-sec" id="bf-team">
             <div class="s-sec__h"><h2>Sales team</h2></div>
             <div class="s-grid">
-              <div class="s-f"><span>Account owner <b class="s-req">*</b></span><gggs-employee-select formControlName="ownerEmployeeId" ariaLabel="Account owner" /><span class="s-hint">Leave empty to book as yourself.</span></div>
+              <div class="s-f"><span>Account owner <b class="s-req">*</b></span><gggs-employee-select everyone formControlName="ownerEmployeeId" ariaLabel="Account owner" /><span class="s-hint">Leave empty to book as yourself.</span></div>
               @if (shown('team.supporting')) {
-                <div class="s-f"><span>Supporting sales owner @if (required('team.supporting')) {<b class="s-req">*</b>}</span><gggs-employee-select formControlName="supportingOwnerEmployeeId" ariaLabel="Supporting sales owner" /></div>
+                <div class="s-f"><span>Supporting sales owner @if (required('team.supporting')) {<b class="s-req">*</b>}</span><gggs-employee-select everyone formControlName="supportingOwnerEmployeeId" ariaLabel="Supporting sales owner" /></div>
               }
               <div class="s-f s-span2">
                 <span>Contract signed with <b class="s-req">*</b></span>
@@ -605,7 +605,7 @@ const SECTIONS: readonly { id: SectionId; label: string; optional?: boolean }[] 
                         <select [formControlName]="field.key" [attr.aria-label]="field.label"><option value="">Select</option><option>Yes</option><option>No</option></select>
                       }
                       @case ('Person') {
-                        <gggs-employee-select [formControlName]="field.key" [ariaLabel]="field.label" />
+                        <gggs-employee-select everyone [formControlName]="field.key" [ariaLabel]="field.label" />
                       }
                       @case ('Dropdown') {
                         <select [formControlName]="field.key" [attr.aria-label]="field.label">

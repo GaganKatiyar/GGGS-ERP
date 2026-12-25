@@ -120,7 +120,7 @@ const CHIP_NAMES: Partial<Record<keyof Filters, string>> = {
               }
             </select>
           </label>
-          <div class="s-f"><span>Account owner</span><gggs-employee-select formControlName="ownerEmployeeId" ariaLabel="Account owner" /></div>
+          <div class="s-f"><span>Account owner</span><gggs-employee-select everyone formControlName="ownerEmployeeId" ariaLabel="Account owner" /></div>
           <label class="s-f"><span>Customer</span><input type="text" formControlName="customer" placeholder="Name contains…" /></label>
           <label class="s-f"><span>Booked from</span><input type="date" formControlName="from" /></label>
           <label class="s-f"><span>Booked to</span><input type="date" formControlName="to" /></label>

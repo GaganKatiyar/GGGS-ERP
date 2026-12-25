@@ -213,6 +213,13 @@ internal sealed class WorkflowEngine(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<bool> IsMyApprovalAsync(string subjectType, Guid subjectId, CancellationToken cancellationToken = default)
+        => currentUser.EmployeeId is { } me
+            && await (from task in dbContext.WorkflowTasks
+                      join instance in dbContext.WorkflowInstances on task.InstanceId equals instance.Id
+                      where task.AssigneeEmployeeId == me && instance.SubjectType == subjectType && instance.SubjectId == subjectId
+                      select task.Id).AnyAsync(cancellationToken);
+
     public Task<int> PendingCountAsync(Guid employeeId, CancellationToken cancellationToken = default)
         => (from task in dbContext.WorkflowTasks
             join instance in dbContext.WorkflowInstances on task.InstanceId equals instance.Id

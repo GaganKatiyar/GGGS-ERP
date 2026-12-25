@@ -30,6 +30,7 @@ public sealed class UserManagementService(
     IBreachedPasswordChecker breachChecker,
     IInvitationTokenGenerator tokenGenerator,
     ICurrentUser currentUser,
+    IPermissionProvider permissions,
     IIntegrationEventPublisher publisher,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
@@ -55,6 +56,13 @@ public sealed class UserManagementService(
         IReadOnlyList<Guid> roleIds,
         CancellationToken cancellationToken = default)
     {
+        // Deciding what an account may do is for whoever manages accounts. Without this, someone who may only
+        // invite (HR) could invite an administrator and complete that invitation themselves.
+        if (roleIds is { Count: > 0 } && !(await permissions.GetCurrentAsync(cancellationToken)).Has(Permissions.Admin.UserManage))
+        {
+            throw new ForbiddenException("INVITE_ROLES", "Only someone who manages users can choose an account's roles. Send the invitation without roles.");
+        }
+
         DateTime now = timeProvider.GetUtcNow().UtcDateTime;
         string normalized = User.NormalizeEmailForLookup(email);
 

@@ -77,7 +77,7 @@ const today = () => localIsoDate();
         }
         <label class="field form-grid__full">
           <span class="field__label">Delegate to *</span>
-          <gggs-employee-select formControlName="delegateEmployeeId" ariaLabel="Delegate to" />
+          <gggs-employee-select everyone formControlName="delegateEmployeeId" ariaLabel="Delegate to" />
         </label>
         <label class="field">
           <span class="field__label">From *</span>

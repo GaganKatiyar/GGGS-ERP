@@ -98,6 +98,16 @@ app.UseStatusCodePages();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<BrowserRequestGuard>();
+
+// The SPA's own files, from this same origin. Before authorization, which denies whatever has no
+// endpoint of its own: the sign-in page is drawn by these scripts and styles, so they are public.
+bool servesSpa = Directory.Exists(app.Environment.WebRootPath);
+if (servesSpa)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+
 app.UseAuthentication();
 app.UseGggsLicenceCheck();
 app.UseAuthorization();
@@ -124,11 +134,8 @@ if (app.Environment.IsDevelopment())
 // The SPA, from this same origin - which is what makes the cookie work without CORS and without a
 // token in the browser. Absent during development, when the Angular dev server serves it and
 // proxies /api and /bff here instead.
-if (Directory.Exists(app.Environment.WebRootPath))
+if (servesSpa)
 {
-    app.UseDefaultFiles();
-    app.UseStaticFiles();
-
     // Deep links are client-side routes: /employees/123 must return the application, not a 404.
     // Ordered last, so a mistyped API path still fails as an API path rather than returning HTML.
     app.MapFallbackToFile("index.html")

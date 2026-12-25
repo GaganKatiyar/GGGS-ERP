@@ -124,6 +124,7 @@ internal sealed class WorkforceService(
     IEmployeeDirectory employees,
     IOrgStructure organization,
     IWorkflowStarter workflow,
+    IWorkflowTasks approvals,
     IIntegrationEventPublisher publisher,
     IPermissionProvider permissions,
     ICurrentUser currentUser,
@@ -176,6 +177,15 @@ internal sealed class WorkforceService(
     public async Task<PlanView> PlanAsync(Guid id, CancellationToken cancellationToken)
     {
         WorkforcePlan plan = await dbContext.WorkforcePlans.AsNoTracking().FirstOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw new NotFoundException(nameof(WorkforcePlan), id);
+
+        // An approver may read the plan they were asked to approve without workforce access.
+        if (!await HasAsync(Permissions.Workforce.PlanView, cancellationToken)
+            && !await HasAsync(Permissions.Workforce.PlanManage, cancellationToken)
+            && !await approvals.IsMyApprovalAsync(PlanSubjectType, id, cancellationToken))
+        {
+            throw new NotFoundException(nameof(WorkforcePlan), id);
+        }
+
         List<WorkforcePlanLine> lines = await dbContext.WorkforcePlanLines.AsNoTracking().Where(line => line.PlanId == id).ToListAsync(cancellationToken);
         IReadOnlyDictionary<Guid, int> live = await employees.CountByDepartmentAsync(lines.Select(line => line.DepartmentId).Distinct(), cancellationToken);
         List<ManpowerRequest> open = await OpenRequestsAsync(lines.Select(line => line.DepartmentId), cancellationToken);

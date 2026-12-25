@@ -25,7 +25,7 @@ public sealed class HiringTests(PeopleOsApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static object Candidate(string first, string? email = null, string? mobile = null, string[]? skills = null, decimal? experience = 5, decimal? expected = 1_400_000) => new
+    internal static object Candidate(string first, string? email = null, string? mobile = null, string[]? skills = null, decimal? experience = 5, decimal? expected = 1_400_000) => new
     {
         FirstName = first,
         LastName = CoreHrApi.Unique("Cand"),
@@ -41,7 +41,7 @@ public sealed class HiringTests(PeopleOsApiFactory factory)
         Skills = skills ?? new[] { "C#", "SQL" },
     };
 
-    private static object Requisition(Guid department, int openings = 1, Guid? hiringManager = null) => new
+    internal static object Requisition(Guid department, int openings = 1, Guid? hiringManager = null) => new
     {
         Title = "Backend Engineer " + CoreHrApi.Unique("R"),
         DepartmentId = department,

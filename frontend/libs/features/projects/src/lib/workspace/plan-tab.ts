@@ -178,7 +178,7 @@ import { STATE_LABEL, STATE_TONE } from '../billing/billing-shared';
         </label>
         <label class="field">
           <span class="field__label">Owner</span>
-          <gggs-employee-select [formControl]="phaseOwner" ariaLabel="Owner" />
+          <gggs-employee-select everyone [formControl]="phaseOwner" ariaLabel="Owner" />
         </label>
       </div>
       @if (editingPhase()) {
@@ -219,7 +219,7 @@ import { STATE_LABEL, STATE_TONE } from '../billing/billing-shared';
         </label>
         <label class="field">
           <span class="field__label">Owner</span>
-          <gggs-employee-select [formControl]="milestoneOwner" ariaLabel="Owner" />
+          <gggs-employee-select everyone [formControl]="milestoneOwner" ariaLabel="Owner" />
         </label>
         <label class="field">
           <span><input type="checkbox" [checked]="milestoneBillable()" (change)="milestoneBillable.set($any($event.target).checked)" /> Invoiced when achieved</span>

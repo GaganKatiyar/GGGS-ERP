@@ -265,7 +265,7 @@ const blank = (value: string | null | undefined): string | null => (value && val
               }
               <h3 class="ap-sub">Not on the booking form <span class="muted xs">· set here by the approver</span></h3>
               <div class="s-grid">
-                <div class="s-f"><span>Account manager</span><gggs-employee-select formControlName="accountManagerEmployeeId" ariaLabel="Account manager" /><span class="s-hint">Defaults to the account owner on the booking.</span></div>
+                <div class="s-f"><span>Account manager</span><gggs-employee-select everyone formControlName="accountManagerEmployeeId" ariaLabel="Account manager" /><span class="s-hint">Defaults to the account owner on the booking.</span></div>
                 <label class="s-f">
                   <span>Billing company</span>
                   <select formControlName="billingCompanyId">
@@ -305,7 +305,7 @@ const blank = (value: string | null | undefined): string | null => (value && val
               <div class="s-grid">
                 <div class="s-f">
                   <span>Project manager <b class="s-req">*</b></span>
-                  <gggs-employee-select formControlName="projectManagerEmployeeId" ariaLabel="Project manager" />
+                  <gggs-employee-select everyone formControlName="projectManagerEmployeeId" ariaLabel="Project manager" />
                   <span class="s-hint">Runs the project, plans its delivery milestones and builds its team.</span>
                 </div>
               </div>

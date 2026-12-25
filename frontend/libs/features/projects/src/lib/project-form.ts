@@ -95,15 +95,15 @@ const COMMERCIAL_KINDS: readonly ProjectType[] = ['FixedPrice', 'TimeAndMaterial
         }
         <label class="field">
           <span class="field__label">Project manager</span>
-          <gggs-employee-select formControlName="projectManagerEmployeeId" ariaLabel="Project manager" />
+          <gggs-employee-select everyone formControlName="projectManagerEmployeeId" ariaLabel="Project manager" />
         </label>
         <label class="field">
           <span class="field__label">Delivery manager</span>
-          <gggs-employee-select formControlName="deliveryManagerEmployeeId" ariaLabel="Delivery manager" />
+          <gggs-employee-select everyone formControlName="deliveryManagerEmployeeId" ariaLabel="Delivery manager" />
         </label>
         <label class="field">
           <span class="field__label">Account manager</span>
-          <gggs-employee-select formControlName="accountManagerEmployeeId" ariaLabel="Account manager" />
+          <gggs-employee-select everyone formControlName="accountManagerEmployeeId" ariaLabel="Account manager" />
         </label>
         <label class="field">
           <span class="field__label">Business unit</span>

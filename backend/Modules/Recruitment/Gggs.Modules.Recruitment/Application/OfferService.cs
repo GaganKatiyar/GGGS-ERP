@@ -102,6 +102,7 @@ internal sealed class OfferService(
     AppDbContext dbContext,
     RecruitmentAccess access,
     IWorkflowStarter workflow,
+    IWorkflowTasks approvals,
     IEmployeeHiring hiring,
     IPayrollSalaries salaries,
     IPayrollInputs payrollInputs,
@@ -180,6 +181,10 @@ internal sealed class OfferService(
         if (await access.HasAsync(Permissions.Recruitment.OfferView, cancellationToken))
         {
             await access.EnsureRequisitionAsync(offer.RequisitionId, Permissions.Recruitment.OfferView, cancellationToken);
+        }
+        else if (!await access.HasAsync(Permissions.Recruitment.OfferManage, cancellationToken) && !await approvals.IsMyApprovalAsync(SubjectType, id, cancellationToken))
+        {
+            throw new NotFoundException(nameof(Offer), id);
         }
 
         return (await ItemsAsync([offer], cancellationToken))[0];

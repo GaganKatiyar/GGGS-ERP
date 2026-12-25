@@ -136,7 +136,7 @@ internal static class PayrollEndpoints
             .WithName("ListPayrollRuns").RequirePermission(Permissions.Payroll.RunView);
         group.MapPost("/runs", async (CreateRunBody body, RunService runs, CancellationToken ct) => TypedResults.Ok(await runs.CreateAsync(body, ct)))
             .WithName("CreatePayrollRun").RequirePermission(Permissions.Payroll.RunProcess);
-        group.MapGet("/runs/{id:guid}", async (Guid id, RunService runs, CancellationToken ct) => TypedResults.Ok(await runs.GetAsync(id, ct)))
+        group.MapGet("/runs/{id:guid}", async (Guid id, RunService runs, CancellationToken ct) => TypedResults.Ok(await runs.ReadAsync(id, ct)))
             .WithName("GetPayrollRun").RequirePermission(Permissions.Payroll.RunView, Permissions.Workflow.TaskAct);
         group.MapPost("/runs/{id:guid}/calculate", async (Guid id, RunService runs, CancellationToken ct) => TypedResults.Ok(await runs.CalculateAsync(id, ct)))
             .WithName("CalculatePayrollRun").RequirePermission(Permissions.Payroll.RunProcess);

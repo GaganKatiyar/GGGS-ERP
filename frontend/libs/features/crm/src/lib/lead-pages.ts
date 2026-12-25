@@ -45,7 +45,7 @@ import { CrmAvatar, CrmChip, CrmScore, LEAD_LABEL, LEAD_STATUSES, LEAD_TONE, add
             <div class="crm-acts">
               <button type="button" class="btn btn--primary btn--sm" [disabled]="busy()" (click)="claim(lead)">Claim</button>
               @if (canAssign) {
-                <span style="min-width: 14rem"><gggs-employee-select [ngModel]="null" (ngModelChange)="assign(lead, $event)" /></span>
+                <span style="min-width: 14rem"><gggs-employee-select everyone [ngModel]="null" (ngModelChange)="assign(lead, $event)" /></span>
                 <button type="button" class="btn btn--sm" [disabled]="busy()" (click)="rule(lead)">Not a lead</button>
               }
             </div>

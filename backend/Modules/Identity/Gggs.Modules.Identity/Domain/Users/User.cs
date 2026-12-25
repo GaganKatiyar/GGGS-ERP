@@ -251,7 +251,9 @@ public sealed class User : AuditedAggregateRoot
     /// </summary>
     public void RecordSuccessfulSignIn(DateTime now)
     {
-        Guard.Against(!CanSignIn, "USER_CANNOT_SIGN_IN", $"A {Status} user cannot sign in.");
+        // A lockout is timed: once it has run out, the right password lets them in again and ends it.
+        bool lockoutOver = Status == UserStatus.Locked && !IsLockedOut(now);
+        Guard.Against(!CanSignIn && !lockoutOver, "USER_CANNOT_SIGN_IN", $"A {Status} user cannot sign in.");
 
         AccessFailedCount = 0;
         LockoutEndDate = null;

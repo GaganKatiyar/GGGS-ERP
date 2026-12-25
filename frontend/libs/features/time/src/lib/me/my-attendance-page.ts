@@ -254,7 +254,7 @@ function savedView(): DaysView {
         </label>
         <label class="field">
           <span class="field__label">With *</span>
-          <gggs-employee-select [formControl]="swapWith" ariaLabel="Swap with" />
+          <gggs-employee-select everyone [formControl]="swapWith" ariaLabel="Swap with" />
         </label>
         <label class="field form-grid__full">
           <span class="field__label">Reason</span>
