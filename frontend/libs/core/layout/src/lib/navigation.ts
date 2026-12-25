@@ -35,6 +35,15 @@ export interface NavItem {
   readonly settingsSection?: SettingsSectionKey;
   /** On a page of a department menu: the heading it sits under; its tabs are that heading's pages. */
   readonly heading?: string;
+  /**
+   * How far the permission that opens the page must reach. `organisation`: the page runs something
+   * for the whole organisation (HR Portal, Exits, Invoicing), so it needs the permission held for a
+   * branch or wider - a manager holding it only for their team or projects is not offered it.
+   * `team`: a manager's view of their own people, offered only to someone who holds the permission
+   * for their team and no wider, since the organisation page already covers it for HR. A `team`
+   * page may share its route with an `organisation` one; nobody is ever shown both.
+   */
+  readonly reach?: 'organisation' | 'team';
 }
 
 export type SettingsSectionKey = 'organization' | 'time' | 'payroll' | 'hiring' | 'exits' | 'projects' | 'lookups' | 'access' | 'platform';
@@ -257,8 +266,11 @@ export const isBuilt = (item: NavItem): boolean => item.planned !== true;
  */
 const ORG_MANAGE = ['org.structure.manage', 'org.legal-entity.manage', 'org.department.manage'];
 
+/** What working on customer accounts takes: keeping them, their contacts, or following their money. */
+const ACCOUNT_WORK = ['client.client.manage', 'client.contact.manage', 'project.financials.view'];
+
 /** Pages under one heading of a department menu, with what they share; a page's own value wins. */
-function under(shared: Pick<NavItem, 'heading' | 'feature' | 'alsoNeedsFeature' | 'settingsSection'>, pages: readonly NavItem[]): NavItem[] {
+function under(shared: Pick<NavItem, 'heading' | 'feature' | 'alsoNeedsFeature' | 'settingsSection' | 'reach'>, pages: readonly NavItem[]): NavItem[] {
   return pages.map((page) => ({ ...shared, ...page }));
 }
 
@@ -340,8 +352,8 @@ export const NAVIGATION: readonly NavItem[] = [
       { label: 'Give a star', icon: 'pi pi-heart', route: '/me/rewards/give', permissions: ['self.recognition.give'], needsEmployee: true },
       { label: 'Rewards store', icon: 'pi pi-tags', route: '/me/rewards/store', permissions: ['self.reward.view'], needsEmployee: true },
       { label: 'My points', icon: 'pi pi-wallet', route: '/me/rewards/points', permissions: ['self.reward.view'], needsEmployee: true },
-      { label: 'Programme overview', icon: 'pi pi-chart-bar', route: '/rewards', permissions: ['reward.recognition.view', 'reward.program.manage'] },
-      { label: 'Reward approvals', icon: 'pi pi-check-square', route: '/rewards/approvals', permissions: ['reward.recognition.view'] },
+      { label: 'Programme overview', icon: 'pi pi-chart-bar', route: '/rewards', permissions: ['reward.recognition.view', 'reward.program.manage'], reach: 'organisation' },
+      { label: 'Reward approvals', icon: 'pi pi-check-square', route: '/rewards/approvals', permissions: ['reward.recognition.view'], reach: 'organisation' },
       { label: 'Redemptions', icon: 'pi pi-inbox', route: '/rewards/redemptions', permissions: ['reward.redemption.manage'] },
       { label: 'Catalogue', icon: 'pi pi-gift', route: '/rewards/catalogue', permissions: ['reward.catalog.manage'] },
       { label: 'Medals & awards', icon: 'pi pi-sparkles', route: '/rewards/medals', permissions: ['reward.program.manage'] },
@@ -378,18 +390,32 @@ export const NAVIGATION: readonly NavItem[] = [
       { label: 'Team overview', icon: 'pi pi-chart-bar', route: '/team', permissions: ['employee.profile.view'], needsEmployee: true },
       { label: 'Team attendance', icon: 'pi pi-clock', route: '/team/attendance', permissions: ['attendance.record.view'], feature: 'Time' },
       { label: 'Team leave', icon: 'pi pi-calendar', route: '/team/leave', permissions: ['leave.request.view'], feature: 'Time' },
+      // A manager's share of HR's pages, over their own people: the same pages, listing only their team.
+      ...under({ reach: 'team' }, [
+        { label: 'Team onboarding', icon: 'pi pi-sign-in', route: '/onboarding', permissions: ['onboarding.case.view'], feature: 'Onboarding' },
+        { label: 'Team goals', icon: 'pi pi-bullseye', route: '/goals', permissions: ['performance.goal.manage', 'performance.review.view'], feature: 'Performance' },
+        { label: 'Team improvement plans', icon: 'pi pi-flag', route: '/performance/pips', permissions: ['performance.pip.view', 'performance.pip.manage'], feature: 'Performance' },
+        { label: 'Team promotions', icon: 'pi pi-angle-double-up', route: '/career/promotions', permissions: ['career.promotion.view', 'career.promotion.manage'], feature: 'Career' },
+        { label: 'Team learning', icon: 'pi pi-book', route: '/learning/enrollments', permissions: ['learning.enrollment.view'], feature: 'Learning' },
+        { label: 'Team expenses', icon: 'pi pi-receipt', route: '/expenses', permissions: ['spend.claim.view', 'spend.travel.view'], feature: 'Expenses' },
+        { label: 'Team recognitions', icon: 'pi pi-star', route: '/rewards/approvals', permissions: ['reward.recognition.view'], feature: 'Rewards' },
+        { label: 'Team exits', icon: 'pi pi-sign-out', route: '/separation', permissions: ['separation.case.view'], feature: 'Separation' },
+      ]),
     ],
   },
   {
     // One flat list without headings: the menu lists every page, and so do the tabs above the content.
     label: 'HR Portal',
     icon: 'pi pi-users',
-    children: [
+    // HR's own module: every page needs its permission for the whole organisation (a branch or wider).
+    // Managers look after their people from My Team instead.
+    children: under({ reach: 'organisation' }, [
       ...under({ settingsSection: 'organization' }, [
         { label: 'Directory', icon: 'pi pi-list', route: '/employees', permissions: ['employee.profile.view'] },
         { label: 'Org chart', icon: 'pi pi-sitemap', route: '/employees/org-chart', permissions: ['employee.profile.view'] },
-        // The structure to browse; changing it is under Settings > Organization.
-        { label: 'Org structure', icon: 'pi pi-share-alt', route: '/org/structure', permissions: ['org.structure.view'] },
+        // The structure to browse; changing it is under Settings > Organization. Everyone may view it
+        // (forms list departments from it), so the menu offers it to those who work with the people.
+        { label: 'Org structure', icon: 'pi pi-share-alt', route: '/org/structure', permissions: [...ORG_MANAGE, 'employee.profile.view'] },
       ]),
       // Onboarding is HR's: it starts once someone is an employee, whether they came through recruitment or not.
       { label: 'Onboarding', icon: 'pi pi-sign-in', route: '/onboarding', permissions: ['onboarding.case.view'], feature: 'Onboarding', settingsSection: 'exits' },
@@ -397,13 +423,14 @@ export const NAVIGATION: readonly NavItem[] = [
         { label: 'Attendance', icon: 'pi pi-check-circle', route: '/attendance', permissions: ['attendance.record.view'] },
         { label: 'Leave requests', icon: 'pi pi-calendar-minus', route: '/leave/requests', permissions: ['leave.request.view'] },
       ]),
-      { label: 'Skills', icon: 'pi pi-bolt', route: '/skills', permissions: ['skill.skill.view'] },
-      { label: 'Career paths', icon: 'pi pi-arrow-up-right', route: '/career', permissions: ['career.path.view'], feature: 'Career' },
+      // The skills and career catalogues are readable by everyone who plans people; the menu offers them to those who keep them.
+      { label: 'Skills', icon: 'pi pi-bolt', route: '/skills', permissions: ['skill.skill.manage'] },
+      { label: 'Career paths', icon: 'pi pi-arrow-up-right', route: '/career', permissions: ['career.path.manage'], feature: 'Career' },
       { label: 'Engagement', icon: 'pi pi-heart', route: '/engagement', permissions: ['engagement.survey.view'], feature: 'Engagement' },
       { label: 'Work anniversaries', icon: 'pi pi-calendar', route: '/engagement/anniversaries', permissions: ['engagement.survey.manage'], feature: 'Engagement' },
       { label: 'Birthday wishes', icon: 'pi pi-gift', route: '/engagement/birthdays', permissions: ['engagement.survey.manage'], feature: 'Engagement' },
       { label: 'Policies', icon: 'pi pi-book', route: '/policies', permissions: ['policy.policy.view'] },
-    ],
+    ]),
   },
   {
     // HR's side of the appraisal: running review cycles and calibration, the goals people are
@@ -411,13 +438,13 @@ export const NAVIGATION: readonly NavItem[] = [
     label: 'Appraisal Admin',
     icon: 'pi pi-chart-bar',
     children: [
-      ...under({ feature: 'Performance' }, [
-        { label: 'Review cycles', icon: 'pi pi-chart-line', route: '/performance', permissions: ['performance.cycle.view'] },
+      ...under({ feature: 'Performance', reach: 'organisation' }, [
+        { label: 'Review cycles', icon: 'pi pi-chart-line', route: '/performance', permissions: ['performance.cycle.manage', 'performance.review.view'] },
         { label: 'Goals', icon: 'pi pi-bullseye', route: '/goals', permissions: ['performance.goal.manage', 'performance.review.view'] },
         { label: 'Improvement plans', icon: 'pi pi-flag', route: '/performance/pips', permissions: ['performance.pip.view', 'performance.pip.manage'] },
       ]),
       // What an appraisal leads to: who moves up, and who is ready to step into key roles.
-      ...under({ feature: 'Career' }, [
+      ...under({ feature: 'Career', reach: 'organisation' }, [
         { label: 'Promotions', icon: 'pi pi-angle-double-up', route: '/career/promotions', permissions: ['career.promotion.view', 'career.promotion.manage'] },
         { label: 'Succession', icon: 'pi pi-users', route: '/career/succession', permissions: ['career.succession.view', 'career.succession.manage'] },
       ]),
@@ -432,10 +459,12 @@ export const NAVIGATION: readonly NavItem[] = [
     feature: 'Learning',
     children: [
       { label: 'My learning', icon: 'pi pi-book', route: '/me/learning', permissions: ['self.learning.view'], needsEmployee: true },
-      { label: 'Learning overview', icon: 'pi pi-chart-bar', route: '/learning', permissions: ['learning.enrollment.view'] },
-      { label: 'Courses', icon: 'pi pi-list-check', route: '/learning/courses', permissions: ['learning.course.view'] },
-      { label: 'Enrollments', icon: 'pi pi-users', route: '/learning/enrollments', permissions: ['learning.enrollment.view'] },
-      { label: 'Certificates', icon: 'pi pi-verified', route: '/learning/certificates', permissions: ['learning.certification.view'] },
+      ...under({ reach: 'organisation' }, [
+        { label: 'Learning overview', icon: 'pi pi-chart-bar', route: '/learning', permissions: ['learning.enrollment.view'] },
+        { label: 'Courses', icon: 'pi pi-list-check', route: '/learning/courses', permissions: ['learning.course.manage', 'learning.enrollment.view'] },
+        { label: 'Enrollments', icon: 'pi pi-users', route: '/learning/enrollments', permissions: ['learning.enrollment.view'] },
+        { label: 'Certificates', icon: 'pi pi-verified', route: '/learning/certificates', permissions: ['learning.certification.view'] },
+      ]),
     ],
   },
   {
@@ -472,10 +501,10 @@ export const NAVIGATION: readonly NavItem[] = [
         { label: 'Variable pay', icon: 'pi pi-star', route: '/compensation/variable-pay', permissions: ['compensation.variable-pay.view'] },
         { label: 'Equity', icon: 'pi pi-chart-line', route: '/compensation/equity', permissions: ['compensation.equity.view'] },
       ]),
-      ...under({ heading: 'Expenses' }, [
+      ...under({ heading: 'Expenses', reach: 'organisation' }, [
         { label: 'Expenses', icon: 'pi pi-receipt', route: '/expenses', permissions: ['spend.claim.view', 'spend.travel.view'], feature: 'Expenses' },
       ]),
-      ...under({ heading: 'Project finance', feature: 'ProjectFinancials', alsoNeedsFeature: 'Projects', settingsSection: 'projects' }, [
+      ...under({ heading: 'Project finance', feature: 'ProjectFinancials', alsoNeedsFeature: 'Projects', settingsSection: 'projects', reach: 'organisation' }, [
         { label: 'Financials', icon: 'pi pi-money-bill', route: '/projects/financials', permissions: ['project.financials.view'] },
       ]),
       ...under({ heading: 'Compliance', feature: 'Compliance', settingsSection: 'payroll' }, [
@@ -484,7 +513,8 @@ export const NAVIGATION: readonly NavItem[] = [
         { label: 'Licences and certificates', icon: 'pi pi-verified', route: '/compliance/registrations', permissions: ['compliance.filing.view'] },
       ]),
       ...under({ heading: 'Accounts' }, [
-        { label: 'Currency rates', icon: 'pi pi-money-bill', route: '/finance/currency-rates', permissions: ['master-data.lookup.view'] },
+        // Every form reads lookups, so the menu offers the rates to those who keep lookups or follow project money.
+        { label: 'Currency rates', icon: 'pi pi-money-bill', route: '/finance/currency-rates', permissions: ['master-data.lookup.manage', 'project.financials.view'], reach: 'organisation' },
       ]),
     ],
   },
@@ -496,11 +526,14 @@ export const NAVIGATION: readonly NavItem[] = [
     alsoNeedsFeature: 'Projects',
     settingsSection: 'projects',
     children: [
-      { label: 'Invoice Inbox', icon: 'pi pi-inbox', route: '/invoicing', permissions: ['project.financials.view'] },
-      { label: 'Billing approvals', icon: 'pi pi-check-square', route: '/invoicing/approvals', permissions: ['project.billing.approve'] },
-      { label: 'Billing queue', icon: 'pi pi-file-edit', route: '/invoicing/queue', permissions: ['project.financials.view'] },
-      { label: 'Invoices', icon: 'pi pi-file', route: '/invoicing/invoices', permissions: ['project.financials.view'] },
-      { label: 'Monthly billing', icon: 'pi pi-calendar', route: '/invoicing/monthly', permissions: ['project.financials.view'] },
+      // Finance's desk: a project manager follows their own projects' billing from the project.
+      ...under({ reach: 'organisation' }, [
+        { label: 'Invoice Inbox', icon: 'pi pi-inbox', route: '/invoicing', permissions: ['project.financials.view'] },
+        { label: 'Billing approvals', icon: 'pi pi-check-square', route: '/invoicing/approvals', permissions: ['project.billing.approve'] },
+        { label: 'Billing queue', icon: 'pi pi-file-edit', route: '/invoicing/queue', permissions: ['project.financials.view'] },
+        { label: 'Invoices', icon: 'pi pi-file', route: '/invoicing/invoices', permissions: ['project.financials.view'] },
+        { label: 'Monthly billing', icon: 'pi pi-calendar', route: '/invoicing/monthly', permissions: ['project.financials.view'] },
+      ]),
     ],
   },
   {
@@ -512,7 +545,8 @@ export const NAVIGATION: readonly NavItem[] = [
         { label: 'Admin inventory', icon: 'pi pi-inbox', route: '/assets/admin', permissions: ['asset.asset.view'], feature: 'Assets' },
         { label: 'Locations', icon: 'pi pi-building', route: '/assets/locations', permissions: ['asset.asset.view'], feature: 'Assets' },
       ]),
-      ...under({ heading: 'Records' }, [
+      // Everyone sees their own files (My documents, a project's documents); the register is for those who see everyone's.
+      ...under({ heading: 'Records', reach: 'organisation' }, [
         { label: 'Documents', icon: 'pi pi-folder-open', route: '/documents', permissions: ['document.file.view'], feature: 'Documents' },
       ]),
     ],
@@ -522,9 +556,9 @@ export const NAVIGATION: readonly NavItem[] = [
     settingsSection: 'exits',
     icon: 'pi pi-sign-out',
     children: [
-      { label: 'Separations', icon: 'pi pi-sign-out', route: '/separation', permissions: ['separation.case.view'], feature: 'Separation' },
+      { label: 'Separations', icon: 'pi pi-sign-out', route: '/separation', permissions: ['separation.case.view'], feature: 'Separation', reach: 'organisation' },
       { label: 'Clearance', icon: 'pi pi-check-square', route: '/separation/clearance', permissions: ['separation.clearance.manage'], feature: 'Separation' },
-      { label: 'Offboarding', icon: 'pi pi-list-check', route: '/separation/offboarding', permissions: ['separation.offboarding.manage', 'separation.clearance.manage', 'separation.case.view'], feature: 'Separation' },
+      { label: 'Offboarding', icon: 'pi pi-list-check', route: '/separation/offboarding', permissions: ['separation.offboarding.manage', 'separation.clearance.manage', 'separation.case.view'], feature: 'Separation', reach: 'organisation' },
       { label: 'Disciplinary', icon: 'pi pi-file-edit', route: '/separation/disciplinary', permissions: ['separation.termination.manage'], feature: 'Separation' },
       { label: 'Absconding', icon: 'pi pi-user-minus', route: '/separation/absconding', permissions: ['separation.termination.manage'], feature: 'Separation' },
       { label: 'Retrenchment', icon: 'pi pi-users', route: '/separation/retrenchment', permissions: ['separation.termination.manage'], feature: 'Separation' },
@@ -593,12 +627,16 @@ export const NAVIGATION: readonly NavItem[] = [
     icon: 'pi pi-globe',
     feature: 'Projects',
     children: [
-      { label: 'Customers', icon: 'pi pi-building', route: '/clients', permissions: ['client.client.view'] },
-      { label: 'Projects', icon: 'pi pi-folder', route: '/clients/projects', permissions: ['project.project.view'] },
-      { label: 'Partners', icon: 'pi pi-link', route: '/clients/partners', permissions: ['client.client.view'] },
-      { label: 'Contacts', icon: 'pi pi-address-book', route: '/clients/contacts', permissions: ['client.client.view'] },
-      { label: 'Contracts', icon: 'pi pi-file-check', route: '/contracts', permissions: ['contract.contract.view'] },
-      { label: 'Lists', icon: 'pi pi-database', route: '/clients/lists', permissions: ['master-data.lookup.view'] },
+      // For those who own or bill the accounts. A project manager reads customers (to pick one for a
+      // project) without the module: their projects are in Projects.
+      ...under({ reach: 'organisation' }, [
+        { label: 'Customers', icon: 'pi pi-building', route: '/clients', permissions: [...ACCOUNT_WORK] },
+        { label: 'Projects', icon: 'pi pi-folder', route: '/clients/projects', permissions: [...ACCOUNT_WORK] },
+        { label: 'Partners', icon: 'pi pi-link', route: '/clients/partners', permissions: [...ACCOUNT_WORK] },
+        { label: 'Contacts', icon: 'pi pi-address-book', route: '/clients/contacts', permissions: [...ACCOUNT_WORK] },
+        { label: 'Contracts', icon: 'pi pi-file-check', route: '/contracts', permissions: ['contract.contract.manage', ...ACCOUNT_WORK] },
+        { label: 'Lists', icon: 'pi pi-database', route: '/clients/lists', permissions: ['master-data.lookup.manage', 'client.client.manage'] },
+      ]),
     ],
   },
   {

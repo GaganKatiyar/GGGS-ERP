@@ -144,8 +144,9 @@ describe('filterNavigation', () => {
     // must still not be offered a link to a page that does not exist.
     const visible = filterNavigation(NAVIGATION, isBuilt);
 
+    // Team pages reuse the routes of the organisation pages they narrow, so they add none of their own.
     const reachable = (items: readonly NavItem[]): string[] =>
-      items.flatMap((item) => [...(item.route ? [item.route] : []), ...reachable(item.children ?? [])]);
+      items.filter((item) => item.reach !== 'team').flatMap((item) => [...(item.route ? [item.route] : []), ...reachable(item.children ?? [])]);
 
     expect(reachable(visible)).toEqual([
       '/dashboard',
@@ -570,14 +571,21 @@ describe('Settings', () => {
     expect([...keys].every((key) => settings.children!.some((page) => page.section === key))).toBe(true);
   });
 
-  it('lists organization masters for those who can change them, while viewers browse the structure from HR Portal', () => {
+  it('lists organization masters for those who can change them, while HR browses the structure from HR Portal', () => {
     const viewer = filterNavigation(NAVIGATION, (item) => isBuilt(item) && (item.permissions === undefined || item.permissions.includes('org.structure.view')));
     expect(viewer.find((group) => group.label === 'Settings')).toBeUndefined();
-    expect(viewer.find((group) => group.label === 'HR Portal')?.children?.map((page) => page.route)).toEqual(['/org/structure']);
+    // Everyone may read the structure (forms list departments from it), but that alone opens no HR Portal.
+    expect(viewer.find((group) => group.label === 'HR Portal')).toBeUndefined();
+
+    const hr = filterNavigation(NAVIGATION, (item) => isBuilt(item) && (item.permissions === undefined || item.permissions.includes('employee.profile.view')));
+    expect(hr.find((group) => group.label === 'HR Portal')?.children?.map((page) => page.route)).toContain('/org/structure');
   });
 
   it('keeps set-up pages out of the modules, and every route in one place only', () => {
-    const routes = nav.flatMap((group) => [group.route, ...(group.children ?? []).map((page) => page.route)]).filter(Boolean);
+    // A team page shares its route with the organisation page it narrows; nobody is shown both.
+    const routes = nav
+      .flatMap((group) => [group.route, ...(group.children ?? []).filter((page) => page.reach !== 'team').map((page) => page.route)])
+      .filter(Boolean);
     expect(new Set(routes).size).toBe(routes.length);
     expect(nav.find((group) => group.label === 'Organization')).toBeUndefined();
     expect(nav.find((group) => group.label === 'Finance & Accounts')!.children!.map((page) => page.route)).not.toContain('/payroll/settings');

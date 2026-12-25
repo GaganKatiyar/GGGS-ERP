@@ -5,7 +5,7 @@ import { HasPermissionDirective, PermissionStore } from '@gggs/core/permissions'
 import { AdminApi } from '@gggs/shared/identity';
 import type { EffectivePermission, UserAccessDetail } from '@gggs/shared/models';
 import { EmptyState, PageHeader, Skeleton, StatusBadge } from '@gggs/shared/ui';
-import { codeSet, menuPages, permissionLabel, reachLabel, type MenuPage } from './access-model';
+import { codeSet, menuPages, permissionLabel, reachLabel, scopeMap, type MenuPage } from './access-model';
 
 /**
  * Everything one person may do and why: their roles (given by hand or by the org chart), every
@@ -153,7 +153,9 @@ export class UserAccessPage implements OnInit {
 
   protected readonly menu = computed<readonly MenuPage[]>(() => {
     const access = this.access();
-    return access ? menuPages(codeSet(access.user.permissionCodes), (feature) => this.permissions.hasFeature(feature), !!access.user.employeeId) : [];
+    return access
+      ? menuPages(codeSet(access.user.permissionCodes), (feature) => this.permissions.hasFeature(feature), !!access.user.employeeId, scopeMap(access.permissions))
+      : [];
   });
 
   protected readonly menuGroups = computed(() => {

@@ -6,7 +6,7 @@ import { PermissionStore } from '@gggs/core/permissions';
 import { EmptyState, PageHeader, Tabs, type TabItem } from '@gggs/shared/ui';
 import type { DataScope, PermissionCatalogItem, Role, RoleAutoAssign, RoleMember } from '@gggs/shared/models';
 import { AdminApi } from '@gggs/shared/identity';
-import { REACHES, codeSet, diffPermissions, groupByModule, menuPages, permissionLabel, type MenuPage, type ModuleGroup } from '../access/access-model';
+import { REACHES, codeSet, diffPermissions, groupByModule, menuPages, permissionLabel, scopeMap, type MenuPage, type ModuleGroup } from '../access/access-model';
 
 /**
  * One role: what it may do (edited as a grid, saved in one go), who holds it, which menu pages it
@@ -262,7 +262,13 @@ export class RoleDetailPage implements OnInit {
 
   /** The pages the role opens, as the shell would show them to someone holding only this role. */
   protected readonly menu = computed(() => {
-    const pages = menuPages(codeSet(this.role()?.permissions.map((permission) => permission.permissionCode) ?? []), (feature) => this.permissions.hasFeature(feature), true);
+    const permissions = this.role()?.permissions ?? [];
+    const pages = menuPages(
+      codeSet(permissions.map((permission) => permission.permissionCode)),
+      (feature) => this.permissions.hasFeature(feature),
+      true,
+      scopeMap(permissions.map((permission) => ({ code: permission.permissionCode, scope: permission.scope }))),
+    );
     const groups = new Map<string, MenuPage[]>();
     for (const entry of pages) {
       groups.set(entry.group.label, [...(groups.get(entry.group.label) ?? []), entry]);

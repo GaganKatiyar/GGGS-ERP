@@ -5,7 +5,7 @@ import { PermissionStore } from '@gggs/core/permissions';
 import { AdminApi } from '@gggs/shared/identity';
 import type { PermissionCatalogItem, Role, UserAccessSummary } from '@gggs/shared/models';
 import { EmptyState, PageHeader, Skeleton, StatusBadge, Tabs, type TabItem } from '@gggs/shared/ui';
-import { codeSet, groupByModule, menuPages, permissionLabel, reachLabel } from './access-model';
+import { codeSet, groupByModule, menuPages, permissionLabel, reachLabel, scopeMap } from './access-model';
 
 interface MatrixRow {
   readonly key: string;
@@ -247,7 +247,12 @@ export class AccessOverviewPage {
   protected readonly menuRows = computed<readonly MatrixRow[]>(() => {
     const everything = navigationFor({ hasPermission: () => true, hasFeature: this.hasFeature, hasEmployee: true });
     const byRole = this.roles().map((role) => {
-      const pages = menuPages(codeSet(role.permissions.map((permission) => permission.permissionCode)), this.hasFeature, true);
+      const pages = menuPages(
+        codeSet(role.permissions.map((permission) => permission.permissionCode)),
+        this.hasFeature,
+        true,
+        scopeMap(role.permissions.map((permission) => ({ code: permission.permissionCode, scope: permission.scope }))),
+      );
       return new Map(pages.map((entry) => [entry.page.route ?? entry.page.label, entry.unlockedBy ?? 'Open to everyone signed in']));
     });
 

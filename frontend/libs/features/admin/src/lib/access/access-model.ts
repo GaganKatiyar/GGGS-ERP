@@ -1,4 +1,4 @@
-import { navigationFor, unlockingPermission, type NavItem } from '@gggs/core/layout';
+import { isOrganisationWide, navigationFor, unlockingPermission, type NavItem } from '@gggs/core/layout';
 import type { DataScope, PermissionAssignment, PermissionCatalogItem } from '@gggs/shared/models';
 
 /** Every reach, narrowest first, with the short label a matrix cell shows and the long one a select shows. */
@@ -79,13 +79,36 @@ export interface MenuPage {
 
 /**
  * The menu pages a set of permissions opens, by the same rule as the shell (`navigationFor`). A
- * module that is a page itself (Dashboard, Analytics) is its own single page.
+ * module that is a page itself (Dashboard, Analytics) is its own single page. Without `scopes`
+ * every permission counts as organisation-wide.
  */
-export function menuPages(codes: ReadonlySet<string>, hasFeature: (feature: string) => boolean, hasEmployee: boolean): readonly MenuPage[] {
+export function menuPages(
+  codes: ReadonlySet<string>,
+  hasFeature: (feature: string) => boolean,
+  hasEmployee: boolean,
+  scopes?: ReadonlyMap<string, DataScope>,
+): readonly MenuPage[] {
   const has = (code: string) => codes.has(code.toLowerCase());
-  return navigationFor({ hasPermission: has, hasFeature, hasEmployee }).flatMap((group) =>
+  const scopeOf = scopes ? (code: string) => scopes.get(code.toLowerCase()) : undefined;
+  return navigationFor({ hasPermission: has, hasFeature, hasEmployee, scopeOf }).flatMap((group) =>
     (group.children?.length ? group.children : [group]).map((page) => ({ group, page, unlockedBy: unlockingPermission(page, has) })),
   );
+}
+
+/**
+ * How far each permission reaches, keyed by lower-cased code. A code held more than once keeps an
+ * organisation-wide reach over a narrower one, as the menu only asks whether it reaches that far.
+ */
+export function scopeMap(grants: Iterable<{ readonly code: string; readonly scope: DataScope }>): ReadonlyMap<string, DataScope> {
+  const scopes = new Map<string, DataScope>();
+  for (const { code, scope } of grants) {
+    const key = code.toLowerCase();
+    const held = scopes.get(key);
+    if (held === undefined || (!isOrganisationWide(held) && isOrganisationWide(scope))) {
+      scopes.set(key, scope);
+    }
+  }
+  return scopes;
 }
 
 /** The codes as a lower-cased set, as the menu rule compares them. */

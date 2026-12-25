@@ -63,9 +63,12 @@ export function buildTopics(navigation: readonly NavItem[], content: HelpContent
     guide: page.guide,
   }));
   const seen = new Set<string>();
+  // A team page shares its route with the organisation page it narrows: that page names the topic
+  // whenever the menu has it, and the team page only when it is the one the reader is given.
+  const organisationRoutes = new Set(navigation.flatMap((group) => (group.children ?? []).filter((page) => page.reach !== 'team').map((page) => page.route)));
 
   const add = (item: NavItem, group: string, path: string): void => {
-    if (!item.route || seen.has(item.route)) {
+    if (!item.route || seen.has(item.route) || (item.reach === 'team' && organisationRoutes.has(item.route))) {
       return;
     }
     seen.add(item.route);

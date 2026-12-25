@@ -46,7 +46,9 @@ describe('help pages', () => {
 
   it('puts the general pages first, then one page per screen', () => {
     expect(allTopics[0].id).toBe('getting-started');
-    expect(allTopics.filter((topic) => topic.route).length).toBe(routesOf(everything).length);
+    expect(allTopics.filter((topic) => topic.route).length).toBe(new Set(routesOf(everything)).size);
+    // A route shared by a team page and HR's page is named after HR's.
+    expect(allTopics.find((topic) => topic.route === '/goals')?.path).toBe('Appraisal Admin › Goals');
   });
 
   it('only gives people help for the screens in their menu', () => {
