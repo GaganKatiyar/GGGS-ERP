@@ -39,13 +39,13 @@ const DENSITY_KEY = 'gggs.customers.density';
         <select aria-label="Geography" [value]="geography()" (change)="set(geography, $any($event.target).value)">
           <option value="">All</option>
           @for (option of geographies(); track option.code) {
-            <option [value]="option.code">{{ option.label }}</option>
+            <option [value]="option.code" [selected]="option.code === geography()">{{ option.label }}</option>
           }
         </select>
         <select aria-label="Domain" [value]="domain()" (change)="set(domain, $any($event.target).value)">
           <option value="">All</option>
           @for (option of domains(); track option.code) {
-            <option [value]="option.code">{{ option.label }}</option>
+            <option [value]="option.code" [selected]="option.code === domain()">{{ option.label }}</option>
           }
         </select>
         <select aria-label="Type" [value]="billing()" (change)="set(billing, $any($event.target).value)">
@@ -71,13 +71,13 @@ const DENSITY_KEY = 'gggs.customers.density';
             <select aria-label="Billing company" [value]="company()" (change)="set(company, $any($event.target).value)">
               <option value="">All</option>
               @for (option of companies(); track option.id) {
-                <option [value]="option.id">{{ option.name }}</option>
+                <option [value]="option.id" [selected]="option.id === company()">{{ option.name }}</option>
               }
             </select>
             <select aria-label="Partner" [value]="partner()" (change)="set(partner, $any($event.target).value)">
               <option value="">All</option>
               @for (option of partners(); track option.id) {
-                <option [value]="option.id">{{ option.name }}</option>
+                <option [value]="option.id" [selected]="option.id === partner()">{{ option.name }}</option>
               }
             </select>
           </div>

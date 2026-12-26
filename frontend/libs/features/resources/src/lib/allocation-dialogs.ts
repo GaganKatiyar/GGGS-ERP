@@ -36,7 +36,7 @@ export function outcomeText(outcome: AllocationOutcome): string {
         <select [value]="projectId()" (change)="pickProject($any($event.target).value)">
           <option value="">Select</option>
           @for (project of projects(); track project.id) {
-            <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+            <option [value]="project.id" [selected]="project.id === projectId()">{{ project.code }} · {{ project.name }}</option>
           }
         </select>
       </label>
@@ -45,7 +45,7 @@ export function outcomeText(outcome: AllocationOutcome): string {
         <select [value]="roleId()" (change)="roleId.set($any($event.target).value)">
           <option value="">Team member</option>
           @for (role of roles(); track role.id) {
-            <option [value]="role.id">{{ role.name }}</option>
+            <option [value]="role.id" [selected]="role.id === roleId()">{{ role.name }}</option>
           }
         </select>
       </label>
@@ -215,7 +215,7 @@ export class AllocateDialog {
                 <option value="">Select</option>
                 @for (project of projects(); track project.id) {
                   @if (project.id !== a.projectId) {
-                    <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+                    <option [value]="project.id" [selected]="project.id === toProject()">{{ project.code }} · {{ project.name }}</option>
                   }
                 }
               </select>

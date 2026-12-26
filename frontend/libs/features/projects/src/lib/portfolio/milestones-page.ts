@@ -69,30 +69,30 @@ const MODEL_SHORT: Record<string, string> = { FixedPrice: 'FP', TimeAndMaterial:
         </label>
         <select aria-label="Status" [value]="status()" (change)="status.set($any($event.target).value)">
           @for (option of statusOptions; track option.key) {
-            <option [value]="option.key">{{ option.label }}</option>
+            <option [value]="option.key" [selected]="option.key === status()">{{ option.label }}</option>
           }
         </select>
         <select aria-label="Billing" [value]="billing()" (change)="pickBilling($any($event.target).value)">
           @for (option of billingOptions; track option.key) {
-            <option [value]="option.key">{{ option.label }}</option>
+            <option [value]="option.key" [selected]="option.key === billing()">{{ option.label }}</option>
           }
         </select>
         <select aria-label="Customer" [value]="customer()" (change)="pickCustomer($any($event.target).value)">
           <option value="">All customers</option>
           @for (option of customers(); track option.id) {
-            <option [value]="option.id">{{ option.name }}</option>
+            <option [value]="option.id" [selected]="option.id === customer()">{{ option.name }}</option>
           }
         </select>
         <select aria-label="Project" [value]="project()" (change)="project.set($any($event.target).value)">
           <option value="">All projects</option>
           @for (option of projects(); track option.id) {
-            <option [value]="option.id">{{ option.name }}</option>
+            <option [value]="option.id" [selected]="option.id === project()">{{ option.name }}</option>
           }
         </select>
         <select aria-label="Owner" [value]="owner()" (change)="owner.set($any($event.target).value)">
           <option value="">All</option>
           @for (option of owners(); track option.id) {
-            <option [value]="option.id">{{ option.name }}</option>
+            <option [value]="option.id" [selected]="option.id === owner()">{{ option.name }}</option>
           }
         </select>
         @if (filtered()) {

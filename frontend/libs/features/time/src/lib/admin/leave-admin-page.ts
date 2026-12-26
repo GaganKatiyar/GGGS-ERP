@@ -151,7 +151,7 @@ import { EmptyState, FormDialog, PageHeader, StatusBadge, Tabs, type TabItem } f
             <span class="field__label">Type *</span>
             <select [value]="applyType()" (change)="applyType.set($any($event.target).value); refreshPreview()">
               @for (type of types(); track type.id) {
-                <option [value]="type.id">{{ type.name }}</option>
+                <option [value]="type.id" [selected]="type.id === applyType()">{{ type.name }}</option>
               }
             </select>
           </label>
@@ -190,7 +190,7 @@ import { EmptyState, FormDialog, PageHeader, StatusBadge, Tabs, type TabItem } f
           <span class="field__label">Type *</span>
           <select [value]="adjustType()" (change)="adjustType.set($any($event.target).value)">
             @for (type of types(); track type.id) {
-              <option [value]="type.id">{{ type.name }}</option>
+              <option [value]="type.id" [selected]="type.id === adjustType()">{{ type.name }}</option>
             }
           </select>
         </label>

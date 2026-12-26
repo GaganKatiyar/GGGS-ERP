@@ -40,19 +40,19 @@ const DENSITY_KEY = 'gggs.customer-projects.density';
         <select aria-label="Customer" [value]="customer()" (change)="customer.set($any($event.target).value)">
           <option value="">All</option>
           @for (option of customers(); track option.id) {
-            <option [value]="option.id">{{ option.name }}</option>
+            <option [value]="option.id" [selected]="option.id === customer()">{{ option.name }}</option>
           }
         </select>
         <select aria-label="Category" [value]="category()" (change)="category.set($any($event.target).value)">
           <option value="">All</option>
           @for (option of categories(); track option.code) {
-            <option [value]="option.code">{{ option.label }}</option>
+            <option [value]="option.code" [selected]="option.code === category()">{{ option.label }}</option>
           }
         </select>
         <select aria-label="Delivery manager" [value]="manager()" (change)="manager.set($any($event.target).value)">
           <option value="">All</option>
           @for (option of managers(); track option.id) {
-            <option [value]="option.id">{{ option.name }}</option>
+            <option [value]="option.id" [selected]="option.id === manager()">{{ option.name }}</option>
           }
         </select>
         <select aria-label="Status" [value]="status()" (change)="status.set($any($event.target).value)">

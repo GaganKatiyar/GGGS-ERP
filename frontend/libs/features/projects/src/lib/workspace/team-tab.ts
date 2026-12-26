@@ -86,7 +86,7 @@ import { EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui';
           <select [value]="roleId()" (change)="roleId.set($any($event.target).value)">
             <option value="">Select</option>
             @for (role of roles(); track role.id) {
-              <option [value]="role.id">{{ role.name }}</option>
+              <option [value]="role.id" [selected]="role.id === roleId()">{{ role.name }}</option>
             }
           </select>
         </label>

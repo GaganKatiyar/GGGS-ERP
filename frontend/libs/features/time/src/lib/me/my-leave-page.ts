@@ -130,7 +130,7 @@ import { ruleSummary } from '../admin/leave-policy-model';
             <span class="field__label">Type *</span>
             <select [value]="typeId()" (change)="typeId.set($any($event.target).value); refreshPreview()">
               @for (type of types(); track type.id) {
-                <option [value]="type.id">{{ type.name }}</option>
+                <option [value]="type.id" [selected]="type.id === typeId()">{{ type.name }}</option>
               }
             </select>
           </label>

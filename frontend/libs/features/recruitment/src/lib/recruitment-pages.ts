@@ -392,7 +392,7 @@ export class RequisitionPage {
           <select [value]="requisitionId()" (change)="requisitionId.set($any($event.target).value)">
             <option value="">Select</option>
             @for (requisition of open(); track requisition.id) {
-              <option [value]="requisition.id">{{ requisition.number }} · {{ requisition.title }}</option>
+              <option [value]="requisition.id" [selected]="requisition.id === requisitionId()">{{ requisition.number }} · {{ requisition.title }}</option>
             }
           </select>
         </label>
@@ -552,7 +552,7 @@ export class InterviewsPage {
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
           <option value="">All</option>
           @for (option of statuses; track option) {
-            <option [value]="option">{{ humanize(option) }}</option>
+            <option [value]="option" [selected]="option === status()">{{ humanize(option) }}</option>
           }
         </select>
       </label>

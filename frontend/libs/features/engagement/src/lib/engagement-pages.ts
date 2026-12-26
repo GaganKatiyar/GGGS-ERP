@@ -60,7 +60,7 @@ const blankSurvey = (): SurveyInput => ({ title: '', description: null, isAnonym
               <span class="field__label">Type</span>
               <select [value]="question.type" (change)="patchQuestion($index, { type: $any($event.target).value })">
                 @for (type of types; track type) {
-                  <option [value]="type">{{ type === 'Enps' ? 'eNPS (0-10)' : type === 'Rating' ? 'Agreement (1-5)' : type }}</option>
+                  <option [value]="type" [selected]="type === question.type">{{ type === 'Enps' ? 'eNPS (0-10)' : type === 'Rating' ? 'Agreement (1-5)' : type }}</option>
                 }
               </select>
             </label>

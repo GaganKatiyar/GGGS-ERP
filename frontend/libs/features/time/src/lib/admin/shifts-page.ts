@@ -95,7 +95,7 @@ import { clockTime, EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge, T
               <select [value]="assignmentFilter()" (change)="assignmentFilter.set($any($event.target).value)">
                 <option value="">All shifts</option>
                 @for (shift of shifts(); track shift.id) {
-                  <option [value]="shift.id">{{ shift.name }}</option>
+                  <option [value]="shift.id" [selected]="shift.id === assignmentFilter()">{{ shift.name }}</option>
                 }
               </select>
             </label>
@@ -284,7 +284,7 @@ import { clockTime, EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge, T
           <span class="field__label">Shift *</span>
           <select [value]="assignShift()" (change)="assignShift.set($any($event.target).value)">
             @for (shift of activeShifts(); track shift.id) {
-              <option [value]="shift.id">{{ shift.name }} ({{ timeRange(shift.startTime, shift.endTime) }})</option>
+              <option [value]="shift.id" [selected]="shift.id === assignShift()">{{ shift.name }} ({{ timeRange(shift.startTime, shift.endTime) }})</option>
             }
           </select>
         </label>
@@ -339,7 +339,7 @@ import { clockTime, EmptyState, FormDialog, PageHeader, Skeleton, StatusBadge, T
           <select [value]="overrideShift()" (change)="overrideShift.set($any($event.target).value)">
             <option value="">Day off</option>
             @for (shift of activeShifts(); track shift.id) {
-              <option [value]="shift.id">{{ shift.name }}</option>
+              <option [value]="shift.id" [selected]="shift.id === overrideShift()">{{ shift.name }}</option>
             }
           </select>
         </label>

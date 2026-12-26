@@ -161,7 +161,7 @@ function message(error: unknown, fallback: string): string {
                 <select [value]="offer()?.offerId ?? ''" (change)="chooseOffer($any($event.target).value)" aria-label="Offered candidate">
                   <option value="">— Hire without a candidate —</option>
                   @for (row of offers(); track row.offerId) {
-                    <option [value]="row.offerId">{{ row.firstName }} {{ row.lastName }} · {{ row.requisitionTitle }} · joins {{ row.joiningDate }}</option>
+                    <option [value]="row.offerId" [selected]="row.offerId === (offer()?.offerId ?? '')">{{ row.firstName }} {{ row.lastName }} · {{ row.requisitionTitle }} · joins {{ row.joiningDate }}</option>
                   }
                 </select>
                 <span class="muted hire__hint">

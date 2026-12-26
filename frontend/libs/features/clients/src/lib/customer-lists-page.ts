@@ -56,7 +56,7 @@ function codeFor(label: string): string {
               <select [attr.aria-label]="parentLabel()" [value]="newParent()" (change)="newParent.set($any($event.target).value)">
                 <option value="">Under which {{ parentLabel().toLowerCase() }}?</option>
                 @for (option of parents(); track option.code) {
-                  <option [value]="option.code">{{ option.label }}</option>
+                  <option [value]="option.code" [selected]="option.code === newParent()">{{ option.label }}</option>
                 }
               </select>
             }

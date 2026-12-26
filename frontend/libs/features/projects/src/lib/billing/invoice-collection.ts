@@ -132,7 +132,7 @@ const OUTCOMES: readonly { key: DisputeOutcome; label: string; hint: string }[] 
         <label class="s-f"><span>Reason</span>
           <select [value]="woReason()" (change)="woReason.set($any($event.target).value)">
             @for (reason of writeOffReasons; track reason) {
-              <option [value]="reason">{{ reason }}</option>
+              <option [value]="reason" [selected]="reason === woReason()">{{ reason }}</option>
             }
           </select>
         </label>
@@ -144,7 +144,7 @@ const OUTCOMES: readonly { key: DisputeOutcome; label: string; hint: string }[] 
         <label class="s-f"><span>What the customer questions</span>
           <select [value]="dpReason()" (change)="dpReason.set($any($event.target).value)">
             @for (reason of disputeReasons; track reason) {
-              <option [value]="reason">{{ reason }}</option>
+              <option [value]="reason" [selected]="reason === dpReason()">{{ reason }}</option>
             }
           </select>
         </label>
@@ -158,7 +158,7 @@ const OUTCOMES: readonly { key: DisputeOutcome; label: string; hint: string }[] 
         <label class="s-f"><span>Outcome</span>
           <select [value]="rsOutcome()" (change)="rsOutcome.set($any($event.target).value)">
             @for (option of outcomes; track option.key) {
-              <option [value]="option.key" [disabled]="option.key === 'Reissue' && v.received > 0">{{ option.label }}</option>
+              <option [value]="option.key" [disabled]="option.key === 'Reissue' && v.received > 0" [selected]="option.key === rsOutcome()">{{ option.label }}</option>
             }
           </select>
         </label>

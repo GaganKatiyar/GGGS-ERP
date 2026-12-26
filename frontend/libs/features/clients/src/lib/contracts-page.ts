@@ -33,7 +33,7 @@ import { ContractForm } from './contract-form';
         <select [value]="type()" (change)="setType($any($event.target).value)">
           <option value="">All</option>
           @for (option of types; track option) {
-            <option [value]="option">{{ typeLabels[option] }}</option>
+            <option [value]="option" [selected]="option === type()">{{ typeLabels[option] }}</option>
           }
         </select>
       </label>

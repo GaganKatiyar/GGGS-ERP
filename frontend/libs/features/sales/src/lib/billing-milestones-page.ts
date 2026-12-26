@@ -90,7 +90,7 @@ export function addDays(iso: string, days: number): string {
         <select [value]="customer()" (change)="customer.set($any($event.target).value)" aria-label="Customer">
           <option value="">All customers</option>
           @for (name of customers(); track name) {
-            <option [value]="name">{{ name }}</option>
+            <option [value]="name" [selected]="name === customer()">{{ name }}</option>
           }
         </select>
         <select [value]="model()" (change)="model.set($any($event.target).value)" aria-label="Engagement model">

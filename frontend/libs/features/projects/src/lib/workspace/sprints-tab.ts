@@ -147,7 +147,7 @@ import { Chart, EmptyState, FormDialog, StatusBadge, type ChartSeries } from '@g
         <select aria-label="Where unfinished work goes" [value]="moveTo()" (change)="moveTo.set($any($event.target).value)">
           <option value="">The backlog</option>
           @for (sprint of plannedSprints(); track sprint.id) {
-            <option [value]="sprint.id">{{ sprint.name }}</option>
+            <option [value]="sprint.id" [selected]="sprint.id === moveTo()">{{ sprint.name }}</option>
           }
         </select>
       </div>

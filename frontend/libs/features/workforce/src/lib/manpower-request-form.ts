@@ -124,7 +124,7 @@ const fromItem = (request: ManpowerRequestItem): ManpowerRequestInput => ({
           <span class="field__label">Priority</span>
           <select [value]="form().priority" (change)="patch({ priority: $any($event.target).value })">
             @for (option of priorities; track option) {
-              <option [value]="option">{{ option }}</option>
+              <option [value]="option" [selected]="option === form().priority">{{ option }}</option>
             }
           </select>
         </label>
@@ -132,7 +132,7 @@ const fromItem = (request: ManpowerRequestItem): ManpowerRequestInput => ({
           <span class="field__label">Reason</span>
           <select [value]="form().reason" (change)="patch({ reason: $any($event.target).value })">
             @for (option of reasons; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === form().reason">{{ humanize(option) }}</option>
             }
           </select>
         </label>

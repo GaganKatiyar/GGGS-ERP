@@ -97,11 +97,11 @@ const blankRegister = (): RegisterForm => ({ categoryId: '', name: '', make: '',
             <input class="iv-search" type="search" [placeholder]="isIt ? 'Search tag, model, serial or holder' : 'Search tag, item or holder'" aria-label="Search" [value]="search()" (input)="search.set($any($event.target).value)" />
             <select aria-label="Category" [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value)">
               <option value="">All categories</option>
-              @for (category of trackedCategories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }
+              @for (category of trackedCategories(); track category.id) { <option [value]="category.id" [selected]="category.id === categoryFilter()">{{ category.name }}</option> }
             </select>
             <select aria-label="Status" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
               <option value="">All</option>
-              @for (status of statuses; track status) { <option [value]="status">{{ statusLabel[status] }}</option> }
+              @for (status of statuses; track status) { <option [value]="status" [selected]="status === statusFilter()">{{ statusLabel[status] }}</option> }
             </select>
             <select aria-label="Assigned to" [value]="holderFilter()" (change)="holderFilter.set($any($event.target).value)">
               <option value="">Assigned to anyone</option>
@@ -266,7 +266,7 @@ const blankRegister = (): RegisterForm => ({ categoryId: '', name: '', make: '',
           <span class="field__label">Category <b class="iv-req">*</b></span>
           <select [value]="form().categoryId" (change)="patch({ categoryId: $any($event.target).value })">
             <option value="">Select</option>
-            @for (category of trackedCategories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }
+            @for (category of trackedCategories(); track category.id) { <option [value]="category.id" [selected]="category.id === form().categoryId">{{ category.name }}</option> }
           </select>
           @if (formCategory(); as c) { <span class="field__hint">Tag starts {{ c.tagPrefix }}-</span> }
         </label>
@@ -283,7 +283,7 @@ const blankRegister = (): RegisterForm => ({ categoryId: '', name: '', make: '',
         <label class="field">
           <span class="field__label">Condition</span>
           <select [value]="form().condition" (change)="patch({ condition: $any($event.target).value })">
-            @for (option of conditions; track option) { <option [value]="option">{{ option }}</option> }
+            @for (option of conditions; track option) { <option [value]="option" [selected]="option === form().condition">{{ option }}</option> }
           </select>
         </label>
       </div>
@@ -291,7 +291,7 @@ const blankRegister = (): RegisterForm => ({ categoryId: '', name: '', make: '',
         <span class="field__label">Goes to store</span>
         <select [value]="form().storeId" (change)="patch({ storeId: $any($event.target).value })">
           <option value="">No store yet</option>
-          @for (store of stores(); track store.id) { <option [value]="store.id">{{ store.path ? store.path + ' › ' : '' }}{{ store.name }}</option> }
+          @for (store of stores(); track store.id) { <option [value]="store.id" [selected]="store.id === form().storeId">{{ store.path ? store.path + ' › ' : '' }}{{ store.name }}</option> }
         </select>
       </label>
     </gggs-side-panel>
@@ -304,7 +304,7 @@ const blankRegister = (): RegisterForm => ({ categoryId: '', name: '', make: '',
               <span class="field__label">Category <b class="iv-req">*</b></span>
               <select [value]="stockCategory()" (change)="stockCategory.set($any($event.target).value)">
                 <option value="">Select</option>
-                @for (category of quantityCategories(); track category.id) { <option [value]="category.id">{{ category.name }}</option> }
+                @for (category of quantityCategories(); track category.id) { <option [value]="category.id" [selected]="category.id === stockCategory()">{{ category.name }}</option> }
               </select>
             </label>
             <label class="field"><span class="field__label">Name <b class="iv-req">*</b></span><input type="text" maxlength="200" placeholder="For example: A4 paper (ream of 500)" [value]="stockName()" (input)="stockName.set($any($event.target).value)" /></label>
@@ -313,7 +313,7 @@ const blankRegister = (): RegisterForm => ({ categoryId: '', name: '', make: '',
               <span class="field__label">Store <b class="iv-req">*</b></span>
               <select [value]="stockStore()" (change)="stockStore.set($any($event.target).value)">
                 <option value="">Select</option>
-                @for (store of stores(); track store.id) { <option [value]="store.id">{{ store.name }}</option> }
+                @for (store of stores(); track store.id) { <option [value]="store.id" [selected]="store.id === stockStore()">{{ store.name }}</option> }
               </select>
             </label>
             <label class="field"><span class="field__label">Reorder when at</span><input type="number" min="0" [value]="reorder()" (input)="reorder.set(+$any($event.target).value)" /></label>
@@ -355,7 +355,7 @@ const blankRegister = (): RegisterForm => ({ categoryId: '', name: '', make: '',
                 <span class="field__label">Room <b class="iv-req">*</b></span>
                 <select [value]="issueRoom()" (change)="issueRoom.set($any($event.target).value)">
                   <option value="">Select</option>
-                  @for (room of rooms(); track room.id) { <option [value]="room.id">{{ room.path ? room.path + ' › ' : '' }}{{ room.name }}</option> }
+                  @for (room of rooms(); track room.id) { <option [value]="room.id" [selected]="room.id === issueRoom()">{{ room.path ? room.path + ' › ' : '' }}{{ room.name }}</option> }
                 </select>
               </label>
             }
@@ -364,7 +364,7 @@ const blankRegister = (): RegisterForm => ({ categoryId: '', name: '', make: '',
                 <span class="field__label">Department <b class="iv-req">*</b></span>
                 <select [value]="issueDepartment()" (change)="issueDepartment.set($any($event.target).value)">
                   <option value="">Select</option>
-                  @for (department of departments(); track department.id) { <option [value]="department.id">{{ department.name }}</option> }
+                  @for (department of departments(); track department.id) { <option [value]="department.id" [selected]="department.id === issueDepartment()">{{ department.name }}</option> }
                 </select>
               </label>
             }

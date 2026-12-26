@@ -193,7 +193,7 @@ export class MyInterviewsPage {
             <select [value]="recommendation()" (change)="recommendation.set($any($event.target).value)">
               <option value="">Select</option>
               @for (option of recommendations; track option) {
-                <option [value]="option">{{ humanize(option) }}</option>
+                <option [value]="option" [selected]="option === recommendation()">{{ humanize(option) }}</option>
               }
             </select>
           </label>

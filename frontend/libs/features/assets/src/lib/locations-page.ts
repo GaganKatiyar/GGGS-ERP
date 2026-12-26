@@ -164,7 +164,7 @@ interface PlaceForm {
           <label class="field">
             <span class="field__label">Kind <b class="iv-req">*</b></span>
             <select [value]="f.kind" [disabled]="!!f.id" (change)="patch({ kind: $any($event.target).value })">
-              @for (kind of kindsForForm(); track kind) { <option [value]="kind">{{ kindLabel[kind] }}</option> }
+              @for (kind of kindsForForm(); track kind) { <option [value]="kind" [selected]="kind === f.kind">{{ kindLabel[kind] }}</option> }
             </select>
           </label>
           <label class="field"><span class="field__label">Name <b class="iv-req">*</b></span><input type="text" maxlength="100" [placeholder]="namePlaceholder(f.kind)" [value]="f.name" (input)="patch({ name: $any($event.target).value })" /></label>

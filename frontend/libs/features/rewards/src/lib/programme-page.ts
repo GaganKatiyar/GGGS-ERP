@@ -79,7 +79,7 @@ const NEW_RULE: RewardRuleInput = { name: '', trigger: 'WorkAnniversary', points
           <span class="field__label">When</span>
           <select [value]="ruleForm().trigger" (change)="patchRule({ trigger: $any($event.target).value })">
             @for (trigger of triggers; track trigger) {
-              <option [value]="trigger">{{ humanize(trigger) }}</option>
+              <option [value]="trigger" [selected]="trigger === ruleForm().trigger">{{ humanize(trigger) }}</option>
             }
           </select>
         </label>
@@ -98,7 +98,7 @@ const NEW_RULE: RewardRuleInput = { name: '', trigger: 'WorkAnniversary', points
           <select [value]="budgetDepartment()" (change)="budgetDepartment.set($any($event.target).value)">
             <option value="">Company-wide</option>
             @for (department of departments(); track department.id) {
-              <option [value]="department.id">{{ department.label }}</option>
+              <option [value]="department.id" [selected]="department.id === budgetDepartment()">{{ department.label }}</option>
             }
           </select>
         </label>

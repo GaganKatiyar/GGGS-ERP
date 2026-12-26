@@ -178,7 +178,7 @@ export class TaxStatementView {
         <span class="field__label">Financial year</span>
         <select [value]="year()" (change)="year.set(+$any($event.target).value); load()">
           @for (option of years; track option) {
-            <option [value]="option">{{ yearLabel(option) }}</option>
+            <option [value]="option" [selected]="option === year()">{{ yearLabel(option) }}</option>
           }
         </select>
       </label>

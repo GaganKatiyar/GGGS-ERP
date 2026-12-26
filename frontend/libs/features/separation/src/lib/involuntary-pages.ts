@@ -85,10 +85,10 @@ const inDays = (days: number) => localIsoDate(new Date(Date.now() + days * 86_40
               <span class="field__label">Next step</span>
               <select [value]="step()" (change)="step.set($any($event.target).value)">
                 @if (n.status !== 'UnderEnquiry') {
-                  <option value="enquiry">Hold a domestic enquiry</option>
+                  <option value="enquiry" [selected]="'enquiry' === step()">Hold a domestic enquiry</option>
                 }
                 @if (n.status === 'UnderEnquiry') {
-                  <option value="findings">Record the enquiry's findings</option>
+                  <option value="findings" [selected]="'findings' === step()">Record the enquiry's findings</option>
                 }
                 <option value="Warning">Warn</option>
                 <option value="Dropped">Drop the matter</option>

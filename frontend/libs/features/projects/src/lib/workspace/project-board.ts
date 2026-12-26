@@ -23,7 +23,7 @@ import { TaskEditor } from './task-editor';
         <select [value]="sprintId()" (change)="setSprint($any($event.target).value)">
           <option value="">All work</option>
           @for (sprint of sprints(); track sprint.id) {
-            <option [value]="sprint.id">{{ sprint.name }}{{ sprint.status === 'Active' ? ' (running)' : '' }}</option>
+            <option [value]="sprint.id" [selected]="sprint.id === sprintId()">{{ sprint.name }}{{ sprint.status === 'Active' ? ' (running)' : '' }}</option>
           }
         </select>
       </label>
@@ -77,7 +77,7 @@ import { TaskEditor } from './task-editor';
                       <span class="board__hidden">Move {{ task.code }} to</span>
                       <select [value]="task.columnId" (change)="moveTo(task, $any($event.target).value)">
                         @for (target of columns(); track target.id) {
-                          <option [value]="target.id">{{ target.name }}</option>
+                          <option [value]="target.id" [selected]="target.id === task.columnId">{{ target.name }}</option>
                         }
                       </select>
                     </label>

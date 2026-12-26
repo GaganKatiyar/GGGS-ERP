@@ -76,15 +76,15 @@ const STATUS_TONE: Record<InboxStatus, string> = {
           <label class="s-f"><span>Financial year</span>
             <select [value]="fiscalYear()" (change)="fiscalYear.set(+$any($event.target).value)">
               @for (year of years(); track year) {
-                <option [value]="year">{{ year }}-{{ (year + 1) % 100 }}</option>
+                <option [value]="year" [selected]="year === fiscalYear()">{{ year }}-{{ (year + 1) % 100 }}</option>
               }
             </select>
           </label>
           <label class="s-f"><span>Month</span>
             <select [value]="month()" (change)="month.set(+$any($event.target).value)">
-              <option [value]="0">All months</option>
+              <option [value]="0" [selected]="0 === month()">All months</option>
               @for (name of months; track name; let index = $index) {
-                <option [value]="monthNumbers[index]">{{ name }}</option>
+                <option [value]="monthNumbers[index]" [selected]="monthNumbers[index] === month()">{{ name }}</option>
               }
             </select>
           </label>
@@ -96,7 +96,7 @@ const STATUS_TONE: Record<InboxStatus, string> = {
           <select [value]="department()" (change)="department.set($any($event.target).value)">
             <option value="">All</option>
             @for (option of departments(); track option) {
-              <option [value]="option">{{ option }}</option>
+              <option [value]="option" [selected]="option === department()">{{ option }}</option>
             }
           </select>
         </label>
@@ -104,7 +104,7 @@ const STATUS_TONE: Record<InboxStatus, string> = {
           <select [value]="company()" (change)="company.set($any($event.target).value)">
             <option value="">All</option>
             @for (option of companies(); track option) {
-              <option [value]="option">{{ option }}</option>
+              <option [value]="option" [selected]="option === company()">{{ option }}</option>
             }
           </select>
         </label>
@@ -112,7 +112,7 @@ const STATUS_TONE: Record<InboxStatus, string> = {
           <select [value]="customer()" (change)="customer.set($any($event.target).value)">
             <option value="">All</option>
             @for (option of customers(); track option) {
-              <option [value]="option">{{ option }}</option>
+              <option [value]="option" [selected]="option === customer()">{{ option }}</option>
             }
           </select>
         </label>
@@ -120,7 +120,7 @@ const STATUS_TONE: Record<InboxStatus, string> = {
           <select [value]="project()" (change)="project.set($any($event.target).value)">
             <option value="">All</option>
             @for (option of projects(); track option.id) {
-              <option [value]="option.id">{{ option.name }}</option>
+              <option [value]="option.id" [selected]="option.id === project()">{{ option.name }}</option>
             }
           </select>
         </label>
@@ -128,7 +128,7 @@ const STATUS_TONE: Record<InboxStatus, string> = {
           <select [value]="status()" (change)="status.set($any($event.target).value)">
             <option value="">All</option>
             @for (option of statuses; track option) {
-              <option [value]="option">{{ option }}</option>
+              <option [value]="option" [selected]="option === status()">{{ option }}</option>
             }
           </select>
         </label>

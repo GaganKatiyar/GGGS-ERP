@@ -124,7 +124,7 @@ const blankType = (): HelpdeskCategoryInput => ({ code: '', name: '', descriptio
                 <span class="field__label">Default team</span>
                 <select [value]="typeForm().defaultTeamId ?? ''" (change)="patchType({ defaultTeamId: $any($event.target).value || null })">
                   <option value="">None (the owner)</option>
-                  @for (team of teams(); track team.id) { <option [value]="team.id">{{ team.name }}</option> }
+                  @for (team of teams(); track team.id) { <option [value]="team.id" [selected]="team.id === (typeForm().defaultTeamId ?? '')">{{ team.name }}</option> }
                 </select>
                 <span class="field__hint">Used when a sub type has no team.</span>
               </label>
@@ -195,13 +195,13 @@ const blankType = (): HelpdeskCategoryInput => ({ code: '', name: '', descriptio
           <span class="field__label">Resolver team</span>
           <select [value]="subForm().teamId" (change)="patchSub({ teamId: $any($event.target).value })">
             <option value="">The type's default team</option>
-            @for (team of teams(); track team.id) { <option [value]="team.id">{{ team.name }}</option> }
+            @for (team of teams(); track team.id) { <option [value]="team.id" [selected]="team.id === subForm().teamId">{{ team.name }}</option> }
           </select>
         </label>
         <label class="field">
           <span class="field__label">Approval</span>
           <select [value]="subForm().approval" (change)="patchSub({ approval: $any($event.target).value })">
-            @for (option of approvals; track option.value) { <option [value]="option.value">{{ option.value === 'DeskOwner' ? 'Type owner' : option.label }}</option> }
+            @for (option of approvals; track option.value) { <option [value]="option.value" [selected]="option.value === subForm().approval">{{ option.value === 'DeskOwner' ? 'Type owner' : option.label }}</option> }
           </select>
           <span class="field__hint">Project manager approval asks the requester for the project.</span>
         </label>
@@ -226,7 +226,7 @@ const blankType = (): HelpdeskCategoryInput => ({ code: '', name: '', descriptio
           <div class="su-field">
             <input type="text" maxlength="80" placeholder="Label, for example: Repository URL" aria-label="Field label" [value]="field.label" (input)="patchField(index, { label: $any($event.target).value })" />
             <select aria-label="Field type" [value]="field.kind" (change)="patchField(index, { kind: $any($event.target).value })">
-              @for (kind of kinds; track kind.value) { <option [value]="kind.value">{{ kind.label }}</option> }
+              @for (kind of kinds; track kind.value) { <option [value]="kind.value" [selected]="kind.value === field.kind">{{ kind.label }}</option> }
             </select>
             <label class="hd-flag"><input type="checkbox" [checked]="field.required" (change)="patchField(index, { required: $any($event.target).checked })" /> Required</label>
             <button type="button" class="btn btn--sm" (click)="removeField(index)">Remove</button>
@@ -256,7 +256,7 @@ const blankType = (): HelpdeskCategoryInput => ({ code: '', name: '', descriptio
       <label class="field">
         <span class="field__label">Assign new tickets by</span>
         <select [value]="teamForm().assignment" (change)="patchTeam({ assignment: $any($event.target).value })">
-          @for (rule of rules; track rule.value) { <option [value]="rule.value">{{ rule.label }}</option> }
+          @for (rule of rules; track rule.value) { <option [value]="rule.value" [selected]="rule.value === teamForm().assignment">{{ rule.label }}</option> }
         </select>
         <span class="field__hint">{{ ruleHint(teamForm().assignment) }}</span>
       </label>

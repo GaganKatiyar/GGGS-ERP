@@ -313,7 +313,7 @@ type Dialog = 'budget' | 'rate' | 'cost' | 'invoice' | 'terms' | 'paid' | null;
             <select [value]="rateRole()" (change)="rateRole.set($any($event.target).value)">
               <option value="">- or a named person below -</option>
               @for (role of roles(); track role.id) {
-                <option [value]="role.id">{{ role.name }}</option>
+                <option [value]="role.id" [selected]="role.id === rateRole()">{{ role.name }}</option>
               }
             </select>
           </label>
@@ -344,7 +344,7 @@ type Dialog = 'budget' | 'rate' | 'cost' | 'invoice' | 'terms' | 'paid' | null;
               <span class="field__label">Category</span>
               <select [value]="costCategory()" (change)="costCategory.set($any($event.target).value)">
                 @for (category of nonLabour; track category) {
-                  <option [value]="category">{{ costLabel(category) }}</option>
+                  <option [value]="category" [selected]="category === costCategory()">{{ costLabel(category) }}</option>
                 }
               </select>
             </label>
@@ -398,7 +398,7 @@ type Dialog = 'budget' | 'rate' | 'cost' | 'invoice' | 'terms' | 'paid' | null;
                 <select [value]="milestoneId()" (change)="milestoneId.set($any($event.target).value)">
                   <option value="">None</option>
                   @for (milestone of finance()?.milestones ?? []; track milestone.milestoneId) {
-                    <option [value]="milestone.milestoneId">{{ milestone.name }}</option>
+                    <option [value]="milestone.milestoneId" [selected]="milestone.milestoneId === milestoneId()">{{ milestone.name }}</option>
                   }
                 </select>
               </label>

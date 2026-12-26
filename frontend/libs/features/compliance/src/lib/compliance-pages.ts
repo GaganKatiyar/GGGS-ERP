@@ -127,7 +127,7 @@ export class ComplianceDashboardPage {
         <select [value]="type()" (change)="type.set($any($event.target).value); load()">
           <option value="">All</option>
           @for (option of types; track option) {
-            <option [value]="option">{{ humanize(option) }}</option>
+            <option [value]="option" [selected]="option === type()">{{ humanize(option) }}</option>
           }
         </select>
       </label>
@@ -208,7 +208,7 @@ export class ComplianceDashboardPage {
             <span class="field__label">Scheme</span>
             <select [value]="newType()" (change)="pickType($any($event.target).value)">
               @for (option of types; track option) {
-                <option [value]="option">{{ humanize(option) }}</option>
+                <option [value]="option" [selected]="option === newType()">{{ humanize(option) }}</option>
               }
             </select>
           </label>
@@ -443,7 +443,7 @@ export class StatutoryRulesPage {
           <select [value]="kind()" (change)="kind.set($any($event.target).value); load()">
             <option value="">All</option>
             @for (option of kinds; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === kind()">{{ humanize(option) }}</option>
             }
           </select>
         </label>
@@ -558,7 +558,7 @@ export class StatutoryRulesPage {
           <span class="field__label">Kind</span>
           <select [value]="obligationKind()" (change)="obligationKind.set($any($event.target).value)">
             @for (option of kinds; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === obligationKind()">{{ humanize(option) }}</option>
             }
           </select>
         </label>
@@ -566,7 +566,7 @@ export class StatutoryRulesPage {
           <span class="field__label">Every</span>
           <select [value]="frequency()" (change)="frequency.set($any($event.target).value)">
             @for (option of frequencies; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === frequency()">{{ humanize(option) }}</option>
             }
           </select>
         </label>
@@ -821,7 +821,7 @@ const blankRegistration = (): RegistrationInput => ({
           <span class="field__label">Kind</span>
           <select [value]="form().kind" (change)="patch({ kind: $any($event.target).value })">
             @for (option of kinds; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === form().kind">{{ humanize(option) }}</option>
             }
           </select>
         </label>

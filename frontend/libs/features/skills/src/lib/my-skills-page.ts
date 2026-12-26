@@ -93,7 +93,7 @@ interface CertificationForm {
         <select [value]="skillForm().skillId" [disabled]="editingSkill()" (change)="patchSkill({ skillId: $any($event.target).value })">
           <option value="">Select</option>
           @for (skill of available(); track skill.id) {
-            <option [value]="skill.id">{{ skill.name }} ({{ skill.category }})</option>
+            <option [value]="skill.id" [selected]="skill.id === skillForm().skillId">{{ skill.name }} ({{ skill.category }})</option>
           }
         </select>
       </label>
@@ -101,7 +101,7 @@ interface CertificationForm {
         <span class="field__label">Your level</span>
         <select [value]="skillForm().currentLevel" (change)="patchSkill({ currentLevel: +$any($event.target).value })">
           @for (dot of dots; track dot) {
-            <option [value]="dot">{{ dot }} · {{ levels[dot] }}</option>
+            <option [value]="dot" [selected]="dot === skillForm().currentLevel">{{ dot }} · {{ levels[dot] }}</option>
           }
         </select>
       </label>
@@ -110,7 +110,7 @@ interface CertificationForm {
         <select [value]="skillForm().targetLevel ?? ''" (change)="patchSkill({ targetLevel: $any($event.target).value ? +$any($event.target).value : null })">
           <option value="">No target</option>
           @for (dot of dots; track dot) {
-            <option [value]="dot">{{ dot }} · {{ levels[dot] }}</option>
+            <option [value]="dot" [selected]="dot === (skillForm().targetLevel ?? '')">{{ dot }} · {{ levels[dot] }}</option>
           }
         </select>
       </label>
@@ -150,7 +150,7 @@ interface CertificationForm {
         <select [value]="certificationForm().skillId" (change)="patchCertification('skillId', $any($event.target).value)">
           <option value="">None</option>
           @for (skill of catalog(); track skill.id) {
-            <option [value]="skill.id">{{ skill.name }}</option>
+            <option [value]="skill.id" [selected]="skill.id === certificationForm().skillId">{{ skill.name }}</option>
           }
         </select>
       </label>

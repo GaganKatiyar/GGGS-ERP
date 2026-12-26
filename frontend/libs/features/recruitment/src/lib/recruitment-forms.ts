@@ -496,7 +496,7 @@ export class CandidateFields {
             <span class="field__label">Source</span>
             <select [value]="source()" (change)="source.set($any($event.target).value)">
               @for (option of sources; track option) {
-                <option [value]="option">{{ humanize(option) }}</option>
+                <option [value]="option" [selected]="option === source()">{{ humanize(option) }}</option>
               }
             </select>
           </label>
@@ -507,7 +507,7 @@ export class CandidateFields {
                 <option value="">Select</option>
                 @for (agency of agencies(); track agency.id) {
                   @if (agency.isActive) {
-                    <option [value]="agency.id">{{ agency.name }}</option>
+                    <option [value]="agency.id" [selected]="agency.id === agencyId()">{{ agency.name }}</option>
                   }
                 }
               </select>

@@ -55,7 +55,7 @@ import { message } from './allocation-dialogs';
           <select [value]="skillId()" (change)="skillId.set($any($event.target).value); load()">
             <option value="">All</option>
             @for (skill of skills(); track skill.id) {
-              <option [value]="skill.id">{{ skill.name }}</option>
+              <option [value]="skill.id" [selected]="skill.id === skillId()">{{ skill.name }}</option>
             }
           </select>
         </label>
@@ -65,7 +65,7 @@ import { message } from './allocation-dialogs';
         <select [value]="state()" (change)="state.set($any($event.target).value); load()">
           <option value="">Anyone</option>
           @for (option of states; track option) {
-            <option [value]="option">{{ humanize(option) }}</option>
+            <option [value]="option" [selected]="option === state()">{{ humanize(option) }}</option>
           }
         </select>
       </label>

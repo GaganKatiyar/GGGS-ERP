@@ -102,7 +102,7 @@ const ICONS: Readonly<Record<BenefitType, string>> = {
           <span class="field__label">Type</span>
           <select [value]="form().type" (change)="patch({ type: $any($event.target).value })">
             @for (option of types; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === form().type">{{ humanize(option) }}</option>
             }
           </select>
         </label>
@@ -266,7 +266,7 @@ export class BenefitPlansPage {
         <select [value]="planId()" (change)="planId.set($any($event.target).value); load()">
           <option value="">All</option>
           @for (plan of plans(); track plan.id) {
-            <option [value]="plan.id">{{ plan.name }}</option>
+            <option [value]="plan.id" [selected]="plan.id === planId()">{{ plan.name }}</option>
           }
         </select>
       </label>
@@ -313,7 +313,7 @@ export class BenefitPlansPage {
           <option value="">Select</option>
           @for (plan of plans(); track plan.id) {
             @if (plan.isActive) {
-              <option [value]="plan.id">{{ plan.name }}</option>
+              <option [value]="plan.id" [selected]="plan.id === newPlan()">{{ plan.name }}</option>
             }
           }
         </select>

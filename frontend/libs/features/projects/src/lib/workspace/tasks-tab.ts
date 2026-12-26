@@ -29,7 +29,7 @@ const BACKLOG = '__backlog';
         <select [value]="type()" (change)="type.set($any($event.target).value); reload()">
           <option value="">All</option>
           @for (option of types; track option) {
-            <option [value]="option">{{ humanize(option) }}</option>
+            <option [value]="option" [selected]="option === type()">{{ humanize(option) }}</option>
           }
         </select>
       </label>
@@ -37,9 +37,9 @@ const BACKLOG = '__backlog';
         <span class="field__label">Assignee</span>
         <select [value]="assignee()" (change)="assignee.set($any($event.target).value); reload()">
           <option value="">Anyone</option>
-          <option [value]="nobody">Nobody</option>
+          <option [value]="nobody" [selected]="nobody === assignee()">Nobody</option>
           @for (member of team(); track member.id) {
-            <option [value]="member.employeeId">{{ member.employeeName }}</option>
+            <option [value]="member.employeeId" [selected]="member.employeeId === assignee()">{{ member.employeeName }}</option>
           }
         </select>
       </label>
@@ -48,7 +48,7 @@ const BACKLOG = '__backlog';
         <select [value]="priority()" (change)="priority.set($any($event.target).value); reload()">
           <option value="">All</option>
           @for (option of priorities; track option) {
-            <option [value]="option">{{ option }}</option>
+            <option [value]="option" [selected]="option === priority()">{{ option }}</option>
           }
         </select>
       </label>
@@ -56,9 +56,9 @@ const BACKLOG = '__backlog';
         <span class="field__label">Sprint</span>
         <select [value]="sprint()" (change)="sprint.set($any($event.target).value); reload()">
           <option value="">All</option>
-          <option [value]="backlogOnly">Backlog</option>
+          <option [value]="backlogOnly" [selected]="backlogOnly === sprint()">Backlog</option>
           @for (option of sprints(); track option.id) {
-            <option [value]="option.id">{{ option.name }}</option>
+            <option [value]="option.id" [selected]="option.id === sprint()">{{ option.name }}</option>
           }
         </select>
       </label>
@@ -80,7 +80,7 @@ const BACKLOG = '__backlog';
         <select [value]="viewId()" (change)="applyView($any($event.target).value)">
           <option value="">All</option>
           @for (view of views(); track view.id) {
-            <option [value]="view.id">{{ view.name }}{{ view.isShared ? ' (shared)' : '' }}</option>
+            <option [value]="view.id" [selected]="view.id === viewId()">{{ view.name }}{{ view.isShared ? ' (shared)' : '' }}</option>
           }
         </select>
       </label>

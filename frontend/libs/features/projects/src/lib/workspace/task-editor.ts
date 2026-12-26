@@ -57,7 +57,7 @@ const blank = (type: TaskType): Draft => ({
           <span class="field__label">Type</span>
           <select [value]="draft().type" [disabled]="readOnly()" (change)="patch('type', $any($event.target).value)">
             @for (type of types; track type) {
-              <option [value]="type">{{ describe(type) }}</option>
+              <option [value]="type" [selected]="type === draft().type">{{ describe(type) }}</option>
             }
           </select>
         </label>
@@ -66,7 +66,7 @@ const blank = (type: TaskType): Draft => ({
           <select [value]="draft().parentTaskId ?? ''" [disabled]="readOnly()" (change)="patch('parentTaskId', $any($event.target).value || null)">
             <option value="">None</option>
             @for (parent of parents(); track parent.id) {
-              <option [value]="parent.id">{{ parent.code }} {{ parent.title }}</option>
+              <option [value]="parent.id" [selected]="parent.id === (draft().parentTaskId ?? '')">{{ parent.code }} {{ parent.title }}</option>
             }
           </select>
         </label>
@@ -83,7 +83,7 @@ const blank = (type: TaskType): Draft => ({
           <select [value]="draft().assigneeEmployeeId ?? ''" [disabled]="readOnly()" (change)="patch('assigneeEmployeeId', $any($event.target).value || null)">
             <option value="">Unassigned</option>
             @for (member of people(); track member.employeeId) {
-              <option [value]="member.employeeId">{{ member.employeeName }}</option>
+              <option [value]="member.employeeId" [selected]="member.employeeId === (draft().assigneeEmployeeId ?? '')">{{ member.employeeName }}</option>
             }
           </select>
         </label>
@@ -91,7 +91,7 @@ const blank = (type: TaskType): Draft => ({
           <span class="field__label">Priority</span>
           <select [value]="draft().priority" [disabled]="readOnly()" (change)="patch('priority', $any($event.target).value)">
             @for (priority of priorities; track priority) {
-              <option [value]="priority">{{ priority }}</option>
+              <option [value]="priority" [selected]="priority === draft().priority">{{ priority }}</option>
             }
           </select>
         </label>
@@ -100,7 +100,7 @@ const blank = (type: TaskType): Draft => ({
           <select [value]="draft().sprintId ?? ''" [disabled]="readOnly()" (change)="patch('sprintId', $any($event.target).value || null)">
             <option value="">Backlog</option>
             @for (sprint of sprints(); track sprint.id) {
-              <option [value]="sprint.id">{{ sprint.name }} ({{ sprint.status.toLowerCase() }})</option>
+              <option [value]="sprint.id" [selected]="sprint.id === (draft().sprintId ?? '')">{{ sprint.name }} ({{ sprint.status.toLowerCase() }})</option>
             }
           </select>
         </label>
@@ -109,7 +109,7 @@ const blank = (type: TaskType): Draft => ({
           <select [value]="draft().milestoneId ?? ''" [disabled]="readOnly()" (change)="patch('milestoneId', $any($event.target).value || null)">
             <option value="">None</option>
             @for (milestone of milestones(); track milestone.id) {
-              <option [value]="milestone.id">{{ milestone.name }}</option>
+              <option [value]="milestone.id" [selected]="milestone.id === (draft().milestoneId ?? '')">{{ milestone.name }}</option>
             }
           </select>
         </label>
@@ -118,7 +118,7 @@ const blank = (type: TaskType): Draft => ({
           <select [value]="draft().phaseId ?? ''" [disabled]="readOnly()" (change)="patch('phaseId', $any($event.target).value || null)">
             <option value="">None</option>
             @for (phase of phases(); track phase.id) {
-              <option [value]="phase.id">{{ phase.name }}</option>
+              <option [value]="phase.id" [selected]="phase.id === (draft().phaseId ?? '')">{{ phase.name }}</option>
             }
           </select>
         </label>
@@ -127,7 +127,7 @@ const blank = (type: TaskType): Draft => ({
           <select [value]="draft().requirementId ?? ''" [disabled]="readOnly()" (change)="patch('requirementId', $any($event.target).value || null)">
             <option value="">None</option>
             @for (requirement of requirements(); track requirement.id) {
-              <option [value]="requirement.id">{{ requirement.code }} {{ requirement.title }}</option>
+              <option [value]="requirement.id" [selected]="requirement.id === (draft().requirementId ?? '')">{{ requirement.code }} {{ requirement.title }}</option>
             }
           </select>
         </label>
@@ -183,13 +183,13 @@ const blank = (type: TaskType): Draft => ({
                 <option value="">Add a task it waits on…</option>
                 @for (candidate of candidates(); track candidate.id) {
                   @if (candidate.id !== current.id) {
-                    <option [value]="candidate.id">{{ candidate.code }} {{ candidate.title }}</option>
+                    <option [value]="candidate.id" [selected]="candidate.id === newPredecessor()">{{ candidate.code }} {{ candidate.title }}</option>
                   }
                 }
               </select>
               <select aria-label="Dependency type" [value]="newType()" (change)="newType.set($any($event.target).value)">
                 @for (type of dependencyTypes; track type) {
-                  <option [value]="type">{{ dependencyLabels[type] }}</option>
+                  <option [value]="type" [selected]="type === newType()">{{ dependencyLabels[type] }}</option>
                 }
               </select>
               <button type="button" class="btn btn--sm" [disabled]="!newPredecessor()" (click)="addDependency()">Add</button>

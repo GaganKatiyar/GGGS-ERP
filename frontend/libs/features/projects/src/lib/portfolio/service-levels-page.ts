@@ -25,7 +25,7 @@ import { monthBefore } from '../workspace/billing-period';
           <select [value]="clientId()" (change)="chooseClient($any($event.target).value)">
             <option value="">All customers</option>
             @for (client of clients(); track client.id) {
-              <option [value]="client.id">{{ client.name }}</option>
+              <option [value]="client.id" [selected]="client.id === clientId()">{{ client.name }}</option>
             }
           </select>
         </label>

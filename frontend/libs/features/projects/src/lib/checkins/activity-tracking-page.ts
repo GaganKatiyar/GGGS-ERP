@@ -61,7 +61,7 @@ const QUESTIONS: readonly { readonly key: 'askNext' | 'askBlockers' | 'askMood' 
                 </select>
                 <select aria-label="Due time" [value]="r.dueTime.slice(0, 5)" (change)="patch({ dueTime: $any($event.target).value + ':00' })">
                   @for (t of times; track t.value) {
-                    <option [value]="t.value">by {{ t.label }}</option>
+                    <option [value]="t.value" [selected]="t.value === r.dueTime.slice(0, 5)">by {{ t.label }}</option>
                   }
                 </select>
               </div>
@@ -69,18 +69,18 @@ const QUESTIONS: readonly { readonly key: 'askNext' | 'askBlockers' | 'askMood' 
             <div class="ci-set">
               <div><b class="small">Reminder</b><span>In-app and email, if nothing is sent yet.</span></div>
               <select aria-label="Reminder" [value]="r.reminderHoursBefore" (change)="patch({ reminderHoursBefore: num($any($event.target).value) })">
-                <option [value]="0">No reminder</option>
-                <option [value]="1">1 hour before</option>
-                <option [value]="2">2 hours before</option>
-                <option [value]="4">4 hours before</option>
+                <option [value]="0" [selected]="0 === r.reminderHoursBefore">No reminder</option>
+                <option [value]="1" [selected]="1 === r.reminderHoursBefore">1 hour before</option>
+                <option [value]="2" [selected]="2 === r.reminderHoursBefore">2 hours before</option>
+                <option [value]="4" [selected]="4 === r.reminderHoursBefore">4 hours before</option>
               </select>
             </div>
             <div class="ci-set">
               <div><b class="small">Flag missed check-ins</b><span>Tell the delivery manager (or project manager) after this many in a row.</span></div>
               <select aria-label="Missed in a row" [value]="r.flagAfterMissed" (change)="patch({ flagAfterMissed: num($any($event.target).value) })">
-                <option [value]="2">2 missed</option>
-                <option [value]="3">3 missed</option>
-                <option [value]="5">5 missed</option>
+                <option [value]="2" [selected]="2 === r.flagAfterMissed">2 missed</option>
+                <option [value]="3" [selected]="3 === r.flagAfterMissed">3 missed</option>
+                <option [value]="5" [selected]="5 === r.flagAfterMissed">5 missed</option>
               </select>
             </div>
             <div class="ci-set">
@@ -121,9 +121,9 @@ const QUESTIONS: readonly { readonly key: 'askNext' | 'askBlockers' | 'askMood' 
           <div class="ci-set">
             <div><b class="small">Review within</b><span>The reviewer is reminded each morning after this.</span></div>
             <select aria-label="Review within" [value]="r.reviewWithinDays" (change)="patch({ reviewWithinDays: num($any($event.target).value) })">
-              <option [value]="1">1 day</option>
-              <option [value]="2">2 days</option>
-              <option [value]="5">5 days</option>
+              <option [value]="1" [selected]="1 === r.reviewWithinDays">1 day</option>
+              <option [value]="2" [selected]="2 === r.reviewWithinDays">2 days</option>
+              <option [value]="5" [selected]="5 === r.reviewWithinDays">5 days</option>
             </select>
           </div>
           <div class="ci-set">

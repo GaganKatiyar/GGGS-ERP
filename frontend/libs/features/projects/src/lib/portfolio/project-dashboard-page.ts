@@ -95,25 +95,25 @@ const PAGE = 200;
         <select aria-label="Customer" [value]="customer()" (change)="customer.set($any($event.target).value)">
           <option value="">All customers</option>
           @for (option of customers(); track option.id) {
-            <option [value]="option.id">{{ option.name }}</option>
+            <option [value]="option.id" [selected]="option.id === customer()">{{ option.name }}</option>
           }
         </select>
         <select aria-label="Engagement" [value]="model()" (change)="model.set($any($event.target).value)">
           <option value="">All</option>
           @for (option of models(); track option) {
-            <option [value]="option">{{ modelLabel(option) }}</option>
+            <option [value]="option" [selected]="option === model()">{{ modelLabel(option) }}</option>
           }
         </select>
         <select aria-label="Project manager" [value]="manager()" (change)="manager.set($any($event.target).value)">
           <option value="">All</option>
           @for (option of managers(); track option.id) {
-            <option [value]="option.id">{{ option.name }}</option>
+            <option [value]="option.id" [selected]="option.id === manager()">{{ option.name }}</option>
           }
         </select>
         <select aria-label="Stage" [value]="stage()" (change)="stage.set($any($event.target).value)">
           <option value="">All</option>
           @for (option of stages; track option) {
-            <option [value]="option">{{ stageLabels[option] }}</option>
+            <option [value]="option" [selected]="option === stage()">{{ stageLabels[option] }}</option>
           }
         </select>
         <select aria-label="Health" [value]="health()" (change)="health.set($any($event.target).value)">

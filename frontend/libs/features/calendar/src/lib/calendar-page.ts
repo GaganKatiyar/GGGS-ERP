@@ -53,8 +53,8 @@ interface Day {
       <select class="cal__scope" aria-label="Whose calendar" [value]="scope()" (change)="scope.set($any($event.target).value)">
         <option value="mine">My calendar</option>
         @if (canSeeTeam) {
-          <option value="team">My team</option>
-          <option value="all">Whole company</option>
+          <option value="team" [selected]="'team' === scope()">My team</option>
+          <option value="all" [selected]="'all' === scope()">Whole company</option>
         }
       </select>
     </gggs-page-header>

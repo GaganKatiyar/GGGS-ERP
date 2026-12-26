@@ -50,7 +50,7 @@ const blankForm = (): RequestForm => ({
         <select [value]="form().projectId" [disabled]="!!request()" (change)="patch({ projectId: $any($event.target).value })">
           <option value="">Select</option>
           @for (project of projects(); track project.id) {
-            <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+            <option [value]="project.id" [selected]="project.id === form().projectId">{{ project.code }} · {{ project.name }}</option>
           }
         </select>
       </label>
@@ -64,12 +64,12 @@ const blankForm = (): RequestForm => ({
           <div class="toolbar">
             <select aria-label="Skill" [value]="requirement.skillId" (change)="setSkill(index, { skillId: $any($event.target).value })">
               @for (skill of skills(); track skill.id) {
-                <option [value]="skill.id">{{ skill.name }}</option>
+                <option [value]="skill.id" [selected]="skill.id === requirement.skillId">{{ skill.name }}</option>
               }
             </select>
             <select aria-label="Minimum level" [value]="requirement.minLevel" (change)="setSkill(index, { minLevel: +$any($event.target).value })">
               @for (level of levelOptions; track level) {
-                <option [value]="level">at least {{ levels[level] }}</option>
+                <option [value]="level" [selected]="level === requirement.minLevel">at least {{ levels[level] }}</option>
               }
             </select>
             <button type="button" class="btn btn--link btn--sm" aria-label="Remove skill" (click)="removeSkill(index)"><i class="pi pi-times" aria-hidden="true"></i></button>
@@ -106,7 +106,7 @@ const blankForm = (): RequestForm => ({
           <span class="field__label">Priority</span>
           <select [value]="form().priority" (change)="patch({ priority: $any($event.target).value })">
             @for (priority of priorities; track priority) {
-              <option [value]="priority">{{ priority }}</option>
+              <option [value]="priority" [selected]="priority === form().priority">{{ priority }}</option>
             }
           </select>
         </label>
@@ -237,7 +237,7 @@ export class RequestFormDialog {
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
           <option value="">Open and partly filled</option>
           @for (option of statuses; track option) {
-            <option [value]="option">{{ humanize(option) }}</option>
+            <option [value]="option" [selected]="option === status()">{{ humanize(option) }}</option>
           }
         </select>
       </label>

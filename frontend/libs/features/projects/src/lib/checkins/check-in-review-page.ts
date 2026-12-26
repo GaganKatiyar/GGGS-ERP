@@ -72,7 +72,7 @@ const RULE_TEXT = { EveryCheckIn: 'every check-in', Weekly: 'once a week', Never
         <select aria-label="Project" [value]="project()" (change)="project.set($any($event.target).value); selectedKey.set(null)">
           <option value="">All my projects</option>
           @for (p of list()?.projects ?? []; track p.id) {
-            <option [value]="p.id">{{ p.code }} · {{ p.name }}</option>
+            <option [value]="p.id" [selected]="p.id === project()">{{ p.code }} · {{ p.name }}</option>
           }
         </select>
         <div class="s-seg" role="group" aria-label="Status">

@@ -67,7 +67,7 @@ const today = () => localIsoDate();
           <select [value]="levelId()" [disabled]="!!editing()" (change)="levelId.set($any($event.target).value)">
             <option value="">Select</option>
             @for (level of levels(); track level.id) {
-              <option [value]="level.id">{{ level.name }}</option>
+              <option [value]="level.id" [selected]="level.id === levelId()">{{ level.name }}</option>
             }
           </select>
         </label>
@@ -271,7 +271,7 @@ export class SalaryBandsPage {
           <span class="field__label">Type</span>
           <select [value]="type()" (change)="type.set($any($event.target).value)">
             @for (option of types; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === type()">{{ humanize(option) }}</option>
             }
           </select>
         </label>
@@ -288,7 +288,7 @@ export class SalaryBandsPage {
           <select [value]="cycleId()" (change)="cycleId.set($any($event.target).value)">
             <option value="">None</option>
             @for (cycle of openCycles(); track cycle.id) {
-              <option [value]="cycle.id">{{ cycle.name }}</option>
+              <option [value]="cycle.id" [selected]="cycle.id === cycleId()">{{ cycle.name }}</option>
             }
           </select>
         </label>
@@ -542,7 +542,7 @@ export class RevisionsPage {
           <span class="field__label">Type</span>
           <select [value]="type()" (change)="type.set($any($event.target).value)">
             @for (option of types; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === type()">{{ humanize(option) }}</option>
             }
           </select>
         </label>

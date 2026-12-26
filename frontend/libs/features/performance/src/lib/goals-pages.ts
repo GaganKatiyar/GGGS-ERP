@@ -47,7 +47,7 @@ const blankResult = (): KeyResultInput => ({ title: '', metricType: 'Number', st
           <span class="field__label">Level</span>
           <select [value]="form().level" [disabled]="lockLevel()" (change)="patch({ level: $any($event.target).value })">
             @for (level of levels; track level) {
-              <option [value]="level">{{ level }}</option>
+              <option [value]="level" [selected]="level === form().level">{{ level }}</option>
             }
           </select>
         </label>
@@ -75,7 +75,7 @@ const blankResult = (): KeyResultInput => ({ title: '', metricType: 'Number', st
           <select [value]="form().parentGoalId ?? ''" (change)="patch({ parentGoalId: $any($event.target).value || null })">
             <option value="">Nothing</option>
             @for (parent of parents(); track parent.id) {
-              <option [value]="parent.id">{{ parent.level }} · {{ parent.title }}</option>
+              <option [value]="parent.id" [selected]="parent.id === (form().parentGoalId ?? '')">{{ parent.level }} · {{ parent.title }}</option>
             }
           </select>
         </label>
@@ -105,7 +105,7 @@ const blankResult = (): KeyResultInput => ({ title: '', metricType: 'Number', st
             <input type="text" maxlength="300" placeholder="Key result" aria-label="Key result" [value]="result.title" (input)="patchResult(i, { title: $any($event.target).value })" />
             <select aria-label="Measure" [value]="result.metricType" (change)="patchResult(i, { metricType: $any($event.target).value })">
               @for (type of metrics; track type) {
-                <option [value]="type">{{ type }}</option>
+                <option [value]="type" [selected]="type === result.metricType">{{ type }}</option>
               }
             </select>
             <input type="number" aria-label="From" [value]="result.startValue" [disabled]="result.metricType === 'Milestone'" (input)="patchResult(i, { startValue: +$any($event.target).value })" />
@@ -224,7 +224,7 @@ export class GoalForm {
         <select [value]="level()" (change)="level.set($any($event.target).value); load()">
           <option value="">All</option>
           @for (option of levels; track option) {
-            <option [value]="option">{{ option }}</option>
+            <option [value]="option" [selected]="option === level()">{{ option }}</option>
           }
         </select>
       </label>
@@ -392,7 +392,7 @@ export class GoalsPage {
           <span class="field__label">Confidence</span>
           <select [value]="confidence()" (change)="confidence.set($any($event.target).value)">
             @for (option of confidences; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === confidence()">{{ humanize(option) }}</option>
             }
           </select>
         </label>

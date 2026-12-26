@@ -34,7 +34,7 @@ import { ATTACHMENT_TYPES, attachmentProblem, fileSize, hoursText, message, targ
           <select [value]="typeId()" (change)="pickType($any($event.target).value)" [class.is-invalid]="tried() && !typeId()">
             <option value="">Select</option>
             @for (type of types(); track type.id) {
-              <option [value]="type.id">{{ type.name }}</option>
+              <option [value]="type.id" [selected]="type.id === typeId()">{{ type.name }}</option>
             }
           </select>
           @if (tried() && !typeId()) { <span class="field__error">Choose a type.</span> }
@@ -44,7 +44,7 @@ import { ATTACHMENT_TYPES, attachmentProblem, fileSize, hoursText, message, targ
           <select [value]="subId()" (change)="subId.set($any($event.target).value); answers.set({})" [disabled]="!subTypes().length" [class.is-invalid]="tried() && needsSub() && !subId()">
             <option value="">{{ !typeId() ? 'Choose a type first' : subTypes().length ? 'Select' : 'None for this type' }}</option>
             @for (sub of subTypes(); track sub.id) {
-              <option [value]="sub.id">{{ sub.name }}</option>
+              <option [value]="sub.id" [selected]="sub.id === subId()">{{ sub.name }}</option>
             }
           </select>
           @if (tried() && needsSub() && !subId()) { <span class="field__error">Choose a sub type.</span> }
@@ -87,7 +87,7 @@ import { ATTACHMENT_TYPES, attachmentProblem, fileSize, hoursText, message, targ
                   @case ('Choice') {
                     <select [attr.aria-label]="field.label" [value]="answer(field)" (change)="setAnswer(field, $any($event.target).value)">
                       <option value="">Select</option>
-                      @for (option of field.options ?? []; track option) { <option [value]="option">{{ option }}</option> }
+                      @for (option of field.options ?? []; track option) { <option [value]="option" [selected]="option === answer(field)">{{ option }}</option> }
                     </select>
                   }
                   @case ('YesNo') {
@@ -116,7 +116,7 @@ import { ATTACHMENT_TYPES, attachmentProblem, fileSize, hoursText, message, targ
         <label class="field">
           <span class="field__label">Priority</span>
           <select [value]="priority()" (change)="priority.set($any($event.target).value)">
-            @for (option of priorities; track option) { <option [value]="option">{{ option }}</option> }
+            @for (option of priorities; track option) { <option [value]="option" [selected]="option === priority()">{{ option }}</option> }
           </select>
         </label>
         @if (sub()?.approval === 'ProjectManager') {
@@ -124,7 +124,7 @@ import { ATTACHMENT_TYPES, attachmentProblem, fileSize, hoursText, message, targ
             <span class="field__label">Project <b class="hd-req">*</b></span>
             <select [value]="projectId()" (change)="projectId.set($any($event.target).value)">
               <option value="">Select</option>
-              @for (project of context()?.projects ?? []; track project.id) { <option [value]="project.id">{{ project.name }}</option> }
+              @for (project of context()?.projects ?? []; track project.id) { <option [value]="project.id" [selected]="project.id === projectId()">{{ project.name }}</option> }
             </select>
             @if (context() && !context()!.projects.length) {
               <span class="field__hint">{{ forOther() ? 'They are' : 'You are' }} not on a project now, so this cannot be approved.</span>

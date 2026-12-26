@@ -293,7 +293,7 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
             <span class="field__label">Mode</span>
             <select [value]="mode()" (change)="mode.set($any($event.target).value)">
               @for (option of modes; track option) {
-                <option [value]="option">{{ humanize(option) }}</option>
+                <option [value]="option" [selected]="option === mode()">{{ humanize(option) }}</option>
               }
             </select>
           </label>
@@ -383,7 +383,7 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
           <select [value]="reasonCode()" (change)="reasonCode.set($any($event.target).value)">
             <option value="">Select</option>
             @for (option of reasonsFor(dropKind()); track option.code) {
-              <option [value]="option.code">{{ option.label }}</option>
+              <option [value]="option.code" [selected]="option.code === reasonCode()">{{ option.label }}</option>
             }
           </select>
         </label>
@@ -402,7 +402,7 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
             <select [value]="reasonCode()" (change)="reasonCode.set($any($event.target).value)">
               <option value="">Select</option>
               @for (option of reasonsFor('OfferDeclined'); track option.code) {
-                <option [value]="option.code">{{ option.label }}</option>
+                <option [value]="option.code" [selected]="option.code === reasonCode()">{{ option.label }}</option>
               }
             </select>
           </label>
@@ -440,7 +440,7 @@ const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOff
           <select [value]="reportCheck()" (change)="reportCheck.set($any($event.target).value)">
             <option value="">The whole verification</option>
             @for (item of checking()?.results ?? []; track item.name) {
-              <option [value]="item.name">{{ item.name }} check</option>
+              <option [value]="item.name" [selected]="item.name === reportCheck()">{{ item.name }} check</option>
             }
           </select>
         </label>

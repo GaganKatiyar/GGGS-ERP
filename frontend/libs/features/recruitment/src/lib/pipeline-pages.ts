@@ -248,7 +248,7 @@ const noRequirementFilters = (): RequirementFilters => ({ departmentId: '', prio
           <select [value]="draft().departmentId" (change)="patchDraft({ departmentId: $any($event.target).value })">
             <option value="">All</option>
             @for (option of departmentOptions(); track option.id) {
-              <option [value]="option.id">{{ option.label }}</option>
+              <option [value]="option.id" [selected]="option.id === draft().departmentId">{{ option.label }}</option>
             }
           </select>
         </label>
@@ -257,7 +257,7 @@ const noRequirementFilters = (): RequirementFilters => ({ departmentId: '', prio
           <select [value]="draft().priority" (change)="patchDraft({ priority: $any($event.target).value })">
             <option value="">All</option>
             @for (option of priorities; track option) {
-              <option [value]="option">{{ option }}</option>
+              <option [value]="option" [selected]="option === draft().priority">{{ option }}</option>
             }
           </select>
         </label>
@@ -266,7 +266,7 @@ const noRequirementFilters = (): RequirementFilters => ({ departmentId: '', prio
           <select [value]="draft().recruiter" (change)="patchDraft({ recruiter: $any($event.target).value })">
             <option value="">Anyone</option>
             @for (option of recruiters(); track option) {
-              <option [value]="option">{{ option }}</option>
+              <option [value]="option" [selected]="option === draft().recruiter">{{ option }}</option>
             }
           </select>
         </label>
@@ -564,7 +564,7 @@ const noCandidateFilters = (): CandidateFilters => ({ stages: [], sources: [], e
         <select aria-label="Requirement" [value]="requisitionId()" (change)="requisitionId.set($any($event.target).value)">
           <option value="">All requirements</option>
           @for (option of requirementOptions(); track option.id) {
-            <option [value]="option.id">{{ option.title }}</option>
+            <option [value]="option.id" [selected]="option.id === requisitionId()">{{ option.title }}</option>
           }
         </select>
       }
@@ -722,7 +722,7 @@ const noCandidateFilters = (): CandidateFilters => ({ stages: [], sources: [], e
             <select [value]="draft().notice" (change)="patchDraft({ notice: $any($event.target).value })">
               <option value="">All</option>
               @for (days of ['15', '30', '60', '90']; track days) {
-                <option [value]="days">{{ days }} days</option>
+                <option [value]="days" [selected]="days === draft().notice">{{ days }} days</option>
               }
             </select>
           </label>

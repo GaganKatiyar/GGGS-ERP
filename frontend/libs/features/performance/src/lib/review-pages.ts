@@ -83,7 +83,7 @@ const blankCycle = (): ReviewCycleInput => ({
           <span class="field__label">Type</span>
           <select [value]="form().type" (change)="patch({ type: $any($event.target).value })">
             @for (type of types; track type) {
-              <option [value]="type">{{ humanize(type) }}</option>
+              <option [value]="type" [selected]="type === form().type">{{ humanize(type) }}</option>
             }
           </select>
         </label>
@@ -338,7 +338,7 @@ export class CyclePage {
       <select [value]="value().overall ?? ''" [disabled]="readonly()" (change)="patch({ overall: $any($event.target).value ? +$any($event.target).value : null })">
         <option value="">Not yet</option>
         @for (score of scores; track score) {
-          <option [value]="score">{{ score }} · {{ labels[score] }}</option>
+          <option [value]="score" [selected]="score === (value().overall ?? '')">{{ score }} · {{ labels[score] }}</option>
         }
       </select>
     </label>
@@ -501,7 +501,7 @@ export class ReviewForm {
           <span class="field__label">Relationship</span>
           <select [value]="relationship()" (change)="relationship.set($any($event.target).value)">
             @for (option of relationships; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === relationship()">{{ humanize(option) }}</option>
             }
           </select>
         </label>
@@ -518,7 +518,7 @@ export class ReviewForm {
           <select [value]="calibrated() ?? ''" (change)="calibrated.set(+$any($event.target).value || null)">
             <option value="">Select</option>
             @for (score of scores; track score) {
-              <option [value]="score">{{ score }} · {{ labels[score] }}</option>
+              <option [value]="score" [selected]="score === (calibrated() ?? '')">{{ score }} · {{ labels[score] }}</option>
             }
           </select>
         </label>

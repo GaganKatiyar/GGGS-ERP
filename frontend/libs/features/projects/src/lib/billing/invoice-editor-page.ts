@@ -74,7 +74,7 @@ const TERMS = [0, 7, 15, 30, 45, 60, 90];
                 <span>Pay term (days)</span>
                 <select [value]="payTerm()" (change)="payTerm.set(+$any($event.target).value)">
                   @for (term of terms(); track term) {
-                    <option [value]="term">{{ term }}</option>
+                    <option [value]="term" [selected]="term === payTerm()">{{ term }}</option>
                   }
                 </select>
               </label>
@@ -111,7 +111,7 @@ const TERMS = [0, 7, 15, 30, 45, 60, 90];
                         <select [value]="line.unit" (change)="change(index, 'unit', $any($event.target).value)" [attr.aria-label]="'Unit, line ' + (index + 1)">
                           <option value="">—</option>
                           @for (unit of units; track unit) {
-                            <option [value]="unit">{{ unit }}</option>
+                            <option [value]="unit" [selected]="unit === line.unit">{{ unit }}</option>
                           }
                         </select>
                       </td>

@@ -199,7 +199,7 @@ export class OnboardingTasks {
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
           <option value="open">Open</option>
           @for (option of statuses; track option) {
-            <option [value]="option">{{ humanize(option) }}</option>
+            <option [value]="option" [selected]="option === status()">{{ humanize(option) }}</option>
           }
           <option value="">All</option>
         </select>
@@ -488,12 +488,12 @@ const blankTask = (): OnboardingTemplateTask => ({ title: '', description: null,
           <input type="text" maxlength="200" aria-label="Task" placeholder="Task" [value]="task.title" (input)="patchTask(i, { title: $any($event.target).value })" />
           <select aria-label="Category" [value]="task.category" (change)="patchTask(i, { category: $any($event.target).value })">
             @for (option of categories; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === task.category">{{ humanize(option) }}</option>
             }
           </select>
           <select aria-label="Owner" [value]="task.assignee" (change)="patchTask(i, { assignee: $any($event.target).value })">
             @for (option of assignees; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === task.assignee">{{ humanize(option) }}</option>
             }
           </select>
           <input type="number" min="-90" max="180" aria-label="Due day" [value]="task.dueOffsetDays" (input)="patchTask(i, { dueOffsetDays: +$any($event.target).value })" />

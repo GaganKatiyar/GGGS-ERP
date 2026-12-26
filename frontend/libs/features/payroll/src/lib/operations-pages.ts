@@ -58,7 +58,7 @@ import { financialYearLabel, financialYearOf, message, recentFinancialYears, thi
         <select [value]="componentId()" (change)="componentId.set($any($event.target).value)">
           <option value="">Select</option>
           @for (component of inputComponents(); track component.id) {
-            <option [value]="component.id">{{ component.name }} ({{ humanize(component.kind) }})</option>
+            <option [value]="component.id" [selected]="component.id === componentId()">{{ component.name }} ({{ humanize(component.kind) }})</option>
           }
         </select>
       </label>
@@ -174,7 +174,7 @@ export class PayrollInputsPage {
         <span class="field__label">Financial year</span>
         <select [value]="year()" (change)="year.set(+$any($event.target).value); load()">
           @for (option of years; track option) {
-            <option [value]="option">{{ yearLabel(option) }}</option>
+            <option [value]="option" [selected]="option === year()">{{ yearLabel(option) }}</option>
           }
         </select>
       </label>

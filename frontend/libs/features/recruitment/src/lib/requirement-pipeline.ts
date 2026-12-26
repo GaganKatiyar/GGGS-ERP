@@ -71,7 +71,7 @@ const KIND_CLASS: Readonly<Record<DropKind, string>> = {
         <select aria-label="Stage" [value]="stage()" (change)="stage.set($any($event.target).value); page.set(1)">
           <option value="">All stages</option>
           @for (s of stages; track s) {
-            <option [value]="s">{{ humanize(s) }}</option>
+            <option [value]="s" [selected]="s === stage()">{{ humanize(s) }}</option>
           }
         </select>
         <select aria-label="Match" [value]="match()" (change)="match.set(+$any($event.target).value); page.set(1)">
@@ -82,7 +82,7 @@ const KIND_CLASS: Readonly<Record<DropKind, string>> = {
         <select aria-label="Source" [value]="source()" (change)="source.set($any($event.target).value); page.set(1)">
           <option value="">All</option>
           @for (s of sources; track s) {
-            <option [value]="s">{{ humanize(s) }}</option>
+            <option [value]="s" [selected]="s === source()">{{ humanize(s) }}</option>
           }
         </select>
         <select aria-label="Notice period" [value]="notice()" (change)="notice.set(+$any($event.target).value); page.set(1)">
@@ -364,7 +364,7 @@ const KIND_CLASS: Readonly<Record<DropKind, string>> = {
         <select [value]="reasonCode()" (change)="reasonCode.set($any($event.target).value)">
           <option value="">Select</option>
           @for (option of ourReasons; track option.code) {
-            <option [value]="option.code">{{ option.label }}</option>
+            <option [value]="option.code" [selected]="option.code === reasonCode()">{{ option.label }}</option>
           }
         </select>
       </label>

@@ -200,7 +200,7 @@ const blankPromotion = (): PromotionDetailsInput => ({
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
           <option value="">All</option>
           @for (option of statuses; track option) {
-            <option [value]="option">{{ humanize(option) }}</option>
+            <option [value]="option" [selected]="option === status()">{{ humanize(option) }}</option>
           }
         </select>
       </label>
@@ -488,7 +488,7 @@ const blankSuccession = (): SuccessionInput => ({ roleTitle: '', departmentId: n
           <span class="field__label">Criticality</span>
           <select [value]="form().criticality" (change)="patch({ criticality: $any($event.target).value })">
             @for (option of criticalities; track option) {
-              <option [value]="option">{{ option }}</option>
+              <option [value]="option" [selected]="option === form().criticality">{{ option }}</option>
             }
           </select>
         </label>
@@ -496,7 +496,7 @@ const blankSuccession = (): SuccessionInput => ({ roleTitle: '', departmentId: n
           <span class="field__label">Vacancy risk</span>
           <select [value]="form().vacancyRisk" (change)="patch({ vacancyRisk: $any($event.target).value })">
             @for (option of criticalities; track option) {
-              <option [value]="option">{{ option }}</option>
+              <option [value]="option" [selected]="option === form().vacancyRisk">{{ option }}</option>
             }
           </select>
         </label>
@@ -507,7 +507,7 @@ const blankSuccession = (): SuccessionInput => ({ roleTitle: '', departmentId: n
           <span class="muted">Successor {{ i + 1 }}</span>
           <select aria-label="Readiness" [value]="successor.readiness" (change)="setReadiness(i, $any($event.target).value)">
             @for (option of readiness; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === successor.readiness">{{ humanize(option) }}</option>
             }
           </select>
           <button type="button" class="btn btn--link btn--sm" (click)="removeSuccessor(i)">Remove</button>
@@ -651,7 +651,7 @@ export class SuccessionPage {
         <span class="field__label">Potential</span>
         <select [value]="potential()" (change)="potential.set($any($event.target).value)">
           @for (level of levels; track level) {
-            <option [value]="level">{{ level }}</option>
+            <option [value]="level" [selected]="level === potential()">{{ level }}</option>
           }
         </select>
       </label>
@@ -659,7 +659,7 @@ export class SuccessionPage {
         <span class="field__label">Flight risk</span>
         <select [value]="flightRisk()" (change)="flightRisk.set($any($event.target).value)">
           @for (level of levels; track level) {
-            <option [value]="level">{{ level }}</option>
+            <option [value]="level" [selected]="level === flightRisk()">{{ level }}</option>
           }
         </select>
       </label>

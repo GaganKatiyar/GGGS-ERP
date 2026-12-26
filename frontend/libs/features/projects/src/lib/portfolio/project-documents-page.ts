@@ -44,13 +44,13 @@ const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt,.csv';
         <select aria-label="Project" [value]="project()" (change)="pickProject($any($event.target).value)">
           <option value="">All projects</option>
           @for (option of projects(); track option.id) {
-            <option [value]="option.id">{{ option.name }} · {{ option.clientName ?? 'Internal' }}</option>
+            <option [value]="option.id" [selected]="option.id === project()">{{ option.name }} · {{ option.clientName ?? 'Internal' }}</option>
           }
         </select>
         <select aria-label="Type" [value]="type()" (change)="type.set($any($event.target).value)">
           <option value="">All</option>
           @for (option of typeOptions(); track option.id) {
-            <option [value]="option.id">{{ option.name }}</option>
+            <option [value]="option.id" [selected]="option.id === type()">{{ option.name }}</option>
           }
         </select>
         @if (search() || project() || type()) {
@@ -123,7 +123,7 @@ const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.txt,.csv';
           <select [value]="uploadType()" (change)="onUploadType($any($event.target).value)">
             <option value="">Select</option>
             @for (option of typeOptions(); track option.id) {
-              <option [value]="option.id">{{ option.name }}</option>
+              <option [value]="option.id" [selected]="option.id === uploadType()">{{ option.name }}</option>
             }
           </select>
         </label>

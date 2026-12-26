@@ -430,7 +430,7 @@ export class TripPage {
                 <span class="field__label">Category</span>
                 <select [value]="line.categoryId" [disabled]="!v.claim.canEdit" (change)="patchLine($index, { categoryId: $any($event.target).value })">
                   @for (category of categories(); track category.id) {
-                    <option [value]="category.id">{{ category.name }}</option>
+                    <option [value]="category.id" [selected]="category.id === line.categoryId">{{ category.name }}</option>
                   }
                 </select>
               </label>
@@ -511,7 +511,7 @@ export class TripPage {
           <select [value]="claimTrip()" (change)="claimTrip.set($any($event.target).value)">
             <option value="">None</option>
             @for (trip of openTrips(); track trip.id) {
-              <option [value]="trip.id">{{ trip.number }} · {{ trip.fromCity }} → {{ trip.toCity }}</option>
+              <option [value]="trip.id" [selected]="trip.id === claimTrip()">{{ trip.number }} · {{ trip.fromCity }} → {{ trip.toCity }}</option>
             }
           </select>
         </label>
@@ -544,7 +544,7 @@ export class TripPage {
           <span class="field__label">Mode</span>
           <select [value]="tripForm().mode" (change)="patchTrip({ mode: $any($event.target).value })">
             @for (mode of modes; track mode) {
-              <option [value]="mode">{{ mode }}</option>
+              <option [value]="mode" [selected]="mode === tripForm().mode">{{ mode }}</option>
             }
           </select>
         </label>

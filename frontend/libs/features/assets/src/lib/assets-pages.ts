@@ -65,7 +65,7 @@ import { MODULE_SHORT, message } from './inv-shared';
           <select [value]="categoryId()" (change)="categoryId.set($any($event.target).value)">
             <option value="">Select</option>
             @for (category of categories(); track category.id) {
-              <option [value]="category.id">{{ category.name }}</option>
+              <option [value]="category.id" [selected]="category.id === categoryId()">{{ category.name }}</option>
             }
           </select>
         </label>

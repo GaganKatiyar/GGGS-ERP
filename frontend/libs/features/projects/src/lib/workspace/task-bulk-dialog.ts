@@ -21,7 +21,7 @@ const CLEAR = '__clear';
             <select [value]="column()" (change)="column.set($any($event.target).value)">
               <option value="">Leave alone</option>
               @for (option of columns(); track option.id) {
-                <option [value]="option.id">{{ option.name }}</option>
+                <option [value]="option.id" [selected]="option.id === column()">{{ option.name }}</option>
               }
             </select>
           </label>
@@ -29,9 +29,9 @@ const CLEAR = '__clear';
             <span class="field__label">Assignee</span>
             <select [value]="assignee()" (change)="assignee.set($any($event.target).value)">
               <option value="">Leave alone</option>
-              <option [value]="clear">Unassign</option>
+              <option [value]="clear" [selected]="clear === assignee()">Unassign</option>
               @for (member of team(); track member.id) {
-                <option [value]="member.employeeId">{{ member.employeeName }}</option>
+                <option [value]="member.employeeId" [selected]="member.employeeId === assignee()">{{ member.employeeName }}</option>
               }
             </select>
           </label>
@@ -40,7 +40,7 @@ const CLEAR = '__clear';
             <select [value]="priority()" (change)="priority.set($any($event.target).value)">
               <option value="">Leave alone</option>
               @for (option of priorities; track option) {
-                <option [value]="option">{{ option }}</option>
+                <option [value]="option" [selected]="option === priority()">{{ option }}</option>
               }
             </select>
           </label>
@@ -48,9 +48,9 @@ const CLEAR = '__clear';
             <span class="field__label">Sprint</span>
             <select [value]="sprint()" (change)="sprint.set($any($event.target).value)">
               <option value="">Leave alone</option>
-              <option [value]="clear">Back to the backlog</option>
+              <option [value]="clear" [selected]="clear === sprint()">Back to the backlog</option>
               @for (option of sprints(); track option.id) {
-                <option [value]="option.id">{{ option.name }}</option>
+                <option [value]="option.id" [selected]="option.id === sprint()">{{ option.name }}</option>
               }
             </select>
           </label>

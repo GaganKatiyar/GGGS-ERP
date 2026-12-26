@@ -85,7 +85,7 @@ const SECTION_HINTS: Readonly<Record<string, string>> = {
                   <td>
                     <select aria-label="Section" [value]="item.section" [disabled]="locked()" (change)="patch(index, { section: $any($event.target).value })">
                       @for (section of sections(); track section) {
-                        <option [value]="section">{{ section }}</option>
+                        <option [value]="section" [selected]="section === item.section">{{ section }}</option>
                       }
                     </select>
                     @if (limit(item.section); as cap) {

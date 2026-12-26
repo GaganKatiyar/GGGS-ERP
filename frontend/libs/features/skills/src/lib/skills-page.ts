@@ -34,7 +34,7 @@ const message = (error: unknown, fallback: string) => (error instanceof ApiError
         <select [value]="category()" (change)="category.set($any($event.target).value)">
           <option value="">All</option>
           @for (option of categories(); track option) {
-            <option [value]="option">{{ option }}</option>
+            <option [value]="option" [selected]="option === category()">{{ option }}</option>
           }
         </select>
       </label>

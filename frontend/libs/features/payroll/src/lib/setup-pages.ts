@@ -90,7 +90,7 @@ const blankComponent = (): ComponentInput => ({
               <select [value]="previewOf()" (change)="previewOf.set($any($event.target).value); preview()">
                 <option value="">Select</option>
                 @for (structure of structures(); track structure.id) {
-                  <option [value]="structure.id">{{ structure.name }}</option>
+                  <option [value]="structure.id" [selected]="structure.id === previewOf()">{{ structure.name }}</option>
                 }
               </select>
             </label>
@@ -184,7 +184,7 @@ const blankComponent = (): ComponentInput => ({
                   <div class="toolbar">
                     <select aria-label="Calculation" [value]="line.calculationType" (change)="patchLine(index, { calculationType: $any($event.target).value })">
                       @for (type of lineTypes; track type) {
-                        <option [value]="type">{{ type }}</option>
+                        <option [value]="type" [selected]="type === line.calculationType">{{ type }}</option>
                       }
                     </select>
                     @if (line.calculationType === 'Fixed' || line.calculationType === 'Percentage') {
@@ -232,7 +232,7 @@ const blankComponent = (): ComponentInput => ({
           <span class="field__label">Kind</span>
           <select [value]="form().kind" [disabled]="editingComponent()?.isSystem ?? false" (change)="patch({ kind: $any($event.target).value })">
             @for (kind of kinds; track kind) {
-              <option [value]="kind">{{ humanize(kind) }}</option>
+              <option [value]="kind" [selected]="kind === form().kind">{{ humanize(kind) }}</option>
             }
           </select>
         </label>
@@ -240,7 +240,7 @@ const blankComponent = (): ComponentInput => ({
           <span class="field__label">Calculation</span>
           <select [value]="form().calculationType" [disabled]="editingComponent()?.isSystem ?? false" (change)="patch({ calculationType: $any($event.target).value })">
             @for (type of types; track type) {
-              <option [value]="type">{{ type }}</option>
+              <option [value]="type" [selected]="type === form().calculationType">{{ type }}</option>
             }
           </select>
         </label>
@@ -262,7 +262,7 @@ const blankComponent = (): ComponentInput => ({
             <select [value]="form().inputKind ?? ''" (change)="patch({ inputKind: $any($event.target).value || null })">
               <option value="">Select</option>
               @for (kind of inputKinds; track kind) {
-                <option [value]="kind">{{ kind }}</option>
+                <option [value]="kind" [selected]="kind === (form().inputKind ?? '')">{{ kind }}</option>
               }
             </select>
           </label>

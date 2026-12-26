@@ -63,11 +63,11 @@ const PAGE = 25;
         <input class="hd-search" type="search" placeholder="Search ticket no., subject or requester" aria-label="Search tickets" [value]="search()" (input)="search.set($any($event.target).value)" />
         <select aria-label="Type" [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value); subFilter.set('')">
           <option value="">All types</option>
-          @for (type of types(); track type.id) { <option [value]="type.id">{{ type.name }}</option> }
+          @for (type of types(); track type.id) { <option [value]="type.id" [selected]="type.id === typeFilter()">{{ type.name }}</option> }
         </select>
         <select aria-label="Sub type" [value]="subFilter()" [disabled]="!typeFilter()" (change)="subFilter.set($any($event.target).value)">
           <option value="">All sub types</option>
-          @for (sub of subTypes(); track sub.id) { <option [value]="sub.id">{{ sub.name }}</option> }
+          @for (sub of subTypes(); track sub.id) { <option [value]="sub.id" [selected]="sub.id === subFilter()">{{ sub.name }}</option> }
         </select>
         <select aria-label="Priority" [value]="priority()" (change)="priority.set($any($event.target).value)">
           <option value="">All</option>
@@ -76,7 +76,7 @@ const PAGE = 25;
         <select aria-label="Status" [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
           <option value="open">Open statuses</option>
           <option value="">All statuses</option>
-          @for (status of statuses; track status) { <option [value]="status">{{ statusLabel(status) }}</option> }
+          @for (status of statuses; track status) { <option [value]="status" [selected]="status === statusFilter()">{{ statusLabel(status) }}</option> }
         </select>
       </div>
       <div class="hd-table-wrap">

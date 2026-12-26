@@ -42,7 +42,7 @@ const firstOfMonth = (): string => `${isoToday().slice(0, 7)}-01`;
         <select [value]="skillId()" (change)="skillId.set($any($event.target).value); load()">
           <option value="">All</option>
           @for (skill of skills(); track skill.id) {
-            <option [value]="skill.id">{{ skill.name }}</option>
+            <option [value]="skill.id" [selected]="skill.id === skillId()">{{ skill.name }}</option>
           }
         </select>
       </label>
@@ -347,7 +347,7 @@ export class ResourceBenchPage {
         <span class="field__label">Group by</span>
         <select [value]="groupBy()" (change)="groupBy.set($any($event.target).value); load()">
           @for (option of groupings; track option) {
-            <option [value]="option">{{ option }}</option>
+            <option [value]="option" [selected]="option === groupBy()">{{ option }}</option>
           }
         </select>
       </label>
@@ -449,7 +449,7 @@ export class ResourceUtilizationPage {
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
           <option value="">All</option>
           @for (option of statuses; track option) {
-            <option [value]="option">{{ option }}</option>
+            <option [value]="option" [selected]="option === status()">{{ option }}</option>
           }
         </select>
       </label>

@@ -74,7 +74,7 @@ import { clockTime, EmptyState, FormDialog, StatusBadge } from '@gggs/shared/ui'
           <span class="field__label">Type</span>
           <select [value]="type()" (change)="type.set($any($event.target).value)">
             @for (option of types; track option) {
-              <option [value]="option">{{ meetingType(option) }}</option>
+              <option [value]="option" [selected]="option === type()">{{ meetingType(option) }}</option>
             }
           </select>
         </label>

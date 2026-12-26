@@ -403,13 +403,13 @@ export class WorkforcePlanPage {
         <select aria-label="Department" [value]="department()" (change)="department.set($any($event.target).value)">
           <option value="">All departments</option>
           @for (name of departments(); track name) {
-            <option [value]="name">{{ name }}</option>
+            <option [value]="name" [selected]="name === department()">{{ name }}</option>
           }
         </select>
         <select aria-label="Priority" [value]="priority()" (change)="priority.set($any($event.target).value)">
           <option value="">All</option>
           @for (option of priorities; track option) {
-            <option [value]="option">{{ option }}</option>
+            <option [value]="option" [selected]="option === priority()">{{ option }}</option>
           }
         </select>
         <label class="wfp__flag">

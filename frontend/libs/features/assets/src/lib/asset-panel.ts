@@ -118,7 +118,7 @@ const TITLES: Record<PanelMode, string> = {
             <span class="field__label">Item <b class="iv-req">*</b></span>
             <select [value]="pickedId()" (change)="pickedId.set($any($event.target).value)">
               <option value="">Select</option>
-              @for (item of candidates(); track item.id) { <option [value]="item.id">{{ item.name }} · {{ item.tag }}</option> }
+              @for (item of candidates(); track item.id) { <option [value]="item.id" [selected]="item.id === pickedId()">{{ item.name }} · {{ item.tag }}</option> }
             </select>
             @if (!candidates().length) { <span class="field__hint">Nothing in stock fits here.</span> }
           </label>
@@ -149,7 +149,7 @@ const TITLES: Record<PanelMode, string> = {
                 <span class="field__label">Customer <b class="iv-req">*</b></span>
                 <select [value]="clientId()" (change)="clientId.set($any($event.target).value)">
                   <option value="">Select</option>
-                  @for (client of clients(); track client.id) { <option [value]="client.id">{{ client.name }}</option> }
+                  @for (client of clients(); track client.id) { <option [value]="client.id" [selected]="client.id === clientId()">{{ client.name }}</option> }
                 </select>
               </label>
               <label class="field"><span class="field__label">Return by <b class="iv-req">*</b></span><input type="date" [value]="returnBy()" (change)="returnBy.set($any($event.target).value)" /></label>
@@ -162,21 +162,21 @@ const TITLES: Record<PanelMode, string> = {
                 <span class="field__label">Office</span>
                 <select [value]="officeId()" (change)="officeId.set($any($event.target).value); floorId.set(''); spotId.set('')">
                   <option value="">Select</option>
-                  @for (office of offices(); track office.id) { <option [value]="office.id">{{ office.name }}</option> }
+                  @for (office of offices(); track office.id) { <option [value]="office.id" [selected]="office.id === officeId()">{{ office.name }}</option> }
                 </select>
               </label>
               <label class="field">
                 <span class="field__label">Floor</span>
                 <select [value]="floorId()" (change)="floorId.set($any($event.target).value); spotId.set('')" [disabled]="!floors().length">
                   <option value="">{{ floors().length ? 'Any floor' : 'No floors' }}</option>
-                  @for (floor of floors(); track floor.id) { <option [value]="floor.id">{{ floor.name }}</option> }
+                  @for (floor of floors(); track floor.id) { <option [value]="floor.id" [selected]="floor.id === floorId()">{{ floor.name }}</option> }
                 </select>
               </label>
               <label class="field">
                 <span class="field__label">{{ to() }} <b class="iv-req">*</b></span>
                 <select [value]="spotId()" (change)="spotId.set($any($event.target).value)">
                   <option value="">Select</option>
-                  @for (spot of spots(); track spot.id) { <option [value]="spot.id">{{ spot.name }}</option> }
+                  @for (spot of spots(); track spot.id) { <option [value]="spot.id" [selected]="spot.id === spotId()">{{ spot.name }}</option> }
                 </select>
               </label>
             </div>
@@ -191,7 +191,7 @@ const TITLES: Record<PanelMode, string> = {
           <label class="field">
             <span class="field__label">Condition at handover</span>
             <select [value]="condition()" (change)="condition.set($any($event.target).value)">
-              @for (option of conditions; track option) { <option [value]="option">{{ option }}</option> }
+              @for (option of conditions; track option) { <option [value]="option" [selected]="option === condition()">{{ option }}</option> }
             </select>
           </label>
           <label class="field"><span class="field__label">Handover date</span><input type="date" [value]="on()" (change)="on.set($any($event.target).value)" /></label>
@@ -220,7 +220,7 @@ const TITLES: Record<PanelMode, string> = {
           <label class="field">
             <span class="field__label">Condition on return</span>
             <select [value]="condition()" (change)="condition.set($any($event.target).value)">
-              @for (option of conditions; track option) { <option [value]="option">{{ option }}</option> }
+              @for (option of conditions; track option) { <option [value]="option" [selected]="option === condition()">{{ option }}</option> }
             </select>
             @if (condition() === 'Damaged') { <span class="field__hint">Damaged items go straight to repair.</span> }
           </label>
@@ -228,7 +228,7 @@ const TITLES: Record<PanelMode, string> = {
             <span class="field__label">Store</span>
             <select [value]="storeId()" (change)="storeId.set($any($event.target).value)">
               <option value="">Keep the last store</option>
-              @for (store of stores(); track store.id) { <option [value]="store.id">{{ store.path ? store.path + ' › ' : '' }}{{ store.name }}</option> }
+              @for (store of stores(); track store.id) { <option [value]="store.id" [selected]="store.id === storeId()">{{ store.path ? store.path + ' › ' : '' }}{{ store.name }}</option> }
             </select>
           </label>
         </div>
@@ -245,7 +245,7 @@ const TITLES: Record<PanelMode, string> = {
           <label class="field">
             <span class="field__label">Condition</span>
             <select [value]="condition()" (change)="condition.set($any($event.target).value)">
-              @for (option of conditions; track option) { <option [value]="option">{{ option }}</option> }
+              @for (option of conditions; track option) { <option [value]="option" [selected]="option === condition()">{{ option }}</option> }
             </select>
           </label>
           <label class="field"><span class="field__label">Repair cost (₹)</span><input type="number" min="0" [value]="cost() ?? ''" (input)="cost.set($any($event.target).value === '' ? null : +$any($event.target).value)" /></label>
@@ -254,7 +254,7 @@ const TITLES: Record<PanelMode, string> = {
           <span class="field__label">Goes to store</span>
           <select [value]="storeId()" (change)="storeId.set($any($event.target).value)">
             <option value="">Keep the last store</option>
-            @for (store of stores(); track store.id) { <option [value]="store.id">{{ store.name }}</option> }
+            @for (store of stores(); track store.id) { <option [value]="store.id" [selected]="store.id === storeId()">{{ store.name }}</option> }
           </select>
         </label>
         <label class="field"><span class="field__label">Note</span><textarea rows="3" maxlength="500" [value]="note()" (input)="note.set($any($event.target).value)"></textarea></label>

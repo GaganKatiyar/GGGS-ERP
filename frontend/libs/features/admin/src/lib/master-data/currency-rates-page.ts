@@ -55,7 +55,7 @@ function currentFinancialYear(): number {
           <span class="field__label">Financial year</span>
           <select [value]="year()" (change)="setYear(+$any($event.target).value)">
             @for (option of years; track option) {
-              <option [value]="option">{{ option }}-{{ (option + 1) % 100 }}</option>
+              <option [value]="option" [selected]="option === year()">{{ option }}-{{ (option + 1) % 100 }}</option>
             }
           </select>
         </label>

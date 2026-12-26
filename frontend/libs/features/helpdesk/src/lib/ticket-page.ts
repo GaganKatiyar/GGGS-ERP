@@ -290,7 +290,7 @@ const PANELS: Record<Exclude<Action, null>, { title: string; save: string; dange
             <span class="field__label">Team</span>
             <select [value]="teamId()" (change)="teamId.set($any($event.target).value)">
               <option value="">Keep {{ view()?.ticket?.teamName ?? 'no team' }}</option>
-              @for (team of teams(); track team.id) { <option [value]="team.id">{{ team.name }}</option> }
+              @for (team of teams(); track team.id) { <option [value]="team.id" [selected]="team.id === teamId()">{{ team.name }}</option> }
             </select>
           </label>
           <div class="field">
@@ -308,21 +308,21 @@ const PANELS: Record<Exclude<Action, null>, { title: string; save: string; dange
             <label class="field">
               <span class="field__label">Type</span>
               <select [value]="typeId()" (change)="typeId.set($any($event.target).value); subId.set('')">
-                @for (type of types(); track type.id) { <option [value]="type.id">{{ type.name }}</option> }
+                @for (type of types(); track type.id) { <option [value]="type.id" [selected]="type.id === typeId()">{{ type.name }}</option> }
               </select>
             </label>
             <label class="field">
               <span class="field__label">Sub type</span>
               <select [value]="subId()" (change)="subId.set($any($event.target).value)">
                 <option value="">None</option>
-                @for (sub of transferSubs(); track sub.id) { <option [value]="sub.id">{{ sub.name }}</option> }
+                @for (sub of transferSubs(); track sub.id) { <option [value]="sub.id" [selected]="sub.id === subId()">{{ sub.name }}</option> }
               </select>
             </label>
           </div>
           <label class="field">
             <span class="field__label">Priority</span>
             <select [value]="priority()" (change)="priority.set($any($event.target).value)">
-              @for (option of priorities; track option) { <option [value]="option">{{ option }}</option> }
+              @for (option of priorities; track option) { <option [value]="option" [selected]="option === priority()">{{ option }}</option> }
             </select>
             <span class="field__hint">Moving it re-routes it to the new team and recalculates its targets.</span>
           </label>

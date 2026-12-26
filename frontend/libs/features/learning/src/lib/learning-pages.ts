@@ -171,7 +171,7 @@ export class LearningDashboardPage {
           <span class="field__label">Format</span>
           <select [value]="form().format" (change)="patch({ format: $any($event.target).value })">
             @for (format of formats; track format) {
-              <option [value]="format">{{ format }}</option>
+              <option [value]="format" [selected]="format === form().format">{{ format }}</option>
             }
           </select>
         </label>
@@ -386,7 +386,7 @@ export class CoursesPage {
         <select [value]="status()" (change)="status.set($any($event.target).value); load()">
           <option value="">All</option>
           @for (option of statuses; track option) {
-            <option [value]="option">{{ humanize(option) }}</option>
+            <option [value]="option" [selected]="option === status()">{{ humanize(option) }}</option>
           }
         </select>
       </label>

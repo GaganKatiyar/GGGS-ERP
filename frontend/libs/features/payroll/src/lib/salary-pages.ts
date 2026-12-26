@@ -116,7 +116,7 @@ export class SalariesPage {
             <option value="">Select</option>
             @for (structure of structures(); track structure.id) {
               @if (structure.isActive) {
-                <option [value]="structure.id">{{ structure.name }}</option>
+                <option [value]="structure.id" [selected]="structure.id === structureId()">{{ structure.name }}</option>
               }
             }
           </select>
@@ -133,7 +133,7 @@ export class SalariesPage {
           <span class="field__label">Reason</span>
           <select [value]="reason()" (change)="reason.set($any($event.target).value)">
             @for (option of reasons; track option) {
-              <option [value]="option">{{ humanize(option) }}</option>
+              <option [value]="option" [selected]="option === reason()">{{ humanize(option) }}</option>
             }
           </select>
         </label>

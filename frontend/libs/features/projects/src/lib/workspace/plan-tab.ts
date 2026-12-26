@@ -164,7 +164,7 @@ import { STATE_LABEL, STATE_TONE } from '../billing/billing-shared';
           <span class="field__label">Status</span>
           <select [value]="phaseStatus()" (change)="phaseStatus.set($any($event.target).value)">
             @for (status of phaseStatuses; track status) {
-              <option [value]="status">{{ humanize(status) }}</option>
+              <option [value]="status" [selected]="status === phaseStatus()">{{ humanize(status) }}</option>
             }
           </select>
         </label>
@@ -200,7 +200,7 @@ import { STATE_LABEL, STATE_TONE } from '../billing/billing-shared';
           <span class="field__label">Status</span>
           <select [value]="milestoneStatus()" (change)="milestoneStatus.set($any($event.target).value)">
             @for (status of milestoneStatuses; track status) {
-              <option [value]="status">{{ humanize(status) }}</option>
+              <option [value]="status" [selected]="status === milestoneStatus()">{{ humanize(status) }}</option>
             }
           </select>
         </label>
@@ -209,7 +209,7 @@ import { STATE_LABEL, STATE_TONE } from '../billing/billing-shared';
           <select [value]="milestonePhase()" (change)="milestonePhase.set($any($event.target).value)">
             <option value="">None</option>
             @for (phase of phases(); track phase.id) {
-              <option [value]="phase.id">{{ phase.name }}</option>
+              <option [value]="phase.id" [selected]="phase.id === milestonePhase()">{{ phase.name }}</option>
             }
           </select>
         </label>
