@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, master, single-tenant]
     paths: ['backend/**', 'tests/**', 'Directory.*.props', 'global.json', 'NuGet.config', '.github/workflows/ci-backend.yml']
   pull_request:
     paths: ['backend/**', 'tests/**', 'Directory.*.props', 'global.json', 'NuGet.config', '.github/workflows/ci-backend.yml']
