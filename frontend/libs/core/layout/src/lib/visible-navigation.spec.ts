@@ -93,6 +93,26 @@ describe('HR’s menu', () => {
   });
 });
 
+describe('pages that need a second permission', () => {
+  const routesOf = (grants: Record<string, DataScope>) => menuOf(grants).flatMap((group) => (group.children ?? []).map((page) => page.route));
+  const asked = { 'admin.user.view': 'Tenant', 'master-data.lookup.manage': 'Tenant', 'document.file.view': 'Tenant' } as const;
+
+  it('are left out for HR, who could not open them', () => {
+    const routes = routesOf(asked);
+    for (const route of ['/admin/access', '/clients/lists', '/projects/documents']) {
+      expect(routes, route).not.toContain(route);
+    }
+    expect(routes).toContain('/admin/users');
+  });
+
+  it('are offered to whoever holds both', () => {
+    const routes = routesOf({ ...asked, 'admin.role.view': 'Tenant', 'client.client.view': 'Tenant', 'project.project.view': 'Tenant' });
+    for (const route of ['/admin/access', '/clients/lists', '/projects/documents']) {
+      expect(routes, route).toContain(route);
+    }
+  });
+});
+
 describe('an employee’s menu', () => {
   it('shows no organisation module for the lookups, structure and own files every form needs', () => {
     const menu = menuOf({ 'org.structure.view': 'Tenant', 'master-data.lookup.view': 'Tenant', 'document.file.view': 'Own', 'project.project.view': 'Own' });

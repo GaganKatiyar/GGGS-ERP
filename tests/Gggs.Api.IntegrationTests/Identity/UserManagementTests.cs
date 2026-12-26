@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
+using Gggs.Modules.Identity.Application.Users;
 using Gggs.Modules.Notification.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -306,6 +307,25 @@ public sealed class UserManagementTests(PeopleOsApiFactory factory)
 
         await InviteAsync(hr, $"{Guid.NewGuid():N}@testco.example", "Invited By Hr");
         (await InviteWithRoleAsync(admin, administrator)).StatusCode.ShouldBe(HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task TheLastAdministratorCheck_CountsOnlyPeopleWhoCanSignIn()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid administrator = (await admin.GetFromJsonAsync<RoleBody[]>("/api/v1/roles", ct))!.First(role => role.Name == "Tenant Administrator").Id;
+        HttpResponseMessage invited = await InviteWithRoleAsync(admin, administrator);
+        Guid pending = (await invited.Content.ReadFromJsonAsync<InviteResponse>(ct))!.UserId;
+
+        await factory.RunAsWorkerAsync(async provider =>
+        {
+            IRoleRepository roles = provider.GetRequiredService<IRoleRepository>();
+            (await roles.GetUserIdsWithPermissionAsync(Permissions.Admin.UserManage, ct)).ShouldContain(pending);
+            IReadOnlyList<Guid> people = await roles.GetActivePeopleWithPermissionAsync(Permissions.Admin.UserManage, ct);
+            people.ShouldContain(PeopleOsApiFactory.AdminUserId);
+            people.ShouldNotContain(pending, "an invitation nobody answered cannot let the organisation back in");
+        });
     }
 
     private static Task<HttpResponseMessage> InviteWithRoleAsync(HttpClient client, Guid roleId)

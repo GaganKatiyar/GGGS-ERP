@@ -101,7 +101,13 @@ public sealed class RolePermissionEditor(
 
         List<Role> roles = await dbContext.Roles.AsNoTracking().ToListAsync(cancellationToken);
         List<UserRole> grants = await dbContext.UserRoles.AsNoTracking().ToListAsync(cancellationToken);
-        List<UserRole> active = [.. grants.Where(grant => grant.IsActiveOn(Today))];
+
+        // Held by a disabled account, an unanswered invitation or an API key, it helps nobody back in.
+        HashSet<Guid> people = [.. await dbContext.Users.AsNoTracking()
+            .Where(user => user.UserType != UserType.ApiClient && user.Status != UserStatus.Disabled && user.Status != UserStatus.Invited)
+            .Select(user => user.Id)
+            .ToListAsync(cancellationToken)];
+        List<UserRole> active = [.. grants.Where(grant => grant.IsActiveOn(Today) && people.Contains(grant.UserId))];
 
         foreach ((string code, string message) in lost)
         {

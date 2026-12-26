@@ -39,6 +39,10 @@ export function canSee(item: NavItem, access: NavigationAccess): boolean {
     return false;
   }
 
+  if (item.alsoNeedsPermission !== undefined && !access.hasPermission(item.alsoNeedsPermission)) {
+    return false;
+  }
+
   if (item.permissions === undefined) {
     return true;
   }

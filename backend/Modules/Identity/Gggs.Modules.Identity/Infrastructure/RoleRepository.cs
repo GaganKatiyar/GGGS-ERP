@@ -1,6 +1,7 @@
 using Gggs.Data;
 using Gggs.Modules.Identity.Application.Users;
 using Gggs.Modules.Identity.Domain.Roles;
+using Gggs.Modules.Identity.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace Gggs.Modules.Identity.Infrastructure;
@@ -61,6 +62,22 @@ public sealed class RoleRepository(AppDbContext dbContext, TimeProvider timeProv
                 .Distinct()
         ];
     }
+
+    public async Task<IReadOnlyList<Guid>> GetActivePeopleWithPermissionAsync(string permissionCode, CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<Guid> holders = await GetUserIdsWithPermissionAsync(permissionCode, cancellationToken);
+        return await dbContext.Users.AsNoTracking()
+            .Where(user => holders.Contains(user.Id)
+                && user.UserType != UserType.ApiClient
+                && user.Status != UserStatus.Disabled
+                && user.Status != UserStatus.Invited)
+            .Select(user => user.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> AnyGrantsAsync(IReadOnlyCollection<Guid> roleIds, string permissionCode, CancellationToken cancellationToken = default)
+        => (await dbContext.Roles.AsNoTracking().Where(role => roleIds.Contains(role.Id)).ToListAsync(cancellationToken))
+            .Exists(role => role.Permissions.Any(permission => string.Equals(permission.PermissionCode, permissionCode, StringComparison.OrdinalIgnoreCase)));
 
     public async Task<IReadOnlyDictionary<string, Role>> GetTemplateRolesAsync(
         CancellationToken cancellationToken = default)

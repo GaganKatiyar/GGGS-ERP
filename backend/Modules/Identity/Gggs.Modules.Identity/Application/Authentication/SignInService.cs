@@ -95,7 +95,7 @@ public sealed class SignInService(
         {
             // The hash of a dummy password is computed anyway, so an unknown address does not come
             // back measurably faster than a known one with the wrong password.
-            passwordHasher.Verify(DummyHash, password);
+            passwordHasher.Verify(UnknownAddressHash(), password);
 
             logger.LogInformation("Sign-in failed: no account matched the address supplied.");
             return SignInResult.Failure(SignInFailureReason.InvalidCredentials);
@@ -159,10 +159,13 @@ public sealed class SignInService(
 
     /// <summary>
     /// A hash of a value nobody will ever supply, verified against when no user matches so the
-    /// unknown-address path costs the same as the wrong-password path.
+    /// unknown-address path costs the same as the wrong-password path. Made by the hasher itself: one
+    /// written out by hand in another format is refused before any work is done, which is the very
+    /// difference it is here to hide.
     /// </summary>
-    private const string DummyHash =
-        "AQAAAAIAAYagAAAAEJ8cJm7tJ8YVJ0Xh0Qp9mEYKQbZ5dQ8oQ3vQ2wJ0xY7yD5vX9kZ4nP2mR6sT8uW1g==";
+    private string UnknownAddressHash() => _unknownAddressHash ??= passwordHasher.Hash(Guid.NewGuid().ToString("N"));
+
+    private static string? _unknownAddressHash;
 }
 
 /// <summary>Persistence for users, kept as a port so the sign-in rules are testable in isolation.</summary>

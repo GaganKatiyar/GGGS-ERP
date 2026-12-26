@@ -2,6 +2,7 @@ using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Messaging;
 using Gggs.BuildingBlocks.Installation;
+using Gggs.BuildingBlocks.Security;
 using Gggs.Data;
 using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Shift.Contracts;
@@ -158,6 +159,50 @@ internal sealed class ShiftService(
             .Select(person => new RosterRow(person.Id, person.DisplayName, person.EmployeeCode, [.. days.Where(day => day.EmployeeId == person.Id)]))];
     }
 
+    // ----- Reach -------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Whose shifts the caller may see: whoever their attendance or roster grant reaches, narrowed to
+    /// a department or one person when asked. Someone out of reach is answered as not found.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> PeopleAsync(Guid? departmentId, Guid? employeeId, CancellationToken cancellationToken)
+    {
+        IReadOnlyCollection<Guid>? visible = await VisibleAsync(cancellationToken);
+        if (employeeId is { } single)
+        {
+            return visible is null || visible.Contains(single) ? [single] : throw new NotFoundException("Employee", single);
+        }
+
+        IReadOnlyList<Guid> candidates = await employees.ListActiveIdsAsync(departmentId is { } department ? [department] : null, null, cancellationToken);
+        return visible is null ? candidates : [.. candidates.Where(visible.Contains)];
+    }
+
+    /// <summary>Everyone the caller may see the shifts of; null when that is the whole organisation.</summary>
+    private async Task<IReadOnlyCollection<Guid>?> VisibleAsync(CancellationToken cancellationToken)
+    {
+        // Either permission opens these pages, so the wider of the two decides.
+        IReadOnlyCollection<Guid>? roster = await employees.InScopeIdsAsync(Permissions.Attendance.RosterManage, cancellationToken);
+        IReadOnlyCollection<Guid>? attendance = roster is null ? null : await employees.InScopeIdsAsync(Permissions.Attendance.View, cancellationToken);
+        return roster is null || attendance is null ? null : roster.Union(attendance).ToHashSet();
+    }
+
+    /// <summary>Refuses to change the shifts of anyone the caller's roster grant does not reach.</summary>
+    private async Task EnsureMayRosterAsync(IEnumerable<Guid> employeeIds, CancellationToken cancellationToken)
+    {
+        if (await employees.InScopeIdsAsync(Permissions.Attendance.RosterManage, cancellationToken) is not { } reachable)
+        {
+            return;
+        }
+
+        foreach (Guid employeeId in employeeIds)
+        {
+            if (!reachable.Contains(employeeId))
+            {
+                throw new NotFoundException("Employee", employeeId);
+            }
+        }
+    }
+
     // ----- Shifts ------------------------------------------------------------------------------
 
     /// <summary>Every shift, each with how many current employees work it today: its own assignees, plus everyone else on the default.</summary>
@@ -266,6 +311,10 @@ internal sealed class ShiftService(
         List<ShiftAssignment> rows = await dbContext.ShiftAssignments.AsNoTracking()
             .Where(assignment => assignment.EffectiveTo == null || assignment.EffectiveTo >= today)
             .ToListAsync(cancellationToken);
+        if (await VisibleAsync(cancellationToken) is { } visible)
+        {
+            rows.RemoveAll(row => !visible.Contains(row.EmployeeId));
+        }
 
         Dictionary<Guid, string> shiftNames = await dbContext.Shifts.AsNoTracking().ToDictionaryAsync(shift => shift.Id, shift => shift.Name, cancellationToken);
         Dictionary<Guid, string> people = (await employees.GetManyAsync([.. rows.Select(row => row.EmployeeId).Distinct()], cancellationToken))
@@ -282,6 +331,7 @@ internal sealed class ShiftService(
     {
         ShiftAssignment assignment = await dbContext.ShiftAssignments.FirstOrDefaultAsync(candidate => candidate.Id == id, cancellationToken)
             ?? throw new NotFoundException("ShiftAssignment", id);
+        await EnsureMayRosterAsync([assignment.EmployeeId], cancellationToken);
 
         if (assignment.EffectiveTo is { } end && end < returnOn)
         {
@@ -327,6 +377,8 @@ internal sealed class ShiftService(
         {
             throw new DomainRuleException("SHIFT_ASSIGN_PEOPLE", "Assign between one and five hundred people at a time.");
         }
+
+        await EnsureMayRosterAsync(request.EmployeeIds, cancellationToken);
 
         DateOnly from = request.EffectiveFrom;
         DateOnly? to = request.EffectiveTo;
@@ -383,6 +435,7 @@ internal sealed class ShiftService(
     public async Task SetOverrideAsync(OverrideRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        await EnsureMayRosterAsync([request.EmployeeId], cancellationToken);
         if (request.ShiftId is { } shiftId && !(await FindAsync(shiftId, cancellationToken)).IsActive)
         {
             throw new DomainRuleException("SHIFT_INACTIVE", "Choose an active shift.");
@@ -399,6 +452,7 @@ internal sealed class ShiftService(
 
     public async Task ClearOverrideAsync(Guid employeeId, DateOnly date, CancellationToken cancellationToken)
     {
+        await EnsureMayRosterAsync([employeeId], cancellationToken);
         RosterOverride? entry = await dbContext.RosterOverrides.FirstOrDefaultAsync(row => row.EmployeeId == employeeId && row.Date == date, cancellationToken);
         if (entry is not null)
         {
@@ -482,6 +536,10 @@ internal sealed class ShiftService(
         {
             Guid me = currentUser.EmployeeId ?? Guid.Empty;
             swaps = swaps.Where(swap => swap.RequesterEmployeeId == me || swap.CounterpartEmployeeId == me);
+        }
+        else if (await employees.InScopeIdsAsync(Permissions.Attendance.RosterManage, cancellationToken) is { } reachable)
+        {
+            swaps = swaps.Where(swap => reachable.Contains(swap.RequesterEmployeeId) || reachable.Contains(swap.CounterpartEmployeeId));
         }
 
         return await ToSwapItemsAsync(await swaps.OrderByDescending(swap => swap.Date).Take(300).ToListAsync(cancellationToken), cancellationToken);

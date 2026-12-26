@@ -13,6 +13,8 @@ export interface NavItem {
   readonly route?: string;
   /** Any one of these permissions reveals the item. */
   readonly permissions?: readonly string[];
+  /** A permission it needs besides one of those, when the page or the section it opens in asks for both. */
+  readonly alsoNeedsPermission?: string;
   /** Feature the organisation's licence must include. */
   readonly feature?: string;
   /** A second plan feature it also needs, for a page that depends on another module (Billing on Projects). */
@@ -635,7 +637,7 @@ export const NAVIGATION: readonly NavItem[] = [
         { label: 'Partners', icon: 'pi pi-link', route: '/clients/partners', permissions: [...ACCOUNT_WORK] },
         { label: 'Contacts', icon: 'pi pi-address-book', route: '/clients/contacts', permissions: [...ACCOUNT_WORK] },
         { label: 'Contracts', icon: 'pi pi-file-check', route: '/contracts', permissions: ['contract.contract.manage', ...ACCOUNT_WORK] },
-        { label: 'Lists', icon: 'pi pi-database', route: '/clients/lists', permissions: ['master-data.lookup.manage', 'client.client.manage'] },
+        { label: 'Lists', icon: 'pi pi-database', route: '/clients/lists', permissions: ['master-data.lookup.manage', 'client.client.manage'], alsoNeedsPermission: 'client.client.view' },
       ]),
     ],
   },
@@ -649,7 +651,7 @@ export const NAVIGATION: readonly NavItem[] = [
       { label: 'Project Milestones', icon: 'pi pi-flag', route: '/projects/milestones', permissions: ['project.milestone.view'] },
       { label: 'Portfolio', icon: 'pi pi-chart-bar', route: '/projects/portfolio', permissions: ['project.financials.view'], feature: 'ProjectFinancials' },
       { label: 'Service levels', icon: 'pi pi-stopwatch', route: '/projects/service-levels', permissions: ['project.task.view'] },
-      { label: 'Project Documents', icon: 'pi pi-folder-open', route: '/projects/documents', permissions: ['document.file.view'] },
+      { label: 'Project Documents', icon: 'pi pi-folder-open', route: '/projects/documents', permissions: ['document.file.view'], alsoNeedsPermission: 'project.project.view' },
       { label: 'Check-in Review', icon: 'pi pi-comments', route: '/projects/check-in-review', permissions: ['project.checkin.review'] },
       { label: 'Resource Performance', icon: 'pi pi-chart-line', route: '/projects/resource-performance', permissions: ['project.checkin.review'] },
     ],
@@ -725,7 +727,7 @@ export const NAVIGATION: readonly NavItem[] = [
       { label: 'Inventory categories', icon: 'pi pi-tags', route: '/assets/categories', permissions: ['asset.category.manage'], feature: 'Assets', section: 'lookups' },
       { label: 'Users', icon: 'pi pi-user', route: '/admin/users', permissions: ['admin.user.view'], section: 'access' },
       { label: 'Roles', icon: 'pi pi-lock', route: '/admin/roles', permissions: ['admin.role.view'], section: 'access' },
-      { label: 'Access overview', icon: 'pi pi-eye', route: '/admin/access', permissions: ['admin.user.view'], section: 'access' },
+      { label: 'Access overview', icon: 'pi pi-eye', route: '/admin/access', permissions: ['admin.user.view'], alsoNeedsPermission: 'admin.role.view', section: 'access' },
       { label: 'Audit log', icon: 'pi pi-history', route: '/admin/audit', permissions: ['audit.log.view'], section: 'access' },
       { label: 'General settings', icon: 'pi pi-sliders-h', route: '/admin/settings', permissions: ['admin.setting.view'], section: 'platform' },
       { label: 'Dashboard banner', icon: 'pi pi-megaphone', route: '/engagement/banner', permissions: ['engagement.survey.manage'], section: 'platform' },

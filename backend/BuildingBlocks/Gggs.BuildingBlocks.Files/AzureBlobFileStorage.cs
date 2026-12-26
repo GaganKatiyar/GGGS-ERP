@@ -3,6 +3,7 @@ using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
+using Gggs.BuildingBlocks.Domain.Exceptions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -63,7 +64,17 @@ public sealed class AzureBlobFileStorage(
     }
 
     public async Task<Stream> OpenReadAsync(string storageKey, CancellationToken cancellationToken = default)
-        => await GetBlobClient(storageKey).OpenReadAsync(cancellationToken: cancellationToken);
+    {
+        try
+        {
+            return await GetBlobClient(storageKey).OpenReadAsync(cancellationToken: cancellationToken);
+        }
+        catch (RequestFailedException missing) when (missing.Status == 404)
+        {
+            logger.LogWarning("Stored blob {StorageKey} is missing.", storageKey);
+            throw new NotFoundException("File", storageKey);
+        }
+    }
 
     public async Task<bool> ExistsAsync(string storageKey, CancellationToken cancellationToken = default)
         => await GetBlobClient(storageKey).ExistsAsync(cancellationToken);

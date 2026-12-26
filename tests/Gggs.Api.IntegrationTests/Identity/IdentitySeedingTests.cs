@@ -109,6 +109,25 @@ public sealed class IdentitySeedingTests(PeopleOsApiFactory factory)
     }
 
     [Fact]
+    public async Task InvitingAnEmployee_WithNoRoles_GivesThemTheEmployeeRole()
+    {
+        await InRolledBackTransactionAsync(async (scope, database) =>
+        {
+            await SeedingService(scope).SeedAsync("owner@example.test", Ct);
+            UserManagementService accounts = scope.ServiceProvider.GetRequiredService<UserManagementService>();
+
+            InviteUserResult hire = await accounts.InviteAsync("hire@example.test", "New Hire", UserType.TenantUser, Guid.NewGuid(), [], Ct);
+            InviteUserResult outsider = await accounts.InviteAsync("outsider@example.test", "Not An Employee", UserType.TenantUser, null, [], Ct);
+
+            Role employee = await database.Set<Role>().AsNoTracking().SingleAsync(role => role.TemplateCode == RoleTemplates.EmployeeTemplateCode, Ct);
+            (await database.Set<UserRole>().AsNoTracking().Where(grant => grant.UserId == hire.UserId).Select(grant => grant.RoleId).ToListAsync(Ct))
+                .ShouldBe([employee.Id]);
+            (await database.Set<UserRole>().AsNoTracking().AnyAsync(grant => grant.UserId == outsider.UserId, Ct))
+                .ShouldBeFalse("only an employee's login gets the role");
+        });
+    }
+
+    [Fact]
     public async Task BootstrapInvitation_LetsTheFirstAdministratorSetAPasswordAndSignIn()
     {
         string email = $"opener-{Guid.NewGuid():N}@testco.example";

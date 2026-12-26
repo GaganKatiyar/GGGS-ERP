@@ -1,7 +1,6 @@
 using Gggs.BuildingBlocks.Application;
 using Gggs.BuildingBlocks.Security;
 using Gggs.BuildingBlocks.Web;
-using Gggs.Modules.Employee.Contracts;
 using Gggs.Modules.Shift.Application;
 using Gggs.Modules.Shift.Contracts;
 
@@ -35,7 +34,9 @@ internal static class ShiftEndpoints
 
         // One person's assignments, history included; without a person, everyone's current and upcoming ones.
         group.MapGet("/assignments", async (Guid? employeeId, ShiftService shifts, CancellationToken ct)
-                => TypedResults.Ok(employeeId is { } id ? await shifts.AssignmentsAsync(id, ct) : await shifts.CurrentAssignmentsAsync(ct)))
+                => TypedResults.Ok(employeeId is { } id
+                    ? await shifts.AssignmentsAsync((await shifts.PeopleAsync(null, id, ct))[0], ct)
+                    : await shifts.CurrentAssignmentsAsync(ct)))
             .WithName("ListShiftAssignments").RequirePermission(Permissions.Attendance.RosterManage, Permissions.Attendance.View);
         group.MapPost("/assignments/{id:guid}/end", async (Guid id, EndAssignmentRequest body, ShiftService shifts, CancellationToken ct) =>
             {
@@ -46,11 +47,9 @@ internal static class ShiftEndpoints
         group.MapPost("/assignments", async (AssignShiftRequest body, ShiftService shifts, CancellationToken ct) => TypedResults.Ok(new AssignedCount(await shifts.AssignAsync(body, ct))))
             .WithName("AssignShift").RequirePermission(Permissions.Attendance.RosterManage);
 
-        group.MapGet("/roster", async (DateOnly from, DateOnly to, Guid? departmentId, Guid? employeeId, ShiftService shifts, IEmployeeDirectory employees, CancellationToken ct) =>
+        group.MapGet("/roster", async (DateOnly from, DateOnly to, Guid? departmentId, Guid? employeeId, ShiftService shifts, CancellationToken ct) =>
             {
-                IReadOnlyList<Guid> people = employeeId is { } single
-                    ? [single]
-                    : await employees.ListActiveIdsAsync(departmentId is { } department ? [department] : null, null, ct);
+                IReadOnlyList<Guid> people = await shifts.PeopleAsync(departmentId, employeeId, ct);
                 return TypedResults.Ok(await shifts.RosterAsync([.. people], from, to, ct));
             })
             .WithName("GetRoster").RequirePermission(Permissions.Attendance.RosterManage, Permissions.Attendance.View);

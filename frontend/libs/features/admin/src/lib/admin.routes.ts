@@ -37,7 +37,7 @@ export const ADMIN_ROUTES: Routes = [
     path: 'access',
     component: AccessOverviewPage,
     title: 'Access overview',
-    ...withPermissions(['admin.user.view']),
+    ...withPermissions(['admin.role.view']),
   },
   {
     path: 'users/:id/access',

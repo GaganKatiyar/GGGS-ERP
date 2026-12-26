@@ -3,6 +3,7 @@ using Gggs.BuildingBlocks.Domain.Exceptions;
 using Gggs.BuildingBlocks.Messaging;
 using Gggs.BuildingBlocks.Installation;
 using Gggs.BuildingBlocks.Security;
+using Gggs.Modules.Identity.Application.Provisioning;
 using Gggs.Modules.Identity.Application.Authentication;
 using Gggs.Modules.Identity.Contracts;
 using Gggs.Modules.Identity.Domain.Roles;
@@ -86,6 +87,14 @@ public sealed class UserManagementService(
                 ?? throw new NotFoundException(nameof(Role), roleId);
 
             roles.AddGrant(UserRole.Grant(user.Id, role.Id, DateOnly.FromDateTime(now)));
+        }
+
+        // An employee's login with nothing chosen starts as an employee: their own records, leave and
+        // payslips. Without a role the new person signs in to an empty app.
+        if (employeeId is not null && roleIds is not { Count: > 0 }
+            && (await roles.GetTemplateRolesAsync(cancellationToken)).TryGetValue(RoleTemplates.EmployeeTemplateCode, out Role? employeeRole))
+        {
+            roles.AddGrant(UserRole.Grant(user.Id, employeeRole.Id, DateOnly.FromDateTime(now)));
         }
 
         publisher.Publish(new UserInvitedIntegrationEvent(
@@ -319,7 +328,8 @@ public sealed class UserManagementService(
         List<UserRole> existing = [.. grants.Where(grant => !grant.IsAutomatic)];
 
         // Checked before the change, not after: afterwards there is nobody left to complain to.
-        if (existing.Count > 0 && roleIds.Count == 0)
+        HashSet<Guid> kept = [.. roleIds, .. grants.Where(grant => grant.IsAutomatic && grant.IsActiveOn(today)).Select(grant => grant.RoleId)];
+        if (!await roles.AnyGrantsAsync(kept, Permissions.Admin.UserManage, cancellationToken))
         {
             await EnsureNotLastAdministratorAsync(userId, cancellationToken);
         }
@@ -368,7 +378,9 @@ public sealed class UserManagementService(
     /// </summary>
     private async Task EnsureNotLastAdministratorAsync(Guid userId, CancellationToken cancellationToken)
     {
-        IReadOnlyList<Guid> administrators = await roles.GetUserIdsWithPermissionAsync(
+        // Only people who can sign in and act on it: a disabled account, an unanswered invitation or
+        // an API key holding the permission would not get the organisation back in.
+        IReadOnlyList<Guid> administrators = await roles.GetActivePeopleWithPermissionAsync(
             Permissions.Admin.UserManage,
             cancellationToken);
 
@@ -422,8 +434,17 @@ public interface IRoleRepository
 
     Task<IReadOnlyList<UserRole>> GetGrantsForUserAsync(Guid userId, CancellationToken cancellationToken = default);
 
-    /// <summary>Users holding a permission through any active grant. Used for last-administrator checks.</summary>
+    /// <summary>Accounts holding a permission through any active grant, whatever the state of the account.</summary>
     Task<IReadOnlyList<Guid>> GetUserIdsWithPermissionAsync(string permissionCode, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// People holding a permission who can use it: not a disabled account, not an invitation nobody
+    /// has answered, not an API key. Used for last-administrator checks.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetActivePeopleWithPermissionAsync(string permissionCode, CancellationToken cancellationToken = default);
+
+    /// <summary>Whether any of these roles carries the permission.</summary>
+    Task<bool> AnyGrantsAsync(IReadOnlyCollection<Guid> roleIds, string permissionCode, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The roles that came from a template, keyed by template code.

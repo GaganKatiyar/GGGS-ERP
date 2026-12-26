@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Gggs.BuildingBlocks.Security;
 using Shouldly;
 using static Gggs.Api.IntegrationTests.PlatformServicesApi;
 using static Gggs.Api.IntegrationTests.TimeApi;
@@ -54,6 +55,30 @@ public sealed class ShiftAssignmentTests(PeopleOsApiFactory factory)
         HttpResponseMessage again = await EndAsync(admin, id, start.AddDays(5));
         again.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
         (await CoreHrApi.ErrorCodeAsync(again)).ShouldBe("SHIFT_ASSIGNMENT_ENDED");
+    }
+
+    [Fact]
+    public async Task ARosterManagedForOnesTeam_StopsAtThatTeam()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        TestOrg org = await OrgAsync(admin);
+        Guid shift = await CreateShiftAsync(admin, "Team shift", "10:00", "19:00");
+        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        using HttpClient manager = await factory.CreateScopedUserClientAsync(PlatformServicesApi.Email("roster"), org.Manager, (Permissions.Attendance.RosterManage, DataScope.DirectReports));
+
+        await AssignAsync(manager, org.Requester, shift, today);
+        (await manager.PostAsJsonAsync("/api/v1/shifts/assignments", new { EmployeeIds = new[] { org.Finance }, ShiftId = shift, EffectiveFrom = Iso(today) }, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.NotFound, "someone else's report");
+
+        await AssignAsync(admin, org.Finance, shift, today);
+        JsonElement[] all = await CurrentAssignmentsAsync(admin);
+        Guid others = all.Single(row => row.GetProperty("employeeId").GetGuid() == org.Finance).GetProperty("id").GetGuid();
+        (await EndAsync(manager, others, today)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        JsonElement[] seen = await CurrentAssignmentsAsync(manager);
+        seen.ShouldContain(row => row.GetProperty("employeeId").GetGuid() == org.Requester);
+        seen.ShouldNotContain(row => row.GetProperty("employeeId").GetGuid() == org.Finance);
+        (await manager.GetAsync($"/api/v1/shifts/assignments?employeeId={org.Finance}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     private static Task<Guid> CreateShiftAsync(HttpClient admin, string name, string start, string end)

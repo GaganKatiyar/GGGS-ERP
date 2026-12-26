@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Gggs.BuildingBlocks.Domain.Exceptions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -57,7 +58,8 @@ public sealed class FileSystemFileStorage(
 
         if (!File.Exists(fullPath))
         {
-            throw new FileNotFoundException("Stored file not found.", storageKey);
+            logger.LogWarning("Stored file {StorageKey} is missing.", storageKey);
+            throw new NotFoundException("File", storageKey);
         }
 
         return Task.FromResult<Stream>(File.OpenRead(fullPath));
