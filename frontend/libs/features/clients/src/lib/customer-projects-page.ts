@@ -5,7 +5,7 @@ import { ClientsApi, ProjectsApi, addDaysIso, isoToday } from '@gggs/shared/deli
 import { MasterDataApi } from '@gggs/shared/master-data';
 import type { ClientItem, LookupValue, ProjectItem, ProjectStatus } from '@gggs/shared/models';
 import { BILLING_MODEL_LABELS, LOOKUP_LISTS } from '@gggs/shared/models';
-import { Skeleton } from '@gggs/shared/ui';
+import { Skeleton, csvCell } from '@gggs/shared/ui';
 import { initials, message } from './customer-shared';
 import { ProjectPanel } from './project-panel';
 
@@ -369,16 +369,15 @@ export class CustomerProjectsPage {
 
   /** The rows on screen, as a CSV that Excel opens. */
   protected exportCsv(): void {
-    const cell = (value: string | number | null | undefined) => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const header = ['Project', 'Code', 'Customer', 'Division', 'Department', 'Offering', 'Category', 'Pricing', 'Start', 'End', 'Delivery manager', 'Status'];
     const lines = this.shown().map((project) =>
       [
         project.name, project.code, project.clientName, project.businessUnitName, project.departmentName, this.offeringText(project),
         this.label(this.categories(), project.category), this.pricing[project.billingType], project.startDate, project.endDate,
         project.deliveryManagerName, STATUS_LABEL[project.status],
-      ].map(cell).join(','),
+      ].map(csvCell).join(','),
     );
-    const blob = new Blob(['﻿' + [header.map(cell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob(['﻿' + [header.map(csvCell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = 'customer-projects.csv';

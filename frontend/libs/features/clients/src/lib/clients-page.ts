@@ -5,7 +5,7 @@ import { ClientsApi, ProjectsApi } from '@gggs/shared/delivery';
 import { MasterDataApi } from '@gggs/shared/master-data';
 import type { BillingCompanyItem, ClientItem, ClientStatus, CustomerBilling, LookupValue, PagedResult, PartnerItem } from '@gggs/shared/models';
 import { LOOKUP_LISTS } from '@gggs/shared/models';
-import { Skeleton } from '@gggs/shared/ui';
+import { Skeleton, csvCell } from '@gggs/shared/ui';
 import { CustomerPanel } from './customer-panel';
 import { initials, message, shortDate } from './customer-shared';
 
@@ -392,15 +392,14 @@ export class ClientsPage {
     this.exporting.set(true);
     try {
       const rows = this.noContact() ? this.rows() : (await this.api.list({ ...this.query(), page: 1, pageSize: 200 })).items;
-      const cell = (value: string | number | null | undefined) => `"${String(value ?? '').replace(/"/g, '""')}"`;
       const header = ['Customer', 'Code', 'Since', 'Geography', 'City', 'Country', 'Billing', 'Partner', 'Billing company', 'Currency', 'Payment terms (days)', 'Account manager', 'Domain', 'Sub domain', 'Status'];
       const lines = rows.map((row) =>
         [
           row.name, row.code, row.customerSince, row.geographyName, row.city, row.countryCode, row.billing === 'Partner' ? 'B2B' : 'Direct', row.partnerName,
           row.billingCompanyName, row.currency, row.paymentTermDays, row.accountManagerName, row.industryName, row.subDomainName, row.status,
-        ].map(cell).join(','),
+        ].map(csvCell).join(','),
       );
-      const blob = new Blob(['﻿' + [header.map(cell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const blob = new Blob(['﻿' + [header.map(csvCell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
       link.download = 'customers.csv';

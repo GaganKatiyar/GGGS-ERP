@@ -11,7 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { EmptyState, StatusBadge, dateTime } from '@gggs/shared/ui';
+import { EmptyState, StatusBadge, csvCell, dateTime } from '@gggs/shared/ui';
 import type { PagedResult } from '@gggs/shared/models';
 import { TableModule, type TableLazyLoadEvent } from 'primeng/table';
 
@@ -316,11 +316,10 @@ export class DataTable<T extends { id: string }> {
       const fetchAll = this.fetchAll();
       const rows = fetchAll ? await fetchAll() : this.rows();
       const columns = this.visibleColumns();
-      const quote = (value: string) => `"${value.replace(/"/g, '""')}"`;
 
       const lines = [
-        columns.map((column) => quote(column.header)).join(','),
-        ...rows.map((row) => columns.map((column) => quote(DataTable.format(row[column.field], column.format))).join(',')),
+        columns.map((column) => csvCell(column.header)).join(','),
+        ...rows.map((row) => columns.map((column) => csvCell(DataTable.format(row[column.field], column.format))).join(',')),
       ];
 
       const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });

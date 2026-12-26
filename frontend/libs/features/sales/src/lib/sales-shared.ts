@@ -1,5 +1,6 @@
 import { ApiError } from '@gggs/core/http';
 import type { BookingCategory, BookingMilestone, BookingStatus, EngagementModel, MilestoneDueRule } from '@gggs/shared/models';
+import { csvCell } from '@gggs/shared/ui';
 
 /** The API's message when there is one, otherwise the fallback. */
 export function message(error: unknown, fallback: string): string {
@@ -145,11 +146,7 @@ export function daysSince(iso: string | null | undefined): number {
 
 /** Saves rows as a CSV file. */
 export function downloadCsv(fileName: string, rows: readonly (readonly (string | number | null)[])[]): void {
-  const cell = (value: string | number | null): string => {
-    const text = value === null ? '' : `${value}`;
-    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
-  saveBlob(fileName, new Blob([rows.map((row) => row.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
+  saveBlob(fileName, new Blob([rows.map((row) => row.map(csvCell).join(',')).join('\n')], { type: 'text/csv' }));
 }
 
 export function saveBlob(fileName: string, blob: Blob): void {

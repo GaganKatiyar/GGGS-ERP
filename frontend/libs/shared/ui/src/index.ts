@@ -4,6 +4,7 @@ export * from './lib/brand-mark';
 export * from './lib/button';
 export * from './lib/card';
 export * from './lib/confirm-dialog-host';
+export * from './lib/csv';
 export * from './lib/dates';
 export * from './lib/display';
 export * from './lib/empty-state';

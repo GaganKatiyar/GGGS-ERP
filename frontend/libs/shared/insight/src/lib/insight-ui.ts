@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { Metric } from '@gggs/shared/models';
-import { Chart } from '@gggs/shared/ui';
+import { Chart, csvCell } from '@gggs/shared/ui';
 
 /** A metric's value as people read it: 12.3%, 1,23,456, 7.5 h, 21 days. */
 export function formatMetric(metric: Pick<Metric, 'unit' | 'value'>): string {
@@ -28,7 +28,7 @@ function round(value: number, places: number): string {
 
 /** Turns rows into a CSV file and hands it to the browser. */
 export function downloadCsv(fileName: string, rows: readonly (readonly (string | number)[])[]): void {
-  const text = rows.map((row) => row.map((cell) => (/[",\n]/.test(`${cell}`) ? `"${`${cell}`.replace(/"/g, '""')}"` : `${cell}`)).join(',')).join('\n');
+  const text = rows.map((row) => row.map(csvCell).join(',')).join('\n');
   downloadFile(fileName, 'text/csv', new Blob([text], { type: 'text/csv' }));
 }
 
