@@ -293,7 +293,9 @@ public sealed record TaxInput(
     decimal PfThisMonth,
     decimal PfMonthly,
     YearToDate YearToDate,
-    DeclarationFacts? Declaration);
+    DeclarationFacts? Declaration,
+    bool HasPan = true,
+    int? AgeInYear = null);
 
 /// <summary>
 /// Salary TDS (spec §22): the year's taxable salary projected from what has been paid and what will
@@ -302,6 +304,9 @@ public sealed record TaxInput(
 /// </summary>
 public static class TaxMath
 {
+    /// <summary>The least rate at which tax is deducted from someone who gave no PAN (section 206AA).</summary>
+    public const decimal NoPanRate = 20m;
+
     public static TaxComputation Project(TaxInput input, IncomeTaxConfig config)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -347,7 +352,8 @@ public static class TaxMath
         }
 
         decimal taxable = Math.Max(0, Math.Round((gross - standard - hra - professionalTax - chapterVia) / 10, 0, MidpointRounding.AwayFromZero) * 10);
-        decimal tax = SlabTax(taxable, regime.Slabs);
+        IReadOnlyList<TaxSlab> slabs = input.Regime == TaxRegime.Old ? ForAge(regime.Slabs, input.AgeInYear) : regime.Slabs;
+        decimal tax = SlabTax(taxable, slabs);
         decimal rebate = 0;
         if (taxable <= regime.RebateIncomeLimit)
         {
@@ -359,10 +365,13 @@ public static class TaxMath
         }
 
         decimal afterRebate = tax - rebate;
-        decimal surchargeRate = Math.Min(regime.SurchargeCap, config.Surcharge.Where(slab => taxable > slab.From).Select(slab => slab.Rate).DefaultIfEmpty(0).Max());
-        decimal surcharge = Money.Rupees(afterRebate * surchargeRate / 100);
+        decimal surcharge = Money.Rupees(Surcharge(taxable, afterRebate, slabs, regime.SurchargeCap, config.Surcharge));
         decimal cess = Money.Rupees((afterRebate + surcharge) * config.CessRate / 100);
         decimal annual = Money.Rupees(afterRebate + surcharge + cess);
+
+        // Without a PAN, whoever owes tax pays at least a flat 20% of the year's taxable income, with no cess on it.
+        decimal withoutPan = !input.HasPan && annual > 0 ? Math.Max(0, Money.Rupees(taxable * NoPanRate / 100) - annual) : 0;
+        annual += withoutPan;
         decimal already = ytd.Tds + (declaration?.PreviousEmployerTds ?? 0);
         decimal monthly = Math.Max(0, Money.Rupees((annual - already) / Math.Max(1, projection + 1)));
 
@@ -370,7 +379,36 @@ public static class TaxMath
             input.Regime.ToString(), input.MonthsRemaining, Math.Round(gross, 2), standard, Math.Round(hra, 2), professionalTax, Math.Round(chapterVia, 2),
             taxable, Money.Rupees(tax), Money.Rupees(rebate), surcharge, cess, annual, already, monthly,
             Math.Round(basicYear, 2), Math.Round(hraYear, 2), declaration?.OtherIncome ?? 0, declaration?.PreviousEmployerIncome ?? 0,
-            declaration?.PreviousEmployerTds ?? 0, sections);
+            declaration?.PreviousEmployerTds ?? 0, sections, withoutPan);
+    }
+
+    /// <summary>
+    /// Surcharge with its marginal relief: tax and surcharge on income just above a threshold never come to
+    /// more than they do at the threshold plus the income above it.
+    /// </summary>
+    private static decimal Surcharge(decimal taxable, decimal tax, IReadOnlyList<TaxSlab> slabs, decimal cap, IReadOnlyList<SurchargeSlab> steps)
+    {
+        decimal RateFor(decimal income) => Math.Min(cap, steps.Where(step => income > step.From).Select(step => step.Rate).DefaultIfEmpty(0).Max());
+        if (steps.Where(step => taxable > step.From).MaxBy(step => step.From) is not { } step)
+        {
+            return 0;
+        }
+
+        decimal most = (SlabTax(step.From, slabs) * (1 + (RateFor(step.From) / 100))) + taxable - step.From;
+        return Math.Max(0, Math.Min(tax * RateFor(taxable) / 100, most - tax));
+    }
+
+    /// <summary>The old regime's slabs for someone who turns 60 or 80 by the end of the year: nothing up to 3 or 5 lakh.</summary>
+    private static IReadOnlyList<TaxSlab> ForAge(IReadOnlyList<TaxSlab> slabs, int? age)
+    {
+        decimal exempt = age switch { >= 80 => 500000m, >= 60 => 300000m, _ => 0 };
+        if (exempt == 0)
+        {
+            return slabs;
+        }
+
+        decimal rate = slabs.Where(slab => slab.From <= exempt).MaxBy(slab => slab.From)?.Rate ?? 0;
+        return [new TaxSlab(0, 0), new TaxSlab(exempt, rate), .. slabs.Where(slab => slab.From > exempt)];
     }
 
     /// <summary>Tax on an income by progressive slabs.</summary>
@@ -411,7 +449,11 @@ public sealed record RulesInForce(
     StatutoryRuleVersion? IncomeTax,
     StatutoryRuleVersion? Gratuity);
 
-/// <summary>Everything needed to pay one employee for one month.</summary>
+/// <summary>
+/// Everything needed to pay one employee for one month. <paramref name="AgeInYear"/> is the age reached by the
+/// end of the financial year, for the old regime's senior slabs. <paramref name="StateInsuranceCovered"/> says
+/// they already paid ESI in this contribution period, which keeps them in it until the period ends.
+/// </summary>
 public sealed record PayContext(
     Guid EmployeeId,
     string EmployeeCode,
@@ -436,7 +478,9 @@ public sealed record PayContext(
     bool HasBankAccount,
     bool HasPan,
     bool HasUan,
-    bool InputsOnly = false);
+    bool InputsOnly = false,
+    int? AgeInYear = null,
+    bool StateInsuranceCovered = false);
 
 /// <summary>One employee's calculated month.</summary>
 public sealed record PayResult(
@@ -471,6 +515,8 @@ public sealed record PayResult(
 /// </summary>
 public static class PayCalculator
 {
+    private const string NoPan = "No PAN on record: tax is deducted at 20% or the normal rate, whichever is higher (section 206AA). Add the PAN to bring it back to normal.";
+
     public static PayResult Calculate(PayContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -572,8 +618,8 @@ public static class PayCalculator
             }
         }
 
-        // ESI while the full-month gross is within the threshold.
-        if (esiConfig is not null && FullSum(rule => rule.Esi) <= esiConfig.WageThreshold)
+        // ESI while the full-month gross is within the threshold, and to the end of a contribution period once in it.
+        if (esiConfig is not null && (context.StateInsuranceCovered || FullSum(rule => rule.Esi) <= esiConfig.WageThreshold))
         {
             decimal esiGross = Sum(rule => rule.Esi);
             if (esiGross > 0)
@@ -664,14 +710,16 @@ public static class PayCalculator
                     providentFund?.EmployeeShare ?? 0,
                     pfMonthly,
                     context.YearToDate,
-                    context.Declaration),
+                    context.Declaration,
+                    context.HasPan,
+                    context.AgeInYear),
                 taxConfig);
             if (tax.MonthlyTds > 0)
             {
                 pay.Add(new PayLine(StatutoryKeys.IncomeTax, "Income tax (TDS)", ComponentKind.Deduction, tax.MonthlyTds, false));
                 if (!context.HasPan)
                 {
-                    warnings.Add("No PAN on record: TDS must be deducted at not less than 20% (section 206AA).");
+                    warnings.Add(NoPan);
                 }
             }
         }
@@ -723,7 +771,7 @@ public static class PayCalculator
         if (taxable > 0 && Use(context.Rules.IncomeTax, applied)?.Read<IncomeTaxConfig>() is { } taxConfig)
         {
             tax = TaxMath.Project(
-                new TaxInput(context.Declaration?.Regime ?? context.DefaultRegime, TaxMath.MonthsRemaining(context.PeriodStart), 0, taxable, 0, 0, 0, 0, 0, 0, 0, 0, 0, context.YearToDate, context.Declaration),
+                new TaxInput(context.Declaration?.Regime ?? context.DefaultRegime, TaxMath.MonthsRemaining(context.PeriodStart), 0, taxable, 0, 0, 0, 0, 0, 0, 0, 0, 0, context.YearToDate, context.Declaration, context.HasPan, context.AgeInYear),
                 taxConfig);
             if (tax.MonthlyTds > 0)
             {
@@ -736,6 +784,11 @@ public static class PayCalculator
         decimal deductions = pay.Where(line => line.Kind == ComponentKind.Deduction).Sum(line => line.Amount);
         decimal net = Money.Rupees(gross + reimbursements - deductions);
         List<string> issues = [];
+        if (tax is { MonthlyTds: > 0 } && !context.HasPan)
+        {
+            issues.Add(NoPan);
+        }
+
         if (net < 0)
         {
             issues.Add($"Recoveries exceed the settlement by {-net:0.##}; collect the balance from the employee.");
@@ -786,4 +839,15 @@ public static class FinancialYear
     public static DateOnly End(int year) => new(year + 1, 3, 31);
 
     public static string Label(int year) => $"{year}-{(year + 1) % 100:00}";
+}
+
+/// <summary>ESI's contribution periods: April to September, and October to March.</summary>
+public static class StateInsurancePeriod
+{
+    public static DateOnly Start(DateOnly day) => day.Month switch
+    {
+        >= 10 => new(day.Year, 10, 1),
+        >= 4 => new(day.Year, 4, 1),
+        _ => new(day.Year - 1, 10, 1),
+    };
 }

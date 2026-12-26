@@ -89,6 +89,11 @@ internal sealed class InputService(
             throw new NotFoundException(nameof(PayrollInput), id);
         }
 
+        if (await IsFixedAsync(input, cancellationToken))
+        {
+            throw new DomainRuleException("INPUT_LOCKED", "A payroll run that was sent for approval pays this amount, so it cannot be cancelled. Cancel the run first, or correct it with next month's payroll.");
+        }
+
         input.Cancel();
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -102,7 +107,8 @@ internal sealed class InputService(
             .FirstOrDefaultAsync(input => input.Source == request.Source && input.SourceId == request.SourceId && input.Status != InputStatus.Cancelled, cancellationToken);
         if (existing is not null)
         {
-            if (existing.Status is InputStatus.Pending or InputStatus.Included)
+            // Once its run is with the approvers the amount stands, as it does once paid.
+            if (existing.Status is InputStatus.Pending or InputStatus.Included && !await IsFixedAsync(existing, cancellationToken))
             {
                 existing.Reprice(request.Amount, null);
                 await dbContext.SaveChangesAsync(cancellationToken);
@@ -136,7 +142,7 @@ internal sealed class InputService(
     {
         PayrollInput? input = await dbContext.PayrollInputs
             .FirstOrDefaultAsync(row => row.Source == source && row.SourceId == sourceId && (row.Status == InputStatus.Pending || row.Status == InputStatus.Included), cancellationToken);
-        if (input is null)
+        if (input is null || await IsFixedAsync(input, cancellationToken))
         {
             return false;
         }
@@ -147,6 +153,11 @@ internal sealed class InputService(
     }
 
     // ----- Internals ----------------------------------------------------------------------------
+
+    /// <summary>In a run that went for approval (or further): what was approved is what is paid.</summary>
+    private async Task<bool> IsFixedAsync(PayrollInput input, CancellationToken cancellationToken)
+        => input is { Status: InputStatus.Included, RunId: { } runId }
+            && await dbContext.PayrollRuns.AnyAsync(run => run.Id == runId && run.Status != RunStatus.Draft && run.Status != RunStatus.Calculated, cancellationToken);
 
     private async Task<bool> IsLockedAsync(DateOnly month, CancellationToken cancellationToken)
         => await dbContext.PayrollRuns.AnyAsync(run => run.Kind == PayrollRunKind.Regular && run.Period == month && (run.Status == RunStatus.Finalized || run.Status == RunStatus.Paid), cancellationToken);
@@ -199,6 +210,9 @@ public sealed record DeclarationRow(Guid Id, Guid EmployeeId, string? EmployeeNa
 
 public sealed record VerifyBody(IReadOnlyList<decimal> Accepted, string? Notes);
 
+/// <summary>What an earlier employer paid and deducted in the financial year someone joined in.</summary>
+public sealed record EarlierSalaryBody(DateOnly JoinedOn, decimal? Income, decimal? Tds);
+
 /// <summary>Tax declarations (Form 12BB): employees declare, payroll verifies, TDS projects from them.</summary>
 internal sealed class DeclarationService(
     AppDbContext dbContext,
@@ -237,6 +251,26 @@ internal sealed class DeclarationService(
         declaration.Submit(timeProvider.GetUtcNow().UtcDateTime);
         await dbContext.SaveChangesAsync(cancellationToken);
         return await ViewAsync(me, year, declaration, withComparison: true, cancellationToken);
+    }
+
+    /// <summary>
+    /// Puts a mid-year joiner's earlier salary on their declaration for that year, so TDS counts it from the
+    /// first payroll. For payroll, and for whoever hires them; it says nothing back about what is declared.
+    /// </summary>
+    public async Task RecordEarlierSalaryAsync(Guid employeeId, EarlierSalaryBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        if (!await employees.IsInScopeAsync(employeeId, Permissions.Payroll.EmployeeSalaryManage, cancellationToken)
+            && !await employees.IsInScopeAsync(employeeId, Permissions.Employee.Create, cancellationToken))
+        {
+            throw new NotFoundException("Employee", employeeId);
+        }
+
+        int fy = FinancialYear.Of(body.JoinedOn);
+        TaxDeclaration declaration = await dbContext.TaxDeclarations.FirstOrDefaultAsync(row => row.EmployeeId == employeeId && row.FinancialYear == fy, cancellationToken)
+            ?? Track(TaxDeclaration.Start(employeeId, fy, (await catalog.SettingsAsync(cancellationToken)).DefaultRegime));
+        declaration.EarlierSalary(body.Income, body.Tds);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<DeclarationRow>> ListAsync(int? year, DeclarationStatus? status, CancellationToken cancellationToken)
@@ -334,7 +368,9 @@ internal sealed class DeclarationService(
             return null;
         }
 
-        string? state = (await payrollDetails.GetAsync([employeeId], reveal: false, cancellationToken)).GetValueOrDefault(employeeId)?.ProfessionalTaxStateCode ?? settings.DefaultStateCode;
+        PayrollIdentity? identity = (await payrollDetails.GetAsync([employeeId], reveal: false, cancellationToken)).GetValueOrDefault(employeeId);
+        string? state = identity?.ProfessionalTaxStateCode ?? settings.DefaultStateCode;
+        int? age = RunService.AgeInTaxYear(identity?.DateOfBirth, today);
         SalaryPreview month = await setup.PreviewAsync(structure, salary.AnnualCtc, state, TaxRegime.New, salary.PfEnabled, today, cancellationToken);
         decimal Line(string code) => month.Lines.FirstOrDefault(line => line.Code == code)?.Monthly ?? 0;
         decimal taxable = month.Lines.Where(line => line.Kind == ComponentKind.Earning).Sum(line => line.Monthly);
@@ -342,7 +378,7 @@ internal sealed class DeclarationService(
         DeclarationFacts facts = Facts(declaration);
         decimal Tax(TaxRegime regime) => TaxMath.Project(
             new TaxInput(regime, 12, 11, taxable, taxable, Line("BASIC"), Line("BASIC"), Line("HRA"), Line("HRA"), Line(StatutoryKeys.ProfessionalTax),
-                Line(StatutoryKeys.ProfessionalTax), Line(StatutoryKeys.ProvidentFundEmployee), Line(StatutoryKeys.ProvidentFundEmployee), YearToDate.None, facts with { Regime = regime }),
+                Line(StatutoryKeys.ProfessionalTax), Line(StatutoryKeys.ProvidentFundEmployee), Line(StatutoryKeys.ProvidentFundEmployee), YearToDate.None, facts with { Regime = regime }, AgeInYear: age),
             taxRule).AnnualTax;
 
         decimal newTax = Tax(TaxRegime.New);

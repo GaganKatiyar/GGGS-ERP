@@ -68,11 +68,14 @@ internal sealed class PayrollReports(
         return csv.File($"payroll-register-{run.Period:yyyy-MM}.csv");
     }
 
-    /// <summary>The bank transfer file: one line per person paid, with their full account number. Only for a finalized run.</summary>
-    public async Task<ReportFile> BankFileAsync(Guid runId, CancellationToken cancellationToken)
+    /// <summary>
+    /// The bank transfer file: one line per person paid, with their full account number. Only for a finalized
+    /// run. With <paramref name="itemId"/>, that person alone: someone released after the rest were paid.
+    /// </summary>
+    public async Task<ReportFile> BankFileAsync(Guid runId, Guid? itemId, CancellationToken cancellationToken)
     {
         (PayrollRun run, List<PayrollRunItem> items) = await RunAsync(runId, requireLocked: true, cancellationToken);
-        List<PayrollRunItem> paid = [.. items.Where(item => item.IsPayable && item.Net > 0)];
+        List<PayrollRunItem> paid = [.. items.Where(item => item.IsPayable && item.Net > 0 && (itemId is null || item.Id == itemId))];
         IReadOnlyDictionary<Guid, PayrollIdentity> accounts = await payrollDetails.GetAsync(paid.Select(item => item.EmployeeId), reveal: true, cancellationToken);
 
         var csv = new Csv();
@@ -90,7 +93,8 @@ internal sealed class PayrollReports(
                 run.PayDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture), $"Salary {run.Period:MMM yyyy}", item.EmployeeCode]);
         }
 
-        return csv.File($"bank-transfer-{run.Period:yyyy-MM}.csv");
+        string person = itemId is not null && paid.Count == 1 ? $"-{paid[0].EmployeeCode}" : string.Empty;
+        return csv.File($"bank-transfer-{run.Period:yyyy-MM}{person}.csv");
     }
 
     /// <summary>The EPFO electronic challan-cum-return (ECR 2.0 text format) for the month.</summary>

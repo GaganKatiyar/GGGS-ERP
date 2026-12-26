@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiError } from '@gggs/core/http';
+import { PermissionStore } from '@gggs/core/permissions';
 import { DocumentsApi } from '@gggs/shared/documents';
 import { EmployeeDirectoryApi } from '@gggs/shared/employee-reference';
 import { AssetsApi } from '@gggs/shared/experience';
@@ -340,6 +341,14 @@ function message(error: unknown, fallback: string): string {
                   </label>
                 </div>
               }
+              @if (joinsMidYear()) {
+                <h2 class="hire__heading">Earlier salary this tax year</h2>
+                <p class="muted">They join after April, so tax is worked out on the whole year. Copy these from the earlier employer's Form 16 or last payslip; leave them empty if they had no job since 1 April.</p>
+                <div class="form-grid">
+                  <label class="field"><span class="field__label">Taxable salary paid since April</span><input type="number" formControlName="earlierIncome" min="0" step="1000" /></label>
+                  <label class="field"><span class="field__label">Tax (TDS) already deducted</span><input type="number" formControlName="earlierTds" min="0" step="100" /></label>
+                </div>
+              }
               <h2 class="hire__heading">Bank</h2>
               <div class="form-grid">
                 <label class="field"><span class="field__label">Bank name</span><input type="text" formControlName="bankName" maxlength="200" /></label>
@@ -364,10 +373,9 @@ function message(error: unknown, fallback: string): string {
                 </div>
                 <fieldset class="hire__fieldset">
                   <legend class="field__label">Roles & rights</legend>
+                  <p class="muted">{{ canChooseRoles ? 'With none ticked, they get the Employee role.' : 'They get the Employee role: their own profile, leave, attendance and payslips. An administrator can add more roles later.' }}</p>
                   @for (role of roles(); track role.id) {
                     <label class="hire__check"><input type="checkbox" [checked]="roleIds().includes(role.id)" (change)="toggleRole(role.id)" /> {{ role.name }} @if (role.description) { <span class="muted">— {{ role.description }}</span> }</label>
-                  } @empty {
-                    <p class="muted">No roles to choose from.</p>
                   }
                 </fieldset>
               }
@@ -593,6 +601,9 @@ export class HireEmployeePage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
+  /** Only an administrator hands out roles; for anyone else the new login gets the Employee role. */
+  protected readonly canChooseRoles = inject(PermissionStore).has('admin.user.manage');
+
   protected readonly lists = LOOKUP_LISTS;
   protected readonly steps = STEPS;
   protected readonly documents = DOCUMENTS;
@@ -680,6 +691,8 @@ export class HireEmployeePage implements OnInit {
     pay: new FormGroup({
       annualCtc: new FormControl<number | null>(null, Validators.min(0)),
       structureId: new FormControl<string>('', { nonNullable: true }),
+      earlierIncome: new FormControl<number | null>(null, Validators.min(0)),
+      earlierTds: new FormControl<number | null>(null, Validators.min(0)),
       bankName: new FormControl<string | null>(null),
       ifsc: new FormControl<string | null>(null),
       accountHolder: new FormControl<string | null>(null),
@@ -712,7 +725,7 @@ export class HireEmployeePage implements OnInit {
       quietly(this.shiftsApi.list()),
       quietly(this.leave.calendars()),
       quietly(this.payroll.structures()),
-      quietly(this.admin.listRoles()),
+      this.canChooseRoles ? quietly(this.admin.listRoles()) : Promise.resolve([] as readonly Role[]),
     ]);
     this.offers.set(offers);
     this.shifts.set(shifts.filter((shift) => shift.isActive !== false));
@@ -965,6 +978,9 @@ export class HireEmployeePage implements OnInit {
         if (!this.offer() && pay.annualCtc.value && !pay.structureId.value) {
           return 'Choose the salary structure for the CTC.';
         }
+        if (this.joinsMidYear() && (pay.earlierTds.value ?? 0) > (pay.earlierIncome.value ?? 0)) {
+          return 'The tax already deducted cannot be more than the earlier salary.';
+        }
         return pay.accountNumber.value && !pay.ifsc.value ? 'A bank account needs the IFSC code.' : null;
       }
       case 'login': {
@@ -977,6 +993,12 @@ export class HireEmployeePage implements OnInit {
       default:
         return null;
     }
+  }
+
+  /** The tax year starts in April; anyone joining later may have been paid elsewhere in it. */
+  protected joinsMidYear(): boolean {
+    const joining = this.form.controls.job.controls.joiningDate.value;
+    return !!joining && joining.slice(5, 7) !== '04';
   }
 
   /** What the review step lists, as label and value pairs. */
@@ -1006,8 +1028,9 @@ export class HireEmployeePage implements OnInit {
       ['Passport', value.ids.passportNumber ? `Given, expires ${value.ids.passportExpiry}` : ''],
       ['Documents', docs.join(', ')],
       ['Annual CTC', value.pay.annualCtc ? String(value.pay.annualCtc) : ''],
+      ['Earlier salary this tax year', this.joinsMidYear() && value.pay.earlierIncome ? `${value.pay.earlierIncome}, tax ${value.pay.earlierTds ?? 0}` : ''],
       ['Bank', [value.pay.bankName, value.pay.ifsc].filter(Boolean).join(', ')],
-      ['Login', value.login.create ? `${value.login.userId} · ${this.roles().filter((role) => this.roleIds().includes(role.id)).map((role) => role.name).join(', ') || 'no roles'}` : 'Not now'],
+      ['Login', value.login.create ? `${value.login.userId} · ${this.roles().filter((role) => this.roleIds().includes(role.id)).map((role) => role.name).join(', ') || 'Employee role'}` : 'Not now'],
     ];
   });
 
@@ -1168,9 +1191,14 @@ export class HireEmployeePage implements OnInit {
       });
     }
 
+    const { earlierIncome, earlierTds } = value.pay;
+    if (this.joinsMidYear() && (earlierIncome || earlierTds)) {
+      add('Earlier salary', () => this.payroll.recordEarlierSalary(employeeId, { joinedOn: value.job.joiningDate!, income: earlierIncome, tds: earlierTds }));
+    }
+
     const userId = blank(value.login.userId);
     if (value.login.create && userId) {
-      const roleIds = this.roleIds();
+      const roleIds = this.roleIds().filter((id) => this.roles().some((role) => role.id === id));
       add('Login & roles', async () => {
         await this.admin.inviteUser({ email: userId, displayName: name, employeeId, roleIds });
         this.invitation.set(userId);

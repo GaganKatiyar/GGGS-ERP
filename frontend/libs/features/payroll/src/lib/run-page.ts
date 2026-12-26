@@ -6,6 +6,7 @@ import type { ItemStatus, PayLine, RunDetail, RunItemDetail, RunItemRow } from '
 import { humanize } from '@gggs/shared/models';
 import { MoneyPipe, PayrollApi, type PayrollReport } from '@gggs/shared/money';
 import { Drawer, EmptyState, FormDialog, KpiCard, localIsoDate, PageHeader, Skeleton, StatusBadge } from '@gggs/shared/ui';
+import { ConfirmationService } from 'primeng/api';
 import { message } from './payroll-shared';
 
 /**
@@ -27,13 +28,13 @@ import { message } from './payroll-shared';
           <button type="button" class="btn btn--primary" [disabled]="busy() || d.run.errors > 0" (click)="act('submit')">Send for approval</button>
         }
         @if (canFinalize && d.run.status === 'Approved') {
-          <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="act('finalize')">Finalize and publish payslips</button>
+          <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="confirmFinalize(d)">Finalize and publish payslips</button>
         }
         @if (canFinalize && d.run.status === 'Finalized') {
           <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="paidOpen.set(true)">Mark paid</button>
         }
         @if (canProcess && d.run.status !== 'Finalized' && d.run.status !== 'Paid' && d.run.status !== 'Cancelled') {
-          <button type="button" class="btn btn--link" [disabled]="busy()" (click)="act('cancel')">Cancel run</button>
+          <button type="button" class="btn btn--link" [disabled]="busy()" (click)="confirmCancel(d)">Cancel run</button>
         }
       </gggs-page-header>
 
@@ -188,6 +189,9 @@ import { message } from './payroll-shared';
                   }
                   <tr><td>Taxable income</td><td class="pay__num">{{ tax.taxableIncome | gggsMoney }}</td></tr>
                   <tr><td>Tax · rebate · surcharge · cess</td><td class="pay__num">{{ tax.taxBeforeRebate | gggsMoney }} · −{{ tax.rebate | gggsMoney }} · {{ tax.surcharge | gggsMoney }} · {{ tax.cess | gggsMoney }}</td></tr>
+                  @if (tax.withoutPan) {
+                    <tr><td>Added because there is no PAN (at least 20%)</td><td class="pay__num">{{ tax.withoutPan | gggsMoney }}</td></tr>
+                  }
                   <tr><td>Tax for the year</td><td class="pay__num">{{ tax.annualTax | gggsMoney }}</td></tr>
                   <tr><td>Already deducted</td><td class="pay__num">{{ tax.alreadyDeducted | gggsMoney }}</td></tr>
                   <tr><td>This month (over {{ tax.monthsRemaining }} remaining)</td><td class="pay__num"><strong>{{ tax.monthlyTds | gggsMoney }}</strong></td></tr>
@@ -213,12 +217,26 @@ import { message } from './payroll-shared';
               }
             </div>
           }
+          @if (locked()) {
+            @if (i.onHold) {
+              <div class="toolbar">
+                <span class="muted">Held: {{ i.holdReason }}</span>
+                @if (canFinalize && i.status !== 'Error') {
+                  <button type="button" class="btn btn--sm btn--primary" [disabled]="busy()" (click)="confirmPay(i)">Release and pay</button>
+                }
+              </div>
+            } @else if (canReport && i.net > 0 && i.status !== 'Error') {
+              <div class="toolbar">
+                <button type="button" class="btn btn--sm" [disabled]="busy()" (click)="bankFile(i)">Bank file for this person only</button>
+              </div>
+            }
+          }
         </div>
       }
     </gggs-drawer>
 
     <gggs-form-dialog [(visible)]="holdOpen" title="Hold from this run" saveLabel="Hold" [busy]="busy()" [saveDisabled]="!reason().trim()" (save)="hold()">
-      <p class="muted">A held person is not paid this month; their one-off inputs move to next month.</p>
+      <p class="muted">A held person is not paid with this run. Once it is finalized you can release and pay them for this month, with their one-off amounts.</p>
       <label class="field">
         <span class="field__label">Reason</span>
         <input type="text" maxlength="300" [value]="reason()" (input)="reason.set($any($event.target).value)" />
@@ -241,6 +259,7 @@ import { message } from './payroll-shared';
 export class PayrollRunPage {
   private readonly api = inject(PayrollApi);
   private readonly permissions = inject(PermissionStore);
+  private readonly confirmation = inject(ConfirmationService);
 
   readonly id = input.required<string>();
 
@@ -251,6 +270,8 @@ export class PayrollRunPage {
   protected readonly detail = signal<RunDetail | null>(null);
   protected readonly items = signal<readonly RunItemRow[]>([]);
   protected readonly item = signal<RunItemDetail | null>(null);
+  /** Finalized: the numbers are fixed, and whoever was held can still be released and paid. */
+  protected readonly locked = computed(() => ['Finalized', 'Paid'].includes(this.detail()?.run.status ?? ''));
   protected readonly filter = signal('');
   protected readonly search = signal('');
   protected readonly page = signal(1);
@@ -279,6 +300,59 @@ export class PayrollRunPage {
   /** Deductions show as negative so the column adds up to net pay. */
   protected signed(line: PayLine): number {
     return line.kind === 'Deduction' ? -line.amount : line.amount;
+  }
+
+  protected confirmFinalize(detail: RunDetail): void {
+    const { run, held } = detail;
+    this.confirmation.confirm({
+      header: `Finalize ${run.label}?`,
+      message: `${run.employeeCount} people get their payslip and a notification now.${held ? ` ${held} on hold will not be paid until you release them.` : ''} After this the run cannot be changed, recalculated or cancelled.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Finalize and publish',
+      rejectLabel: 'Not yet',
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      defaultFocus: 'reject',
+      closeOnEscape: true,
+      accept: () => void this.act('finalize'),
+    });
+  }
+
+  protected confirmCancel(detail: RunDetail): void {
+    this.confirmation.confirm({
+      header: `Cancel the ${detail.run.label} run?`,
+      message: 'Its calculation and any approval are dropped, and nobody is paid from it. The one-off amounts go back to waiting. To pay the month you need to start a new run.',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Cancel the run',
+      rejectLabel: 'Keep it',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      defaultFocus: 'reject',
+      closeOnEscape: true,
+      accept: () => void this.act('cancel'),
+    });
+  }
+
+  protected confirmPay(current: RunItemDetail): void {
+    this.confirmation.confirm({
+      header: `Release and pay ${current.employeeName}?`,
+      message: `Their payslip for ${this.detail()?.run.label} is published now and they are told. Then pay them with "Bank file for this person only"; the run's full bank file and returns count them too from now on. Do not do this if they were already paid for this month as arrears.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Release and pay',
+      rejectLabel: 'Keep on hold',
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      defaultFocus: 'reject',
+      closeOnEscape: true,
+      accept: () =>
+        void this.run(async () => {
+          this.item.set(await this.api.releaseAndPay(this.id(), current.id));
+          await this.load(this.id());
+          this.notice.set(`${current.employeeName} is released and their payslip is published.`);
+        }),
+    });
+  }
+
+  protected async bankFile(current: RunItemDetail): Promise<void> {
+    await this.run(() => this.api.bankFileFor(this.id(), current.id));
   }
 
   protected async act(action: 'calculate' | 'submit' | 'finalize' | 'cancel'): Promise<void> {

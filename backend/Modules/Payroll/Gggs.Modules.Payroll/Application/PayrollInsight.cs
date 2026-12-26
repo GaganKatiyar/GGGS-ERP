@@ -103,7 +103,7 @@ internal sealed class BankTransferAdapter(PayrollRunFinder finder, PayrollReport
             return new IntegrationResult(false, problem!);
         }
 
-        ReportFile file = await reports.BankFileAsync(run.Id, cancellationToken);
+        ReportFile file = await reports.BankFileAsync(run.Id, null, cancellationToken);
         string header = $"# Debit {settings.GetValueOrDefault("bankName")} account ending {Last4(settings.GetValueOrDefault("debitAccount"))} (IFSC {settings.GetValueOrDefault("ifsc")}), value date {run.PayDate:yyyy-MM-dd}\n";
         byte[] content = [.. Encoding.UTF8.GetBytes(header), .. file.Content];
         int records = Math.Max(0, Encoding.UTF8.GetString(file.Content).Split('\n', StringSplitOptions.RemoveEmptyEntries).Length - 1);

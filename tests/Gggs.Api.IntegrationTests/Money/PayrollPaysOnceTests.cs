@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Gggs.BuildingBlocks.Security;
 using Shouldly;
 using static Gggs.Api.IntegrationTests.DeliveryApi;
 
@@ -82,6 +83,98 @@ public sealed class PayrollPaysOnceTests(PeopleOsApiFactory factory)
         await OkAsync(await admin.PostAsync($"/api/v1/payroll/runs/{runId}/calculate", null, Ct));
         (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/payroll/runs/{runId}/items?pageSize=500", Ct))!.GetProperty("items").EnumerateArray()
             .ShouldNotContain(item => item.GetProperty("employeeId").GetGuid() == person);
+    }
+
+    private static async Task<Guid> BonusAsync(HttpClient admin, Guid person, string month, decimal amount)
+    {
+        Guid bonus = (await admin.GetFromJsonAsync<JsonElement[]>("/api/v1/payroll/components", Ct))!.First(row => row.GetProperty("code").GetString() == "BONUS").GetProperty("id").GetGuid();
+        return (await OkAsync(await admin.PostAsJsonAsync("/api/v1/payroll/inputs", new { EmployeeId = person, Period = month, ComponentId = bonus, Amount = amount, Description = "Bonus" }, Ct))).GetProperty("id").GetGuid();
+    }
+
+    private static async Task<JsonElement> ItemOfAsync(HttpClient admin, Guid runId, Guid person)
+        => (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/payroll/runs/{runId}/items?pageSize=500", Ct))!.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("employeeId").GetGuid() == person);
+
+    private static async Task<string?> InputStatusAsync(HttpClient admin, Guid person, string month, Guid input)
+        => (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/payroll/inputs?period={month}&employeeId={person}", Ct))!
+            .Single(row => row.GetProperty("id").GetGuid() == input).GetProperty("status").GetString();
+
+    [Fact]
+    public async Task An_amount_changed_after_the_calculation_needs_a_new_one_and_is_fixed_once_sent_for_approval()
+    {
+        const string month = "2024-10-01";
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid person = await PayeeAsync(admin);
+        Guid dropped = await BonusAsync(admin, person, month, 5000m);
+        Guid kept = await BonusAsync(admin, person, month, 2000m);
+        Guid runId = await CalculatedRunAsync(admin, month, person);
+
+        (await admin.DeleteAsync($"/api/v1/payroll/inputs/{dropped}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/payroll/runs/{runId}", Ct)).GetProperty("readiness").EnumerateArray()
+            .ShouldContain(check => check.GetProperty("code").GetString() == "CHANGED_INPUTS");
+        (await CoreHrApi.ErrorCodeAsync(await admin.PostAsync($"/api/v1/payroll/runs/{runId}/submit", null, Ct))).ShouldBe("RUN_OUT_OF_DATE");
+
+        await OkAsync(await admin.PostAsync($"/api/v1/payroll/runs/{runId}/calculate", null, Ct));
+        (await OkAsync(await admin.PostAsync($"/api/v1/payroll/runs/{runId}/submit", null, Ct))).GetProperty("status").GetString().ShouldBe("Approved");
+        (await CoreHrApi.ErrorCodeAsync(await admin.DeleteAsync($"/api/v1/payroll/inputs/{kept}", Ct))).ShouldBe("INPUT_LOCKED");
+
+        await OkAsync(await admin.PostAsync($"/api/v1/payroll/runs/{runId}/finalize", null, Ct));
+        (await InputStatusAsync(admin, person, month, kept)).ShouldBe("Paid");
+    }
+
+    [Fact]
+    public async Task Someone_held_when_the_run_was_finalized_is_released_and_paid_for_that_month()
+    {
+        const string month = "2024-11-01";
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid paid = await PayeeAsync(admin);
+        Guid held = await PayeeAsync(admin);
+        Guid bonus = await BonusAsync(admin, held, month, 9000m);
+        Guid runId = await CalculatedRunAsync(admin, month, paid);
+        Guid itemId = (await ItemOfAsync(admin, runId, held)).GetProperty("id").GetGuid();
+        string release = $"/api/v1/payroll/runs/{runId}/items/{itemId}/release-and-pay";
+        (await CoreHrApi.ErrorCodeAsync(await admin.PostAsync(release, null, Ct))).ShouldBe("RUN_NOT_FINAL");
+
+        await OkAsync(await admin.PostAsync($"/api/v1/payroll/runs/{runId}/submit", null, Ct));
+        JsonElement before = (await OkAsync(await admin.PostAsync($"/api/v1/payroll/runs/{runId}/finalize", null, Ct))).GetProperty("run");
+        (await InputStatusAsync(admin, held, month, bonus)).ShouldBe("Included", "the bonus waits with the month it belongs to");
+        (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/payroll/payslips?employeeId={held}", Ct))!.ShouldBeEmpty();
+
+        JsonElement item = await OkAsync(await admin.PostAsync(release, null, Ct));
+        item.GetProperty("onHold").GetBoolean().ShouldBeFalse();
+        item.GetProperty("lines").EnumerateArray().Single(line => line.GetProperty("code").GetString() == "BONUS").GetProperty("amount").GetDecimal().ShouldBe(9000m);
+        (await InputStatusAsync(admin, held, month, bonus)).ShouldBe("Paid");
+        JsonElement payslip = (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/payroll/payslips?employeeId={held}", Ct))!.Single();
+        payslip.GetProperty("net").GetDecimal().ShouldBe(item.GetProperty("net").GetDecimal());
+
+        JsonElement after = (await admin.GetFromJsonAsync<JsonElement>($"/api/v1/payroll/runs/{runId}", Ct)).GetProperty("run");
+        after.GetProperty("employeeCount").GetInt32().ShouldBe(before.GetProperty("employeeCount").GetInt32() + 1);
+        after.GetProperty("net").GetDecimal().ShouldBe(before.GetProperty("net").GetDecimal() + item.GetProperty("net").GetDecimal());
+
+        string bank = await admin.GetStringAsync($"/api/v1/payroll/runs/{runId}/reports/bank-file?itemId={itemId}", Ct);
+        bank.Trim().Split('\n').Length.ShouldBe(2, "the heading and this person alone");
+        bank.ShouldContain(item.GetProperty("employeeCode").GetString()!);
+
+        (await CoreHrApi.ErrorCodeAsync(await admin.PostAsync(release, null, Ct))).ShouldBe("ITEM_NOT_HELD");
+        (await admin.GetFromJsonAsync<JsonElement[]>($"/api/v1/payroll/payslips?employeeId={held}", Ct))!.Length.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Earlier_salary_given_at_hiring_goes_on_that_years_declaration()
+    {
+        using HttpClient admin = await factory.CreateAdminClientAsync();
+        Guid person = await PayeeAsync(admin);
+        using HttpClient hr = await factory.CreateScopedUserClientAsync(PlatformServicesApi.Email("hire"), null, (Permissions.Employee.Create, DataScope.Tenant));
+        string path = $"/api/v1/payroll/employees/{person}/earlier-salary";
+
+        (await CoreHrApi.ErrorCodeAsync(await hr.PutAsJsonAsync(path, new { JoinedOn = "2024-01-15", Income = 100m, Tds = 500m }, Ct))).ShouldBe("DECLARATION_EARLIER_SALARY");
+        (await hr.PutAsJsonAsync(path, new { JoinedOn = "2024-01-15", Income = 600_000m, Tds = 40_000m }, Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        Guid declaration = (await admin.GetFromJsonAsync<JsonElement[]>("/api/v1/payroll/tax-declarations?year=2023", Ct))!
+            .Single(row => row.GetProperty("employeeId").GetGuid() == person).GetProperty("id").GetGuid();
+        JsonElement view = await admin.GetFromJsonAsync<JsonElement>($"/api/v1/payroll/tax-declarations/{declaration}", Ct);
+        view.GetProperty("previousEmployerIncome").GetDecimal().ShouldBe(600_000m);
+        view.GetProperty("previousEmployerTds").GetDecimal().ShouldBe(40_000m);
     }
 
     [Fact]

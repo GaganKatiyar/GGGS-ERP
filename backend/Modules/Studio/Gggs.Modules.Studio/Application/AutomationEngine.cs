@@ -171,7 +171,9 @@ internal sealed class AutomationTriggers(AutomationEngine engine) :
 
     public Task HandleAsync(WorkflowRejectedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default) => engine.HandleAsync(integrationEvent, cancellationToken);
 
-    public Task HandleAsync(PayrollRunFinalizedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default) => engine.HandleAsync(integrationEvent, cancellationToken);
+    /// <summary>One person released later is not another finalized run.</summary>
+    public Task HandleAsync(PayrollRunFinalizedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
+        => integrationEvent is { Late: true } ? Task.CompletedTask : engine.HandleAsync(integrationEvent, cancellationToken);
 
     public Task HandleAsync(PayrollRunPaidIntegrationEvent integrationEvent, CancellationToken cancellationToken = default) => engine.HandleAsync(integrationEvent, cancellationToken);
 

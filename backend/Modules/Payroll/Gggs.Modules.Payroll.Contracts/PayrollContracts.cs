@@ -118,7 +118,8 @@ public enum PayrollRunKind
 
 /// <summary>
 /// A payroll run was finalized: payslips are out, and these inputs have been paid. A full and final
-/// run names the settlement it pays (<paramref name="SourceId"/>).
+/// run names the settlement it pays (<paramref name="SourceId"/>). <paramref name="Late"/> marks one person
+/// who was on hold and has been released and paid since; the run itself was announced before.
 /// </summary>
 [MessageType("gggs.payroll.run-finalized")]
 public sealed record PayrollRunFinalizedIntegrationEvent(
@@ -128,7 +129,8 @@ public sealed record PayrollRunFinalizedIntegrationEvent(
     decimal NetPay,
     IReadOnlyList<PaidInput> PaidInputs,
     PayrollRunKind Kind = PayrollRunKind.Regular,
-    Guid? SourceId = null) : IntegrationEvent;
+    Guid? SourceId = null,
+    bool Late = false) : IntegrationEvent;
 
 /// <summary>A finalized payroll run was paid (the bank transfer went out).</summary>
 [MessageType("gggs.payroll.run-paid")]

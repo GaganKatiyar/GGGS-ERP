@@ -243,6 +243,8 @@ export interface TaxComputation {
   readonly annualTax: number;
   readonly alreadyDeducted: number;
   readonly monthlyTds: number;
+  /** Added because no PAN is on record: what brings the year's tax up to 20%. */
+  readonly withoutPan?: number;
 }
 
 export interface SalaryPreview {

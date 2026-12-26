@@ -488,7 +488,7 @@ internal sealed class CompensationService(
         await EnsureReachAsync(award.EmployeeId, Permissions.Compensation.VariablePayManage, cancellationToken);
         if (award.Status == AwardStatus.Approved && !await payrollInputs.WithdrawAsync(PayrollSource, award.Id, cancellationToken))
         {
-            throw new DomainRuleException("AWARD_PAID", "Payroll has already paid this award.");
+            throw new DomainRuleException("AWARD_PAID", "Payroll has already paid this award, or a run sent for approval includes it.");
         }
 
         award.Cancel();

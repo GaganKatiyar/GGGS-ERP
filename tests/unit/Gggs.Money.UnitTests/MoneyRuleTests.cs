@@ -149,7 +149,7 @@ public sealed class StatutoryMathTests
 
 public sealed class TaxMathTests
 {
-    private static readonly IncomeTaxConfig Tax = new(
+    internal static readonly IncomeTaxConfig Tax = new(
         "2025-26",
         new IncomeTaxRegime(75000m, [new(0m, 0m), new(400000m, 5m), new(800000m, 10m), new(1200000m, 15m), new(1600000m, 20m), new(2000000m, 25m), new(2400000m, 30m)], 1200000m, 60000m, true, false, 25m),
         new IncomeTaxRegime(50000m, [new(0m, 0m), new(250000m, 5m), new(500000m, 20m), new(1000000m, 30m)], 500000m, 12500m, false, true, 37m),
@@ -206,6 +206,51 @@ public sealed class TaxMathTests
         tax.OtherIncome.ShouldBe(0m);
         tax.Sections.ShouldBeNull();
     }
+
+    [Theory]
+    [InlineData(5_100_000, 70_000, 1_227_200)] // tax 11,10,000; at 50 lakh 10,80,000 without surcharge, plus the 1,00,000 above it
+    [InlineData(6_000_000, 138_000, 1_578_720)] // far enough above: the full 10% of 13,80,000
+    [InlineData(10_100_000, 328_000, 3_055_520)] // tax 26,10,000; at 1 crore 25,80,000 + 10%, plus the 1,00,000 above it
+    public void Surcharge_NeverTakesMoreThanTheIncomeAboveItsThreshold(int taxable, int surcharge, int annual)
+    {
+        TaxComputation tax = TaxMath.Project(Year(TaxRegime.New, (taxable + 75_000m) / 12), Tax);
+        tax.TaxableIncome.ShouldBe(taxable);
+        tax.Surcharge.ShouldBe(surcharge);
+        tax.AnnualTax.ShouldBe(annual, "tax and surcharge, plus 4% cess");
+    }
+
+    [Fact]
+    public void WithoutAPan_TaxIsAtLeastTwentyPercent()
+    {
+        TaxComputation tax = TaxMath.Project(Year(TaxRegime.New, 150_000m) with { HasPan = false }, Tax);
+        tax.AnnualTax.ShouldBe(345_000m, "20% of 17,25,000, more than the normal 1,50,800");
+        tax.WithoutPan.ShouldBe(194_200m);
+        tax.MonthlyTds.ShouldBe(28_750m);
+
+        TaxComputation high = TaxMath.Project(Year(TaxRegime.New, 6_075_000m / 12) with { HasPan = false }, Tax);
+        high.AnnualTax.ShouldBe(1_578_720m, "the normal rate is already above 20%");
+        high.WithoutPan.ShouldBe(0m);
+
+        TaxMath.Project(Year(TaxRegime.New, 1_275_000m / 12) with { HasPan = false }, Tax).AnnualTax.ShouldBe(0m, "nothing is due, so nothing is deducted");
+    }
+
+    [Theory]
+    [InlineData(59, 75_400)] // 12,500 + 60,000, plus cess
+    [InlineData(60, 72_800)] // 10,000 + 60,000
+    [InlineData(80, 62_400)] // 60,000
+    public void OldRegime_ExemptsMoreFromSixtyAndEighty(int age, int annual)
+        => TaxMath.Project(Year(TaxRegime.Old, 850_000m / 12) with { AgeInYear = age }, Tax).AnnualTax.ShouldBe(annual);
+
+    [Fact]
+    public void NewRegime_IsTheSameAtEveryAge()
+        => TaxMath.Project(Year(TaxRegime.New, 150_000m) with { AgeInYear = 82 }, Tax).AnnualTax.ShouldBe(150_800m);
+
+    [Theory]
+    [InlineData(1967, 3, 31, 60)]
+    [InlineData(1967, 4, 1, 60)] // turns 60 the day before the birthday, 31 March
+    [InlineData(1967, 4, 2, 59)]
+    public void SeniorAge_IsTheOneReachedByTheEndOfTheTaxYear(int year, int month, int day, int expected)
+        => RunService.AgeInTaxYear(new DateOnly(year, month, day), new DateOnly(2026, 10, 1)).ShouldBe(expected);
 
     [Theory]
     [InlineData(4, 12)]
@@ -280,6 +325,56 @@ public sealed class PayCalculatorTests
         ]));
         Basic(result).ShouldBe(30323m, "20,000 × 15/31 + 40,000 × 16/31");
         result.AnnualCtc.ShouldBe(1_200_000m);
+    }
+
+    private static StatutoryRuleVersion Version<T>(StatutoryRuleType type, T config)
+        => new(Guid.NewGuid(), type.ToString(), type, "IN", null, 1, new DateOnly(2020, 4, 1), null, type.ToString(), JsonSerializer.Serialize(config, StatutoryJson.Options));
+
+    [Fact]
+    public void StateInsurance_RunsToTheEndOfItsContributionPeriod()
+    {
+        PayContext raised = Context([new SalarySegment(Guid.NewGuid(), 360_000m, SalaryBreakdownTests.Standard(), false, new DateOnly(2024, 1, 1), null)])
+            with { Rules = new RulesInForce(null, Version(StatutoryRuleType.StateInsurance, SalaryBreakdownTests.Esi), null, null, null, null) };
+
+        PayCalculator.Calculate(raised).Lines.ShouldNotContain(line => line.Code == StatutoryKeys.StateInsuranceEmployee, "30,000 is above the 21,000 limit");
+
+        PayResult covered = PayCalculator.Calculate(raised with { StateInsuranceCovered = true });
+        covered.Lines.Single(line => line.Code == StatutoryKeys.StateInsuranceEmployee).Amount.ShouldBe(225m, "0.75% of the full 30,000");
+        covered.Lines.Single(line => line.Code == StatutoryKeys.StateInsuranceEmployer).Amount.ShouldBe(975m, "3.25%");
+    }
+
+    [Theory]
+    [InlineData(2026, 4, 2026, 4)]
+    [InlineData(2026, 9, 2026, 4)]
+    [InlineData(2026, 10, 2026, 10)]
+    [InlineData(2027, 3, 2026, 10)]
+    public void ContributionPeriods_StartInAprilAndOctober(int year, int month, int startYear, int startMonth)
+        => StateInsurancePeriod.Start(new DateOnly(year, month, 1)).ShouldBe(new DateOnly(startYear, startMonth, 1));
+
+    [Fact]
+    public void WithoutAPan_TheMonthDeductsAtTwentyPercent_AndSaysWhy()
+    {
+        PayContext context = Context([new SalarySegment(Guid.NewGuid(), 4_800_000m, SalaryBreakdownTests.Standard(), false, new DateOnly(2024, 1, 1), null)])
+            with { Rules = new RulesInForce(null, null, null, null, Version(StatutoryRuleType.IncomeTax, TaxMathTests.Tax), null) };
+        decimal Tds(PayResult result) => result.Lines.Single(line => line.Code == StatutoryKeys.IncomeTax).Amount;
+
+        PayResult known = PayCalculator.Calculate(context);
+        Tds(known).ShouldBe(48_750m, "2,92,500 on 23,25,000 over six months");
+        known.Issues.ShouldNotContain(issue => issue.Contains("PAN", StringComparison.Ordinal));
+
+        PayResult unknown = PayCalculator.Calculate(context with { HasPan = false });
+        Tds(unknown).ShouldBe(77_500m, "20% of 23,25,000 over six months");
+        unknown.Issues.ShouldContain(issue => issue.Contains("No PAN", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void EarlierSalary_CountsForTax_AndCannotHaveMoreTaxThanPay()
+    {
+        TaxDeclaration declaration = TaxDeclaration.Start(Guid.NewGuid(), 2026, TaxRegime.New);
+        Should.Throw<DomainRuleException>(() => declaration.EarlierSalary(100m, 200m)).ErrorCode.ShouldBe("DECLARATION_EARLIER_SALARY");
+        declaration.EarlierSalary(600_000m, 40_000m);
+        DeclarationService.Facts(declaration).PreviousEmployerIncome.ShouldBe(600_000m);
+        DeclarationService.Facts(declaration).PreviousEmployerTds.ShouldBe(40_000m);
     }
 
     [Fact]

@@ -166,6 +166,11 @@ export class PayrollApi {
     return firstValueFrom(this.http.post<EmployeeSalaryView>(`${this.base}/employees/${employeeId}/salary`, body));
   }
 
+  /** What an earlier employer paid and deducted in the tax year someone joined in, so TDS counts it. */
+  async recordEarlierSalary(employeeId: string, body: { joinedOn: string; income: number | null; tds: number | null }): Promise<void> {
+    await firstValueFrom(this.http.put(`${this.base}/employees/${employeeId}/earlier-salary`, body));
+  }
+
   employeePayslips(employeeId: string, year?: number): Promise<readonly PayslipItem[]> {
     return firstValueFrom(this.http.get<readonly PayslipItem[]>(`${this.base}/employees/${employeeId}/payslips`, { params: params({ year }) }));
   }
@@ -233,6 +238,11 @@ export class PayrollApi {
     return firstValueFrom(this.http.post<RunItemDetail>(`${this.base}/runs/${runId}/items/${itemId}/release`, {}));
   }
 
+  /** Pays someone who was held when the run was finalized: their payslip goes out and the run counts them. */
+  releaseAndPay(runId: string, itemId: string): Promise<RunItemDetail> {
+    return firstValueFrom(this.http.post<RunItemDetail>(`${this.base}/runs/${runId}/items/${itemId}/release-and-pay`, {}));
+  }
+
   submit(id: string): Promise<{ status: RunStatus; workflowInstanceId?: string }> {
     return firstValueFrom(this.http.post<{ status: RunStatus; workflowInstanceId?: string }>(`${this.base}/runs/${id}/submit`, {}));
   }
@@ -251,6 +261,11 @@ export class PayrollApi {
 
   report(runId: string, report: PayrollReport): Promise<void> {
     return download(this.http, `${this.base}/runs/${runId}/reports/${report}`, `${report}.csv`);
+  }
+
+  /** The bank transfer file for one person, for someone released after the rest were paid. */
+  bankFileFor(runId: string, itemId: string): Promise<void> {
+    return download(this.http, `${this.base}/runs/${runId}/reports/bank-file?itemId=${itemId}`, 'bank-file.csv');
   }
 
   // Payslips

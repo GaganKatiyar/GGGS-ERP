@@ -98,6 +98,12 @@ internal static class PayrollEndpoints
         group.MapPost("/employees/{employeeId:guid}/salary", async (Guid employeeId, AssignSalaryBody body, SalaryService salaries, CancellationToken ct) =>
                 TypedResults.Ok(await salaries.AssignAsync(employeeId, body, ct)))
             .WithName("AssignEmployeeSalary").RequirePermission(Permissions.Payroll.EmployeeSalaryManage);
+        group.MapPut("/employees/{employeeId:guid}/earlier-salary", async (Guid employeeId, EarlierSalaryBody body, DeclarationService declarations, CancellationToken ct) =>
+            {
+                await declarations.RecordEarlierSalaryAsync(employeeId, body, ct);
+                return TypedResults.NoContent();
+            })
+            .WithName("RecordEarlierSalary").RequirePermission(Permissions.Payroll.EmployeeSalaryManage, Permissions.Employee.Create);
         group.MapGet("/employees/{employeeId:guid}/payslips", async (Guid employeeId, int? year, PayslipService payslips, SalaryService salaries, CancellationToken ct) =>
             {
                 await salaries.GetAsync(employeeId, ct);
@@ -150,6 +156,9 @@ internal static class PayrollEndpoints
         group.MapPost("/runs/{id:guid}/items/{itemId:guid}/release", async (Guid id, Guid itemId, RunService runs, CancellationToken ct) =>
                 TypedResults.Ok(await runs.HoldAsync(id, itemId, null, ct)))
             .WithName("ReleasePayrollRunItem").RequirePermission(Permissions.Payroll.RunProcess);
+        group.MapPost("/runs/{id:guid}/items/{itemId:guid}/release-and-pay", async (Guid id, Guid itemId, RunService runs, CancellationToken ct) =>
+                TypedResults.Ok(await runs.ReleaseAndPayAsync(id, itemId, ct)))
+            .WithName("ReleaseAndPayPayrollRunItem").RequirePermission(Permissions.Payroll.RunFinalize);
         group.MapPost("/runs/{id:guid}/submit", async (Guid id, RunService runs, CancellationToken ct) => TypedResults.Ok(await runs.SubmitAsync(id, ct)))
             .WithName("SubmitPayrollRun").RequirePermission(Permissions.Payroll.RunProcess);
         group.MapPost("/runs/{id:guid}/finalize", async (Guid id, RunService runs, CancellationToken ct) => TypedResults.Ok(await runs.FinalizeAsync(id, ct)))
@@ -172,7 +181,7 @@ internal static class PayrollEndpoints
 
         group.MapGet("/runs/{id:guid}/reports/register", async (Guid id, PayrollReports reports, CancellationToken ct) => File(await reports.RegisterAsync(id, ct)))
             .WithName("PayrollRegister").RequirePermission(Permissions.Payroll.ReportView);
-        group.MapGet("/runs/{id:guid}/reports/bank-file", async (Guid id, PayrollReports reports, CancellationToken ct) => File(await reports.BankFileAsync(id, ct)))
+        group.MapGet("/runs/{id:guid}/reports/bank-file", async (Guid id, Guid? itemId, PayrollReports reports, CancellationToken ct) => File(await reports.BankFileAsync(id, itemId, ct)))
             .WithName("PayrollBankFile").RequirePermission(Permissions.Payroll.ReportView);
         group.MapGet("/runs/{id:guid}/reports/ecr", async (Guid id, PayrollReports reports, CancellationToken ct) => File(await reports.ProvidentFundReturnAsync(id, ct)))
             .WithName("PayrollProvidentFundReturn").RequirePermission(Permissions.Payroll.ReportView);

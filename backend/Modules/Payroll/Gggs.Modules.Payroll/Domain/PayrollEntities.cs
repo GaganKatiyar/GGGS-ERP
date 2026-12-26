@@ -538,7 +538,7 @@ public sealed class PayrollInput : AuditedAggregateRoot
         }
     }
 
-    /// <summary>Not paid this month (the person was held): moves to the next month's payroll.</summary>
+    /// <summary>Not paid this month (it came too late, or a settlement pays the month): moves to the next month's payroll.</summary>
     public void Defer(DateOnly nextPeriod)
     {
         EnsureOpen();
@@ -658,6 +658,23 @@ public sealed class TaxDeclaration : AuditedAggregateRoot
         {
             Status = DeclarationStatus.Draft;
         }
+    }
+
+    /// <summary>What an earlier employer paid and deducted this year, given when someone joins mid-year. The rest stays as declared.</summary>
+    public void EarlierSalary(decimal? income, decimal? tds)
+    {
+        if (Status == DeclarationStatus.Verified)
+        {
+            throw new DomainRuleException("DECLARATION_VERIFIED", "This declaration has been verified; ask payroll to reopen it.");
+        }
+
+        if (income < 0 || tds < 0 || (tds ?? 0) > (income ?? 0))
+        {
+            throw new DomainRuleException("DECLARATION_EARLIER_SALARY", "The tax an earlier employer deducted cannot be more than the salary it paid.");
+        }
+
+        PreviousEmployerIncome = income is > 0 ? Math.Round(income.Value, 2) : null;
+        PreviousEmployerTds = tds is > 0 ? Math.Round(tds.Value, 2) : null;
     }
 
     public void Submit(DateTime now)
@@ -970,7 +987,8 @@ public sealed record TaxComputation(
     decimal OtherIncome = 0,
     decimal PreviousEmployerIncome = 0,
     decimal PreviousEmployerTds = 0,
-    IReadOnlyList<TaxSectionClaim>? Sections = null);
+    IReadOnlyList<TaxSectionClaim>? Sections = null,
+    decimal WithoutPan = 0);
 
 /// <summary>One employee's result in a run (spec §21): days, every line, the rules used, the tax projection and any issues.</summary>
 public sealed class PayrollRunItem : AuditedAggregateRoot
