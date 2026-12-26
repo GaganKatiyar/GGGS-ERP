@@ -3,6 +3,18 @@
   align-items: end;
 }
 
+/* The year picker on the left of the page header's line, its actions on the right. */
+.pay__year {
+  display: flex;
+  align-items: center;
+  gap: var(--gggs-space-2);
+  margin-inline-end: auto;
+}
+
+.pay__year select {
+  min-width: 9rem;
+}
+
 .pay__heading {
   margin: 0;
   font-size: var(--gggs-font-size-md);

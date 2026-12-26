@@ -174,10 +174,7 @@ export class TaxStatementView {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <gggs-page-header title="My payslips" subtitle="Your payslips, and the tax deducted this year.">
-      <a class="btn" routerLink="/me/tax-declaration">Tax declaration</a>
-    </gggs-page-header>
-    <section class="panel toolbar pay__filters">
-      <label class="field">
+      <label class="pay__year">
         <span class="field__label">Financial year</span>
         <select [value]="year()" (change)="year.set(+$any($event.target).value); load()">
           @for (option of years; track option) {
@@ -185,7 +182,8 @@ export class TaxStatementView {
           }
         </select>
       </label>
-    </section>
+      <a class="btn" routerLink="/me/tax-declaration">Tax declaration</a>
+    </gggs-page-header>
     <gggs-tabs [tabs]="tabs" [(selected)]="tab" />
     <section class="panel stack">
       @if (tab() === 'payslips') {
