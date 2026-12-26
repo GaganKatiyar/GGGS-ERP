@@ -152,6 +152,9 @@ const TERMS = [0, 7, 15, 30, 45, 60, 90];
                 </select>
               </label>
             </div>
+            @if (taxNote(); as note) {
+              <p class="s-note" [class.s-note--warn]="note.warn" [class.s-note--ok]="!note.warn" [attr.role]="note.warn ? 'alert' : null">{{ note.text }}</p>
+            }
             <label class="s-f"><span>Payment instructions</span><textarea rows="3" maxlength="1000" [value]="payment()" (input)="payment.set($any($event.target).value)" placeholder="Bank, account, IFSC / SWIFT"></textarea><span class="s-hint">The last invoice's instructions are filled in for you.</span></label>
             <label class="s-f"><span>Note on the invoice (optional)</span><textarea rows="2" maxlength="1000" [value]="notes()" (input)="notes.set($any($event.target).value)"></textarea></label>
           </section>
@@ -227,6 +230,16 @@ export class InvoiceEditorPage {
   protected readonly difference = computed(() => {
     const approved = this.doc()?.approvedAmount;
     return approved === undefined || approved === null ? 0 : Math.round((this.totals().subtotal - approved) * 100) / 100;
+  });
+  /** Why this tax, or a warning when it is not the one that fits the customer. */
+  protected readonly taxNote = computed(() => {
+    const advice = this.doc()?.taxAdvice;
+    if (!advice) {
+      return null;
+    }
+    return this.taxMode() === advice.mode
+      ? { warn: advice.needsCheck, text: advice.reason }
+      : { warn: true, text: `Check the tax. ${advice.reason}` };
   });
   protected readonly problems = computed(() => {
     const list: string[] = [];

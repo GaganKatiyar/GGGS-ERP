@@ -238,4 +238,5 @@ public sealed record InvoiceDocument(
     InvoiceTaxMode TaxMode = InvoiceTaxMode.None,
     string? PaymentInstructions = null,
     decimal? ApprovedAmount = null,
-    string? Phone = null);
+    string? Phone = null,
+    InvoiceTaxAdvice? TaxAdvice = null);

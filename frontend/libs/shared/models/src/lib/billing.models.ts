@@ -372,4 +372,13 @@ export interface InvoiceDocument {
   readonly paymentInstructions?: string;
   /** What billing approved, to compare the edited lines with. */
   readonly approvedAmount?: number;
+  /** The tax that fits where the customer is, to compare the chosen one with. */
+  readonly taxAdvice?: InvoiceTaxAdvice;
+}
+
+/** The tax an invoice should carry and why; `needsCheck` when the customer's or our own details are missing. */
+export interface InvoiceTaxAdvice {
+  readonly mode: InvoiceTaxMode;
+  readonly reason: string;
+  readonly needsCheck: boolean;
 }

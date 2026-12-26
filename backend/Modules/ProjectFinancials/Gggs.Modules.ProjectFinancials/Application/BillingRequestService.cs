@@ -396,7 +396,9 @@ internal sealed class BillingRequestService(
             throw new DomainRuleException("INVOICE_DUE", "The due date is before the invoice date.");
         }
 
-        decimal tax = Math.Round(request.Amount * (body.TaxPercent ?? 0) / 100, 2);
+        // Unless told otherwise, the tax follows where the customer is.
+        InvoiceTaxMode mode = body.TaxPercent is null ? (await TaxAdviceAsync(party, cancellationToken)).Mode : InvoiceTaxMode.None;
+        decimal tax = Math.Round(request.Amount * (body.TaxPercent ?? (mode == InvoiceTaxMode.None ? 0 : InvoiceTax.Rate)) / 100, 2);
         string code = fact.ClientId is { } clientId ? (await clients.GetAsync(clientId, cancellationToken))?.Code ?? fact.Code : fact.Code;
         string number = await NextCustomerNumberAsync(code, date, cancellationToken);
         ProjectInvoice invoice = ProjectInvoice.Raise(
@@ -405,7 +407,7 @@ internal sealed class BillingRequestService(
         ProjectFinanceProfile? profile = await dbContext.ProjectFinanceProfiles.AsNoTracking().FirstOrDefaultAsync(row => row.ProjectId == fact.Id, cancellationToken);
         string? payment = await dbContext.ProjectInvoices.AsNoTracking().Where(row => row.PaymentInstructions != null)
             .OrderByDescending(row => row.InvoiceDate).Select(row => row.PaymentInstructions).FirstOrDefaultAsync(cancellationToken);
-        invoice.EditDraft(new InvoiceDraft(number, date, due, request.Title, profile?.PoNumber, null, InvoiceTaxMode.None, payment, invoice.Notes));
+        invoice.EditDraft(new InvoiceDraft(number, date, due, request.Title, profile?.PoNumber, null, mode, payment, invoice.Notes));
         dbContext.ProjectInvoices.Add(invoice);
         foreach (BillingRequestLine line in request.Lines)
         {
@@ -493,6 +495,7 @@ internal sealed class BillingRequestService(
             : new InvoiceParty(party.BillToName, null, AddressLines(party.Address, party.City, party.PostalCode, party.State, party.Country), party.TaxId, null, party.Email);
         InvoiceParty? from = company is null ? null : new InvoiceParty(company.Name, company.LegalName, AddressLines(company.Address), company.Gstin, company.Pan, null);
         string title = invoice.Title ?? request?.Title ?? item.MilestoneName ?? fact.Name;
+        InvoiceTaxAdvice advice = InvoiceTax.For(party?.Country, party?.State, party?.TaxId, company?.Gstin);
 
         return new InvoiceDocument(
             item, fact.Id, fact.Code, fact.Name, fact.BillingType, fact.Currency, title, invoice.PoNumber ?? profile?.PoNumber, from, to, party?.CustomerName, party?.BilledThroughPartner ?? false,
@@ -501,8 +504,13 @@ internal sealed class BillingRequestService(
             $"Invoice {invoice.Number} - {fact.Name}",
             $"Please find our invoice {invoice.Number} for {title}.",
             await projectPermissions.CanAsync(fact.Id, Permissions.Project.FinancialsManage, cancellationToken),
-            invoice.PoDate, invoice.TaxMode, invoice.PaymentInstructions, request?.Amount);
+            invoice.PoDate, invoice.TaxMode, invoice.PaymentInstructions, request?.Amount,
+            TaxAdvice: advice);
     }
+
+    /// <summary>The tax an invoice to this customer should carry, from the company that bills them.</summary>
+    private async Task<InvoiceTaxAdvice> TaxAdviceAsync(CustomerBillingParty? party, CancellationToken cancellationToken)
+        => InvoiceTax.For(party?.Country, party?.State, party?.TaxId, (await CompanyAsync(party?.BillingCompanyId, cancellationToken))?.Gstin);
 
     /// <summary>
     /// Saves a draft invoice as accounts set it: number, dates, reference, tax, payment details and its lines, before
@@ -558,7 +566,7 @@ internal sealed class BillingRequestService(
         }
 
         decimal amount = lines.Sum(line => line.Amount);
-        decimal tax = body.TaxMode == InvoiceTaxMode.None ? 0 : Math.Round(amount * 0.18m, 2);
+        decimal tax = body.TaxMode == InvoiceTaxMode.None ? 0 : Math.Round(amount * InvoiceTax.Rate / 100, 2);
         DateOnly due = body.DueDate ?? body.InvoiceDate.AddDays(body.PayTermDays is > 0 ? body.PayTermDays.Value : 30);
         invoice.EditDraft(new InvoiceDraft(body.Number, body.InvoiceDate, due, body.Title, body.PoNumber, body.PoDate, body.TaxMode, body.PaymentInstructions, body.Notes));
         invoice.SetTotals(amount, tax);
